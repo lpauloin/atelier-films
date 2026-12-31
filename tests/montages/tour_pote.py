@@ -1,0 +1,65 @@
+"""The pote style: the group of friends, plates in two languages, strips, photo booth, album, map on paper."""
+
+import projet
+import _assets
+
+# three friends on one photo: every reframing of pote checks that no face is cut
+_assets.visages("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
+
+from montage import P, Chapitre
+from pote import *
+
+N = [f"DEMO_{i:04d}" for i in range(1, 13)]
+PAS = 0.5
+G = "DEMO_0012"
+# The big whole prints go without the enhancement (BRUT: the gentle grading only), which is slow on large photos;
+# the other photos go through it.
+BRUT.update([N[2], N[3], N[4], G])
+
+ETAPES = [
+    ("Güzelyurt", (38.277, 34.372), "d", 1.6, N[0], (0.20, -0.16)),
+    ("Derinkuyu", (38.374, 34.735), "d", 1.8, None, (0, 0)),
+    ("Uçhisar", (38.630, 34.806), "g", 2.2, N[1], (-0.22, 0.14)),
+    ("Avanos", (38.715, 34.847), "d", 2.2, None, (0, 0)),
+]
+
+
+def film():
+    un = [
+        P(Titre("Kapadokya", "la Cappadoce", N[0], jour="premier jour", pas=PAS), 6),
+        P(Vu(N[1], tr="Vadi", fr="la vallée"), 4, "kilim", 0.8),
+        P(Vu(N[2], fr="à droite", droite=True), 4, "tour", 0.8),
+        P(Bandes(G, (0.36, 0.62), pas=PAS, tr="Arkadaşlar", fr="les copains"), 6, "claque", 0.4),
+        P(Divise([N[4], N[5], N[6]], pas=PAS, tr="Üç", fr="trois"), 8, "fondu", 0.6),
+        P(Refrain(G, tr="Hep beraber", fr="tous ensemble", pas=PAS), 6, "kilim", 0.8),
+        P(Marche([N[0], N[1], N[2], N[4]], pas=PAS, fr="en marche"), 6, "fondu", 0.6),
+        P(Maton([N[5], N[6], N[7], N[9]], pas=PAS, tr="Foto", fr="le photomaton"), 6, "fondu", 0.6),
+    ]
+    deux = [
+        P(Tourne(N[10], pas=PAS, tr="Çömlek", fr="le tour du potier"), 6),
+        P(Danse(N[9], pas=PAS, crans=(1.0, 1.1), fr="la danse"), 4, "claque", 0.4),
+        P(Grille(N[:6], N[6], pas=PAS, tr="Hepsi", fr="tous"), 8, "fondu", 0.6),
+        P(Album([N[0], N[2], N[4]], tr="Güle güle", fr="au revoir", pas=PAS, sous="2009"), 8, "fondu", 0.6),
+        P(
+            CarteAmis(
+                ETAPES,
+                monts=[("Hasan Dağı", (38.13, 34.17), 0.9, 0.12), (None, (38.53, 35.45), 1.0, 0.14)],
+                fleuves=[("Kızılırmak", [(38.84, 34.20), (38.76, 34.50), (38.72, 34.86), (38.80, 35.30)])],
+                mentions=[("KAPADOKYA", (38.50, 34.50), 0.08, (150, 170, 190))],
+                vues=[(0, (38.35, 34.55), 1.6), (2, (38.55, 34.78), 2.2), (3, (38.66, 34.83), 2.6)],
+                decor=[("cheminees", (38.60, 34.95), 1.0, 2), ("ballon", (38.70, 34.70), 1.0, 0)],
+                villes=[("Nevşehir", (38.62, 34.71), "g")],
+                tr="Yol",
+                fr="la route",
+                pas=PAS,
+                intro=2,
+                fin=2,
+            ),
+            12,
+            "fondu",
+            0.6,
+        ),
+        P(Boucle([(N[0], 2), (N[1], 2), (N[0], 1), (N[1], 1), (N[2], 1)], pas=PAS), 4, "tour", 0.8),
+        P(Portrait(N[3], tr="Rehber", fr="le guide", cote="g", haut=0.8), 4, "fondu", 0.6),
+    ]
+    return [Chapitre("pote", "DEMO", 0, un, fin=0.5), Chapitre("pote 2", "DEMO", 0, deux, fin=1.0)]

@@ -1,0 +1,10 @@
+{
+  "frame": [-14.0, 10.0, -30.0, 6.0],
+  "renames": {"Kathmandu": "KATMANDOU", "Vyas (Damauli)": "DAMAULI"},
+  "drop": [" Bazar", " BaZaar"],
+  "unnamed": [
+    "landruk", "chhomrong", "sinuwa", "bamboo", "dovan", "deurali", "ghandruk", "tolka", "pothana", "jhinu",
+    "new bridge", "annapurna base", "australian", "himalaya", "birethanti", "kande"
+  ],
+  "check_centre": [-4.7, -17.8]
+}

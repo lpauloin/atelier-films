@@ -1,0 +1,27 @@
+"""sentier.py: the flights along the trail, camera following the path -> work/scenes/V_*b.json"""
+import sys;sys.path[:0]=["../atelier","../atelier/styles"];import json,copy,numpy as np
+from trajets import E,V,BR,J,style,sortie,approche,courbe,F0
+from chemin import suivre,marche,trace
+from trajet import sol
+LA,LR=trace()[2],trace(True)[2];ss=lambda x:(lambda u:u*u*u*(u*(6*u-15)+10))(min(1.,max(0.,x)))
+def ecrire(n,K,et,reg,sa,sb,noms,base=V,x0=0.,x1=1.,**k):
+    N=K[-1][0];d=copy.deepcopy(base);[d.pop(q,None) for q in("fil",)];d.update(camera=[[int(q[0]),*map(float,q[1:])] for q in K],monotone=True,garde=.02,etapes=et);c=k.pop("ch",{});br=k.pop("br",{});d.update(k);style(d);d["brume_basse"].update(br);d["etages"]=dict(d["etages"],force=.16);d["valeur"]=1.05;d["saturation"]=1.;d["sat"]="sat_clair.jpg";d["soleil"]=[128,44,4.4];d["repli"]=True;d["obturateur"]=.22
+    d["brume_basse"]["force"]=d["brume_basse"].get("force") or [[0,.6],[N,1.]]
+    if False:                                                   # the map first, then the wave starts from the walker and the mountain becomes real
+        t0,t1=.34*N,.62*N;P,S_,_=trace();m=marche((.40-x0)/(x1-x0),sa,sb);w=[float(np.interp(m,S_,P[:,i])) for i in(0,1)];d["topo"]={"onde":[[0,*w,-1.5],[int(t0),*w,-1.2],[int(t0+.12*N),*w,2.2],[int(t1),*w,14.],[N,*w,30.]],"clair":.78};d["brume_basse"]["force"]=[[0,.0],[int(t0+.05*N),.0],[int(t1),1.]]+([[int(.72*N),1.],[int(.82*N),.06]] if n=="landruk" else [])
+    if n in("himalaya","abc"):d["brume_basse"]["force"]=[[0,.30],[120,.35],[255,.55]] if n=="himalaya" else [[0,.45],[255,.7]]
+    d["brume_basse"].update(densite=min(d["brume_basse"]["densite"],.62));d["chemin"]=dict(reg=reg,s=[float(marche(min(1,max(0,(i/N-x0)/(x1-x0))),sa,sb)) for i in range(N+1)],etapes=noms,**c);json.dump(d,open(f"work/scenes/V_{n}b.json","w"));print(n,N,"garde",round(min(courbe(K,i)[2]-sol(*courbe(K,i)[:2]) for i in range(0,N,4)),2))
+def lisser(K,r=5):
+    a=np.array(K,float);N=int(a[-1,0]);D=np.array([courbe(K,i) for i in range(N+1)]);g=np.exp(-.5*(np.arange(-3*r,3*r+1)/r)**2);g/=g.sum();q=D.copy()
+    for i in range(7):q[:,i]=np.convolve(np.r_[2*D[0,i]-D[3*r:0:-1,i],D[:,i],2*D[-1,i]-D[-2:-3*r-2:-1,i]],g,"valid")
+    return [[i,*v] for i,v in enumerate(q)]
+CL={"densite":.55,"lueur":.16,"voile":.0025}
+if __name__=="__main__":
+    N=270;K=suivre(E["camp"],None,LA["Australian Camp"][0],LA["Landruk"][0],N,i0=.17);A=[[k[0],*k[1:]] for k in J("V_landruk")["camera"]];R=[]
+    for q in K:y=ss((q[0]/N-.56)/.34);f=np.array(courbe(A,220-(N-q[0])*.8));R.append([q[0],*(np.array(q[1:])*(1-y)+f*y)])
+    ecrire("landruk",lisser(R),[E["camp"],None],False,LA["Australian Camp"][0],LA["Landruk"][0],["Pothana","Tolka","Landruk"],x1=.86,roulis=[[0,0],[200,0],[250,1.78],[270,1.78]],brume=J("A_sud")["brume"],ch={},br={"force":[[110,1.],[215,.06]]})
+    for a,b,la,lb,n in(("landruk","chhomrong","Landruk","Chhomrong",["New Bridge","Jhinu"]),("chhomrong","himalaya","Chhomrong","Himalaya",["Sinuwa","Bamboo","Dovan"]),("himalaya","abc","Himalaya","Annapurna Base Camp",["Deurali"])):
+        ecrire(b,lisser(suivre(E[a],E[b],LA[la][0],LA[lb][0],255)),[E[a],E[b]],False,LA[la][0],LA[lb][0],n,{**V,**BR} if b!="chhomrong" else V,br=CL if b!="chhomrong" else {})
+    K=sortie("abc",34)+[[78,1.5,-6.2,6.4,.7,-1.6,3.7,27],[128,-.2,-13.6,7.4,-1.3,-4.6,2.9,27],[186,-3.4,-25.,6.2,-5.2,-13,2.4,27]]+approche("ghandruk",222,262)
+    ecrire("ghandruk",lisser(K,7),[E["abc"],E["ghandruk"]],True,0,LR["Ghandruk"][0],["Annapurna Base Camp","Deurali","Himalaya","Bamboo","Chhomrong"],x0=.06,x1=.86,enseigne=175,ch={"aller":True})
+    # pokhara and ville2: the real road, see bus.py

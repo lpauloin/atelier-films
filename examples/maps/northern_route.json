@@ -1,0 +1,13 @@
+{
+  "title": "La route du Nord",
+  "places": {
+    "Paris": [48.86, 2.35],
+    "Copenhague": [55.68, 12.57],
+    "Tromsø": [69.65, 18.96],
+    "Longyearbyen": [78.22, 15.63],
+    "le camp": [78.55, 14.40]
+  },
+  "overlays": [],
+  "center": [70.0, 15.0],
+  "kraken": [67.5, -1.0, 800.0]
+}

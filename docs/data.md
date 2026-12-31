@@ -1,0 +1,40 @@
+# Data
+
+The `data/` folder is not in the repository: it weighs several gigabytes and its files have their own licences.
+Atelier looks for it at the root of the repository, or where the `ATELIER_DATA` variable points. `atelier doctor`
+says what is present. The engine, the basic styles and the tests do not need it; maps, 3D and depth transitions do.
+
+| Folder | Used for | Source | Licence |
+|---|---|---|---|
+| `cotes/ne_10m_land.*` | route maps (`sea_chart`, `light_map`, `itinerary`) | [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/), "Land", 1:10m | public domain |
+| `figures/` | animated map figures (cart, longship, sledge) | drawn silhouettes, vectorized by `figures` then animated in Blender | project's own |
+| `profondeur/` | depth transitions (`transitions.Through`) | [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf) | Apache 2.0 |
+| `matieres/`, `ciels/` | materials and skies of 3D scenes | [Poly Haven](https://polyhaven.com), via `atelier tool materials NAME…` | CC0 |
+| `nuages/` | volumetric sea of clouds | made by `atelier tool clouds` | — |
+| `<region>/` (e.g. `annapurna/`) | elevation, satellite image, trails of a 3D journey | see below | see below |
+
+Folder names inside `data/` are French (`cotes` = coastlines, `profondeur` = depth, `matieres` = materials,
+`ciels` = skies, `nuages` = clouds): the Blender scripts read them by name.
+
+## Data of a region
+
+| File | Source | Credit to give |
+|---|---|---|
+| elevation (`Copernicus_DSM_COG_10_*.tif` → `haut.npy`) | [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/), no account | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
+| ground image (`TCI.tif` → `sat.jpg`) | [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/), no account | "contains modified Copernicus Sentinel data [year]" |
+| roads, trails, rivers, places (`osm.json`, `chemins.json`, `lieux.json`) | [OpenStreetMap](https://www.openstreetmap.org/copyright) through the Overpass API | © OpenStreetMap contributors, ODbL licence |
+| road route (`osrm.json`) | the [OSRM](https://project-osrm.org) demo server | same as OpenStreetMap |
+
+Pick a cloud-free Sentinel-2 image, in the dry season; note the scene used in a `README.md` in the region's
+folder. A film shown publicly must carry these credits.
+
+## Fonts
+
+`atelier/fonts/` holds Cinzel, Cinzel Decorative, Cormorant Garamond and Noto Sans Runic, under the SIL Open Font
+License 1.1: see `atelier/fonts/LICENSE.md`. Several styles also use fonts shipped with macOS (Avenir Next, DIN
+Condensed, Arial Rounded…), which are not redistributed here.
+
+## What the repository never contains
+
+No photos, no videos, no music: a film stays in its own folder, outside the repository. The montages in
+`examples/` name files whose images are not provided.

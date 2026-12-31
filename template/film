@@ -1,0 +1,5 @@
+#!/bin/zsh
+# film <command>: shortcut for `atelier <command>` on this film (list: ./film tools)
+cd "$(dirname "$0")" || exit 1
+for a in ../.venv/bin/atelier ../atelier/.venv/bin/atelier; do [ -x "$a" ] && exec "$a" "$@"; done
+exec atelier "$@"

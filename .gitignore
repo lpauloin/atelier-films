@@ -1,0 +1,13 @@
+# heavy data (elevation, satellite images, textures, models): see docs/data.md
+/data
+# personal notes and examples, never published
+/prive/
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+/build/
+/dist/
+.venv/

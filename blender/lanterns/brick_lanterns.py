@@ -1,0 +1,85 @@
+"""brick_lanterns.py: lanterns made of translucent bricks, at their exact place in the photo; they light up softly one after another, then everything becomes real.
+Usage: blender -b -P brick_lanterns.py -- scenario.json out_dir i0 i1 W H samples [--refaire]   (arguments read by brick_toolbox)
+Scenario S = {photo, lampions: [(u, v, radius/width, color)], ampoules (bulbs): [(u, v)], duree (duration), allume (lighting-up time), net (start of the change to the photo)}. The photo replaces the night background behind the lanterns."""
+
+import sys, os
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../bricks")
+from brick_toolbox import *
+
+NX = 100.0
+f = 50.0
+D = NX / 36 * f
+T = S["duree"]
+fo = monde(haut="#3C6FC4", bas="#0A1F55", fond="#061638", force=0.32)
+lampe((-20, -90, 60), (0, 0, 0), 60, 14000, "#6FA8FF")
+R0 = 4.6
+bo = boule(R0)
+L, A = [], []
+rnd = random.Random(6)
+
+
+def tr(coul, photo):
+    m = plastique(photo, rug=0.16, lueur=0.001 + len(L) * 1e-6)
+    b = noeud(m, "BSDF_PRINCIPLED")
+    b.inputs["Transmission Weight"].default_value = 0.25
+    b.inputs["IOR"].default_value = 1.35
+    return m, b.inputs["Emission Strength"]
+
+
+for n, (u, v, r, c) in enumerate(S["lampions"]):
+    y = (n % 3) * 5.0 - 4 if r < 0.05 else -6.0
+    k = (D + y) / D
+    x, z = (u - 0.5) * NX * k, (0.5 - v) * NX * 9 / 16 * k
+    s = r * NX * k / R0
+    m, e = tr(c, S["photo"])
+    o = objet(bo, m, c, (x, y, z))
+    o.scale = (s, s, s)
+    l = bpy.data.lights.new("p", "POINT")
+    l.color = lin(c)
+    l.shadow_soft_size = 2.0
+    lo = bpy.data.objects.new("p", l)
+    lo.location = (x, y - s * R0 - 1.5, z)
+    sc.collection.objects.link(lo)
+    L.append((o, e, l, lin(c), u, v, rnd.uniform(-0.12, 0.12), rnd.random() * 6, (x, y, z), s))
+b = bmesh.new()
+bmesh.ops.create_uvsphere(b, u_segments=16, v_segments=10, radius=0.62)
+am = fini(b, "ampoule")
+for n, (u, v) in enumerate(S["ampoules"]):
+    m = plastique(S["photo"], rug=0.2, lueur=0.002 + n * 1e-6)
+    A.append((objet(am, m, "#FFE9BF", ((u - 0.5) * NX, 0, (0.5 - v) * NX * 9 / 16)), noeud(m, "BSDF_PRINCIPLED").inputs["Emission Strength"], u))
+    objet(brique(0.8, 0.8, 0.8, False), plastique(S["photo"]), NUIT, ((u - 0.5) * NX, 0, (0.5 - v) * NX * 9 / 16 + 0.4))
+    A[-1] += (sc.collection.objects[-1],)
+ny = 56
+me = brique(1, 1, 0.5, seg=10)
+F = []
+for j in range(ny + 10):  # studded night wall, which will become the photo
+    for i in range(int(NX) + 16):
+        c = rnd.choice(["#0A2560", "#0B2A6B", "#0C2F78"])
+        F.append((objet(me, plastique(S["photo"], rug=0.35), c, ((i - 57.5) * 1.12, 14, (j - 32.5) * 1.12), rot=(math.pi / 2, 0, 0)), lin(c), i / 116, j / 66))
+K = [(0, (-20, -D * 0.52, -9), (-10, 0, 6), 34), (S["net"] - 0.15, (0, -D, 0.0), (0, 0, 0), f)]
+
+
+def maj(t):
+    vise(*chemin(K, t))
+    net = lambda u, v: lisse((t - S["net"] - (0.7 * abs(u - 0.5) * 2 + 0.3 * (1 - v)) * (T - S["net"] - 0.85)) / 0.7)
+    for n, (o, e, l, c, u, v, w, ph, p, s) in enumerate(L):
+        a = lisse((t - 0.3 - (S["allume"] - 0.9) * n / len(L)) / 0.9)
+        e.default_value = 0.02 + 1.15 * a
+        l.energy = 700 * a * (s**1.2)
+        g = net(u, 1 - v)
+        o.color = (*c, 1 - g)
+        o.rotation_euler = (0, w + 0.05 * math.sin(t * 1.1 + ph) * (1 - g), ph)
+        if n > len(L):
+            pass
+    for o, e, u, d in A:
+        a = lisse((t - 0.8 - 1.8 * u) / 1.0)
+        e.default_value = 0.05 + 7.0 * a
+        g = net(u, 0.7)
+        o.color = (*lin("#FFE9BF"), 1 - g)
+        d.color = (*lin(NUIT), 1 - g)
+    for o, c, u, v in F:
+        o.color = (*c, 1 - net(u, v))
+
+
+rendre(maj)

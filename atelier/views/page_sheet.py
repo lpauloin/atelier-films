@@ -1,0 +1,175 @@
+"""Views laid out on a page: a photo or a cut-out subject on one side, its caption on the other; a title page.
+
+The layout and the timing are here. What makes a page a snow page or a parchment is a `Look`, passed in by the
+style: the texture of the page, how a title is written, the rule drawn under it, the fonts of the small lines, how a
+cut-out subject is laid.
+
+    Look(page, title, word, rule, cutout, …)   the look of a page
+    Rows(title_y, title_t, sub_y, …)           where and when the lines of a caption come, for one view
+    caption(o, look, x, texts, T, rows, t, rest)   title, subtitle, rule and lines, one under the other
+    place_cutout(o, n, h, x, y, …)             a cut-out subject standing on the page, over its soft shadow
+
+    PhotoPage     a large photo on one side (the style lays it: `plate`), the caption on the other
+    CutoutPage    a cut-out subject comes in from one side and stops; the caption on the other side
+    TitlePage     the heading of the style (`heading`), then an optional cut-out subject sliding in
+
+A style subclasses a view under its own name, sets `look` and the numbers of its layout, and writes the one method
+that draws what only it has (the slanted panel, the pen-drawn circle, the frieze of mountains).
+"""
+
+from dataclasses import dataclass
+from typing import Callable
+
+import cv2
+import numpy as np
+
+from atelier.core.engine import sort
+from atelier.core.photos import coller, detoure
+
+
+@dataclass(frozen=True)
+class Look:
+    """What a style brings to a page. Positions are fractions of the frame, sizes fractions of its height, times seconds."""
+
+    page: Callable  # page(W, H, g) -> a fresh page (BGR), g = seed of its texture
+    title: Callable  # title(o, text, x, y, T, t, rest) -> o: the big line of a caption
+    word: Callable  # word(o, text, x, y, T, font, t, rest, inter=, pas=) -> o: any other line
+    rule: Callable  # rule(o, x, y, length, t) -> o: the rule under the title
+    cutout: Callable  # cutout(o, n, h, x, y, mirror) -> o: a cut-out subject, h pixels high, standing at (x, y) pixels
+    indent: float  # the small lines start this far right of the title
+    sub_font: str  # subtitle: font, spacing between letters, delay between letters
+    sub_inter: float
+    sub_pas: float
+    rule_dx: float  # where the rule starts, from the left of the caption, and its length
+    rule_len: float
+    line_font: str  # last lines: font, size, spacing, delay between letters
+    line_T: float
+    line_inter: float
+    line_pas: float
+    line_step: float = 0.058  # from one line to the next
+    line_wait: float = 0.25  # seconds between two lines
+    split: str | None = None  # the character that separates the lines in the text; None: one single line
+
+
+@dataclass(frozen=True)
+class Rows:
+    """Heights (fractions of the frame) of the lines of a caption and the second each one starts to appear."""
+
+    title_y: float
+    title_t: float
+    sub_y: float
+    sub_T: float
+    sub_t: float
+    rule_y: float
+    rule_t: float
+    line_y: float
+    line_t: float
+
+
+def caption(o, look, x, texts, T, rows, t, rest):
+    """Writes on `o` the caption `texts` = (title, subtitle, lines) from the left edge x: title of size T, subtitle, rule, lines; -> o.
+
+    t = seconds since the start of the shot, rest = seconds left before the text must be gone.
+    """
+    title, sub, lines = texts
+    o = look.title(o, title, x, rows.title_y, T, t - rows.title_t, rest)
+    if sub:
+        o = look.word(o, sub, x + look.indent, rows.sub_y, rows.sub_T, look.sub_font, t - rows.sub_t, rest, inter=look.sub_inter, pas=look.sub_pas)
+    o = look.rule(o, x + look.rule_dx, rows.rule_y, look.rule_len, t - rows.rule_t)
+    if lines:
+        for i, line in enumerate(lines.split(look.split) if look.split else [lines]):
+            y, ti = rows.line_y + i * look.line_step, t - rows.line_t - i * look.line_wait
+            o = look.word(o, line, x + look.indent, y, look.line_T, look.line_font, ti, rest, inter=look.line_inter, pas=look.line_pas)
+    return o
+
+
+def place_cutout(o, n, h, x, y, mirror=False, shadow=(150, 135, 118), strength=0.5):
+    """The cut-out subject of photo `n`, h pixels high, laid on `o`: x = its centre, y = the ground, in pixels; -> o.
+
+    Its soft shadow (colour `shadow`, opacity `strength`) is laid first, slightly to the right.
+    """
+    a, m, om = detoure(n, int(h))
+    if mirror:
+        a, m, om = a[:, ::-1], m[:, ::-1], om[:, ::-1]
+    hh, w = a.shape[:2]
+    oh, ow = om.shape[:2]
+    coller(o, np.full((oh, ow, 3), shadow, np.uint8), cv2.convertScaleAbs(om, alpha=strength), int(x - ow / 2 + hh * 0.03), int(y - oh / 2 - hh * 0.01))
+    return coller(o, a, m, int(x - w / 2), int(y - hh))
+
+
+class PhotoPage:
+    """A large photo on one side of the page, title, subtitle and line on the other.
+
+    The style gives `look`, `rows`, `text_x` = left edge of the caption when the photo is on the right, on the left,
+    and writes `plate(o, t, u, W, H) -> o` that lays the photo. The instance holds n, titre, sous, ligne, cote ("d":
+    photo on the right), g (seed of the page), T (size of the title).
+    """
+
+    look = None
+    rows = None
+    text_x = (0.058, 0.655)
+
+    def plate(s, o, t, u, W, H):
+        raise NotImplementedError
+
+    def image(s, t, d, W, H, dessous=None):
+        o = s.look.page(W, H, s.g)
+        u = min(1.0, t / max(d, 0.1))
+        o = s.plate(o, t, u, W, H)
+        x = s.text_x[0] if s.cote == "d" else s.text_x[1]
+        return caption(o, s.look, x, (s.titre, s.sous, s.ligne), s.T, s.rows, t, d - t - 0.1)
+
+
+class CutoutPage:
+    """A cut-out subject enters the page from one side and settles; its name is written on the other side.
+
+    The style gives `look`, `rows`, `T` (size of the title), `text_x`, and the move: `entry` = seconds of the entrance,
+    `stand` = where the subject stops (from the centre, fraction of the width), `drift` = how far it keeps sliding
+    during the shot, `ground` = height of its feet. `ornament(o, t, sg, W, H) -> o` draws what goes behind it.
+    The instance holds n, titre, sous, ligne, h (height of the subject), cote ("d": subject on the right), g, miroir.
+    """
+
+    look = None
+    rows = None
+    T = 0.150
+    text_x = (0.058, 0.60)
+    entry, stand, drift, ground = 1.3, 0.19, 0.025, 0.86
+
+    def ornament(s, o, t, sg, W, H):
+        return o
+
+    def image(s, t, d, W, H, dessous=None):
+        o = s.look.page(W, H, s.g)
+        e = sort(t / s.entry, 3)
+        u = t / max(d, 0.1)
+        sg = 1 if s.cote == "d" else -1
+        xc = 0.5 + sg * (s.stand + 0.34 * (1 - e) - s.drift * u)
+        o = s.ornament(o, t, sg, W, H)
+        x = s.text_x[0] if s.cote == "d" else s.text_x[1]
+        o = caption(o, s.look, x, (s.titre, s.sous, s.ligne), s.T, s.rows, t, d - t - 0.1)
+        return s.look.cutout(o, s.n, s.h * H, xc * W, H * s.ground, s.miroir)
+
+
+class TitlePage:
+    """A title page: the heading of the style, then an optional cut-out subject that slides in from the right.
+
+    The style gives `look`, writes `heading(o, t, re, W, H) -> o` (re = seconds left in the shot), and sets the move of
+    the subject: `entry` = (second it starts, seconds it takes), `slide` = (x at the start, distance travelled), as
+    fractions of the width, `ground` = height of its feet. The instance holds animal (a photo name or None), h, g.
+    """
+
+    look = None
+    entry = (0.8, 1.6)
+    slide = (1.12, 0.33)
+    ground = 0.89
+
+    def heading(s, o, t, re, W, H):
+        raise NotImplementedError
+
+    def image(s, t, d, W, H, dessous=None):
+        o = s.look.page(W, H, s.g)
+        o = s.heading(o, t, d - t, W, H)
+        if s.animal:
+            e = sort((t - s.entry[0]) / s.entry[1], 3)
+            o = s.look.cutout(o, s.animal, s.h * H, W * (s.slide[0] - s.slide[1] * e - 0.012 * t / max(d, 1)), H * s.ground)
+        return o

@@ -1,0 +1,10 @@
+"""parcelles.py: prepares the 16:9 images reflected by the plots of the rice field (work/parcelles); the first one is the central plot (in 4K: it ends full frame)."""
+import sys, os; ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI + "/../atelier"); sys.path.insert(0, ICI + "/../atelier/styles"); os.chdir(ICI)
+import projet, cv2
+from photos import photo, vue, cadre
+NS = "MOI_20240522_145345|" if 0 else ""
+SEL = {l.split("\t")[0].replace("Vietnam-", ""): l.split("\t")[1].strip() for l in open(ICI + "/../Vietnam/work/selection.tsv") if "\t" in l}
+CENTRE = "621"; AUTRES = "612 620 633 683 748 775 765 673 461 359 240 182 558 481 992".split()
+if __name__ == "__main__":
+    os.makedirs("work/parcelles", exist_ok=True)
+    for i, n in enumerate([CENTRE] + AUTRES): g = 1 if i else 2; a = photo(SEL[n], 2400 * g); cx, cy, _ = cadre(SEL[n], a.shape[1] / a.shape[0]); cv2.imwrite(f"work/parcelles/{i:02d}.jpg", vue(a, 1920 * g, 1080 * g, cx, cy, 1.), [1, 94]); print(n, a.shape, SEL[n], round(cx, 2), round(cy, 2))
