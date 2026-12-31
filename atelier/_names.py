@@ -1,4 +1,4 @@
-"""Names from before the translation and the reorganization by function -> module (see dev/rename_en.py, dev/rename_themes.py)."""
+"""Names from before the translation and the reorganization by function -> module."""
 
 FRENCH = {
     "ameliorer": "atelier.image.enhance",

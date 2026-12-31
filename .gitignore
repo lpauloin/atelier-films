@@ -11,3 +11,5 @@ __pycache__/
 /build/
 /dist/
 .venv/
+# one-off migration scripts and working notes, kept locally only
+/dev/

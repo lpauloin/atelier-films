@@ -103,5 +103,3 @@ A tool is a module run with `atelier NAME …` (or `python -m atelier.<package>.
   that film).
 - A tool has at least one test that runs it on that film and checks what it writes.
 - An intended change of rendering: `ATELIER_REDO=1 pytest tests/test_references.py`, then look at the frames.
-- A translation or a cleanup that must not change behaviour: `python dev/same_code.py FILE…` checks that only
-  comments and docstrings changed since the last commit.

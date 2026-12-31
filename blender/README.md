@@ -45,7 +45,7 @@ Paths written in a scenario (photos, textures) are relative to the folder Blende
 the film folder. Data shared by all films (elevation, materials, skies) is read from `data/` at the root of the
 repository, relative to the script.
 
-`python dev/check_blender_refs.py` checks that every script named in the package, the examples and the
+`python tests/check_blender_refs.py` checks that every script named in the package, the examples and the
 documentation exists, and that the scripts find the modules and the data folder they name. It does not start
 Blender. `ATELIER_TEST_BLENDER=1 python -m pytest tests/test_blender_scenes.py` does: every scene is run once, small
 (160 x 90, 2 samples, one frame), through the job queue, on the scenarios of `tests/blender_scenarios/`.
@@ -213,6 +213,6 @@ parameters, were left where they are on purpose.
 - Read the command line with `lib/bl_setup.py`, or start from a toolbox (`brick_toolbox`, `paper_studio`,
   `thread_workshop`) with `from … import *` after the `sys.path.insert` of its folder.
 - Keep the Cycles settings in the scene. Move code to `lib/` only when it is identical in two scenes.
-- Run `python dev/check_blender_refs.py` and add a line to the tables above.
+- Run `python tests/check_blender_refs.py` and add a line to the tables above.
 - Give it a smoke run: a small scenario in `tests/blender_scenarios/` (written by `make_scenarios.py` there) and a
   line in the table of `tests/test_blender_scenes.py`.

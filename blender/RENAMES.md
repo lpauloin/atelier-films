@@ -4,7 +4,7 @@
 `temps_c_*`). It is now organized by function. A film made before the reorganization still names the old files:
 this table says what to write instead. Paths are relative to `blender/`.
 
-`python dev/check_blender_refs.py` reads this table: it reports any old name still written in the package, the
+`python tests/check_blender_refs.py` reads this table: it reports any old name still written in the package, the
 examples, the tests or the documentation.
 
 ## Files
