@@ -50,7 +50,7 @@ class SwayingParade:
         o[H - hk :] = K[::-1, W - dx : 2 * W - dx]
         gap = int(H * 0.09)
         tot = sum(a.shape[1] for a in T) + gap * (len(T) - 1)
-        x = W * 0.5 - T[0].shape[1] / 2 - (tot - T[0].shape[1] / 2 - T[-1].shape[1] / 2) * engine._ease_in_out(u)
+        x = W * 0.5 - T[0].shape[1] / 2 - (tot - T[0].shape[1] / 2 - T[-1].shape[1] / 2) * engine.ease_in_out(u)
         for i, a in enumerate(T):
             h, w = a.shape[:2]
             if -w * 1.2 < x < W + w * 0.2:

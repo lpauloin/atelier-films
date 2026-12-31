@@ -56,7 +56,7 @@ import types as _types
 from PIL import Image, ImageDraw, ImageFont  # noqa: F401
 from atelier.core import layers  # noqa: F401  (handed on to the themes that star-import the engine)
 from atelier.core import settings as _settings
-from atelier.core.tweens import smooth, ease_out, _ease_in_out  # noqa: F401
+from atelier.core.tweens import smooth, ease_out, ease_in_out  # noqa: F401
 from atelier.core.view_keys import class_key  # noqa: F401
 from atelier.core.typeset import font, glyph, write_text, text_width, label, pin, _pin_art  # noqa: F401
 from atelier.core.lighting import dust, glow, find_sun, bloom, rays, _dust_seeds  # noqa: F401

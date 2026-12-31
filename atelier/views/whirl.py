@@ -39,7 +39,7 @@ class WhirlingPrint:
         o = cv2.convertScaleAbs(engine.zoomed(K[int(H * 0.15) : int(H * 0.15) + H, int(W * 0.15) : int(W * 0.15) + W], 1.02 + 0.05 * u), alpha=s.dim)
         a = s.print_of(H)
         h, w = a.shape[:2]
-        ang = -360 * s.turns * engine._ease_in_out(u)
+        ang = -360 * s.turns * engine.ease_in_out(u)
         k = 1 + 0.05 * abs(math.sin(t / s.step * math.pi))
         e = ease_out(t / 0.5, 3)
         M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, k * (0.6 + 0.4 * e) * (1 + 0.45 * smooth((u - 0.86) / 0.14)))

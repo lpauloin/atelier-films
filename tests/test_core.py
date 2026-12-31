@@ -149,7 +149,7 @@ NAMES = {  # what montages and themes reach for, module by module
         "Slide",
         "pin",
         "ReliefMap",
-        "_ease_in_out",
+        "ease_in_out",
         "_layers",
     ],
     montage: [

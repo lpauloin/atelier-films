@@ -65,7 +65,7 @@ class StitchedPano:
 
     def image(s, t, d, W, H, under=None):
         a = stitched(s.f, H, s.ref)
-        u = engine._ease_in_out(min(1.0, t / max(d, 0.1)))
+        u = engine.ease_in_out(min(1.0, t / max(d, 0.1)))
         x = (a.shape[1] - W) * (s.x[0] + (s.x[1] - s.x[0]) * u)
         return s.caption(cv2.warpAffine(a, np.float32([[1, 0, -x], [0, 1, 0]]), (W, H), flags=cv2.INTER_LINEAR), t, d)  # sub-pixel displacement: no jerks
 
@@ -81,6 +81,6 @@ def whole_photo(n, H, read=5000):
 def glide(a, t, d, W, H, x=(0.0, 1.0)):
     """The frame W x H of the strip `a` (H pixels high) t seconds into a shot of d seconds: the camera travels from x[0] to x[1]
     (fractions of the hidden width) with a gentle start and stop, by fractions of a pixel."""
-    u = engine._ease_in_out(min(1.0, t / max(d, 0.1)))
+    u = engine.ease_in_out(min(1.0, t / max(d, 0.1)))
     dx = (a.shape[1] - W) * (x[0] + (x[1] - x[0]) * u)
     return cv2.warpAffine(a, np.float32([[1, 0, -dx], [0, 1, 0]]), (W, H), flags=cv2.INTER_LINEAR)

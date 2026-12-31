@@ -404,7 +404,7 @@ def render(film, env):
     for f in (f"{film}/{MONTAGE}.py", f"{film}/{SHORT_MONTAGE}.py"):
         os.remove(f)
     for f in os.listdir(film):
-        if f.startswith(("render trial", "short trial", "legacy trial")) and f.endswith(".mp4"):
+        if f.startswith(("render trial", "short trial", "other trial")) and f.endswith(".mp4"):
             os.remove(f"{film}/{f}")
     for d in ("seg360p", "seg1152p", "seg"):
         shutil.rmtree(f"{film}/work/{d}", ignore_errors=True)
@@ -505,7 +505,7 @@ def test_patch_preview(render, film, env, tmp_path):
     assert r.returncode == 1 and "Traceback" not in r.stderr
 
 
-LEGACY_SEGMENTS = """
+OTHER_SEGMENTS = """
 import os
 from atelier import project
 from atelier.core import montage
@@ -520,17 +520,17 @@ if __name__ == "__main__":
 
 @video
 @pytest.mark.slow
-def test_patch_legacy_layout(render, film, env):
-    """segments of 300 frames in work/seg, as films rendered before `atelier final` have them"""
-    r = subprocess.run([sys.executable, "-c", LEGACY_SEGMENTS], cwd=film, env=env, capture_output=True, text=True, timeout=600)
+def test_patch_segments_kept_elsewhere(render, film, env):
+    """segments of 300 frames in work/seg: another folder and another length than those of `atelier final`"""
+    r = subprocess.run([sys.executable, "-c", OTHER_SEGMENTS], cwd=film, env=env, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr[-1500:]
     folder = film + "/work/seg"
     before = {f: os.stat(f"{folder}/{f}").st_mtime_ns for f in ("f000.mp4", "f001.mp4", "f002.mp4")}
-    r = tool("patch", "2", "--legacy", "--name", "legacy trial", "--montage", MONTAGE, "--size", SMALL, film=film, env=env)
+    r = tool("patch", "2", "--segments", "work/seg", "--segment-frames", "300", "--name", "other trial", "--montage", MONTAGE, "--size", SMALL, film=film, env=env)
     assert r.returncode == 0, r.stderr[-1500:]
     after = {f: os.stat(f"{folder}/{f}").st_mtime_ns for f in before}
     assert [f for f in after if after[f] != before[f]] == ["f002.mp4"], "600 frames in the first two segments, the rest in the third"
-    s = streams(f"{film}/legacy trial - 360p.mp4")
+    s = streams(f"{film}/other trial - 360p.mp4")
     assert int(s["video"]["nb_read_packets"]) in (629, 630) and "audio" not in s, "no sound.m4a next to these segments: a silent film"
     assert not os.path.exists(folder + "/fingerprint.txt"), "no fingerprint is invented for segments that never had one"
 

@@ -28,7 +28,7 @@ class RisingReflection(staging.Staging):
         cx, cy = s.anchor or (cx, cy)
         im = view(a, W, H, cx, cy, 1.0 + 0.03 * u)
         s.check(s.n, cx, cy, 1.03, W, H)
-        e = engine._ease_in_out((u - s.water) / s.rise)
+        e = engine.ease_in_out((u - s.water) / s.rise)
         e = min(1.0, max(0.0, e if 0 <= (u - s.water) / s.rise <= 1 else float(u > s.water)))
         o = np.empty_like(im)
         Y, X = np.mgrid[0:H, 0:W].astype(np.float32)

@@ -146,7 +146,7 @@ class SharpSubject(engine.Slide):
         h, w = a.shape[:2]
         A, B = s.windows(w / h, W / H)
         u = min(1.0, t / max(d, 0.1))
-        q = engine._ease_in_out(u) if d > 3.2 else 0.72 * ease_out(u, 2.6) + 0.28 * u
+        q = engine.ease_in_out(u) if d > 3.2 else 0.72 * ease_out(u, 2.6) + 0.28 * u
         x, y, l = (A[i] + (B[i] - A[i]) * q for i in range(3))  # noqa: E741
         S = W / (l * w)
         M = np.float32([[S, 0, -x * w * S], [0, S, -y * h * S]])

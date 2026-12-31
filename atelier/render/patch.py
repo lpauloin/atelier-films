@@ -19,8 +19,7 @@ for `atelier final`.
 - `--no-1080p`: do not make the 1080p copy again;
 - `--processes N`: views prepared in parallel (3); the segments themselves are rendered one after the other;
 - `--segments FOLDER`, `--segment-frames N`: for segments kept elsewhere or of another length. Those of
-  `atelier 4k` are 300 frames long: `--segments "work/seg/NAME - 4K" --segment-frames 300`. `--legacy` stands for
-  `--segments work/seg --segment-frames 300`, the layout used before `atelier final` existed.
+  `atelier 4k` are 300 frames long: `--segments "work/seg/NAME - 4K" --segment-frames 300`.
 
 Writes the new segments in `work/seg4k`, then `NAME - 4K.mp4` and `NAME - 1080p.mp4` in the film folder. The sound
 is not mixed again: it is `sound.m4a`, kept next to the segments. The fingerprint of the montage (see `atelier final`)
@@ -36,7 +35,6 @@ import sys
 from atelier import project
 from atelier.render import final
 
-LEGACY_SEGMENT_FRAMES = 300
 
 
 def preview(module, t0, t1, file, segment_frames=final.SEGMENT_FRAMES):
@@ -112,12 +110,11 @@ def main(argv=None):
     p.add_argument("--size", type=final.size, default=(final.WIDTH, final.HEIGHT), metavar="WxH", help="size of the film (3840x2160 by default)")
     p.add_argument("--segments", dest="folder", metavar="FOLDER", help="folder of the segments (default: the one of atelier final)")
     p.add_argument("--segment-frames", type=int, metavar="N", help=f"frames per segment ({final.SEGMENT_FRAMES} by default)")
-    p.add_argument("--legacy", action="store_true", help=f"segments of {LEGACY_SEGMENT_FRAMES} frames in work/seg, as before atelier final existed")
     p.add_argument("--processes", type=int, default=final.PROCESSES, help=f"views prepared in parallel ({final.PROCESSES})")
     p.add_argument("--no-1080p", action="store_true", help="do not make the 1080p copy again")
     a = p.parse_args(argv)
     module = a.montage.removesuffix(".py")
-    segment_frames = a.segment_frames or (LEGACY_SEGMENT_FRAMES if a.legacy else final.SEGMENT_FRAMES)
+    segment_frames = a.segment_frames or final.SEGMENT_FRAMES
     if segment_frames < 1:
         p.error("--segment-frames: at least 1")
     if a.preview:
@@ -130,7 +127,7 @@ def main(argv=None):
         return 0
     if not 1 <= len(a.numbers) <= 2:
         p.error("give the segment to render again, or the first and the last: atelier patch 12 15")
-    folder = os.path.abspath(a.folder) if a.folder else (project.D + "/work/seg" if a.legacy else None)
+    folder = os.path.abspath(a.folder) if a.folder else None
     return patch(a.numbers[0], a.numbers[-1], a.name, module, *a.size, folder, segment_frames, a.processes, not a.no_1080p)
 
 

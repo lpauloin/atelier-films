@@ -147,7 +147,7 @@ class PaintedMap:
         A, Cc, E, N = s.painting(S)
         Wm, Hm = A.shape[1], A.shape[0]
         u = min(1.0, t / max(d, 0.1))
-        k = engine._ease_in_out(min(1.0, u / s.arrival)) if s.arrival < 1 else engine._ease_in_out(u)
+        k = engine.ease_in_out(min(1.0, u / s.arrival)) if s.arrival < 1 else engine.ease_in_out(u)
         (x0, y0, z0), (x1, y1, z1) = s.framings[s.de], s.framings[s.a]
         z = map_camera.log_zoom(z0, z1, k) * (1 + s.drift * u)
         cx, cy = map_camera.lerp(x0, x1, k), map_camera.lerp(y0, y1, k)

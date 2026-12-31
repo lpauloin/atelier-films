@@ -63,7 +63,7 @@ class Filmstrip:
         b = s.strip_of(s.ns, int(H * s.hh))
         h, w = b.shape[:2]
         o = engine.zoomed(s.backdrop(s.background, W, H, 0.55, 7), 1.03 + 0.05 * u)
-        x = W * 0.30 - (w - W * 0.40) * engine._ease_in_out(u)
+        x = W * 0.30 - (w - W * 0.40) * engine.ease_in_out(u)
         M = cv2.getRotationMatrix2D((W / 2, H / 2), s.ang, 1.0)
         M = M @ np.float32([[1, 0, x], [0, 1, (H - h) / 2], [0, 0, 1]])
         return s.caption(paste.paste_print(o, b, M, (0, H * 0.022), H * 0.018, 0.55), t, d)

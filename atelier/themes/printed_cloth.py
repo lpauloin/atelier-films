@@ -7,7 +7,7 @@ import cv2, numpy as np, os, math, functools, subprocess, json
 from PIL import Image, ImageDraw
 from atelier.core import engine
 from atelier.core.engine import *
-from atelier.core.engine import _layers, _ease_in_out
+from atelier.core.engine import _layers
 from atelier.views import clip_view, freeze_print
 from atelier.themes import cloth_motifs
 from atelier.text import glyphs, plates

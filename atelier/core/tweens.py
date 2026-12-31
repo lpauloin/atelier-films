@@ -27,5 +27,3 @@ def ease_in_out(u):
     """Position (0..1) at fraction u of a long move: 45 % steady travel, 55 % a move that starts and stops at rest."""
     return 0.45 * u + 0.55 * (u - math.sin(2 * math.pi * u) / (2 * math.pi))  # starts and stops gently
 
-
-_ease_in_out = ease_in_out  # the name the engine hands on

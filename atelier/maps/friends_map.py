@@ -192,7 +192,7 @@ class FriendsMap:
         a, b = 0.0, 1.0
         for _ in range(24):
             m = (a + b) / 2
-            if engine._ease_in_out(m) * (n - 1) < j - 0.02:
+            if engine.ease_in_out(m) * (n - 1) < j - 0.02:
                 a = m
             else:
                 b = m
@@ -220,7 +220,7 @@ class FriendsMap:
         t0 = s.intro * s.step
         t1 = max(t0 + 1.0, d - 0.5 - s.end * s.step)
         p = min(1.0, max(0.0, (tb - t0) / (t1 - t0)))
-        p = engine._ease_in_out(p) * (n - 1)  # progress of the line, in stages
+        p = engine.ease_in_out(p) * (n - 1)  # progress of the line, in stages
         P_ = np.array([s.T(e[1][0], e[1][1], W, H) for e in s.e])
 
         def pos(q):

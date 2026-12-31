@@ -81,7 +81,6 @@ def test_curves_start_at_zero_and_end_at_one():
     assert tweens.smooth(0.5) == pytest.approx(0.5) and tweens.ease_in_out(0.5) == pytest.approx(0.5)
     assert tweens.ease_out(0.25) > 0.25 > tweens.smooth(0.25), "ease_out starts fast, smooth starts gently"
     assert tweens.ease_out(0.2, 8) > tweens.ease_out(0.2, 2), "the larger k, the faster the start"
-    assert tweens._ease_in_out is tweens.ease_in_out
 
 
 # ---------- view_keys

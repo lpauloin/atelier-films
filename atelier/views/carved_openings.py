@@ -210,7 +210,7 @@ class TurningShaft(LookHooks):
         a, S, wall, mf, shade = s.remember(("circle", s.n, frozen(s.c), s.r, s.rock_wall, W, H), maker, 3)
         h, w = a.shape[:2]
         u = min(1.0, t / max(d, 0.1))
-        ang = 360 * (s.departure + s.turns * (0.3 * u + 0.7 * engine._ease_in_out(u)))
+        ang = 360 * (s.departure + s.turns * (0.3 * u + 0.7 * engine.ease_in_out(u)))
         ctr = (s.c[0] * w, s.c[1] * h)
         M = cv2.getRotationMatrix2D(ctr, ang, S)
         M[0, 2] += W / 2 - ctr[0]
