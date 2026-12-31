@@ -125,7 +125,7 @@ SOLIDS = {
 
 
 def sheet(f, folder, names, n=3, k=4, solids=SOLIDS):
-    """sheet of n x n elements on a white background -> dossier/<name>.png (enlarged k times) and its vector outline; to be called once.
+    """sheet of n x n elements on a white background -> folder/<name>.png (enlarged k times) and its vector outline; to be called once.
     The background is whatever is connected to the border; enclosed whites are holes except in "solids"; the cut line follows the estimated transparency (edge color against white) and moves in by half a pixel;
     any color mixed with white at the edge is replaced by the nearest solid color: no fringe, only the edge of the paper remains, the same everywhere"""
     import cv2, os, json

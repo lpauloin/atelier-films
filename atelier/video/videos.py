@@ -28,9 +28,6 @@ that stabilization gained nothing.
 
 The color grading is learned on a median image of the clip (`layers.grade`, at half strength: a video
 already has contrast) and applied as it is to all its images: no color change in the middle of a shot.
-
-Without clips.json, but with work/film0/shots.json, the list is the one of the film this tool was written for,
-a trip to Madagascar (`madagascar_clips`): kept so that this film can be made again.
 """
 
 import argparse
@@ -51,45 +48,9 @@ CLIPS = D + "/work/clips"
 LIST = D + "/clips.json"
 
 
-def madagascar_clips():
-    """Return the original list: the shots kept from an existing film (cut up in work/film0/shots.json) and the videos of the trip."""
-    GO = "originals/RAC_Madagascar (tuvideo.matiasmx.com).mp4"
-    with open(D + "/work/film0/shots.json") as f:
-        PL = json.load(f)
-    KEPT = "2 4 8 9 10 12 13 15 17 18 19 20 21 22 23 26 28 30 31 33 35 36 37 38 39 41 42 43 44 45 46 47 48 49 50 51 52 53 55 56 57 59 60 61 62 63 64 65 67 71 72 73 74 75 76 78 79 81 83 85 86 87"
-    # (name, source, start, duration, original sound?, stabilization mode)
-    P = [(f"g{i:02d}", GO, PL[i][0] + 0.2, min(10.0, PL[i][1] - PL[i][0] - 0.4), False, "smooth") for i in map(int, KEPT.split()) if PL[i][1] - PL[i][0] > 1.6]
-
-    def R(n, f, a, d, m="smooth"):
-        return (n, "originals/" + f, a, d, True, m)
-
-    return P + [
-        R("maisons", "LAU_MVI_0167.MOV", 0, 12),
-        R("geyser", "LAU_MVI_0259.MOV", 0, 10.5),
-        R("chant_porteurs", "LAU_MVI_0467.MOV", 16, 34),
-        R("tsingy_pano", "LAU_MVI_0684.MOV", 0, 18),
-        R("lemur_sol", "LAU_MVI_0721.MOV", 0, 14),
-        R("lemur_tronc", "LAU_MVI_0721.MOV", 22, 12),
-        R("piste_4x4", "LAU_MVI_0783.MOV", 0, 9),
-        R("lemur_gris", "LAU_MVI_0803.MOV", 0, 36),
-        R("sifakas", "LAU_MVI_0851.MOV", 76, 16),
-        R("feu", "LAU_MVI_1062.MOV", 0, 19),
-        R("rizieres_zebu", "LAU_MVI_1115.MOV", 0, 10),
-        R("orage_bivouac", "MIN_1_La pluie.avi", 0, 36),
-        R("mante1", "MIN_4_Visite nocturne.avi", 0, 14),
-        R("mante2", "MIN_6_La vie sexuelle de la mante.avi", 0, 36, "tripod"),
-        R("canoe", "MIN_7_Le canoë enchanté.avi", 0, 40),
-        R("pickup", "MIN_8_Le dormeur du pick-up.avi", 0, 36),
-        R("lemurs_famille1", "MIN_9_Chamailleries matinales.avi", 0, 9, "tripod"),
-        R("lemurs_famille2", "MIN_10_Toilettage familiale.avi", 0, 19, "tripod"),
-    ]
-
-
 def clip_list():
     """Return the list of clips of the film: [(name, source, start, duration, original sound?, stabilization mode)]."""
     if not os.path.isfile(LIST):
-        if os.path.isfile(D + "/work/film0/shots.json"):
-            return madagascar_clips()
         raise SystemExit(
             f"no list of clips: write {LIST}\n"
             '[{"name": "geyser", "source": "originals/MVI_0259.MOV", "start": 0, "duration": 10.5, "sound": true, "mode": "smooth"}]\n'
