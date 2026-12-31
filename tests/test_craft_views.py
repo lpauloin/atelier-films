@@ -30,7 +30,7 @@ W, H = 160, 90
 
 @pytest.fixture(scope="module")
 def names(film):
-    return sorted(photos.FICH)[:8]
+    return sorted(photos.FILES)[:8]
 
 
 @pytest.fixture(scope="module")
@@ -49,18 +49,18 @@ class Still:
     """a view that shows one grey"""
 
     def __init__(s, v, n="X"):
-        s.v, s.n, s.forme = v, n, "plein"
+        s.v, s.n, s.form = v, n, "full"
 
     def nu(s, u, W, H):
         return flat(s.v, W, H)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return flat(s.v, W, H)
 
 
 class Shot:
-    def __init__(s, vue, tr="coupe"):
-        s.vue, s.tr, s.t0, s.temps = vue, tr, 2.4, 4
+    def __init__(s, view, tr="cut"):
+        s.view, s.tr, s.t0, s.beats = view, tr, 2.4, 4
 
 
 def near(a, b):
@@ -70,20 +70,20 @@ def near(a, b):
 # ---------------------------------------------------------------- slow pushes
 def test_sliding_push_zooms_slides_and_holds_its_ends(names):
     v = slow_push.SlidingPush(names[0], z=(1.0, 2.0), d=(0.1, 0.0), c=(0.4, 0.5))
-    x0, y0, w0, h0 = v.fenetre(1.0)
-    x1, y1, w1, h1 = v.fenetre(2.0, 1.0)
+    x0, y0, w0, h0 = v.view_window(1.0)
+    x1, y1, w1, h1 = v.view_window(2.0, 1.0)
     assert w1 == pytest.approx(w0 / 2) and x1 + w1 / 2 == pytest.approx(0.5), "twice the zoom, and the centre has slid by 0.1"
     assert np.array_equal(v.image(0.0, 4.0, W, H), v.image(0.25, 4.0, W, H)) and np.array_equal(v.image(3.75, 4.0, W, H), v.image(4.0, 4.0, W, H))
     assert v.image(1.0, 4.0, W, H).shape == (H, W, 3) and not np.array_equal(v.image(0.25, 4.0, W, H), v.image(3.75, 4.0, W, H))
-    assert v.forme == "tirage"
+    assert v.form == "print"
 
 
 def test_cut_at_ends_looks_only_at_its_views(names):
     L = [Shot(slow_push.SlidingPush(n, (1.0, 3.0))) for n in names] + [Shot(Still(5))]
     found = slow_push.cut_at_ends(L)
-    assert all(n in names and when in ("début", "fin") and len(face) == 4 and len(window) == 4 for n, _, when, face, window in found)
+    assert all(n in names and when in ("start", "end") and len(face) == 4 and len(window) == 4 for n, _, when, face, window in found)
     assert slow_push.cut_at_ends([Shot(Still(5))]) == []
-    assert len(slow_push.cut_at_ends(L, marge=(5.0, 5.0, 5.0))) >= len(found), "wider hair margins cut more often"
+    assert len(slow_push.cut_at_ends(L, margin=(5.0, 5.0, 5.0))) >= len(found), "wider hair margins cut more often"
 
 
 def test_cover_window_and_cut(names):
@@ -116,24 +116,24 @@ def test_resting_push_reads_through_its_hook(names):
 
     assert (Graded(names[0]).image(1.0, 4.0, W, H) == 77).all()
     v = slow_push.RestingPush(names[0], z=(1.0, 1.3))
-    assert v.fen(0.0) == v.fen(-1.0) and v.fen(1.0)[2] == pytest.approx(v.fen(0.0)[2] / 1.3)
-    assert v.image(2.0, 4.0, W, H).shape == (H, W, 3) and v.ancre == (0.5, 0.5)
+    assert v.visible_window(0.0) == v.visible_window(-1.0) and v.visible_window(1.0)[2] == pytest.approx(v.visible_window(0.0)[2] / 1.3)
+    assert v.image(2.0, 4.0, W, H).shape == (H, W, 3) and v.anchor == (0.5, 0.5)
 
 
-def test_picture_push_shows_a_file_of_visuels(film, picture):
-    os.makedirs(f"{film}/visuels", exist_ok=True)
-    cv2.imwrite(f"{film}/visuels/craft_set.png", flat(120, 320, 180))
+def test_picture_push_shows_a_file_of_visuals(film, picture):
+    os.makedirs(f"{film}/visuals", exist_ok=True)
+    cv2.imwrite(f"{film}/visuals/craft_set.png", flat(120, 320, 180))
 
     class Corner(slow_push.PicturePush):
         lim = (0.0, 0.0, 0.5, 0.5)
 
     try:
         v = Corner("craft_set.png")
-        x, y, w, h = v.fen(1.0)
+        x, y, w, h = v.visible_window(1.0)
         assert x + w <= 0.5 + 1e-9 and y + h <= 0.5 + 1e-9, "the camera never leaves the allowed area"
         assert near(v.image(1.0, 4.0, W, H), flat(120)) < 2
     finally:
-        os.remove(f"{film}/visuels/craft_set.png")  # the demo film is shared by every test: leave no sheet behind
+        os.remove(f"{film}/visuals/craft_set.png")  # the demo film is shared by every test: leave no sheet behind
 
 
 def test_living_push_melts_registered_poses(film, names):
@@ -146,7 +146,7 @@ def test_living_push_melts_registered_poses(film, names):
         def registered(s, L):
             return files, (0.0, 0.0, 1.0, 1.0)
 
-        def melange(s, t, d):
+        def blend(s, t, d):
             return (0, 0.5) if t < 1 else (1, 0.0)
 
     v = Living([names[0], names[1]], c=(0.5, 0.5))
@@ -156,7 +156,7 @@ def test_living_push_melts_registered_poses(film, names):
         def aligned(s):
             return files
 
-    p = Posed([names[0], names[1]], pas=1.0, c=(0.5, 0.5))
+    p = Posed([names[0], names[1]], step=1.0, c=(0.5, 0.5))
     assert near(p.image(0.5, 4.0, W, H), flat(40)) < 3 and near(p.image(2.0, 4.0, W, H), flat(200)) < 3
     assert 60 < p.image(1.25 + 0.07, 4.0, W, H).mean() < 180, "a short dissolve between two poses"
 
@@ -167,7 +167,7 @@ def test_ripple_moves_the_middle_and_spares_edges_and_protected_areas():
     assert np.array_equal(waving_print.ripple(a, 0.0), a), "it starts from rest"
     r = waving_print.ripple(a, 2.0, 0.05)
     assert not np.array_equal(r[30:60, 50:110], a[30:60, 50:110]) and np.array_equal(r[0], a[0]) and np.array_equal(r[:, 0], a[:, 0])
-    kept = waving_print.ripple(a, 2.0, 0.05, proteger=[(0.4, 0.4, 0.2, 0.2)])
+    kept = waving_print.ripple(a, 2.0, 0.05, protect=[(0.4, 0.4, 0.2, 0.2)])
     assert np.array_equal(kept[38:52, 68:92], a[38:52, 68:92])
 
 
@@ -180,13 +180,13 @@ def test_rippling_view_labels_only_when_it_has_a_place(names):
             return o
 
     assert Wave(names[0], 0.03).image(1.0, 4.0, W, H).shape == (H, W, 3) and not seen
-    v = Wave(names[0], 0.03, lieu=("A", "b"))
+    v = Wave(names[0], 0.03, place=("A", "b"))
     assert not np.array_equal(v.image(2.0, 4.0, W, H), slow_push.SlidingPush(names[0]).image(2.0, 4.0, W, H))
-    assert seen == [1.75] and v.forme == "ondule"
+    assert seen == [1.75] and v.form == "rippling"
 
 
 def test_pressed_page_lays_its_prints_one_by_one(names, picture):
-    v = pressed_page.PressedPage(names[:2], ecart=1.0, page=picture)
+    v = pressed_page.PressedPage(names[:2], gap=1.0, page=picture)
     empty, one, two = (v.image(t, 6.0, W, H) for t in (0.0, 1.0, 2.5))
     changed = lambda a, b: (np.abs(a.astype(int) - b).sum(2) > 60).mean(0)  # noqa: E731
     assert changed(one, empty)[: W // 2].mean() > 0.3 > changed(one, empty)[W // 2 :].mean(), "the left print first"
@@ -218,8 +218,8 @@ def test_kaleidoscope_starts_on_one_photo_and_ends_on_the_other():
 
 # ---------------------------------------------------------------- hung prints
 class Red:
-    def cord(s, o, xc, r, y0=0, y1=None, ombre=0.5, vert=True):
-        return cord.draw(o, xc, r, y0, y1, ombre, vert)
+    def cord(s, o, xc, r, y0=0, y1=None, shadow=0.5, vertical=True):
+        return cord.draw(o, xc, r, y0, y1, shadow, vertical)
 
 
 def red(o):
@@ -242,7 +242,7 @@ def test_hanging_scrolls_unroll_in_turn(names, picture):
         pass
 
     tall = [n for n in names if photos.photo(n, 100).shape[0] > photos.photo(n, 100).shape[1]][:2] or names[:1]
-    v = Scrolls(tall, picture, ecart=1.0, haut=0.7, duree=1.0)
+    v = Scrolls(tall, picture, gap=1.0, height=0.7, duration=1.0)
     start, later = v.image(0.3, 6.0, 320, 180), v.image(4.0, 6.0, 320, 180)
     assert start.shape == (180, 320, 3) and red(start).any(), "the cords are there from the start"
     rows = lambda o: (np.abs(o.astype(int) - hung_prints.soft_backdrop(320, 180, picture)[21:201, 32:352]).sum(2) > 80).any(1).sum()  # noqa: E731
@@ -257,7 +257,7 @@ def test_rope_line_sweeps_from_print_to_print(names, picture):
     assert abs(v.cam(0.0)) < 0.03 and v.cam(1.5) == pytest.approx(1, abs=0.03) and v.cam(2.9) == pytest.approx(2, abs=0.03)
     still, moving = v.image(0.75, 4.0, W, H), v.image(1.25, 4.0, W, H)
     assert still.shape == (H, W, 3) and red(still).any() and not np.array_equal(still, moving)
-    assert np.array_equal(v.une(0.5, W, H), v.image(0.75, 4.0, W, H)), "at rest: one instant, no motion blur"
+    assert np.array_equal(v.one_frame(0.5, W, H), v.image(0.75, 4.0, W, H)), "at rest: one instant, no motion blur"
 
 
 def test_facing_columns_and_their_knot(names, picture):
@@ -270,7 +270,9 @@ def test_facing_columns_and_their_knot(names, picture):
     o = m.image(0.85, 3.0, 320, 180)
     assert o.shape == (180, 320, 3) and red(o)[:, 70:92].any() and red(o)[:, 228:250].any(), "one cord per column"
     assert (o[162, 76:86] == 255).all(), "the date under the left column"
-    assert red(m.une(0.0, 0.0, 320, 180)).sum() > red(m.une(0.0, 0.0, 320, 180, fils=False)).sum() + 100, "fils=False: the prints without their cords"
+    assert red(m.one_frame(0.0, 0.0, 320, 180)).sum() > red(m.one_frame(0.0, 0.0, 320, 180, threads=False)).sum() + 100, (
+        "threads=False: the prints without their cords"
+    )
     knot = hung_prints.KnotReveal(m, Still(33))
     assert red(knot.image(1.3, 5.0, 320, 180))[:, 140:180].any(), "the two cords have met in the middle"
     assert (knot.image(4.9, 5.0, 320, 180) == 33).all(), "then the shared photo, alone"
@@ -286,10 +288,10 @@ def test_labelled_and_pulled_back():
             return o
 
     v = L(Still(9), ("A", "b"), 0.5)
-    assert (v.image(2.0, 4.0, W, H) == 9).all() and seen == [1.25] and v.forme == "plein"
+    assert (v.image(2.0, 4.0, W, H) == 9).all() and seen == [1.25] and v.form == "full"
 
     class Half(Still):
-        def image(s, t, d, W, H, dessous=None):
+        def image(s, t, d, W, H, under=None):
             o = flat(0, W, H)
             o[:, W // 2 :] = 255
             return o
@@ -307,8 +309,8 @@ def test_titled_below_and_side_captions():
         def plate(s, vi, fr, H):
             return np.full((8, 40, 4), 255, np.float32)
 
-        def cord(s, o, xc, r, y0=0, y1=None, ombre=0.5, vert=True):
-            return cord.draw(o, xc, r, y0, y1, ombre, vert)
+        def cord(s, o, xc, r, y0=0, y1=None, shadow=0.5, vertical=True):
+            return cord.draw(o, xc, r, y0, y1, shadow, vertical)
 
     v = T(Still(120), "Title", "below", 0.5, 2.0)
     assert (v.image(0.3, 4.0, W, H) == 120).all() and (v.image(3.5, 4.0, W, H) == 120).all(), "outside its time, the view alone"
@@ -319,7 +321,7 @@ def test_titled_below_and_side_captions():
         def word(s, text, px):
             return np.full((px, 3 * px), 255, np.uint8)
 
-    c = C(Still(0), "1984", "1986", t0=0.5, tenue=3.0)
+    c = C(Still(0), "1984", "1986", t0=0.5, hold=3.0)
     lit = lambda o: np.argwhere(o[..., 0] > 200)[:, 1]  # noqa: E731
     assert not len(lit(c.image(0.5, 6.0, W, H)))
     early, both = lit(c.image(1.2, 6.0, W, H)), lit(c.image(2.5, 6.0, W, H))
@@ -339,7 +341,7 @@ def test_lay_lit_and_tiles(names):
     assert lit_frames.tile(names[0], 40, 60, (0.5, 0.5), 1.0).shape == (60, 40, 3)
 
     class Clip:
-        def tuile(s, t, w, h, c, z):
+        def clip_tile(s, t, w, h, c, z):
             return flat(int(t * 10), w, h)
 
     assert (lit_frames.any_tile(Clip(), 8, 8, None, 1.0, 2.0) == 20).all() and (lit_frames.any_tile(Clip(), 8, 8, None, 1.0, -1.0) == 0).all()
@@ -353,13 +355,13 @@ def test_chain_links_a_lit_view_to_the_one_before_a_cut(names):
     class Chapter:
         pass
 
-    a, b, c = Shot(Still(250)), Shot(Strip(names[:2])), Shot(Strip(names[:2]), tr="fondu")
+    a, b, c = Shot(Still(250)), Shot(Strip(names[:2])), Shot(Strip(names[:2]), tr="crossfade")
     ch = Chapter()
-    ch.plans = [a, b, a, c]
-    assert lit_frames.chain([ch]) == [ch] and b.vue.av == (a.vue, 2.4) and not hasattr(c.vue, "av")
+    ch.shots = [a, b, a, c]
+    assert lit_frames.chain([ch]) == [ch] and b.view.av == (a.view, 2.4) and not hasattr(c.view, "av")
     plain = Strip(names[:2])
-    assert b.vue.image(0.3, 4.0, W, H).mean() > plain.image(0.3, 4.0, W, H).mean() + 50, "the previous view is still there behind"
-    assert np.array_equal(b.vue.image(2.0, 4.0, W, H), plain.image(2.0, 4.0, W, H)), "then it has melted away"
+    assert b.view.image(0.3, 4.0, W, H).mean() > plain.image(0.3, 4.0, W, H).mean() + 50, "the previous view is still there behind"
+    assert np.array_equal(b.view.image(2.0, 4.0, W, H), plain.image(2.0, 4.0, W, H)), "then it has melted away"
 
 
 def test_the_three_lit_views(names):
@@ -372,10 +374,10 @@ def test_the_three_lit_views(names):
     class Lanterns(Night, lit_frames.RisingLanterns):
         pass
 
-    s = Strip([names[0], (names[1], (0.5, 0.5))], pas=1.0, vol=0.4)
+    s = Strip([names[0], (names[1], (0.5, 0.5))], step=1.0, flight=0.4)
     first, second = s.image(0.9, 3.0, W, H), s.image(2.1, 3.0, W, H)
     assert first.dtype == np.uint8 and first[H // 2, W // 2].mean() > 30 and not np.array_equal(first, second)
-    sh = Shutters([names[0], (names[1], (0.5, 0.5)), (names[2], (0.5, 0.5), 1.2)], pas=0.5)
+    sh = Shutters([names[0], (names[1], (0.5, 0.5)), (names[2], (0.5, 0.5), 1.2)], step=0.5)
     assert sh.L[0] == (names[0], None, 1.0) and sh.L[1] == (names[1], (0.5, 0.5), 1.0) and sh.L[2][2] == 1.2 and sh.n == names[0]
     lit = lambda o: (o.max(2) > 60).mean(0)  # noqa: E731
     one, three = lit(sh.image(0.9, 4.0, W, H)), lit(sh.image(3.0, 4.0, W, H))
@@ -409,8 +411,8 @@ def test_water_mirror(names):
         def word(s, text, px):
             return np.full((px, 2 * px), 255, np.uint8)
 
-    v = Mirror([([names[0]], "1984"), ([names[1]], "1986")], pas=1.0, vers=Still(99), suite=1.0)
-    assert v.duree == 3.0 and v.n == names[0]
+    v = Mirror([([names[0]], "1984"), ([names[1]], "1986")], step=1.0, towards=Still(99), continuation=1.0)
+    assert v.duration == 3.0 and v.n == names[0]
     o = v.image(0.8, 4.0, 320, 180)
     assert o.shape == (180, 320, 3) and o[:100].std() > 10 and (o[121:128, 10:20] > 190).all(), "a row above the line, its date under it"
     assert (v.image(3.9, 4.0, 320, 180)[116, 160] == 99).all(), "at the end the horizon opens onto the last view"
@@ -427,7 +429,7 @@ def test_mosaic_tiles(film, names):
     cv2.imwrite(f"{film}/work/craft_thumbs/{names[1]}.jpg", flat(222, 80, 60))
     assert photo_mosaic.small(names[1], f"{film}/work/craft_thumbs").mean() > 215, "the thumbnail made beforehand"
     assert max(photo_mosaic.small(names[1], "/nowhere").shape) == 400, "else the photo"
-    v = photo_mosaic.PhotoMosaic(Still(40, names[0]), Still(90, names[1]), [], names, n=5, attente=1.0)
+    v = photo_mosaic.PhotoMosaic(Still(40, names[0]), Still(90, names[1]), [], names, n=5, waiting=1.0)
     assert (v.image(0.5, 9.0, W, H) == 40).all(), "before the pull-back: the first photo, full frame"
 
 
@@ -467,21 +469,21 @@ def test_figurines_hop_onto_a_fixed_set():
         return m
 
     class Set(figurine_stage.FixedSet):
-        def cotes(s, W, H, w):
+        def sides(s, W, H, w):
             side = flat(7, (W - w) // 2 + 1, H)
             return side, side
 
     scene = Set(picture, mask, lambda: flat(100, 120, 120), (10, 110))
     framed = scene.photo(250, W, H)
     assert framed.shape == (H, W, 3) and (framed[:, 0] == 7).all() and (framed[:, -1] == 7).all() and framed[60, 80].mean() == 250
-    assert scene.masque(250, W, H).shape == (H, W) and scene.vide(W, H)[60, 80].mean() == 100
-    v = figurine_stage.HoppingGroups(scene, [(250, 200), ((150,), 0.5, 1.0)], pas=1.0, va=0.8)
-    assert v.duree() == pytest.approx(2 * 1.0 + 0.5 + 1.0)
+    assert scene.mask(250, W, H).shape == (H, W) and scene.empty(W, H)[60, 80].mean() == 100
+    v = figurine_stage.HoppingGroups(scene, [(250, 200), ((150,), 0.5, 1.0)], step=1.0, va=0.8)
+    assert v.duration() == pytest.approx(2 * 1.0 + 0.5 + 1.0)
     assert np.array_equal(v.image(0.5, 6.0, W, H), scene.photo(250, W, H)) and np.array_equal(v.image(1.9, 6.0, W, H), scene.photo(200, W, H))
     hop = v.image(2.25 + 0.5, 6.0, W, H)
     assert not np.array_equal(hop, scene.photo(200, W, H)) and not np.array_equal(hop, scene.photo(150, W, H)), "on its way"
     assert np.array_equal(v.image(5.5, 6.0, W, H), scene.photo(150, W, H))
-    assert v._bond(0.0) == (0.0, 0.0) and v._bond(1.0)[0] == pytest.approx(1.0)
+    assert v._hop(0.0) == (0.0, 0.0) and v._hop(1.0)[0] == pytest.approx(1.0)
 
 
 def test_group_lineup_ends_on_the_photo(names):
@@ -489,8 +491,8 @@ def test_group_lineup_ends_on_the_photo(names):
     a = photos.photo(n, 400)
     m = np.zeros(a.shape[:2], np.float32)
     m[a.shape[0] // 3 :, a.shape[1] // 4 : 3 * a.shape[1] // 4] = 1
-    v = group_lineup.StudLineUp(n, lambda: m, [[(0.5, 0.3), (0.5, 0.9)]], [1, 0], pas=0.3, debut=0.2, tenue=1.0, nx=20)
-    assert v.duree() == pytest.approx(0.2 + 0.6 + 0.5 + 1.0 + 1.0)
+    v = group_lineup.StudLineUp(n, lambda: m, [[(0.5, 0.3), (0.5, 0.9)]], [1, 0], step=0.3, start=0.2, hold=1.0, nx=20)
+    assert v.duration() == pytest.approx(0.2 + 0.6 + 0.5 + 1.0 + 1.0)
     end = v.image(4.0, 4.0, W, H)
     assert np.array_equal(end, slow_push.cut(n, W, H)), "the photo again"
     start, middle = v.image(0.3, 4.0, W, H), v.image(1.5, 4.0, W, H)

@@ -2,7 +2,7 @@
 
 lay_lit(o, a, x, y, w, h…)   the image laid in a rectangle, with a halo and a fillet of light around it
 tile(n, w, h, c, z)          photo n cropped to w x h around c, zoom z (kept in memory)
-any_tile(n, …, t)            the same for a photo or for a clip (anything with `tuile(t, w, h, c, z)`)
+any_tile(n, …, t)            the same for a photo or for a clip (anything with `clip_tile(t, w, h, c, z)`)
 chain(chapters)              tells each of these views, after a straight cut, which view precedes it
 
 LitFrames        what the three views share: the ground behind (`ground(W, H, x, seed)`, given by the theme) and the
@@ -52,7 +52,7 @@ def tile(n, w, h, c, z):
 
 def any_tile(n, w, h, c, z, t):
     """The tile of a photo (its name), framed on its subject when c is not given, or of a clip t seconds into it."""
-    return tile(n, w, h, c or framing(n, window.aspect(n))[:2], z) if isinstance(n, str) else n.tuile(max(0, t), w, h, c, z)
+    return tile(n, w, h, c or framing(n, window.aspect(n))[:2], z) if isinstance(n, str) else n.clip_tile(max(0, t), w, h, c, z)
 
 
 class LitFrames:
@@ -77,28 +77,28 @@ class LitFrames:
         return o * (1 - k) + v.image(min(du + max(t, 0), du + 0.22), du + 0.5, W, H).astype(np.float32) * k
 
 
-def chain(chapitres):
+def chain(chapters):
     """To be called on the list of chapters: links every LitFrames view that follows a straight cut to the view that precedes it; -> the chapters."""
-    for c in chapitres:
-        for a, b in zip(c.plans, c.plans[1:]):
-            if isinstance(b.vue, LitFrames) and b.tr == "coupe":
-                b.vue.av = (a.vue, a.temps * 0.6)
-    return chapitres
+    for c in chapters:
+        for a, b in zip(c.shots, c.shots[1:]):
+            if isinstance(b.view, LitFrames) and b.tr == "cut":
+                b.view.av = (a.view, a.beats * 0.6)
+    return chapters
 
 
 class StreakingStrip(LitFrames):
     """Film strip that streaks by: the photos pass in a streak and stop dead, each in turn, at the centre.
 
-    ns = [(name, centre) or name]; pas = seconds per photo; vol = duration of the streak; graine = seed of the ground;
-    sens = -1: from the other side. Mixed formats (tall or wide).
+    ns = [(name, centre) or name]; step = seconds per photo; vol = duration of the streak; seed = seed of the ground;
+    direction = -1: from the other side. Mixed formats (tall or wide).
     """
 
-    def __init__(s, ns, pas=1.8, vol=0.5, graine=1, sens=1):
+    def __init__(s, ns, step=1.8, flight=0.5, seed=1, direction=1):
         s.L = [(n, None) if isinstance(n, str) else n for n in ns]
-        s.pas, s.vol, s.g, s.sens = pas, vol, graine, sens
+        s.step, s.flight, s.g, s.direction = step, flight, seed, direction
         s.n = s.L[0][0]
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = t - s.lead
         R = [min(1.62, max(0.70, window.aspect(n))) for n, _ in s.L]
         hh = 0.84 * H
@@ -109,10 +109,10 @@ class StreakingStrip(LitFrames):
             C.append(C[-1] + ws[i - 1] / 2 + ws[i] / 2 + ec)
 
         def ou(t):
-            i = int(min(len(C) - 1, max(0, t // s.pas)))
-            r = t - i * s.pas
-            v = smootherstep((r - s.pas + s.vol) / s.vol) if i < len(C) - 1 else 0
-            de = 0.022 * W * (min(1, r / (s.pas - s.vol)) - 0.5) if i < len(C) else 0
+            i = int(min(len(C) - 1, max(0, t // s.step)))
+            r = t - i * s.step
+            v = smootherstep((r - s.step + s.flight) / s.flight) if i < len(C) - 1 else 0
+            de = 0.022 * W * (min(1, r / (s.step - s.flight)) - 0.5) if i < len(C) else 0
             f = 0.022 * W * -0.5
             a = C[i] + de
             b = C[min(i + 1, len(C) - 1)] + f
@@ -120,11 +120,11 @@ class StreakingStrip(LitFrames):
             return a * (1 - v) + b * v - e
 
         x0, x1 = ou(t - 0.012), ou(t + 0.012)
-        f = s.over_previous(s.ground(W, H, ou(t) / W * 0.35 * s.sens, s.g), t)
+        f = s.over_previous(s.ground(W, H, ou(t) / W * 0.35 * s.direction, s.g), t)
         o = f
         x = (x0 + x1) / 2
         for i, (nm, c) in enumerate(s.L):
-            X = W / 2 + s.sens * (C[i] - x) - ws[i] / 2
+            X = W / 2 + s.direction * (C[i] - x) - ws[i] / 2
             if X > W or X + ws[i] < 0:
                 continue
             di = min(1, abs(C[i] - x) / (0.55 * W))
@@ -139,15 +139,15 @@ class StreakingStrip(LitFrames):
 class FreezingShutters(LitFrames):
     """Vertical strips (tall photos, or photos cropped to a tall format): they go up and down one after the other and freeze on the beat, then barely drift.
 
-    ns = [name, clip, or (name or clip, centre, zoom)]; pas = seconds between two strips.
+    ns = [name, clip, or (name or clip, centre, zoom)]; step = seconds between two strips.
     """
 
-    def __init__(s, ns, pas=0.28, graine=2):
+    def __init__(s, ns, step=0.28, seed=2):
         s.L = [(tuple(n) + (1.0,))[:3] if isinstance(n, (tuple, list)) else (n, None, 1.0) for n in ns]
-        s.pas, s.g = pas, graine
+        s.step, s.g = step, seed
         s.n = next((q[0] for q in s.L if isinstance(q[0], str)), None)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = t - s.lead
         N = len(s.L)
         o = s.over_previous(s.ground(W, H, 0.03 * t, s.g), t)
@@ -156,10 +156,10 @@ class FreezingShutters(LitFrames):
         h = H * 1.0 - 2 * e
         D_ = d - 2 * s.lead
         for i, (n, c, z) in enumerate(s.L):
-            u = smootherstep((t - i * s.pas + 0.1) / 0.6)
+            u = smootherstep((t - i * s.step + 0.1) / 0.6)
             k = 1 if i % 2 else -1
             y = e + k * (1 - u) * 1.15 * H + k * -0.012 * H * (t / D_ - 0.5)
-            a = any_tile(n, round(w * 1.06), round(h * 1.06), c, z, t - i * s.pas)
+            a = any_tile(n, round(w * 1.06), round(h * 1.06), c, z, t - i * s.step)
             m = 0.03 * math.sin(math.pi * min(1, max(0, t / D_)) / 2)
             hh_, ww_ = a.shape[:2]
             f = (m, m, 1 - 2 * m, 1 - 2 * m)
@@ -181,13 +181,13 @@ class RisingLanterns(LitFrames):
     halo = (255, 165, 60)  # around a lantern (BGR)
     rim = (255, 190, 90)  # its lit paper edge
 
-    def __init__(s, ns, places=None, graine=3):
+    def __init__(s, ns, places=None, seed=3):
         s.L = ns
         s.pl = places or (s.P3 if len(ns) == 3 else s.P2)
-        s.g = graine
+        s.g = seed
         s.n = ns[0][0]
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = t - s.lead
         D_ = d - 2 * s.lead
         o = s.over_previous(s.ground(W, H, 0.05 * t, s.g), t)

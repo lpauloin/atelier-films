@@ -12,9 +12,9 @@ class Labelled:
 
     lead = 0.25
 
-    def __init__(s, vue, lieu, t0, coin="bg"):
-        s.v, s.lieu, s.t0, s.coin = vue, lieu, t0, coin
-        s.forme = vue.forme
+    def __init__(s, view, place, t0, corner="bg"):
+        s.v, s.place, s.t0, s.corner = view, place, t0, corner
+        s.form = view.form
 
     def label(s, o, t):
         return o
@@ -22,7 +22,7 @@ class Labelled:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return s.label(s.v.image(t, d, W, H).copy(), t - s.lead - s.t0)
 
 
@@ -30,25 +30,25 @@ class TitledBelow:
     """Chapter opening: a view, and a title at the bottom between t0 and t1, over a shade that rises from the bottom; a cord underlines it.
 
     vi = the title in large type, fr = the line below. A theme gives `plate(vi, fr, H)` -> [h, w, 4] float BGRA, the lettered
-    title, and `cord(o, xc, r, y0, y1, ombre, vert)`.
+    title, and `cord(o, xc, r, y0, y1, shadow, vertical)`.
     """
 
     shade = (74, 34, 14)  # BGR
 
-    def __init__(s, vue, vi, fr, t0=0.7, t1=4.3):
-        s.v, s.vi, s.fr, s.t0, s.t1 = vue, vi, fr, t0, t1
-        s.forme = vue.forme
+    def __init__(s, view, vi, fr, t0=0.7, t1=4.3):
+        s.v, s.vi, s.fr, s.t0, s.t1 = view, vi, fr, t0, t1
+        s.form = view.form
 
     def plate(s, vi, fr, H):
         raise NotImplementedError
 
-    def cord(s, o, xc, r, y0=0, y1=None, ombre=0.5, vert=True):
+    def cord(s, o, xc, r, y0=0, y1=None, shadow=0.5, vertical=True):
         raise NotImplementedError
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.v.image(t, d, W, H)
         u = t - 0.25
         e = smootherstep((u - s.t0) / 0.5) * smootherstep((s.t1 - u) / 0.4)
@@ -70,18 +70,18 @@ class TitledBelow:
 
 
 class PulledBack:
-    """The view slowly pulls back (scale 1 to k, top edge fixed) from t0 on, during dur seconds, to leave room for a title; plain backgrounds only."""
+    """The view slowly pulls back (scale 1 to k, top edge fixed) from t0 on, during duration seconds, to leave room for a title; plain backgrounds only."""
 
-    def __init__(s, vue, t0, dur=1.6, k=0.80):
-        s.v, s.t0, s.dur, s.k = vue, t0, dur, k
-        s.forme = vue.forme
+    def __init__(s, view, t0, duration=1.6, k=0.80):
+        s.v, s.t0, s.duration, s.k = view, t0, duration, k
+        s.form = view.form
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.v.image(t, d, W, H)
-        z = 1 - (1 - s.k) * smootherstep((t - 0.25 - s.t0) / s.dur)
+        z = 1 - (1 - s.k) * smootherstep((t - 0.25 - s.t0) / s.duration)
         return (
             o
             if z > 0.9995
@@ -92,7 +92,7 @@ class PulledBack:
 class SideCaptions:
     """A view with a glowing caption under each half of the frame (two dates, two names): g on the left, d on the right.
 
-    t0 = second the left caption appears (the right one follows half a second later); tenue = seconds they stay. A theme gives
+    t0 = second the left caption appears (the right one follows half a second later); hold = seconds they stay. A theme gives
     `word(text, px)` -> mask of the text px pixels high, and may change `light`, `shade` and `lead`.
     """
 
@@ -100,9 +100,9 @@ class SideCaptions:
     light = np.array((255, 248, 236), np.float32)  # BGR
     shade = (34, 14, 4)
 
-    def __init__(s, duel, g, d, t0=0.6, tenue=4.2):
-        s.v, s.x, s.t0, s.te = duel, (g, d), t0, tenue
-        s.forme = "duel"
+    def __init__(s, duel, g, d, t0=0.6, hold=4.2):
+        s.v, s.x, s.t0, s.te = duel, (g, d), t0, hold
+        s.form = "duel"
 
     def word(s, text, px):
         raise NotImplementedError
@@ -110,7 +110,7 @@ class SideCaptions:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.v.image(t, d, W, H)
         u = t - s.lead - s.t0
         for c, m in enumerate(s.x):

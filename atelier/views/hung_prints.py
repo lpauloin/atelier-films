@@ -10,7 +10,7 @@
     FacingColumns    two stories face to face: two columns of prints moving in opposite directions
     KnotReveal       the two cords of a FacingColumns come together, tie a knot, then part to reveal a shared photo
 
-A theme gives `cord(o, xc, r, y0, y1, ombre, vert)`, which draws its cord (see `compose.cord.draw`), and its colours.
+A theme gives `cord(o, xc, r, y0, y1, shadow, vertical)`, which draws its cord (see `compose.cord.draw`), and its colours.
 """
 
 import functools
@@ -61,29 +61,29 @@ def scroll_mount(n, h, silk=(228, 200, 160), band=(74, 34, 14), fillet=(74, 170,
 
 
 class HangingScrolls:
-    """Vertical photos mounted as scrolls hanging from the cord; each one unrolls in turn in front of the cloth `fond` (a picture file).
+    """Vertical photos mounted as scrolls hanging from the cord; each one unrolls in turn in front of the cloth `background` (a picture file).
 
-    ns = the photos; ecart = seconds between two scrolls; haut = height of a scroll as a fraction of the frame; duree = seconds
+    ns = the photos; gap = seconds between two scrolls; height = height of a scroll as a fraction of the frame; duration = seconds
     a scroll takes to unroll. A theme gives `mount(n, h)` (see `scroll_mount`) and `cord`.
     """
 
     wood = (88, 44, 22)  # the rods (BGR)
     gold = (74, 170, 222)  # their ends
 
-    def __init__(s, ns, fond, ecart=0.45, haut=0.90, duree=1.5):
-        s.ns, s.f, s.ec, s.h, s.du = ns, fond, ecart, haut, duree
-        s.forme = "rouleaux"
+    def __init__(s, ns, background, gap=0.45, height=0.90, duration=1.5):
+        s.ns, s.f, s.ec, s.h, s.du = ns, background, gap, height, duration
+        s.form = "scrolls"
 
     def mount(s, n, h):
         return scroll_mount(n, h)
 
-    def cord(s, o, xc, r, y0=0, y1=None, ombre=0.5, vert=True):
+    def cord(s, o, xc, r, y0=0, y1=None, shadow=0.5, vertical=True):
         raise NotImplementedError
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = max(0.0, t - 0.25)
         u = t / (d - 0.5)
         F = soft_backdrop(W, H, s.f)
@@ -144,19 +144,19 @@ def small_print(n, h, margin=(228, 240, 246)):
 class RopeLine:
     """The rope line: the prints hang from the cord in front of the cloth; the camera sweeps from one to the next, stops on the beat, the prints swing by inertia.
 
-    ns = names, arrets = duration of each stop in seconds (sweep included), fond = picture file of the cloth, sens = 1 to the
-    right, -1 to the left, haut = height of a print, file = seconds of a sweep. A theme gives `cord` and may give
+    ns = names, stops = duration of each stop in seconds (sweep included), background = picture file of the cloth, direction = 1 to the
+    right, -1 to the left, height = height of a print, sweep = seconds of a sweep. A theme gives `cord` and may give
     `print_of(n, h)`.
     """
 
-    def __init__(s, ns, arrets, fond, sens=1, haut=0.80, file=0.62):
-        s.ns, s.ar, s.f, s.sens, s.h, s.fi = ns, arrets, fond, sens, haut, file
-        s.forme = "cordee"
+    def __init__(s, ns, stops, background, direction=1, height=0.80, sweep=0.62):
+        s.ns, s.ar, s.f, s.direction, s.h, s.fi = ns, stops, background, direction, height, sweep
+        s.form = "rope_line"
 
     def print_of(s, n, h):
         return small_print(n, h)
 
-    def cord(s, o, xc, r, y0=0, y1=None, ombre=0.5, vert=True):
+    def cord(s, o, xc, r, y0=0, y1=None, shadow=0.5, vertical=True):
         raise NotImplementedError
 
     def base(s, W, H):
@@ -170,25 +170,25 @@ class RopeLine:
             x += smootherstep((t - T[k] + s.fi * 0.5) / s.fi)
         return x + 0.035 * (t / T[-1] - 0.5)  # never quite still
 
-    def une(s, t, W, H):
+    def one_frame(s, t, W, H):
         """the frame at one instant, without motion blur"""
         c = s.cam(t)
         h = round(s.h * H)
         L = [s.print_of(n, h) for n in s.ns]
-        pas = max(a.shape[1] for a in L) + 0.10 * W
+        step = max(a.shape[1] for a in L) + 0.10 * W
         F = soft_backdrop(W, H, s.f)
         fw = F.shape[1] - W
         n = len(L)
-        fx = int(fw * (0.5 + s.sens * 0.42 * (2 * c / max(1, n - 1) - 1)))
+        fx = int(fw * (0.5 + s.direction * 0.42 * (2 * c / max(1, n - 1) - 1)))
         fx = min(fw, max(0, fx))
         fy = int(0.12 * H)
         o = F[fy : fy + H, fx : fx + W].copy()
         T = np.r_[0, np.cumsum(s.ar)]
         X = np.arange(W, dtype=np.float32)
         y0 = 0.085 * H
-        co = lambda x: y0 + 0.018 * H * np.cos((x - W / 2 + s.sens * c * pas) * 2 * np.pi / pas)  # noqa: E731  (the cord sags under each print)
+        co = lambda x: y0 + 0.018 * H * np.cos((x - W / 2 + s.direction * c * step) * 2 * np.pi / step)  # noqa: E731  (the cord sags under each print)
         for i, a in enumerate(L):
-            xc = W / 2 + s.sens * (i - c) * pas
+            xc = W / 2 + s.direction * (i - c) * step
             w = a.shape[1]
             if xc + w * 0.7 < 0 or xc - w * 0.7 > W:
                 continue
@@ -198,7 +198,7 @@ class RopeLine:
                 g += math.exp(-2.6 * max(0, u)) * math.sin(6.2 * max(0, u)) * (u > 0) - 0.55 * math.sin(math.pi * min(1, max(0, (u + s.fi * 0.5) / s.fi))) * (
                     u <= s.fi * 0.5
                 )
-            g = -s.sens * 2.1 * g + 0.22 * math.sin(1.3 * t + i)
+            g = -s.direction * 2.1 * g + 0.22 * math.sin(1.3 * t + i)
             y = float(co(np.float32(xc))) + 0.004 * H
             M = cv2.getRotationMatrix2D((w / 2, 0.0), g, 1.0)
             M[0, 2] += xc - w / 2
@@ -206,13 +206,13 @@ class RopeLine:
             o = paste.hang_print(o, a, M, (0.010 * W, 0.020 * H), 0.62)
         return s.cord(o, co(X).astype(np.float32), 0.0052 * W, 0, W, 0.5, False)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = max(0.0, t - 0.25)
         v = abs(s.cam(t + 0.008) - s.cam(t - 0.008)) * 0.7 * W
         n = int(min(21, 1 + v // (0.0045 * W)))  # motion blur: average of several instants within the shutter opening
         if n < 2:
-            return s.une(t, W, H)
-        return np.clip(sum(s.une(t + ((k + 0.5) / n - 0.5) / 60, W, H).astype(np.float32) for k in range(n)) / n + 0.5, 0, 255).astype(np.uint8)
+            return s.one_frame(t, W, H)
+        return np.clip(sum(s.one_frame(t + ((k + 0.5) / n - 0.5) / 60, W, H).astype(np.float32) for k in range(n)) / n + 0.5, 0, 255).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- two facing columns
@@ -239,15 +239,15 @@ def half_print(n, W, H, cy, margin=(228, 240, 246)):
 class FacingColumns:
     """Two stories mirrored: two vertical cords, two columns of prints moving in opposite directions, face to face at each stop.
 
-    paires = [(left photo, right photo, left cy, right cy)]; the left column goes up, the right one goes down, and each pair
-    stops face to face. arrets in seconds, fond = picture file of the cloth, dates = (left, right) written under the columns,
-    file = seconds of a move, entre = the first pair comes in. A theme gives `cord` and `date_plate(text, H)` -> [h, w, 4]
+    pairs = [(left photo, right photo, left cy, right cy)]; the left column goes up, the right one goes down, and each pair
+    stops face to face. stops in seconds, background = picture file of the cloth, dates = (left, right) written under the columns,
+    sweep = seconds of a move, comes_in = the first pair comes in. A theme gives `cord` and `date_plate(text, H)` -> [h, w, 4]
     float BGRA.
     """
 
-    def __init__(s, paires, arrets, fond, dates, file=0.60, entre=True):
-        s.p, s.ar, s.f, s.da, s.fi, s.entre = paires, arrets, fond, dates, file, entre
-        s.forme = "miroir"
+    def __init__(s, pairs, stops, background, dates, sweep=0.60, comes_in=True):
+        s.p, s.ar, s.f, s.da, s.fi, s.comes_in = pairs, stops, background, dates, sweep, comes_in
+        s.form = "mirror"
 
     def print_of(s, n, W, H, cy):
         return half_print(n, W, H, cy)
@@ -255,7 +255,7 @@ class FacingColumns:
     def date_plate(s, text, H):
         raise NotImplementedError
 
-    def cord(s, o, xc, r, y0=0, y1=None, ombre=0.5, vert=True):
+    def cord(s, o, xc, r, y0=0, y1=None, shadow=0.5, vertical=True):
         raise NotImplementedError
 
     def base(s, W, H):
@@ -264,63 +264,63 @@ class FacingColumns:
     def cam(s, t):
         """position of the columns, in pairs, t seconds into the shot"""
         T = np.r_[0, np.cumsum(s.ar)]
-        x = -1 + smootherstep((t + 0.12) / 0.55) if s.entre else 0.0
+        x = -1 + smootherstep((t + 0.12) / 0.55) if s.comes_in else 0.0
         for k in range(1, len(s.p)):
             x += smootherstep((t - T[k] + s.fi * 0.5) / s.fi)
         return x + 0.016 * (t / T[-1] - 0.5)
 
-    def une(s, c, t, W, H, fils=True, dates=1.0):
+    def one_frame(s, c, t, W, H, threads=True, dates=1.0):
         """the frame with the columns at position c; fils = draw the cords; dates = opacity of the dates"""
         F = soft_backdrop(W, H, s.f)
         o = F[int(0.12 * H) : int(0.12 * H) + H, int(0.12 * W) : int(0.12 * W) + W].copy()
         T = np.r_[0, np.cumsum(s.ar)]
-        for cote, x0, sg in ((0, 0.254 * W, 1), (1, 0.746 * W, -1)):
-            if fils:
-                s.cord(o, np.full(H, x0, np.float32) + 0.004 * W * np.sin(np.arange(H, dtype=np.float32) / H * 7 + 1.5 * t + cote * 2), 0.0052 * W, 0, H, 0.5)
+        for side, x0, sg in ((0, 0.254 * W, 1), (1, 0.746 * W, -1)):
+            if threads:
+                s.cord(o, np.full(H, x0, np.float32) + 0.004 * W * np.sin(np.arange(H, dtype=np.float32) / H * 7 + 1.5 * t + side * 2), 0.0052 * W, 0, H, 0.5)
             for i, p in enumerate(s.p):
                 yc = 0.452 * H + sg * (i - c) * 1.02 * H
-                a = s.print_of(p[cote], W, H, p[2 + cote])
+                a = s.print_of(p[side], W, H, p[2 + side])
                 h, w = a.shape[:2]
                 if yc + h * 0.6 < 0 or yc - h * 0.6 > H:
                     continue
-                g = 0.35 * math.sin(1.4 * t + i + 2 * cote) + sum(1.5 * math.exp(-3.0 * (t - z)) * math.sin(7 * (t - z)) for z in T[1:-1] if t > z) * (
-                    1 if cote else -1
+                g = 0.35 * math.sin(1.4 * t + i + 2 * side) + sum(1.5 * math.exp(-3.0 * (t - z)) * math.sin(7 * (t - z)) for z in T[1:-1] if t > z) * (
+                    1 if side else -1
                 )
                 M = cv2.getRotationMatrix2D((w / 2, h / 2), g, 1.0)
                 M[0, 2] += x0 - w / 2
                 M[1, 2] += yc - h / 2
                 o = paste.hang_print(o, a, M, (0.008 * W, 0.018 * H), 0.60)
             if s.da and dates > 0.01:
-                a = s.date_plate(s.da[cote], H)
+                a = s.date_plate(s.da[side], H)
                 h, w = a.shape[:2]
                 x, y = int(x0 - w / 2), int(0.888 * H)
                 k = a[..., 3:] / 255 * dates
                 o[y : y + h, x : x + w] = np.clip(o[y : y + h, x : x + w] * (1 - k) + a[..., :3] * k, 0, 255).astype(np.uint8)
         return o
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = max(0.0, t - 0.25)
         v = abs(s.cam(t + 0.008) - s.cam(t - 0.008)) * H
         n = int(min(21, 1 + v // (0.009 * H)))
         if n < 2:
-            return s.une(s.cam(t), t, W, H)
-        return np.clip(sum(s.une(s.cam(t + ((k + 0.5) / n - 0.5) / 60), t, W, H).astype(np.float32) for k in range(n)) / n + 0.5, 0, 255).astype(np.uint8)
+            return s.one_frame(s.cam(t), t, W, H)
+        return np.clip(sum(s.one_frame(s.cam(t + ((k + 0.5) / n - 0.5) / 60), t, W, H).astype(np.float32) for k in range(n)) / n + 0.5, 0, 255).astype(np.uint8)
 
 
 class KnotReveal:
-    """The two columns of `miroir` (a FacingColumns) leave, the two cords come together, tie a knot, then part to reveal the shared photo `fin` (a view with `nu`)."""
+    """The two columns of `mirror` (a FacingColumns) leave, the two cords come together, tie a knot, then part to reveal the shared photo `end` (a view with `nu`)."""
 
-    def __init__(s, miroir, fin):
-        s.m, s.fin = miroir, fin
-        s.forme = "noue"
+    def __init__(s, mirror, end):
+        s.m, s.end = mirror, end
+        s.form = "knotted"
 
-    def cord(s, o, xc, r, y0=0, y1=None, ombre=0.5, vert=True):
-        return s.m.cord(o, xc, r, y0, y1, ombre, vert)
+    def cord(s, o, xc, r, y0=0, y1=None, shadow=0.5, vertical=True):
+        return s.m.cord(o, xc, r, y0, y1, shadow, vertical)
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = max(0.0, t - 0.25)
         d -= 0.5
         n = len(s.m.p)
@@ -330,18 +330,18 @@ class KnotReveal:
         y = np.arange(H, dtype=np.float32) / H
         z = lambda a: 1 - (1 - min(1.0, max(0.0, a))) ** 3  # noqa: E731
         A = 0.246 * (1 - z((t - 0.15) / 0.95)) + 0.0062 * z((t - 0.15) / 0.95)
-        ouvre = smootherstep((t - 1.65) / 0.85)
-        tw = 2 * np.pi * 5.5 * z((t - 0.55) / 0.95) * (1 - ouvre)
+        opens = smootherstep((t - 1.65) / 0.85)
+        tw = 2 * np.pi * 5.5 * z((t - 0.55) / 0.95) * (1 - opens)
         ph = tw * (y - 0.5)
-        bal = 0.010 * np.sin(7 * y + 2.2 * t) * (A / 0.246)
-        xa, xb = W * (0.5 - A * np.cos(ph) + bal), W * (0.5 + A * np.cos(ph) - bal)
-        o = s.m.une(c, T0 + t, W, H, False, 1 - z(t / 0.5)) if ouvre < 1 else None
-        if ouvre > 0:
-            P = s.fin.nu(max(0.0, t - 1.65) / max(0.1, d - 1.65), W, H)
-            if ouvre >= 1:
+        sway = 0.010 * np.sin(7 * y + 2.2 * t) * (A / 0.246)
+        xa, xb = W * (0.5 - A * np.cos(ph) + sway), W * (0.5 + A * np.cos(ph) - sway)
+        o = s.m.one_frame(c, T0 + t, W, H, False, 1 - z(t / 0.5)) if opens < 1 else None
+        if opens > 0:
+            P = s.end.nu(max(0.0, t - 1.65) / max(0.1, d - 1.65), W, H)
+            if opens >= 1:
                 return P
-            l = 0.56 * W * ouvre
-            b = 0.030 * W * math.sin(math.pi * ouvre) * np.sin(5 * y + 3 * t)
+            l = 0.56 * W * opens
+            b = 0.030 * W * math.sin(math.pi * opens) * np.sin(5 * y + 3 * t)
             xa, xb = xa - l + b, xb + l + b
             X = np.arange(W, dtype=np.float32)[None]
             m = (np.clip(X - xa[:, None] + 0.5, 0, 1) * np.clip(xb[:, None] - X + 0.5, 0, 1))[..., None]

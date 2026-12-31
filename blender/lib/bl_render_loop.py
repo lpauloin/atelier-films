@@ -2,7 +2,7 @@
 workshop.
 
 A job is cut into slices and may be stopped by the queue watchdog: a frame already on disk is skipped (unless
-"--refaire" is on the command line), and each frame is rendered under a temporary name then renamed, so that a file
+"--redo" is on the command line), and each frame is rendered under a temporary name then renamed, so that a file
 that exists is always a whole frame.
 
     for i, f in pending_frames(OUT, I0, I1, ARG):

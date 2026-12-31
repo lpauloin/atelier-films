@@ -1,6 +1,6 @@
 """Film grain: barely visible over the finished frame, the same at every size of the film; and to give matter to an enlarged image.
 
-grain(o, t)              a finish (`engine.FINIR = film_grain.grain`): five plates of grain in a loop
+grain(o, t)              a finish (`engine.FINISH = film_grain.grain`): five plates of grain in a loop
 enlarged(a, W, H)        an image brought to W x H; when it has to be enlarged it is sharpened and grained, so it does not look soft in 4K
 """
 
@@ -20,7 +20,7 @@ def plates(seed=4, strength=2.4, count=5):
 
 
 def grain(o, t):
-    """The frame `o` at time t (seconds) with its grain: a finish to set as `engine.FINIR`."""
+    """The frame `o` at time t (seconds) with its grain: a finish to set as `engine.FINISH`."""
     H, W = o.shape[:2]
     g = plates()[int(t * engine.FPS) % 5]
     g = cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)

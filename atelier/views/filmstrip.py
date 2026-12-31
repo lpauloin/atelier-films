@@ -40,8 +40,8 @@ class Filmstrip:
     photos on the strip (fraction of the frame). The look: `finish(a)`, `caption(o, t, d)`, `strip_of(ns, hp)`.
     """
 
-    def __init__(s, ns, fond=None, angle=-4.0, hauteur=0.60, lieu=None):
-        s.ns, s.fond, s.ang, s.hh, s.lieu, s.dit, s.haut = tuple(ns), fond or ns[0], angle, hauteur, lieu, None, False
+    def __init__(s, ns, background=None, angle=-4.0, height=0.60, place=None):
+        s.ns, s.background, s.ang, s.hh, s.place, s.said, s.top = tuple(ns), background or ns[0], angle, height, place, None, False
 
     def finish(s, a):
         return a
@@ -52,18 +52,18 @@ class Filmstrip:
     def strip_of(s, ns, hp):
         return strip(ns, hp, s.finish)
 
-    def backdrop(s, n, W, H, k=0.62, flou=6):
-        return prints.backdrop(n, W, H, k, flou)
+    def backdrop(s, n, W, H, k=0.62, blur=6):
+        return prints.backdrop(n, W, H, k, blur)
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         u = min(1.0, t / max(d, 0.1))
         b = s.strip_of(s.ns, int(H * s.hh))
         h, w = b.shape[:2]
-        o = engine.zoomed(s.backdrop(s.fond, W, H, 0.55, 7), 1.03 + 0.05 * u)
-        x = W * 0.30 - (w - W * 0.40) * engine._va(u)
+        o = engine.zoomed(s.backdrop(s.background, W, H, 0.55, 7), 1.03 + 0.05 * u)
+        x = W * 0.30 - (w - W * 0.40) * engine._ease_in_out(u)
         M = cv2.getRotationMatrix2D((W / 2, H / 2), s.ang, 1.0)
         M = M @ np.float32([[1, 0, x], [0, 1, (H - h) / 2], [0, 0, 1]])
         return s.caption(paste.paste_print(o, b, M, (0, H * 0.022), H * 0.018, 0.55), t, d)

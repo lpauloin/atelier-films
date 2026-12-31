@@ -12,13 +12,13 @@ from atelier.framing import window
 from atelier.views import clip_view, slow_push
 
 
-def photo_row(ns, W, h, serre=0.012):
-    """A row of photos of the same height h, centred; ns = [name or (name, aspect ratio, centre)] -> (BGR image, coverage 0..1) of width W; serre = gap as a fraction of W."""
+def photo_row(ns, W, h, tight=0.012):
+    """A row of photos of the same height h, centred; ns = [name or (name, aspect ratio, centre)] -> (BGR image, coverage 0..1) of width W; tight = gap as a fraction of W."""
     L = []
     for q in ns:
         n, ap, c = q if isinstance(q, tuple) else (q, None, None)
         L.append([n, ap or window.aspect(n), c or (0.5, 0.5)])
-    g = serre * W
+    g = tight * W
     lp = sum(x[1] for x in L) * h + g * (len(L) - 1)
     e = min(1.0, (0.955 * W - g * (len(L) - 1)) / (lp - g * (len(L) - 1)))
     o = np.zeros((h, W, 3), np.uint8)
@@ -37,19 +37,19 @@ def photo_row(ns, W, h, serre=0.012):
 class WaterMirror:
     """A water line divides the frame: one row of photos above, the other story as a reflection below (right way up, rippled).
 
-    Every `pas` seconds, the water turns over: the two rows tip around the horizon and swap places. rangs = [(photos, date)]
-    in the order in which they pass on top (the stories alternate); vers = view that opens from the horizon at the end,
-    during `suite` seconds; bas = scale of the reflection. A theme gives `ground(W, H, x, seed)` (the night behind) and
+    Every `step` seconds, the water turns over: the two rows tip around the horizon and swap places. rows = [(photos, date)]
+    in the order in which they pass on top (the stories alternate); towards = view that opens from the horizon at the end,
+    during `continuation` seconds; bas = scale of the reflection. A theme gives `ground(W, H, x, seed)` (the night behind) and
     `word(text, px)` (mask of the date), and may change `light`.
     """
 
     lead = 0.25
     light = np.array((255, 248, 236), np.float32)  # of the date (BGR)
 
-    def __init__(s, rangs, pas=2.4, vers=None, suite=3.0, bas=0.5):
-        s.R, s.pas, s.v, s.su, s.ba = rangs, pas, vers, suite, bas
-        s.n = rangs[0][0][0] if isinstance(rangs[0][0][0], str) else rangs[0][0][0][0]
-        s.duree = pas * len(rangs) + suite
+    def __init__(s, rows, step=2.4, towards=None, continuation=3.0, bottom=0.5):
+        s.R, s.step, s.v, s.su, s.ba = rows, step, towards, continuation, bottom
+        s.n = rows[0][0][0] if isinstance(rows[0][0][0], str) else rows[0][0][0][0]
+        s.duration = step * len(rows) + continuation
         s.c = {}
 
     def ground(s, W, H, x, seed):
@@ -61,7 +61,7 @@ class WaterMirror:
     def base(s, W, H):
         return None
 
-    def rang(s, k, W, h):
+    def rank(s, k, W, h):
         """row k at width W and height h (kept on the instance)"""
         if (k, W, h) not in s.c:
             s.c[(k, W, h)] = s.row(s.R[k][0], W, h)
@@ -70,51 +70,51 @@ class WaterMirror:
     def row(s, ns, W, h):
         return photo_row(ns, W, h)
 
-    def _pose(s, o, k, W, H, y0, h, an, sens, al=1.0, onde=None, ech=1.0):
-        """row k hung on the line y0; an = tilt (0 = upright, pi/2 = flat towards us); sens = -1 above, +1 below"""
+    def _lay(s, o, k, W, H, y0, h, an, direction, al=1.0, wave=None, scale=1.0):
+        """row k hung on the line y0; an = tilt (0 = upright, pi/2 = flat towards us); direction = -1 above, +1 below"""
         c = math.cos(an)
         if c < 0.02 or al <= 0 or k >= len(s.R):
             return
-        a, m = s.rang(k, W, h)
+        a, m = s.rank(k, W, h)
         D_ = 2.4 * H
-        b = h * ech
+        b = h * scale
         f = D_ / (D_ - b * math.sin(an))
         g = 0.012 * H
-        yp, yl = y0 + sens * g, y0 + sens * (g + b * c * f)
-        X = lambda x, e: W / 2 + (x - W / 2) * ech * e  # noqa: E731
-        haut = [(X(0, f), yl), (X(W, f), yl)] if sens < 0 else [(X(0, 1), yp), (X(W, 1), yp)]
-        basq = [(X(W, 1), yp), (X(0, 1), yp)] if sens < 0 else [(X(W, f), yl), (X(0, f), yl)]
-        M = cv2.getPerspectiveTransform(np.float32([(0, 0), (W, 0), (W, h), (0, h)]), np.float32(haut + basq))
-        q = cv2.warpPerspective(a, M, (W, H), flags=cv2.INTER_AREA if ech < 1 else cv2.INTER_LINEAR)
+        yp, yl = y0 + direction * g, y0 + direction * (g + b * c * f)
+        X = lambda x, e: W / 2 + (x - W / 2) * scale * e  # noqa: E731
+        top = [(X(0, f), yl), (X(W, f), yl)] if direction < 0 else [(X(0, 1), yp), (X(W, 1), yp)]
+        bottom_edge = [(X(W, 1), yp), (X(0, 1), yp)] if direction < 0 else [(X(W, f), yl), (X(0, f), yl)]
+        M = cv2.getPerspectiveTransform(np.float32([(0, 0), (W, 0), (W, h), (0, h)]), np.float32(top + bottom_edge))
+        q = cv2.warpPerspective(a, M, (W, H), flags=cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR)
         mm = cv2.warpPerspective(m, M, (W, H), flags=cv2.INTER_LINEAR)
-        if onde is not None:
-            q = cv2.remap(q, *onde, cv2.INTER_LINEAR)
-            mm = cv2.remap(mm, *onde, cv2.INTER_LINEAR)
+        if wave is not None:
+            q = cv2.remap(q, *wave, cv2.INTER_LINEAR)
+            mm = cv2.remap(mm, *wave, cv2.INTER_LINEAR)
         hl = cv2.GaussianBlur(cv2.resize(mm, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 0.007 * H)
         hl = cv2.resize(hl, (W, H))
-        z = slice(0, int(y0)) if sens < 0 else slice(int(y0), H)
+        z = slice(0, int(y0)) if direction < 0 else slice(int(y0), H)
         o[z] += (hl[z] * (1 - mm[z]) * 0.34 * al)[..., None] * np.float32([255, 160, 70])
         w = (mm[z] * al)[..., None]
         q = q[z].astype(np.float32) * (1.0 - 0.30 * math.sin(an))
-        if sens > 0:
+        if direction > 0:
             v = np.linspace(0, 1, H - int(y0), dtype=np.float32)[:, None, None]
             q = q * (0.90 - 0.42 * v) + np.float32([70, 30, 8]) * (0.10 + 0.34 * v)
         o[z] = o[z] * (1 - w) + q * w
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         u = max(0.0, t - s.lead)
         N = len(s.R)
-        k = min(N - 1, int(u / s.pas))
-        x = u - k * s.pas
+        k = min(N - 1, int(u / s.step))
+        x = u - k * s.step
         y0 = 0.645 * H
         hh = int(0.605 * H)
         FL = 0.56
         o = s.ground(W, H, 0.025 * u, 3).astype(np.float32)
         v = np.linspace(0, 1, H - int(y0), dtype=np.float32)[:, None, None]
         o[int(y0) :] = o[int(y0) :] * 0.35 + np.float32([92, 44, 12]) * (1 - v) + np.float32([30, 11, 3]) * v
-        dern = k == N - 1
-        fin = smootherstep((u - (N * s.pas - 0.75)) / 0.75) if s.v else 0.0
-        a = 0.0 if dern else min(1.0, max(0.0, (x - s.pas + FL) / FL))
+        is_last = k == N - 1
+        end = smootherstep((u - (N * s.step - 0.75)) / 0.75) if s.v else 0.0
+        a = 0.0 if is_last else min(1.0, max(0.0, (x - s.step + FL) / FL))
         e = smootherstep(a) * math.pi
         mo = 1 + 1.6 * math.sin(e) + 1.2 * math.exp(-x * 3) * (k > 0)
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -123,25 +123,25 @@ class WaterMirror:
         if e <= math.pi / 2:
             an = min(e, math.pi / 2)
             ar = smootherstep((x - 0.22) / 0.5) if k else 1.0  # after the flip, the reflection gives way to the next photo
-            if dern:
-                s._pose(o, k - 1, W, H, y0, hh, fin * math.pi / 2, 1, 1.0, on, s.ba)  # at the end the two stories fold together into the horizon
+            if is_last:
+                s._lay(o, k - 1, W, H, y0, hh, end * math.pi / 2, 1, 1.0, on, s.ba)  # at the end the two stories fold together into the horizon
             elif k and ar < 1:
-                s._pose(o, k - 1, W, H, y0, hh, an, 1, 1 - ar, on, s.ba)
-            s._pose(o, k + 1, W, H, y0, hh, an, 1, ar * (1 - fin), on, s.ba)
-            s._pose(o, k, W, H, y0, hh, an if not fin else fin * math.pi / 2, -1)
+                s._lay(o, k - 1, W, H, y0, hh, an, 1, 1 - ar, on, s.ba)
+            s._lay(o, k + 1, W, H, y0, hh, an, 1, ar * (1 - end), on, s.ba)
+            s._lay(o, k, W, H, y0, hh, an if not end else end * math.pi / 2, -1)
         else:
             an = math.pi - e
-            s._pose(o, k, W, H, y0, hh, an, 1, 1.0, on, s.ba)
-            s._pose(o, k + 1, W, H, y0, hh, an, -1)
-        li = np.exp(-(((np.arange(H, dtype=np.float32) - y0) / (0.0045 * H)) ** 2))[:, None, None] * (0.42 + 0.5 * math.sin(min(e, math.pi)) + 0.5 * fin)
+            s._lay(o, k, W, H, y0, hh, an, 1, 1.0, on, s.ba)
+            s._lay(o, k + 1, W, H, y0, hh, an, -1)
+        li = np.exp(-(((np.arange(H, dtype=np.float32) - y0) / (0.0045 * H)) ** 2))[:, None, None] * (0.42 + 0.5 * math.sin(min(e, math.pi)) + 0.5 * end)
         bx = (0.45 + 0.55 * np.sin(np.arange(W, dtype=np.float32) / W * math.pi))[None, :, None]
         o += li * bx * np.float32([255, 214, 160])
         o = np.clip(o, 0, 255).astype(np.uint8)
         j = k + (e > math.pi / 2)
         m = s.word(s.R[j][1], round(0.050 * H))
-        g = 1 - abs(math.sin(e)) if not dern else 1 - fin
+        g = 1 - abs(math.sin(e)) if not is_last else 1 - end
         additive.add_light(o, int(0.022 * W), int(y0 + 0.022 * H), m.astype(np.float32) / 255 * g * min(1.0, u / 0.4), s.light)
-        T0 = N * s.pas - 0.45
+        T0 = N * s.step - 0.45
         if s.v and u > T0:  # the horizon opens onto the shared image
             q = s.v.image(u - T0 + s.lead, s.su + 0.5, W, H)
             ou = smootherstep((u - T0) / 0.9) * max(y0, H - y0) * 1.15

@@ -6,7 +6,7 @@ plate until the vehicle is half-way, the name of the stop reached pops up at the
 
 The journey is a JSON file (the sample `examples/maps/island_loop.json` is the loop of the Madagascar film):
 
-    {"island": "visuels/faits/madagascar.png",   picture of the land, in the film folder
+    {"island": "visuals/made/madagascar.png",   picture of the land, in the film folder
      "height": 2160,                              height of the frame for which zoom 1 shows the picture at its own size
      "centre": [640, 1150],                       point of the picture shown in the middle of the frame
      "vehicle": "paire_zebu_taxi_1",              the drawing that rides (the theme says how it is read)
@@ -52,8 +52,8 @@ def din(T):
 
 
 @functools.lru_cache(4)
-def island(picture, W, H, S, cx, cy, coul, shadow=0.35):
-    """The land `picture` (a file with transparency) on a sea of colour `coul`, W x H: its point (cx, cy) in the middle, enlarged S times.
+def island(picture, W, H, S, cx, cy, colour, shadow=0.35):
+    """The land `picture` (a file with transparency) on a sea of colour `colour`, W x H: its point (cx, cy) in the middle, enlarged S times.
 
     The land casts a hard shadow towards the bottom right, as cut paper does. The result is kept: copy it before drawing.
     """
@@ -61,14 +61,14 @@ def island(picture, W, H, S, cx, cy, coul, shadow=0.35):
     r = cv2.warpAffine(a, View((cx, cy), S, W, H).matrix(), (W, H), flags=cv2.INTER_AREA if S < 1 else cv2.INTER_CUBIC)
     al = r[..., 3:].astype(np.float32) / 255
     o = np.zeros((H, W, 3), np.float32)
-    o[:] = coul
+    o[:] = colour
     d = int(H * 0.012)
     om = np.roll(al, (d, d), (0, 1))
     o *= 1 - shadow * om
     return (o * (1 - al) + r[..., :3] * al).astype(np.uint8)
 
 
-def plate(o, txt, x, y, T, coul, e=1.0, font=din, edge=(228, 240, 246), shadow=(30, 24, 22), ink=(228, 240, 246)):
+def plate(o, txt, x, y, T, colour, e=1.0, font=din, edge=(228, 240, 246), shadow=(30, 24, 22), ink=(228, 240, 246)):
     """A name plate centred above the point (x, y) in pixels, letters T pixels high; it stays inside the frame. -> o
 
     coul = colour of the plate, edge, shadow, ink = of its rim, its shadow, its letters (BGR); e = how far it has grown
@@ -84,7 +84,7 @@ def plate(o, txt, x, y, T, coul, e=1.0, font=din, edge=(228, 240, 246), shadow=(
     y0 = int(max(H * 0.04, y - bh - T * 0.9))
     g = max(2, int(T * 0.07))
     cv2.rectangle(o, (x0 + g * 2, y0 + g * 2), (x0 + bw + g * 2, y0 + bh + g * 2), shadow, -1)
-    cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), coul, -1)
+    cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), colour, -1)
     cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), edge, g)
     if e > 0.9:
         im = Image.fromarray(np.ascontiguousarray(o[y0 : y0 + bh, x0 : x0 + bw, ::-1]))
@@ -113,9 +113,9 @@ def leg_dashes(o, a, b, f, g, colour):
 
 
 class CutoutRoute:
-    """Map of the journey: the route already travelled as dashes, today's leg is drawn and the vehicle moves to the stop `vers`, whose name pops up.
+    """Map of the journey: the route already travelled as dashes, today's leg is drawn and the vehicle moves to the stop `towards`, whose name pops up.
 
-    vers = name of the stop reached (its last occurrence in the route); coul = colour of the sea; vehicule = the
+    towards = name of the stop reached (its last occurrence in the route); coul = colour of the sea; vehicle = the
     drawing that rides; k = which strip runs along the bottom; zoom = enlargement of the land.
     """
 
@@ -129,11 +129,11 @@ class CutoutRoute:
     font = staticmethod(din)
     strip_height = 0.075  # of the strip at the bottom, fraction of the height; 0 = none
 
-    def __init__(s, vers, coul=None, vehicule=None, k=2, zoom=2.5):
+    def __init__(s, towards, colour=None, vehicle=None, k=2, zoom=2.5):
         _, route = s.stops()
-        s.i = max(i for i, n in enumerate(route) if n == vers)
-        s.coul = s.sea if coul is None else coul
-        s.veh = s.trip()["vehicle"] if vehicule is None else vehicule
+        s.i = max(i for i, n in enumerate(route) if n == towards)
+        s.colour = s.sea if colour is None else colour
+        s.veh = s.trip()["vehicle"] if vehicle is None else vehicle
         s.k, s.z = k, zoom
 
     # ---- what a theme may change
@@ -171,11 +171,11 @@ class CutoutRoute:
         return None
 
     # ---- the frame
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         trip = s.trip()
         places, route = s.stops()
         view = View(trip["centre"], s.z * H / trip["height"], W, H)
-        o = island(s.land(), W, H, view.zoom, *view.centre, tuple(s.coul)).copy()
+        o = island(s.land(), W, H, view.zoom, *view.centre, tuple(s.colour)).copy()
         b = int(H * s.strip_height)
         band = s.strip(W, b) if b else None
         if band is not None:

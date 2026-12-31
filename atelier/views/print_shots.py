@@ -31,10 +31,10 @@ def fitted_print(a, hp, wmax, finish=None, border=0.020, colour=(248, 250, 250))
 
 
 class Snapshot(LookHooks):
-    """Freeze frame: the photo full frame, pushing in; on beat `clic` a flash, and it becomes a whole print laid askew on a table.
+    """Freeze frame: the photo full frame, pushing in; on beat `click` a flash, and it becomes a whole print laid askew on a table.
 
-    pas = seconds of a beat; ancre, z = framing of the full-frame photo; ang = tilt of the print, in degrees. With
-    clic = 0 the shot opens on the print. The look gives `table(u, W, H)`, the ground the print lies on, and
+    step = seconds of a beat; anchor, z = framing of the full-frame photo; ang = tilt of the print, in degrees. With
+    click = 0 the shot opens on the print. The look gives `table(u, W, H)`, the ground the print lies on, and
     `whole_print(W, H)`, the print.
     """
 
@@ -43,13 +43,13 @@ class Snapshot(LookHooks):
     centre = 0.445  # height of the centre of the print, fraction of the frame
     shadow = ((0.008, 0.016), 0.014, 0.55)  # offset and blur (fractions of the height), darkness
     flash = (0.9, 0.22)  # strength, seconds
-    flash_without_click = True  # with clic = 0, does the print still arrive in a flash?
+    flash_without_click = True  # with click = 0, does the print still arrive in a flash?
     flash_over_caption = False  # is the caption caught in the flash?
     caption_wait = 0.25  # seconds between the click and the caption
     caption_at = dict(x=0.5, y=0.842, T=0.060, centre=True)
 
-    def __init__(s, n, tr=None, fr=None, pas=0.6, clic=2, ancre=None, z=1.0, ang=-2.5):
-        s.n, s.tr, s.fr, s.pas, s.clic, s.ancre, s.z, s.ang = n, tr, fr, pas, clic, ancre, z, ang
+    def __init__(s, n, tr=None, fr=None, step=0.6, click=2, anchor=None, z=1.0, ang=-2.5):
+        s.n, s.tr, s.fr, s.step, s.click, s.anchor, s.z, s.ang = n, tr, fr, step, click, anchor, z, ang
 
     def table(s, u, W, H):
         return engine.zoomed(s.backdrop(s.n, W, H, 0.50, 7), 1.02 + 0.04 * u)
@@ -61,12 +61,12 @@ class Snapshot(LookHooks):
             a = cv2.resize(a, (int(W * 0.90), int(h * W * 0.90 / w)), interpolation=cv2.INTER_AREA)
         return a
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         tb = t - 0.25
-        tc = s.clic * s.pas
+        tc = s.click * s.step
         u = min(1.0, t / max(d, 0.1))
         if tb < tc and tc > 0:
-            return s.finish(s.crop(s.n, W, H, s.z * (1.0 + s.push * max(0.0, tb) / tc), s.ancre, "Refrain"))
+            return s.finish(s.crop(s.n, W, H, s.z * (1.0 + s.push * max(0.0, tb) / tc), s.anchor, "Refrain"))
         e = ease_out((tb - tc) / 0.30, 3)
         a = s.whole_print(W, H)
         h, w = a.shape[:2]
@@ -91,19 +91,19 @@ class Snapshot(LookHooks):
 class SidePrint(LookHooks):
     """A fine upright portrait shown whole: the print on one side, on its own blurred backdrop, the caption on the other side.
 
-    cote = side of the print ("d" right, "g" left); haut = height of the print (fraction of the frame). Without a caption
+    cote = side of the print ("d" right, "g" left); height = height of the print (fraction of the frame). Without a caption
     the print stays in the middle.
     """
 
-    def __init__(s, n, tr=None, fr=None, cote="d", haut=0.90):
-        s.n, s.tr, s.fr, s.cote, s.haut = n, tr, fr, cote, haut
+    def __init__(s, n, tr=None, fr=None, side="d", height=0.90):
+        s.n, s.tr, s.fr, s.side, s.height = n, tr, fr, side, height
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         u = min(1.0, t / max(d, 0.1))
         o = engine.zoomed(s.backdrop(s.n, W, H, 0.62, 6), 1.03 + 0.06 * u)
-        a = s.print_of(s.n, int(H * s.haut))
+        a = s.print_of(s.n, int(H * s.height))
         h, w = a.shape[:2]
-        sg = 1 if s.cote == "d" else -1
+        sg = 1 if s.side == "d" else -1
         cx = W * (0.5 + sg * (0.17 if (s.tr or s.fr) else 0.0))
         M = cv2.getRotationMatrix2D((w / 2, h / 2), sg * 1.5, 0.94 + 0.05 * u)
         M[0, 2] += cx - w / 2
@@ -115,23 +115,23 @@ class SidePrint(LookHooks):
 class AlbumSpread(LookHooks):
     """Tender ending: the photos are laid down one by one like prints, in two rows, around the caption; slow.
 
-    ns = the photos; one every `tous` beats of `pas` seconds; fond = the photo of the backdrop (the last by default).
+    ns = the photos; one every `every` beats of `step` seconds; fond = the photo of the backdrop (the last by default).
     """
 
     caption_at = dict(x=0.5, y=0.425, T=0.085, centre=True)
 
-    def __init__(s, ns, tr=None, fr=None, pas=0.6, tous=1, fond=None, sous=None):
-        s.ns, s.tr, s.fr, s.pas, s.tous, s.fond, s.sous = list(ns), tr, fr, pas, tous, fond or ns[-1], sous
+    def __init__(s, ns, tr=None, fr=None, step=0.6, every=1, background=None, subtitle=None):
+        s.ns, s.tr, s.fr, s.step, s.every, s.background, s.subtitle = list(ns), tr, fr, step, every, background or ns[-1], subtitle
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         tb = t - 0.25
         u = min(1.0, t / max(d, 0.1))
         n = len(s.ns)
-        o = engine.zoomed(s.backdrop(s.fond, W, H, 0.46, 8), 1.02 + 0.05 * u)
+        o = engine.zoomed(s.backdrop(s.background, W, H, 0.46, 8), 1.02 + 0.05 * u)
         cols = (n + 1) // 2
         hp = int(min(H * 0.34, W * 0.96 / cols * 0.72))
         for i, x in enumerate(s.ns):
-            e = ease_out((tb - i * s.pas * s.tous) / 0.6, 3)
+            e = ease_out((tb - i * s.step * s.every) / 0.6, 3)
             if e <= 0:
                 continue
             r, c = (0, i) if i < cols else (1, i - cols)
@@ -148,53 +148,63 @@ class AlbumSpread(LookHooks):
             M[0, 2] += px - w / 2
             M[1, 2] += py - h / 2
             paste.paste_print(o, a, M, (H * 0.006, H * 0.012), H * 0.010, 0.5 * e, min(1.0, e * 1.5))
-        s.caption(o, tb - n * s.pas * s.tous - 0.2, d - t - 0.25, **s.caption_at)
+        s.caption(o, tb - n * s.step * s.every - 0.2, d - t - 0.25, **s.caption_at)
         return o
 
 
 class BoothStrip(LookHooks):
     """Photo-booth strip: upright frames in a white strip laid askew on a blurred backdrop; each frame is revealed on a beat, in a flash.
 
-    ns = the photos (four, usually); one every `tous` beats of `pas` seconds; fond = the photo of the backdrop (the
-    first by default); ancres, zs = {name: anchor}, {name: zoom}; ang = tilt of the strip, in degrees.
+    ns = the photos (four, usually); one every `every` beats of `step` seconds; fond = the photo of the backdrop (the
+    first by default); anchors, zs = {name: anchor}, {name: zoom}; ang = tilt of the strip, in degrees.
     """
 
     paper = WHITE
     unexposed = (226, 230, 232)  # a frame not revealed yet
     caption_at = dict(x=0.5, y=0.815, T=0.062, centre=True)
 
-    def __init__(s, ns, pas=0.6, tous=1, fond=None, ancres=None, zs=None, tr=None, fr=None, ang=-3.0):
-        s.ns, s.pas, s.tous, s.fond, s.ancres, s.zs, s.tr, s.fr, s.ang = list(ns), pas, tous, fond or ns[0], ancres or {}, zs or {}, tr, fr, ang
+    def __init__(s, ns, step=0.6, every=1, background=None, anchors=None, zs=None, tr=None, fr=None, ang=-3.0):
+        s.ns, s.step, s.every, s.background, s.anchors, s.zs, s.tr, s.fr, s.ang = (
+            list(ns),
+            step,
+            every,
+            background or ns[0],
+            anchors or {},
+            zs or {},
+            tr,
+            fr,
+            ang,
+        )
 
     def _prep(s, W, H):
-        def fab():
+        def maker():
             n = len(s.ns)
             fh = int(H * 0.60)
             fw = int(min(fh * 0.78, W * 0.86 / n))
             b = max(4, int(H * 0.020))
-            return [s.finish(s.crop(x, fw, fh, s.zs.get(x, 1.0), s.ancres.get(x), "Maton", window.read_size(W, H))) for x in s.ns], fw, fh, b
+            return [s.finish(s.crop(x, fw, fh, s.zs.get(x, 1.0), s.anchors.get(x), "Maton", window.read_size(W, H))) for x in s.ns], fw, fh, b
 
-        return s.remember(("maton", tuple(s.ns), frozen(s.ancres), frozen(s.zs), W, H), fab)
+        return s.remember(("booth", tuple(s.ns), frozen(s.anchors), frozen(s.zs), W, H), maker)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         F, fw, fh, b = s._prep(W, H)
         tb = t - 0.25
         n = len(F)
         u = min(1.0, t / max(d, 0.1))
         bw, bh = n * fw + (n + 1) * b, fh + 2 * b + int(H * 0.03)
-        bande = np.full((bh, bw, 3), s.paper, np.uint8)
+        band = np.full((bh, bw, 3), s.paper, np.uint8)
         for i, a in enumerate(F):
-            ti = tb - i * s.pas * s.tous
+            ti = tb - i * s.step * s.every
             x0 = b + i * (fw + b)
             if ti < 0:
-                bande[b : b + fh, x0 : x0 + fw] = s.unexposed
+                band[b : b + fh, x0 : x0 + fw] = s.unexposed
             else:
                 f = max(0.0, 1 - ti / 0.25)
-                bande[b : b + fh, x0 : x0 + fw] = cv2.addWeighted(a, 1 - f, np.full_like(a, 255), f, 0) if f > 0 else a
-        o = engine.zoomed(s.backdrop(s.fond, W, H, 0.50, 7), 1.02 + 0.05 * u)
+                band[b : b + fh, x0 : x0 + fw] = cv2.addWeighted(a, 1 - f, np.full_like(a, 255), f, 0) if f > 0 else a
+        o = engine.zoomed(s.backdrop(s.background, W, H, 0.50, 7), 1.02 + 0.05 * u)
         e = ease_out(t / 0.35, 3)
         M = cv2.getRotationMatrix2D((bw / 2, bh / 2), s.ang, 1 + 0.02 * u)
         M[0, 2] += W / 2 - bw / 2
         M[1, 2] += H * 0.43 - bh / 2 + (1 - e) * H
-        paste.paste_print(o, bande, M, (H * 0.008, H * 0.016), H * 0.014, 0.55)
-        return s.caption(o, tb - n * s.pas * s.tous + 0.2, d - t - 0.25, **s.caption_at)
+        paste.paste_print(o, band, M, (H * 0.008, H * 0.016), H * 0.014, 0.55)
+        return s.caption(o, tb - n * s.step * s.every + 0.2, d - t - 0.25, **s.caption_at)

@@ -1,6 +1,6 @@
 """brick_toolbox.py: shared brick toolbox, imported by the brick scenes (bricks/, lanterns/, vehicles/) (one brick = one object that shares its mesh: thousands of pieces without weighing on memory).
 Units: 1 = one stud; a brick is 1.2 high; a plate 0.4. Object color = color of the plastic; its alpha = 1 plastic, 0 the photo seen exactly at its place on screen (pixel-exact match).
-Arguments after "--": scenario.json out_dir i0 i1 W H samples [--refaire]   (frames i0 to i1 - 1 go to out_dir/NNNN.jpg; frames already there are kept unless --refaire)"""
+Arguments after "--": scenario.json out_dir i0 i1 W H samples [--redo]   (frames i0 to i1 - 1 go to out_dir/NNNN.jpg; frames already there are kept unless --redo)"""
 
 import bpy, bmesh, sys, json, math, os, random
 import numpy as np
@@ -8,8 +8,8 @@ from mathutils import Vector, Matrix, Euler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_setup import script_args, cycles_scene, only_metal
-from bl_materials import material_node as noeud
-from bl_easing import smootherstep as lisse
+from bl_materials import material_node as node
+from bl_easing import smootherstep as smooth
 from bl_render_loop import pending_frames, render_frame
 
 ARG = script_args()
@@ -35,7 +35,7 @@ cy.transmission_bounces = 4
 cy.transparent_max_bounces = 8
 cy.caustics_reflective = cy.caustics_refractive = False
 cy.sample_clamp_indirect = 3.0
-sc.render.use_persistent_data = os.environ.get("A_FRAIS") is None
+sc.render.use_persistent_data = os.environ.get("A_FRESH") is None
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
 sc.view_settings.view_transform = "Standard"
 sc.render.image_settings.file_format = "JPEG"
@@ -45,7 +45,7 @@ lin = lambda h: tuple(
 )
 
 
-def pose(x):
+def settle(x):
     """arrival of a piece: a fall that speeds up, a tiny settling, then still -> remaining height 1..0"""
     if x >= 1:
         return 0.0
@@ -54,10 +54,10 @@ def pose(x):
     return 1 - (x / 0.82) ** 2.2 if x < 0.82 else 0.035 * math.sin((x - 0.82) / 0.18 * math.pi)
 
 
-BLEU, CIEL, PALE, BLANC, NUIT, ROUGE, JAUNE = "#1467D8", "#5DB4F2", "#CFE8FA", "#F5F8FB", "#0B2A6B", "#C8141E", "#F7B80F"
+BLUE, SKY, PALE, WHITE, NIGHT, RED, YELLOW = "#1467D8", "#5DB4F2", "#CFE8FA", "#F5F8FB", "#0B2A6B", "#C8141E", "#F7B80F"
 
 
-def cache(o, v):
+def hide(o, v):
     """show or hide without invalidating the whole scene when nothing changes"""
     if o.hide_render != v:
         o.hide_render = v
@@ -67,9 +67,9 @@ def cache(o, v):
 _M = {}
 
 
-def plastique(photo=None, rug=0.24, lueur=0.0, clair=0.0):
-    """glossy plastic; photo = image seen in screen coordinates; lueur = its own emission; clair = share of transparency"""
-    k = (photo, rug, lueur, clair)
+def plastic(photo=None, roughness=0.24, glow=0.0, clear=0.0):
+    """glossy plastic; photo = image seen in screen coordinates; glow = its own emission; clear = share of transparency"""
+    k = (photo, roughness, glow, clear)
     if k in _M:
         return _M[k]
     m = bpy.data.materials.new("plastique")
@@ -77,20 +77,20 @@ def plastique(photo=None, rug=0.24, lueur=0.0, clair=0.0):
     nt = m.node_tree
     N = nt.nodes.new
     li = nt.links.new
-    b = noeud(m, "BSDF_PRINCIPLED")
-    o = noeud(m, "OUTPUT_MATERIAL")
+    b = node(m, "BSDF_PRINCIPLED")
+    o = node(m, "OUTPUT_MATERIAL")
     oi = N("ShaderNodeObjectInfo")
     li(oi.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = rug
+    b.inputs["Roughness"].default_value = roughness
     b.inputs["Specular IOR Level"].default_value = 0.45
-    if lueur:
+    if glow:
         li(oi.outputs["Color"], b.inputs["Emission Color"])
-        b.inputs["Emission Strength"].default_value = lueur
+        b.inputs["Emission Strength"].default_value = glow
     s = b.outputs[0]
-    if clair:
+    if clear:
         t = N("ShaderNodeBsdfTransparent")
         x = N("ShaderNodeMixShader")
-        x.inputs[0].default_value = clair
+        x.inputs[0].default_value = clear
         li(s, x.inputs[1])
         li(t.outputs[0], x.inputs[2])
         s = x.outputs[0]
@@ -114,30 +114,30 @@ def plastique(photo=None, rug=0.24, lueur=0.0, clair=0.0):
 
 
 def metal():
-    m = plastique(rug=0.13001)
-    noeud(m, "BSDF_PRINCIPLED").inputs["Metallic"].default_value = 1.0
+    m = plastic(roughness=0.13001)
+    node(m, "BSDF_PRINCIPLED").inputs["Metallic"].default_value = 1.0
     return m
 
 
-def imprime(f, lueur=0.45):
+def printed(f, glow=0.45):
     """photo printed on one face (uv coordinates)"""
     m = bpy.data.materials.new("imprime")
     m.use_nodes = True
     nt = m.node_tree
-    b = noeud(m, "BSDF_PRINCIPLED")
+    b = node(m, "BSDF_PRINCIPLED")
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(f, check_existing=True)
     t.interpolation = "Cubic"
     nt.links.new(t.outputs[0], b.inputs["Base Color"])
     nt.links.new(t.outputs[0], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = lueur
+    b.inputs["Emission Strength"].default_value = glow
     b.inputs["Roughness"].default_value = 0.45
     b.inputs["Specular IOR Level"].default_value = 0.2
     return m
 
 
 # ---------- meshes
-def _boite(bm, x0, x1, y0, y1, z0, z1, b=0.035):
+def _box(bm, x0, x1, y0, y1, z0, z1, b=0.035):
     g = bmesh.ops.create_cube(bm, size=1.0)
     v = g["verts"]
     for p in v:
@@ -146,7 +146,7 @@ def _boite(bm, x0, x1, y0, y1, z0, z1, b=0.035):
         bmesh.ops.bevel(bm, geom=list({e for p in v for e in p.link_edges}), offset=b, segments=2, affect="EDGES", profile=0.5)
 
 
-def _tenon(bm, x, y, z, seg=14, r=0.3, h=0.2, b=0.03):
+def _stud(bm, x, y, z, seg=14, r=0.3, h=0.2, b=0.03):
     c = [
         [bm.verts.new((x + (r - q) * math.cos(2 * math.pi * i / seg), y + (r - q) * math.sin(2 * math.pi * i / seg), z + e)) for i in range(seg)]
         for q, e in ((0, 0), (0, h - b), (b, h))
@@ -159,8 +159,8 @@ def _tenon(bm, x, y, z, seg=14, r=0.3, h=0.2, b=0.03):
 _B = {}
 
 
-def fini(bm, nom):
-    me = bpy.data.meshes.new(nom)
+def finish(bm, name):
+    me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
@@ -168,30 +168,30 @@ def fini(bm, nom):
     return me
 
 
-def brique(w, l, h=1.2, tenons=True, jeu=0.02, seg=14):
+def brick(w, l, h=1.2, studs=True, play=0.02, seg=14):
     """brick w × l, origin at the center of its base"""
-    k = (w, l, h, tenons, jeu, seg)
+    k = (w, l, h, studs, play, seg)
     if k not in _B:
         bm = bmesh.new()
-        _boite(bm, -w / 2 + jeu, w / 2 - jeu, -l / 2 + jeu, l / 2 - jeu, 0, h - jeu * 0.4)
-        if tenons:
-            [_tenon(bm, i - (w - 1) / 2, j - (l - 1) / 2, h - 0.02, seg) for i in range(int(w)) for j in range(int(l))]
-        _B[k] = fini(bm, "brique")
+        _box(bm, -w / 2 + play, w / 2 - play, -l / 2 + play, l / 2 - play, 0, h - play * 0.4)
+        if studs:
+            [_stud(bm, i - (w - 1) / 2, j - (l - 1) / 2, h - 0.02, seg) for i in range(int(w)) for j in range(int(l))]
+        _B[k] = finish(bm, "brick")
     return _B[k]
 
 
-def plaque(w, l, h=0.4, seg=10):
+def plate(w, l, h=0.4, seg=10):
     """large base plate (a single piece), origin at the center of its top face, studs on top"""
     bm = bmesh.new()
-    _boite(bm, -w / 2, w / 2, -l / 2, l / 2, -h, 0, 0.08)
-    [_tenon(bm, i - (w - 1) / 2, j - (l - 1) / 2, -0.005, seg) for i in range(int(w)) for j in range(int(l))]
-    return fini(bm, "plaque")
+    _box(bm, -w / 2, w / 2, -l / 2, l / 2, -h, 0, 0.08)
+    [_stud(bm, i - (w - 1) / 2, j - (l - 1) / 2, -0.005, seg) for i in range(int(w)) for j in range(int(l))]
+    return finish(bm, "plate")
 
 
 _MM = {}
 
 
-def objet(me, mat, coul, p=(0, 0, 0), rot=None, col=None):
+def make_object(me, mat, colour, p=(0, 0, 0), rot=None, col=None):
     k = (me.name, mat.name)  # material carried by the mesh, never by the object: otherwise Cycles copies the geometry of every brick (20 GB instead of 2)
     if k not in _MM:
         m2 = me.copy() if me.materials else me
@@ -200,7 +200,7 @@ def objet(me, mat, coul, p=(0, 0, 0), rot=None, col=None):
         _MM[k] = m2
         _MM[(m2.name, mat.name)] = m2
     o = bpy.data.objects.new(me.name, _MM[k])
-    o.color = (*lin(coul), 1.0)
+    o.color = (*lin(colour), 1.0)
     o.location = p
     if rot:
         o.rotation_euler = rot
@@ -208,12 +208,12 @@ def objet(me, mat, coul, p=(0, 0, 0), rot=None, col=None):
     return o
 
 
-def voxels(C, pas=0.4):
+def voxels(C, step=0.4):
     """C = {(x, y, k): color} in studs and plates -> pieces (x, y, k, w, l, color, studs): greedy rectangles per level, invisible interior removed"""
-    vis = {c for c in C if any((c[0] + a, c[1] + b, c[2] + d) not in C for a, b, d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))}
+    visible = {c for c in C if any((c[0] + a, c[1] + b, c[2] + d) not in C for a, b, d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))}
     P = []
-    for k in sorted({c[2] for c in vis}):
-        R = {c for c in vis if c[2] == k}
+    for k in sorted({c[2] for c in visible}):
+        R = {c for c in visible if c[2] == k}
         for c in sorted(R, key=lambda c: ((c[0] + (k % 2) * 2) // 4, c[1], c[0])):
             if c not in R:
                 continue
@@ -232,26 +232,26 @@ def voxels(C, pas=0.4):
     return P
 
 
-def boule(r, pas=0.4, seg=8):
+def ball(r, step=0.4, seg=8):
     """ball built of plates (a single mesh), radius in studs"""
-    k = ("boule", r)
+    k = ("ball", r)
     if k in _B:
         return _B[k]
     n = int(r + 1)
-    K = int(r / pas + 1)
-    C = {(x, y, z): 0 for x in range(-n, n) for y in range(-n, n) for z in range(-K, K) if (x + 0.5) ** 2 + (y + 0.5) ** 2 + ((z + 0.5) * pas) ** 2 <= r * r}
+    K = int(r / step + 1)
+    C = {(x, y, z): 0 for x in range(-n, n) for y in range(-n, n) for z in range(-K, K) if (x + 0.5) ** 2 + (y + 0.5) ** 2 + ((z + 0.5) * step) ** 2 <= r * r}
     bm = bmesh.new()
     for x, y, z, w, l, _, t in voxels(C):
-        _boite(bm, x - w / 2 + 0.02, x + w / 2 - 0.02, y - l / 2 + 0.02, y + l / 2 - 0.02, z * pas + 0.008, (z + 1) * pas - 0.008, 0.03)
+        _box(bm, x - w / 2 + 0.02, x + w / 2 - 0.02, y - l / 2 + 0.02, y + l / 2 - 0.02, z * step + 0.008, (z + 1) * step - 0.008, 0.03)
         if t:
-            [_tenon(bm, x - w / 2 + 0.5 + i, y - l / 2 + 0.5 + j, (z + 1) * pas - 0.02, seg) for i in range(w) for j in range(l)]
-    _B[k] = fini(bm, "boule")
+            [_stud(bm, x - w / 2 + 0.5 + i, y - l / 2 + 0.5 + j, (z + 1) * step - 0.02, seg) for i in range(w) for j in range(l)]
+    _B[k] = finish(bm, "ball")
     return _B[k]
 
 
 # ---------- lighting, camera, render
-def monde(haut="#BFE0FA", bas="#3E8FE0", fond=None, force=0.75, horizon=None):
-    w = bpy.data.worlds.new("monde")
+def world(top="#BFE0FA", bottom="#3E8FE0", background=None, strength=0.75, horizon=None):
+    w = bpy.data.worlds.new("world")
     sc.world = w
     w.use_nodes = True
     nt = w.node_tree
@@ -263,24 +263,24 @@ def monde(haut="#BFE0FA", bas="#3E8FE0", fond=None, force=0.75, horizon=None):
     r = N("ShaderNodeValToRGB")
     E = r.color_ramp.elements
     E[0].position, E[1].position = 0.42, 0.75
-    E[0].color, E[1].color = (*lin(bas), 1), (*lin(haut), 1)
+    E[0].color, E[1].color = (*lin(bottom), 1), (*lin(top), 1)
     mp = N("ShaderNodeMapRange")
     mp.inputs[1].default_value = -1
     li(tc.outputs["Generated"], sp.inputs[0])
     li(sp.outputs[2], mp.inputs[0])
     li(mp.outputs[0], r.inputs[0])
     li(r.outputs[0], b.inputs[0])
-    b.inputs[1].default_value = force
-    if fond:
+    b.inputs[1].default_value = strength
+    if background:
         c = N("ShaderNodeBackground")
-        c.inputs[0].default_value = (*lin(fond), 1)
+        c.inputs[0].default_value = (*lin(background), 1)
         if horizon:
             sw = N("ShaderNodeSeparateXYZ")
             li(tc.outputs["Window"], sw.inputs[0])
             rw = N("ShaderNodeValToRGB")
             e2 = rw.color_ramp.elements
             e2[0].position, e2[1].position = 0.38, 1.0
-            e2[0].color, e2[1].color = (*lin(horizon), 1), (*lin(fond), 1)
+            e2[0].color, e2[1].color = (*lin(horizon), 1), (*lin(background), 1)
             li(sw.outputs[1], rw.inputs[0])
             li(rw.outputs[0], c.inputs[0])
         lp = N("ShaderNodeLightPath")
@@ -293,17 +293,17 @@ def monde(haut="#BFE0FA", bas="#3E8FE0", fond=None, force=0.75, horizon=None):
     return b.inputs[1]
 
 
-def lampe(p, vers, taille, puis, coul="#FFFFFF", genre="AREA"):
-    l = bpy.data.lights.new("l", genre)
-    l.energy = puis
-    l.color = lin(coul)
-    if genre == "AREA":
-        l.size = taille
-    elif genre == "SUN":
-        l.angle = taille
+def lamp(p, towards, size, power, colour="#FFFFFF", kind="AREA"):
+    l = bpy.data.lights.new("l", kind)
+    l.energy = power
+    l.color = lin(colour)
+    if kind == "AREA":
+        l.size = size
+    elif kind == "SUN":
+        l.angle = size
     o = bpy.data.objects.new("l", l)
     o.location = p
-    o.rotation_euler = (Vector(vers) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
+    o.rotation_euler = (Vector(towards) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(o)
     return o
 
@@ -315,36 +315,36 @@ cam.data.sensor_width = 36
 cam.data.clip_end = 3000
 
 
-def vise(p, c, f=50.0, haut=(0, 0, 1)):
+def aim(p, c, f=50.0, up=(0, 0, 1)):
     p, c = Vector(p), Vector(c)
     z = (p - c).normalized()
-    x = Vector(haut).cross(z).normalized()
+    x = Vector(up).cross(z).normalized()
     y = z.cross(x)
     cam.matrix_world = Matrix.Translation(p) @ Matrix((x, y, z)).transposed().to_4x4()
     cam.data.lens = f
 
 
-def chemin(K, t):
+def path(K, t):
     """keys (t, position, target, focal length) -> smooth interpolation"""
     if t <= K[0][0]:
         return K[0][1:]
     for a, b in zip(K, K[1:]):
         if t <= b[0]:
-            e = lisse((t - a[0]) / (b[0] - a[0]))
+            e = smooth((t - a[0]) / (b[0] - a[0]))
             return [Vector(a[i]).lerp(Vector(b[i]), e) for i in (1, 2)] + [a[3] + (b[3] - a[3]) * e]
     return K[-1][1:]
 
 
-def rendre(maj):
-    if os.environ.get("A_SEC"):  # dry run: builds and animates without rendering any frame
+def render(update):
+    if os.environ.get("A_DRY"):  # dry run: builds and animates without rendering any frame
         import time
 
         for i in (0, 40, 100, 200):
             h = time.time()
-            maj(i / FPS)
+            update(i / FPS)
             print("SEC", i, len(bpy.data.objects), round(time.time() - h, 2))
         return
     for i, f in pending_frames(OUT, I0, I1, ARG):
-        maj(i / FPS)
+        update(i / FPS)
         render_frame(sc, f, f"{OUT}/_{i:04d}.jpg")
         print("image", i, flush=True)

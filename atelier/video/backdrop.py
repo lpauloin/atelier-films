@@ -98,8 +98,8 @@ def wall_mask(a, m=None):
     c = cv2.morphologyEx(c, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     c = cv2.morphologyEx(c, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
     n, l = cv2.connectedComponents(c)
-    haut = set(np.unique(l[:3])) - {0}
-    k = np.isin(l, list(haut))
+    top = set(np.unique(l[:3])) - {0}
+    k = np.isin(l, list(top))
     tr = np.zeros((H, W), bool) if m is None else cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA) > 50
     col = np.where(k.any(0), H - 1 - np.argmax(k[::-1], axis=0), -1)
     xs = np.arange(W)
@@ -122,18 +122,18 @@ def composite(a, background, m=None, night=0.0, blur=5.0, haze=0.5, horizon=0.70
     h, w = a.shape[:2]
     k, lim = wall_mask(a, m)
     k = k[..., None]
-    bas = float(np.median(lim))
+    bottom = float(np.median(lim))
     e = 1.12
     f = cv2.resize(background, (int(w * e), int(w * e * background.shape[0] / background.shape[1])), interpolation=cv2.INTER_CUBIC)
     f = f[:, (f.shape[1] - w) // 2 : (f.shape[1] - w) // 2 + w]
     fh = f.shape[0]
-    y0 = int(fh * horizon - bas)
+    y0 = int(fh * horizon - bottom)
     f = f[y0 : y0 + h] if y0 >= 0 else cv2.copyMakeBorder(f, -y0, 0, 0, 0, cv2.BORDER_REPLICATE)[:h]
     if f.shape[0] < h:
         f = cv2.copyMakeBorder(f, 0, h - f.shape[0], 0, 0, cv2.BORDER_REPLICATE)
     f = cv2.GaussianBlur(f, (0, 0), blur * w / 4000).astype(np.float32) if blur else f.astype(np.float32)
     r = a.astype(np.float32)
-    amb = f[int(max(0, bas - h * 0.25)) : int(bas) + 1].reshape(-1, 3).mean(0)
+    amb = f[int(max(0, bottom - h * 0.25)) : int(bottom) + 1].reshape(-1, 3).mean(0)
     amb = amb / max(amb.max(), 1)  # color of the light of the backdrop
     if night:
         lum = np.clip((r.max(2, keepdims=True) - 215) / 35, 0, 1) * (1 if m is None else (cv2.resize(m, (w, h)) > 128)[..., None])
@@ -143,7 +143,7 @@ def composite(a, background, m=None, night=0.0, blur=5.0, haze=0.5, horizon=0.70
     v = np.exp(-(((yy - lim[None]) / (h * 0.07)) ** 2)) * haze
     v = (v * (1 - (0 if m is None else cv2.resize(m, (w, h)) / 255.0) * 0.75))[..., None]
     o = r * (1 - k) + f * k
-    hz = cv2.GaussianBlur(f, (0, 0), w / 40)[int(min(h - 1, max(0, bas - h * 0.06)))].mean(0)
+    hz = cv2.GaussianBlur(f, (0, 0), w / 40)[int(min(h - 1, max(0, bottom - h * 0.06)))].mean(0)
     o = o * (1 - v) + hz * v
     return np.clip(o, 0, 255).astype(np.uint8)
 
@@ -152,21 +152,21 @@ def layers(a, background, m=None, night=0.0, blur=5.0, haze=0.5, horizon=0.70, m
     """Return (graded foreground, K = share of backdrop 0..255, backdrop framed wider by `margin` so that it can move behind)."""
     h, w = a.shape[:2]
     k, lim = wall_mask(a, m)
-    bas = float(np.median(lim))
+    bottom = float(np.median(lim))
     e = 1.12 * margin
     W2, H2 = int(w * margin), int(h * margin)
     f = cv2.resize(background, (int(w * e), int(w * e * background.shape[0] / background.shape[1])), interpolation=cv2.INTER_CUBIC)
     x0 = (f.shape[1] - W2) // 2
     f = f[:, x0 : x0 + W2]
     fh = f.shape[0]
-    y0 = int(fh * horizon - bas - (H2 - h) / 2)
+    y0 = int(fh * horizon - bottom - (H2 - h) / 2)
     f = f[y0 : y0 + H2] if y0 >= 0 else cv2.copyMakeBorder(f, -y0, 0, 0, 0, cv2.BORDER_REPLICATE)[:H2]
     if f.shape[0] < H2:
         f = cv2.copyMakeBorder(f, 0, H2 - f.shape[0], 0, 0, cv2.BORDER_REPLICATE)
     f = cv2.GaussianBlur(f, (0, 0), blur * w / 4000) if blur else f
     r = a.astype(np.float32)
     c = f[(H2 - h) // 2 : (H2 - h) // 2 + h, (W2 - w) // 2 : (W2 - w) // 2 + w].astype(np.float32)
-    amb = c[int(max(0, bas - h * 0.25)) : int(bas) + 1].reshape(-1, 3).mean(0)
+    amb = c[int(max(0, bottom - h * 0.25)) : int(bottom) + 1].reshape(-1, 3).mean(0)
     amb = amb / max(amb.max(), 1)
     if night:
         lum = np.clip((r.max(2, keepdims=True) - 215) / 35, 0, 1) * (1 if m is None else (cv2.resize(m, (w, h)) > 128)[..., None])
@@ -175,12 +175,12 @@ def layers(a, background, m=None, night=0.0, blur=5.0, haze=0.5, horizon=0.70, m
         r = d * (1 - lum) + a * lum
     if shadow and m is not None:  # studio lighting: the train in the light, the rest falls into half-darkness
         q = cv2.resize(m, (w // 8, h // 8), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-        pres = cv2.resize(np.clip(cv2.GaussianBlur(q, (0, 0), w / 8 * 0.09) * 2.2, 0, 1), (w, h), interpolation=cv2.INTER_CUBIC)
-        pres = np.maximum(pres, cv2.resize(m, (w, h)).astype(np.float32) / 255)[..., None]
-        r = r * (1 - shadow * (1 - pres)) * (1 - shadow * 0.25 * (1 - pres) * (1 - amb))
+        near = cv2.resize(np.clip(cv2.GaussianBlur(q, (0, 0), w / 8 * 0.09) * 2.2, 0, 1), (w, h), interpolation=cv2.INTER_CUBIC)
+        near = np.maximum(near, cv2.resize(m, (w, h)).astype(np.float32) / 255)[..., None]
+        r = r * (1 - shadow * (1 - near)) * (1 - shadow * 0.25 * (1 - near) * (1 - amb))
     yy = np.arange(h, dtype=np.float32)[:, None]
     v = np.exp(-(((yy - lim[None]) / (h * 0.07)) ** 2)) * haze
     v = (v * (1 - (0 if m is None else cv2.resize(m, (w, h)) / 255.0) * 0.75))[..., None]
-    hz = cv2.GaussianBlur(c, (0, 0), w / 40)[int(min(h - 1, max(0, bas - h * 0.06)))].mean(0)
+    hz = cv2.GaussianBlur(c, (0, 0), w / 40)[int(min(h - 1, max(0, bottom - h * 0.06)))].mean(0)
     r = r * (1 - v) + hz * v
     return np.clip(r, 0, 255).astype(np.uint8), (k * 255).astype(np.uint8), f

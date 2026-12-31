@@ -2,20 +2,20 @@
 
     atelier viewpoint PHOTO X Y [Z] [AZIMUTH] [--region NAME] [--threshold 9] [--focal MM]
 
-  PHOTO     name of the photo, without extension: originaux/PHOTO.JPG in the film folder
+  PHOTO     name of the photo, without extension: originals/PHOTO.JPG in the film folder
   X Y       where we think it was taken, in km in the frame of the region (origin: the base camp)
   Z         altitude in km; "-" or nothing: the ground at that place, plus 2 m
   AZIMUTH   rough direction of view in degrees (0 = north, 90 = east); without it, the whole horizon is tried
 
-Reads the elevation of the region (data/<region>/haut.npy and cadre.json, made by `atelier elevation`) and the
+Reads the elevation of the region (data/<region>/top.npy and frame.json, made by `atelier elevation`) and the
 focal length of the photo (macOS Spotlight, else EXIF, else 18 mm; `--focal` forces it).
 Writes in the film folder:
-  work/vues3d/PHOTO.json            x, y, z (km), azimut, hauteur (elevation angle), roulis (roll) in degrees,
+  work/views3d/PHOTO.json            x, y, z (km), azimut, hauteur (elevation angle), roll (roll) in degrees,
                                     focale (mm for a 36 mm sensor), ecart_px_600 (median error in pixels, photo
                                     reduced to 600 wide), colonnes (number of columns used)
-  work/vues3d/PHOTO_controle.jpg    the skyline read on the photo in red, the computed ridge line in green
+  work/views3d/PHOTO_check.jpg    the skyline read on the photo in red, the computed ridge line in green
 
-`--threshold` (or the SEUIL variable): colour difference beyond which we are no longer in the sky; lower it if the
+`--threshold` (or the THRESHOLD variable): colour difference beyond which we are no longer in the sky; lower it if the
 ridge is pale (mist), raise it if the sky is cloudy. `atelier project_photo PHOTO` then prepares the photo.
 """
 
@@ -47,30 +47,30 @@ def __getattr__(name):
     if name in ("h", "P", "X0", "Y1"):
         return region.load().elevation_km()[("h", "P", "X0", "Y1").index(name)]
     if name == "C":
-        return json.load(open(region.load().file("cadre.json", f"elevation --region {region.current()}")))
+        return json.load(open(region.load().file("frame.json", f"elevation --region {region.current()}")))
     if name == "D":
         return region.load().folder
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def fit(f, p, ech, n=40):
+def fit(f, p, scale, n=40):
     """Return (cost, parameters) that best cancel the residuals f(p); robust Levenberg-Marquardt (Cauchy, 4 px).
 
-    p: the starting point; ech: the scale of each parameter."""
+    p: the starting point; scale: the scale of each parameter."""
     p = np.array(p, float)
-    ech = np.array(ech)
+    scale = np.array(scale)
     l = 1e-2
     cost = lambda r: np.log1p((r / 4) ** 2).sum()
     r = f(p)
     c = cost(r)
     for _ in range(n):
         w = 1 / (1 + (r / 4) ** 2)
-        J = np.stack([(f(p + np.eye(len(p))[i] * ech[i] * 0.05) - r) / 0.05 for i in range(len(p))], 1)
+        J = np.stack([(f(p + np.eye(len(p))[i] * scale[i] * 0.05) - r) / 0.05 for i in range(len(p))], 1)
         A = J.T @ (J * w[:, None])
         g = J.T @ (w * r)
         better = False
         for _ in range(6):
-            q = p - np.linalg.solve(A + l * np.diag(np.diag(A) + 1e-9), g) * ech
+            q = p - np.linalg.solve(A + l * np.diag(np.diag(A) + 1e-9), g) * scale
             r2 = f(q)
             c2 = cost(r2)
             if c2 < c:
@@ -139,12 +139,12 @@ def focal_length(path):
 
 
 def original_photo(n):
-    """Return the file of the photo n in originaux/; a clear message if it is missing."""
+    """Return the file of the photo n in originals/; a clear message if it is missing."""
     for ext in ("JPG", "jpg", "JPEG", "jpeg"):
-        f = f"{project.D}/originaux/{n}.{ext}"
+        f = f"{project.D}/originals/{n}.{ext}"
         if os.path.exists(f):
             return f
-    raise SystemExit(f"missing photo: {project.D}/originaux/{n}.JPG\n(give the name without extension; run the command from the film folder)")
+    raise SystemExit(f"missing photo: {project.D}/originals/{n}.JPG\n(give the name without extension; run the command from the film folder)")
 
 
 def locate(n, x, y, z=None, az0=None, threshold=None, f=None):
@@ -200,14 +200,14 @@ def locate(n, x, y, z=None, az0=None, threshold=None, f=None):
         "x": x + p[4],
         "y": y + p[5],
         "z": z + p[6],
-        "azimut": p[0] % 360,
-        "hauteur": float(np.degrees(p[1])),
-        "roulis": float(np.degrees(p[2])),
-        "focale": f0 * np.exp(p[3]) / W * 36,
-        "ecart_px_600": float(np.median(e)),
-        "colonnes": int(ok.sum()),
+        "azimuth": p[0] % 360,
+        "elevation_angle": float(np.degrees(p[1])),
+        "roll": float(np.degrees(p[2])),
+        "focal_length": f0 * np.exp(p[3]) / W * 36,
+        "error_px_600": float(np.median(e)),
+        "columns": int(ok.sum()),
     }
-    d = project.D + "/work/vues3d"
+    d = project.D + "/work/views3d"
     os.makedirs(d, exist_ok=True)
     json.dump(out, open(f"{d}/{n}.json", "w"))
     print(n, "focal length", f, "mm ->", {k: round(float(a), 3) for k, a in out.items()})
@@ -218,13 +218,13 @@ def locate(n, x, y, z=None, az0=None, threshold=None, f=None):
         if o:
             cv2.circle(t, (int(a), int(b)), 2, (0, 0, 255), -1)
             cv2.circle(t, (int(a), int(b + w)), 1, (0, 255, 0), -1)
-    cv2.imwrite(f"{d}/{n}_controle.jpg", t)
+    cv2.imwrite(f"{d}/{n}_check.jpg", t)
     return out
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier viewpoint", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("photo", metavar="PHOTO", help="name of the photo in originaux/, without extension")
+    p.add_argument("photo", metavar="PHOTO", help="name of the photo in originals/, without extension")
     p.add_argument("x", metavar="X", type=float, help="assumed position, km east of the origin")
     p.add_argument("y", metavar="Y", type=float, help="assumed position, km north of the origin")
     p.add_argument("z", metavar="Z", nargs="?", default="-", help="altitude in km; '-': the ground, plus 2 m")
@@ -238,7 +238,7 @@ def main(argv=None):
     except ValueError:
         p.error(f"Z must be an altitude in km or '-': {a.z}")
     region.select(a.region)
-    locate(a.photo, a.x, a.y, z, a.azimuth, a.threshold if a.threshold is not None else float(os.environ.get("SEUIL", THRESHOLD)), a.focal)
+    locate(a.photo, a.x, a.y, z, a.azimuth, a.threshold if a.threshold is not None else float(os.environ.get("ATELIER_SKYLINE_THRESHOLD", THRESHOLD)), a.focal)
     return 0
 
 

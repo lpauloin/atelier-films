@@ -13,29 +13,29 @@ from atelier.views import staging
 
 
 class CinemaHall(staging.Staging):
-    """the real red hall. ecran (screen), rideau (curtain) = (x0, y0, x1, y1) as fractions of the photo; contenu = projected view. Timings (in beats): noir = the lights go down (a, b), ouvre = the curtain parts, avance = tracking move up to the screen at full frame.
-    sens = -1: everything in reverse (we pull back from the screen, the curtain closes, the lights come back); sur(o, b): drawing on top"""
+    """the real red hall. screen (screen), rideau (curtain) = (x0, y0, x1, y1) as fractions of the photo; content = projected view. Timings (in beats): noir = the lights go down (a, b), opens = the curtain parts, advance = tracking move up to the screen at full frame.
+    direction = -1: everything in reverse (we pull back from the screen, the curtain closes, the lights come back); on_top(o, b): drawing on top"""
 
-    def __init__(s, n, contenu, pas, ecran, rideau, noir=(1, 4), ouvre=(4, 7), avance=(6, 12), sens=1, sur=None, decal=0.0):
-        s.n, s.ns, s.c, s.pas, s.e, s.r, s.noir, s.ouvre, s.avance, s.sens, s.sur, s.decal = (
+    def __init__(s, n, content, step, screen, curtain, black=(1, 4), opens=(4, 7), advance=(6, 12), direction=1, on_top=None, shift=0.0):
+        s.n, s.ns, s.c, s.step, s.e, s.r, s.black, s.opens, s.advance, s.direction, s.on_top, s.shift = (
             n,
             [n],
-            contenu,
-            pas,
-            ecran,
-            rideau,
-            noir,
-            ouvre,
-            avance,
-            sens,
-            sur,
-            decal,
+            content,
+            step,
+            screen,
+            curtain,
+            black,
+            opens,
+            advance,
+            direction,
+            on_top,
+            shift,
         )
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         b = s.beat(t)
-        f = lambda z: easing.between(z[0], z[1], b) if s.sens > 0 else 1 - easing.between(z[0], z[1], b)
-        nuit, ouv, av = f(s.noir), f(s.ouvre), f(s.avance)
+        f = lambda z: easing.between(z[0], z[1], b) if s.direction > 0 else 1 - easing.between(z[0], z[1], b)
+        night, aperture, av = f(s.black), f(s.opens), f(s.advance)
         L = int(W * 3.1)
         a = s.read(s.n, L)
         h, w = a.shape[:2]
@@ -51,22 +51,22 @@ class CinemaHall(staging.Staging):
         Y0 = max(0, min(1 - fh, Y0))
         M = np.float32([[W / fw / w, 0, -X0 * W / fw], [0, H / fh / h, -Y0 * H / fh]])
         S = lambda x, y: (x * w * M[0, 0] + M[0, 2], y * h * M[1, 1] + M[1, 2])
-        im = s.c.image(t - s.decal, d, W, H) if ouv > 0 else None
+        im = s.c.image(t - s.shift, d, W, H) if aperture > 0 else None
         if av > 0.999 and im is not None:
-            return s.sur(im, b) if s.sur else im
+            return s.on_top(im, b) if s.on_top else im
         o = cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_AREA if M[0, 0] < 0.7 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
-        dim = 1 - 0.80 * nuit
-        o *= np.array([dim * (1 + 0.10 * nuit), dim, dim * (1 - 0.06 * nuit)], np.float32)
+        dim = 1 - 0.80 * night
+        o *= np.array([dim * (1 + 0.10 * night), dim, dim * (1 - 0.06 * night)], np.float32)
         p, q = S(x0, y0), S(x1, y1)
         lum = 0.0
         if im is not None:
-            moy = im.reshape(-1, 3).mean(0) / 255
+            average = im.reshape(-1, 3).mean(0) / 255
             yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
             d2 = ((xx - (p[0] + q[0]) / 2) / (q[0] - p[0])) ** 2 + ((yy - (p[1] + q[1]) / 2) / (q[1] - p[1])) ** 2
-            lum = nuit * ouv
-            o *= 1 + (lum * 1.5 * moy)[None, None] * np.exp(-d2 / 3.2)[..., None]  # the screen lights up the hall
+            lum = night * aperture
+            o *= 1 + (lum * 1.5 * average)[None, None] * np.exp(-d2 / 3.2)[..., None]  # the screen lights up the hall
         o = np.clip(o, 0, 255).astype(np.uint8)
-        if ouv > 0:
+        if aperture > 0:
             xa, ya, xb, yb = [int(round(v)) for v in (*p, *q)]
             rx0, ry0 = S(s.r[0], s.r[1])
             rx1, ry1 = S(s.r[2], s.r[3])
@@ -74,16 +74,16 @@ class CinemaHall(staging.Staging):
             e = np.full((max(1, yb - ya), max(1, xb - xa), 3), 0, np.uint8)
             e[:] = cv2.resize(im, (e.shape[1], e.shape[0]), interpolation=cv2.INTER_AREA)
             ri = photos.photo(s.n, L)[int(s.r[1] * h) : int(s.r[3] * h), int(s.r[0] * w) : int(s.r[2] * w)]
-            fond = np.zeros((ry1 - ry0, rx1 - rx0, 3), np.uint8)
-            paste(o, fond, np.full(fond.shape[:2], 255, np.uint8), rx0, ry0)
+            background = np.zeros((ry1 - ry0, rx1 - rx0, 3), np.uint8)
+            paste(o, background, np.full(background.shape[:2], 255, np.uint8), rx0, ry0)
             paste(o, e, np.full(e.shape[:2], 255, np.uint8), xa, ya)
-            lg = max(1, int((rx1 - rx0) / 2 * (1 - 0.93 * ouv)))
-            if ouv < 0.999 or av < 0.98:
+            lg = max(1, int((rx1 - rx0) / 2 * (1 - 0.93 * aperture)))
+            if aperture < 0.999 or av < 0.98:
                 for g in (0, 1):
                     m = ri[:, : ri.shape[1] // 2] if g == 0 else ri[:, ri.shape[1] // 2 :]
                     m = np.clip(cv2.resize(m, (lg, ry1 - ry0), interpolation=cv2.INTER_AREA) * (dim + lum * 0.35), 0, 255).astype(np.uint8)
                     paste(o, m, np.full(m.shape[:2], 255, np.uint8), rx0 if g == 0 else rx1 - lg, ry0)
-        if im is not None and av < 0.9 and nuit > 0.1:  # the beam of the projector, with its dust
+        if im is not None and av < 0.9 and night > 0.1:  # the beam of the projector, with its dust
             y_, x_ = H // 2, W // 2
             m = np.zeros((y_, x_), np.float32)
             cxp, cyp = W * 0.5, -H * 0.25
@@ -96,19 +96,19 @@ class CinemaHall(staging.Staging):
             px, py = (r.uniform(0, 1, N) + 0.012 * t * r.normal(0, 1, N)) % 1 * x_, (r.uniform(0, 1, N) + 0.02 * t * r.uniform(-1, 0.5, N)) % 1 * y_
             for i in range(N):
                 cv2.circle(po, (int(px[i] * 8), int(py[i] * 8)), int(8 * r.uniform(0.4, 1.1)), float(0.35 + 0.5 * abs(math.sin(t * 2 + i))), -1, cv2.LINE_AA, 3)
-            g = cv2.resize(m * (0.13 + 0.5 * po), (W, H)) * nuit * ouv * (1 - av)
+            g = cv2.resize(m * (0.13 + 0.5 * po), (W, H)) * night * aperture * (1 - av)
             o = np.clip(o + g[..., None] * np.array([200, 235, 250], np.float32), 0, 255).astype(np.uint8)
-        return s.sur(o, b) if s.sur else o
+        return s.on_top(o, b) if s.on_top else o
 
 
 class WallProjection(staging.Staging):
-    """open-air cinema: a night photo projected on the wall of a street, the neon signs light up on the beats, we move towards the wall. mur = (x0, y0, x1, y1) as fractions"""
+    """open-air cinema: a night photo projected on the wall of a street, the neon signs light up on the beats, we move towards the wall. wall = (x0, y0, x1, y1) as fractions"""
 
-    def __init__(s, contenu, pas, fond="neons", mur=(0.32, 0.10, 0.682, 0.64), avance=(4, 9)):
-        s.c, s.pas, s.f, s.m, s.av = contenu, pas, fond, mur, avance
-        s.ns = getattr(contenu, "ns", [])
+    def __init__(s, content, step, background="neons", wall=(0.32, 0.10, 0.682, 0.64), advance=(4, 9)):
+        s.c, s.step, s.f, s.m, s.av = content, step, background, wall, advance
+        s.ns = getattr(content, "ns", [])
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         b = s.beat(t)
         A = s.picture(s.f, W, H).astype(np.float32)
         hsv = cv2.cvtColor(A.astype(np.uint8), cv2.COLOR_BGR2HSV)

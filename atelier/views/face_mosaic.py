@@ -32,34 +32,34 @@ def face_crop(a, faces, tw, th, part, box=None):
 class FaceWall:
     """Wall of faces: each tile pops up on a beat; an optional title in the centre once the wall is complete.
 
-    ns = one entry per tile, as the look's `tile(n, tw, th)` understands it; cols, rows = the grid; pas = seconds of a
+    ns = one entry per tile, as the look's `tile(n, tw, th)` understands it; cols, rows = the grid; step = seconds of a
     beat; coul = colour between the tiles (`colour` of the look when none is given); part = share of a tile that a
-    face fills; ordre = the order in which the tiles appear. The look writes `tile` and `title(o, u) -> o` (u = progress
+    face fills; order = the order in which the tiles appear. The look writes `tile` and `title(o, u) -> o` (u = progress
     of the title, which pops like a tile).
     """
 
     colour = None
 
-    def __init__(s, ns, cols, rows, pas=0.25, coul=None, titre=None, part=0.34, ordre=None):
-        s.ns, s.c, s.r, s.pas, s.coul, s.titre, s.part = ns, cols, rows, pas, s.colour if coul is None else coul, titre, part
-        s.ordre = ordre or list(range(len(ns)))
+    def __init__(s, ns, cols, rows, step=0.25, colour=None, title=None, part=0.34, order=None):
+        s.ns, s.c, s.r, s.step, s.colour, s.title, s.part = ns, cols, rows, step, s.colour if colour is None else colour, title, part
+        s.order = order or list(range(len(ns)))
 
     def tile(s, n, tw, th):
         raise NotImplementedError
 
-    def title(s, o, u):
+    def draw_title(s, o, u):
         return o
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = np.zeros((H, W, 3), np.uint8)
-        o[:] = s.coul
+        o[:] = s.colour
         g = max(4, int(H * 0.008))
         tw, th = (W - g * (s.c + 1)) // s.c, (H - g * (s.r + 1)) // s.r
-        for rang, i in enumerate(s.ordre):
-            u = (t - 0.05 - s.pas * rang) / 0.22
+        for rank, i in enumerate(s.order):
+            u = (t - 0.05 - s.step * rank) / 0.22
             if u <= 0 or i >= len(s.ns):
                 continue
             a = s.tile(s.ns[i], tw, th)
@@ -72,8 +72,8 @@ class FaceWall:
                 x0 += (tw - w2) // 2
                 y0 += (th - h2) // 2
             o[y0 : y0 + a.shape[0], x0 : x0 + a.shape[1]] = a
-        if s.titre:
-            u = (t - 0.05 - s.pas * len(s.ordre) - 0.1) / 0.3
+        if s.title:
+            u = (t - 0.05 - s.step * len(s.order) - 0.1) / 0.3
             if u > 0:
-                o = s.title(o, u)
+                o = s.draw_title(o, u)
         return o

@@ -1,7 +1,7 @@
 """Ready-made effects, shared by all films.
 
 Each function returns a frame (or draws on `o`); nothing here belongs to one film: photos, texts and colors are
-parameters. The cut-out subjects are read from work/masques/<name>.png of the film (`atelier matte`).
+parameters. The cut-out subjects are read from work/masks/<name>.png of the film (`atelier matte`).
 
 Titles: window_letters. Portraits: out_of_frame, wanted_poster, flat_color. Groups: spotlight. Scenery: foliage, sunset.
 Documentary: binoculars. Comic strip: caption_box, speech_bubble, onomatopoeia, panel_border, halftone.
@@ -9,19 +9,19 @@ Documentary: binoculars. Comic strip: caption_box, speech_bubble, onomatopoeia, 
 Colors (BGR): BLACK, YELLOW, ORANGE, RED, BLUE, SKY, PAPER, WHITE. Fonts: "titre" (title), "bd" and "bdl" (comic strip,
 regular and light), "craie" (chalk), "slab".
 
-Former French names, still valid: NOIR, JAUNE, ROUGE, BLEU, CIEL, PAPIER, BLANC; F (font), ajuste (fit_font), ecrire
-(draw_text), texte_masque (text_mask), masque_de (mask_of), sujet (subject), pose (place), cartouche (caption_box), case
-(panel_border), bulle (speech_bubble), onomatopee (onomatopoeia), trame (halftone), lettres_fenetres (window_letters),
-hors_cadre (out_of_frame), poursuite (spotlight), feuillage (foliage), jumelles (binoculars), aplat (flat_color), avis
+Former French names, still valid: NOIR, YELLOW, ROUGE, BLUE, SKY, PAPER, BLANC; F (font), fit_font (fit_font), write
+(draw_text), text_mask (text_mask), mask_of (mask_of), subject (subject), pose (place), cartouche (caption_box), case
+(panel_border), speech_bubble (speech_bubble), onomatopoeia (onomatopoeia), trame (halftone), window_letters (window_letters),
+out_of_frame (out_of_frame), spotlight (spotlight), foliage (foliage), binoculars (binoculars), flat_color (flat_color), avis
 (wanted_poster), couchant (sunset). Parameter names are unchanged: n (photo), txt and mot (text, word), fond
-(background), coul (color), larg (width), haut and bas (height, bottom), sous (subtitle), sauf (except), titre (title).
+(background), coul (color), width (width), height and bas (height, bottom), subtitle (subtitle), sauf (except), titre (title).
 """
 
 import cv2, numpy as np, math
 from atelier import project
 from PIL import Image, ImageDraw, ImageFont
 from atelier.core import photos
-from atelier.core.photos import photo, view, paste, IDX  # noqa: F401  (vue, coller: former names, still importable from here)
+from atelier.core.photos import photo, view, paste, IDX  # noqa: F401  (view, paste_image: former names, still importable from here)
 
 BLACK = (30, 24, 22)
 YELLOW = (40, 200, 250)
@@ -32,10 +32,10 @@ SKY = (215, 175, 90)
 PAPER = (175, 215, 235)
 WHITE = (246, 248, 250)
 _FONTS = {
-    "titre": ("/System/Library/Fonts/Supplemental/Impact.ttf", 0),
+    "title": ("/System/Library/Fonts/Supplemental/Impact.ttf", 0),
     "bd": ("/System/Library/Fonts/MarkerFelt.ttc", 0),
     "bdl": ("/System/Library/Fonts/MarkerFelt.ttc", 1),
-    "craie": ("/System/Library/Fonts/Supplemental/Chalkduster.ttf", 0),
+    "chalk": ("/System/Library/Fonts/Supplemental/Chalkduster.ttf", 0),
     "slab": ("/System/Library/Fonts/Supplemental/Rockwell.ttc", 2),
 }
 
@@ -51,22 +51,22 @@ def font(n, t):
 F = font
 
 
-def fit_font(n, txt, T, larg):
-    """Font n at size T, made smaller if needed so that txt fits in larg pixels."""
+def fit_font(n, txt, T, width):
+    """Font n at size T, made smaller if needed so that txt fits in width pixels."""
     f = font(n, T)
-    return f if f.getlength(txt) <= larg else font(n, T * larg / f.getlength(txt))
+    return f if f.getlength(txt) <= width else font(n, T * width / f.getlength(txt))
 
 
-def draw_text(o, txt, cx, y, f, coul=BLACK):
+def draw_text(o, txt, cx, y, f, colour=BLACK):
     """Write txt on o in font f and color coul (BGR), centered on cx, its top at y."""
     im = Image.fromarray(o)
-    ImageDraw.Draw(im).text((cx, y), txt, coul[::-1], font=f, anchor="ma")
+    ImageDraw.Draw(im).text((cx, y), txt, colour[::-1], font=f, anchor="ma")
     o[:] = np.array(im)
 
 
-def text_mask(txt, f, esp=0, contour=0):
-    """Mask (0-255) of a text in font f; esp: extra spacing between letters; contour: thickness of an outline."""
-    l = [f.getlength(c) + esp for c in txt]
+def text_mask(txt, f, spacing=0, contour=0):
+    """Mask (0-255) of a text in font f; spacing: extra spacing between letters; contour: thickness of an outline."""
+    l = [f.getlength(c) + spacing for c in txt]
     w = int(sum(l)) + 2 * contour + 20
     b = f.getbbox(txt)
     h = b[3] + 2 * contour + 20
@@ -80,43 +80,43 @@ def text_mask(txt, f, esp=0, contour=0):
 
 
 def mask_of(n, a):
-    """The cut-out mask of photo n (work/masques/n.png), at the size of image a."""
-    m = cv2.imread(f"{project.D}/work/masques/{n}.png", 0)
+    """The cut-out mask of photo n (work/masks/n.png), at the size of image a."""
+    m = cv2.imread(f"{project.D}/work/masks/{n}.png", 0)
     return cv2.resize(m, (a.shape[1], a.shape[0]))
 
 
-def subject(n, larg=1800, ouvre=0):
-    """The cut-out subject of photo n, cropped to its box: (image, mask). larg: working width; ouvre: size of an opening that removes the thin parts of the mask."""
-    a = photo(n, larg)
-    m = cv2.imread(f"{project.D}/work/masques/{n}.png", 0)
+def subject(n, width=1800, opening=0):
+    """The cut-out subject of photo n, cropped to its box: (image, mask). width: working width; opens: size of an opening that removes the thin parts of the mask."""
+    a = photo(n, width)
+    m = cv2.imread(f"{project.D}/work/masks/{n}.png", 0)
     m = np.rot90(m, photos.ROT[n]) if photos.ROT.get(n) else m
     m = cv2.resize(np.ascontiguousarray(m), (a.shape[1], a.shape[0]))
     m = cv2.erode(m, np.ones((5, 5), np.uint8))
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ouvre, ouvre))) if ouvre else m
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (opening, opening))) if opening else m
     x, y, w, h = cv2.boundingRect((m > 100).astype(np.uint8))
     return a[y : y + h, x : x + w], m[y : y + h, x : x + w]
 
 
-def place(o, a, m, cx, bas, haut, contour=0, plat=None):
-    """Lay the subject (a, m) on o: centered on cx, its feet at `bas`, `haut` pixels high; contour: black outline; plat: a plain color instead of the image."""
-    k = haut / a.shape[0]
+def place(o, a, m, cx, bottom, height, contour=0, flat=None):
+    """Lay the subject (a, m) on o: centered on cx, its feet at `bottom`, `height` pixels high; contour: black outline; plat: a plain color instead of the image."""
+    k = height / a.shape[0]
     a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     m = cv2.resize(m, (a.shape[1], a.shape[0]))
-    x, y = int(cx - a.shape[1] / 2), int(bas - a.shape[0])
+    x, y = int(cx - a.shape[1] / 2), int(bottom - a.shape[0])
     if contour:
         p = contour * 2
         g = cv2.dilate(cv2.copyMakeBorder(m, p, p, p, p, cv2.BORDER_CONSTANT, value=0), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * contour + 1,) * 2))
         paste(o, np.full(g.shape + (3,), BLACK, np.uint8), g, x - p, y - p)
-    paste(o, a if plat is None else np.full_like(a, plat), m, x, y)
+    paste(o, a if flat is None else np.full_like(a, flat), m, x, y)
 
 
-def caption_box(o, txt, x, y, T, fond=(150, 235, 255)):
+def caption_box(o, txt, x, y, T, background=(150, 235, 255)):
     """Comic-strip caption: txt in a bordered box, top-left corner at (x, y), text size T, background fond."""
     f = font("bdl", T)
     w = int(f.getlength(txt) + T * 1.2)
     h = int(T * 1.7)
     cv2.rectangle(o, (x, y), (x + w, y + h), BLACK, -1)
-    cv2.rectangle(o, (x + 4, y + 4), (x + w - 4, y + h - 4), fond, -1)
+    cv2.rectangle(o, (x + 4, y + 4), (x + w - 4, y + h - 4), background, -1)
     draw_text(o, txt, x + w // 2, y + int(T * 0.22), f)
 
 
@@ -125,16 +125,20 @@ def panel_border(o, W, H):
     cv2.rectangle(o, (0, 0), (W - 1, H - 1), BLACK, 14)
 
 
-def speech_bubble(o, txt, cx, cy, T, vers):
-    """Speech bubble centered on (cx, cy), its tail pointing at the point `vers`."""
+def speech_bubble(o, txt, cx, cy, T, towards):
+    """Speech bubble centered on (cx, cy), its tail pointing at the point `towards`."""
     f = font("bd", T)
     w = int(f.getlength(txt)) + int(T * 1.6)
     h = int(T * 2.2)
-    cv2.fillPoly(o, [np.int32([(cx - T * 0.5, cy + h * 0.3), (cx + T * 0.5, cy + h * 0.3), vers])], BLACK)
+    cv2.fillPoly(o, [np.int32([(cx - T * 0.5, cy + h * 0.3), (cx + T * 0.5, cy + h * 0.3), towards])], BLACK)
     cv2.ellipse(o, (cx, cy), (w // 2 + 4, h // 2 + 4), 0, 0, 360, BLACK, -1, cv2.LINE_AA)
     cv2.fillPoly(
         o,
-        [np.int32([(cx - T * 0.36, cy + h * 0.28), (cx + T * 0.36, cy + h * 0.28), (vers[0] + (cx - vers[0]) * 0.1, vers[1] + (cy - vers[1]) * 0.1)])],
+        [
+            np.int32(
+                [(cx - T * 0.36, cy + h * 0.28), (cx + T * 0.36, cy + h * 0.28), (towards[0] + (cx - towards[0]) * 0.1, towards[1] + (cy - towards[1]) * 0.1)]
+            )
+        ],
         (255, 255, 255),
     )
     cv2.ellipse(o, (cx, cy), (w // 2, h // 2), 0, 0, 360, (255, 255, 255), -1, cv2.LINE_AA)
@@ -144,9 +148,9 @@ def speech_bubble(o, txt, cx, cy, T, vers):
     return o
 
 
-def onomatopoeia(o, txt, cx, cy, T, ang=-12, coul=RED, t=1.0):
+def onomatopoeia(o, txt, cx, cy, T, ang=-12, colour=RED, t=1.0):
     """Comic-strip sound word: big outlined letters centered on (cx, cy), tilted by ang degrees, throbbing with t."""
-    f = font("titre", T)
+    f = font("title", T)
     k = 1 + 0.08 * math.sin(t * 14)
     m = text_mask(txt, f, T * 0.04, int(T * 0.09))
     mi = text_mask(txt, f, T * 0.04, 0)
@@ -160,11 +164,11 @@ def onomatopoeia(o, txt, cx, cy, T, ang=-12, coul=RED, t=1.0):
     m = cv2.warpAffine(m, M, (S, S))
     mi = cv2.warpAffine(mi, M, (S, S))
     paste(o, np.full((S, S, 3), BLACK, np.uint8), m, cx - S // 2, cy - S // 2)
-    paste(o, np.full((S, S, 3), coul, np.uint8), mi, cx - S // 2, cy - S // 2)
+    paste(o, np.full((S, S, 3), colour, np.uint8), mi, cx - S // 2, cy - S // 2)
     return o
 
 
-def halftone(a, pas=7):
+def halftone(a, step=7):
     """Comic-strip look: flat colors, halftone dots in the shadows, edging shifted in red and in blue."""
     b = cv2.bilateralFilter(a, 9, 60, 9)
     b = cv2.bilateralFilter(b, 9, 60, 9)
@@ -172,7 +176,7 @@ def halftone(a, pas=7):
     g = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
     h, w = g.shape
     yy, xx = np.mgrid[0:h, 0:w]
-    r = (np.sin((xx + yy) * math.pi / pas) * np.sin((xx - yy) * math.pi / pas) + 1) / 2
+    r = (np.sin((xx + yy) * math.pi / step) * np.sin((xx - yy) * math.pi / step) + 1) / 2
     pts = r < np.clip(0.75 - g * 1.3, 0, 1) * 0.8
     q = q.astype(np.float32)
     q[pts] *= 0.62
@@ -185,7 +189,7 @@ def halftone(a, pas=7):
     return q
 
 
-def window_letters(t, W, H, mot, n, sous="", fond=YELLOW, bandes=(BLUE, RED)):
+def window_letters(t, W, H, word, n, subtitle="", background=YELLOW, bands=(BLUE, RED)):
     """The landscape is seen through the letters; at the end we move towards the word and the picture opens up until it
     fills the screen, without a jolt (t from 0 to 5).
     The photo ends framed at (cx .54, cy .5, zoom 1.03): the next shot can take up this framing with a straight cut."""
@@ -193,20 +197,20 @@ def window_letters(t, W, H, mot, n, sous="", fond=YELLOW, bandes=(BLUE, RED)):
     a = max(0.0, (u - 0.62) / 0.38)
     a = a * a * (3 - 2 * a)
     z = 1 + 1.6 * a * a
-    o = np.full((H, W, 3), fond, np.uint8)
-    o[int(H * 0.80) :] = bandes[0]
-    o[int(H * 0.90) :] = bandes[1]
-    f = fit_font("titre", mot, H * 0.46, W * 0.80 - len(mot) * H * 0.012)
-    m = text_mask(mot, f, H * 0.012)
+    o = np.full((H, W, 3), background, np.uint8)
+    o[int(H * 0.80) :] = bands[0]
+    o[int(H * 0.90) :] = bands[1]
+    f = fit_font("title", word, H * 0.46, W * 0.80 - len(word) * H * 0.012)
+    m = text_mask(word, f, H * 0.012)
     mh, mw = m.shape
     p = view(photo(n, int(W * 1.4)), W, H, 0.5 + 0.04 * u, 0.5, 1.08 - 0.05 * u)
     M = np.float32([[z, 0, W / 2 - z * mw / 2], [0, z, H * 0.42 - z * mh / 2]])
     mm = cv2.warpAffine(m, M, (W, H), flags=cv2.INTER_LINEAR)
     om = cv2.warpAffine(m, M + np.float32([[0, 0, H * 0.012], [0, 0, H * 0.012]]), (W, H))
-    paste(o, np.full_like(o, bandes[0]), om, 0, 0)
+    paste(o, np.full_like(o, bands[0]), om, 0, 0)
     paste(o, p, mm, 0, 0)
-    if sous:
-        d = text_mask(sous, font("bd", H * 0.075))
+    if subtitle:
+        d = text_mask(subtitle, font("bd", H * 0.075))
         paste(
             o,
             np.full(d.shape + (3,), BLACK, np.uint8),
@@ -219,12 +223,12 @@ def window_letters(t, W, H, mot, n, sous="", fond=YELLOW, bandes=(BLUE, RED)):
     return o if k <= 0 else cv2.addWeighted(o, 1 - k, p, k, 0)
 
 
-def out_of_frame(t, W, H, n, fen=(0.30, 0.30, 0.98, 0.98), fond=BLUE):
+def out_of_frame(t, W, H, n, visible_window=(0.30, 0.30, 0.98, 0.98), background=BLUE):
     """A print laid askew: the head and the shoulders stick out past its edge. fen: the window (x0, y0, x1, y1 as fractions of the photo) kept inside the print."""
     a = photo(n, 1800)
     m = mask_of(n, a)
     h, w = a.shape[:2]
-    x0, y0, x1, y1 = int(fen[0] * w), int(fen[1] * h), int(fen[2] * w), int(fen[3] * h)
+    x0, y0, x1, y1 = int(visible_window[0] * w), int(visible_window[1] * h), int(visible_window[2] * w), int(visible_window[3] * h)
     b = int(w * 0.022)
     al = np.zeros((h, w), np.uint8)
     al[y0:y1, x0:x1] = 255
@@ -234,7 +238,7 @@ def out_of_frame(t, W, H, n, fen=(0.30, 0.30, 0.98, 0.98), fond=BLUE):
     img[(white > 0) & (al == 0)] = (250, 250, 250)
     both = np.maximum(white, m)
     img[(m > 128)] = a[m > 128]
-    o = np.full((H, W, 3), fond, np.uint8)
+    o = np.full((H, W, 3), background, np.uint8)
     k = H * 0.86 / h
     e = min(1.0, t / 0.6)
     e = 1 - (1 - e) ** 3
@@ -250,10 +254,10 @@ def out_of_frame(t, W, H, n, fen=(0.30, 0.30, 0.98, 0.98), fond=BLUE):
     return o
 
 
-def spotlight(t, W, H, n, sauf=(), rythme=1.4, ouvre=None):
+def spotlight(t, W, H, n, excluded=(), rhythm=1.4, opens=None):
     """The spotlight goes and finds each friend, one after the other.
 
-    `sauf`: ranks (from left to right) of the faces not to light; rythme: seconds spent on each face; ouvre: time at which the whole picture lights up.
+    `excluded`: ranks (from left to right) of the faces not to light; rhythm: seconds spent on each face; opens: time at which the whole picture lights up.
     """
     a = photo(n, int(W * 1.3))
     h, w = a.shape[:2]
@@ -262,17 +266,17 @@ def spotlight(t, W, H, n, sauf=(), rythme=1.4, ouvre=None):
     tx = min(0, max(W - S * w, W / 2 - S * cx * w))
     ty = min(0, max(H - S * h, H / 2 - S * cy * h))
     o = cv2.warpAffine(a, np.float32([[S, 0, tx], [0, S, ty]]), (W, H))
-    V = [b for i, b in enumerate(sorted(IDX[n]["visages"], key=lambda b: b[0])) if i not in sauf]
+    V = [b for i, b in enumerate(sorted(IDX[n]["faces"], key=lambda b: b[0])) if i not in excluded]
     P = [((b[0] + b[2] / 2) * w * S + tx, (b[1] + b[3] / 2) * h * S + ty, max(b[2] * w, b[3] * h) * S * 1.15) for b in V]
-    i = min(len(P) - 1, int(t / rythme))
+    i = min(len(P) - 1, int(t / rhythm))
     j = min(len(P) - 1, i + 1)
-    e = min(1.0, max(0.0, (t - i * rythme - rythme * 0.62) / (rythme * 0.38)))
+    e = min(1.0, max(0.0, (t - i * rhythm - rhythm * 0.62) / (rhythm * 0.38)))
     e = e * e * (3 - 2 * e)
     x, y, r = (P[i][k] + (P[j][k] - P[i][k]) * e for k in range(3))
     yy, xx = np.mgrid[0:H, 0:W]
     d = np.hypot(xx - x, yy - y)
     k = np.clip((r * 2.3 - d) / (r * 0.5), 0, 1)
-    lum = min(1.0, max(0.0, (t - ouvre) / 0.9)) if ouvre else 0.0
+    lum = min(1.0, max(0.0, (t - opens) / 0.9)) if opens else 0.0
     return (o * (0.45 + 0.55 * np.maximum(k, lum)[..., None])).astype(np.uint8)
 
 
@@ -295,7 +299,7 @@ def foliage(t, W, H, n, f):
     return o
 
 
-def binoculars(t, W, H, n, titre="", lignes=()):
+def binoculars(t, W, H, n, title="", lines=()):
     """Mock wildlife documentary: observation sheet, view through binoculars."""
     cx, cy, _ = photos.framing(n, 1.33)
     o = view(photo(n, int(W * 1.4)), W, H, cx, cy, 1.05)
@@ -304,20 +308,20 @@ def binoculars(t, W, H, n, titre="", lignes=()):
     k = np.clip((H * 0.47 - d) / (H * 0.02), 0, 1)
     o = (o * k[..., None]).astype(np.uint8)
 
-    if titre:
-        caption_box(o, titre, int(W * 0.04), int(H * 0.05), H * 0.056, (255, 255, 255))
-    for i, l in enumerate(lignes[:2]):
+    if title:
+        caption_box(o, title, int(W * 0.04), int(H * 0.05), H * 0.056, (255, 255, 255))
+    for i, l in enumerate(lines[:2]):
         caption_box(o, l, int(W * 0.04), int(H * (0.80 + 0.09 * i)), H * 0.042)
     return o
 
 
-def flat_color(W, H, n, fond=YELLOW, txt="", eau=False):
+def flat_color(W, H, n, background=YELLOW, txt="", water=False):
     """The scenery disappears into a plain color, the subject keeps its true colors, outlined in black."""
-    o = np.full((H, W, 3), fond, np.uint8)
-    cv2.ellipse(o, (W // 2, int(H * 0.86)), (int(W * 0.34), int(H * 0.05)), 0, 0, 360, tuple(int(c * 0.8) for c in fond), -1, cv2.LINE_AA)
+    o = np.full((H, W, 3), background, np.uint8)
+    cv2.ellipse(o, (W // 2, int(H * 0.86)), (int(W * 0.34), int(H * 0.05)), 0, 0, 360, tuple(int(c * 0.8) for c in background), -1, cv2.LINE_AA)
     a, m = subject(n)
     place(o, a, m, W / 2, H * 0.88, H * 0.66, 5)
-    if eau:
+    if water:
         cv2.ellipse(o, (W // 2, int(H * 0.90)), (int(W * 0.36), int(H * 0.07)), 0, 0, 360, BLACK, -1, cv2.LINE_AA)
         cv2.ellipse(o, (W // 2, int(H * 0.90)), (int(W * 0.36) - 5, int(H * 0.07) - 5), 0, 0, 360, (225, 185, 110), -1, cv2.LINE_AA)
     if txt:
@@ -326,7 +330,7 @@ def flat_color(W, H, n, fond=YELLOW, txt="", eau=False):
     return o
 
 
-def wanted_poster(W, H, n, titre="RECHERCHÉ", motif="", mot="RÉCOMPENSE", prime=""):
+def wanted_poster(W, H, n, title="RECHERCHÉ", motif="", word="RÉCOMPENSE", reward=""):
     """Wanted poster: cut-out portrait on yellowed paper (the default words are French: they are drawn into the frame)."""
     o = np.full((H, W, 3), (60, 90, 130), np.uint8)
     r = np.random.default_rng(3)
@@ -339,7 +343,7 @@ def wanted_poster(W, H, n, titre="RECHERCHÉ", motif="", mot="RÉCOMPENSE", prim
     p = np.clip(p, 0, 255).astype(np.uint8)
     cv2.rectangle(p, (16, 16), (pw - 17, ph - 17), BLACK, 4)
     cv2.circle(p, (pw // 2, int(ph * 0.036)), 7, (40, 40, 45), -1, cv2.LINE_AA)
-    draw_text(p, titre, pw // 2, int(ph * 0.075), fit_font("slab", titre, ph * 0.125, pw * 0.80))
+    draw_text(p, title, pw // 2, int(ph * 0.075), fit_font("slab", title, ph * 0.125, pw * 0.80))
     c0, c1 = int(ph * 0.22), int(ph * 0.68)
     portrait = p[c0:c1, int(pw * 0.12) : int(pw * 0.88)]
     portrait[:] = (150, 190, 212)
@@ -352,8 +356,8 @@ def wanted_poster(W, H, n, titre="RECHERCHÉ", motif="", mot="RÉCOMPENSE", prim
     paste(portrait, s, m, int(portrait.shape[1] / 2 - a.shape[1] * 0.5), int(portrait.shape[0] * 0.05))
     cv2.rectangle(p, (int(pw * 0.12), c0), (int(pw * 0.88), c1), BLACK, 4)
     draw_text(p, motif, pw // 2, int(ph * 0.705), fit_font("bdl", motif, ph * 0.055, pw * 0.78))
-    draw_text(p, mot, pw // 2, int(ph * 0.79), font("slab", ph * 0.07))
-    draw_text(p, prime, pw // 2, int(ph * 0.88), font("bdl", ph * 0.055))
+    draw_text(p, word, pw // 2, int(ph * 0.79), font("slab", ph * 0.07))
+    draw_text(p, reward, pw // 2, int(ph * 0.88), font("bdl", ph * 0.055))
     M = cv2.getRotationMatrix2D((pw / 2, ph / 2), -2.5, 1)
     M[0, 2] += x0
     M[1, 2] += y0
@@ -364,7 +368,7 @@ def wanted_poster(W, H, n, titre="RECHERCHÉ", motif="", mot="RÉCOMPENSE", prim
     return o
 
 
-def sunset(W, H, n, mot="FIN"):
+def sunset(W, H, n, word="FIN"):
     """The end: a true silhouette (taken from its photo) in front of a drawn sun."""
     yy = np.linspace(0, 1, H)[:, None, None]
     o = (np.array(RED) * (1 - yy) + np.array(YELLOW) * yy).astype(np.uint8) * np.ones((1, W, 1), np.uint8)
@@ -373,9 +377,9 @@ def sunset(W, H, n, mot="FIN"):
     o[hz:] = BLACK
     for i in range(7):
         cv2.ellipse(o, (int(W * (0.08 + 0.15 * i)), hz + 6), (int(W * 0.12), int(H * (0.03 + 0.018 * ((i * 5) % 3)))), 0, 180, 360, BLACK, -1, cv2.LINE_AA)
-    a, m = subject(n, ouvre=11)
-    place(o, a, m, W * 0.5, hz + H * 0.022, H * 0.42, plat=BLACK)
+    a, m = subject(n, opening=11)
+    place(o, a, m, W * 0.5, hz + H * 0.022, H * 0.42, flat=BLACK)
     o[int(hz + H * 0.008) :] = BLACK
-    draw_text(o, mot, W // 2, int(H * 0.845), font("slab", H * 0.11), (255, 235, 120))
+    draw_text(o, word, W // 2, int(H * 0.845), font("slab", H * 0.11), (255, 235, 120))
     panel_border(o, W, H)
     return o

@@ -2,9 +2,9 @@
 
     atelier demo trial             a trial film, with no photo to provide
     atelier new "My film"          an empty film, from the template
-    atelier index                  analyse the photos of originaux/ and make contact sheets
+    atelier index                  analyse the photos of originals/ and make contact sheets
     atelier rhythm                 beats and bars of the music tracks
-    atelier sheet                  one frame per shot -> work/film_planche.jpg
+    atelier sheet                  one frame per shot -> work/film_sheet.jpg
     atelier preview                the film in 720p
     atelier verify                 missing files, cropped faces, lengths
     atelier final                  the film in 4K then 1080p, resumable
@@ -65,7 +65,7 @@ def index(film, direct):
         if subprocess.run(["xcrun", "swiftc", "-O", source, "-o", binary]).returncode:
             raise SystemExit("indexer.swift could not be compiled: this needs a Mac with the Xcode command line tools (xcode-select --install)")
     os.makedirs(film + "/work", exist_ok=True)
-    if subprocess.run([binary, "originaux", "work/index.jsonl", "work/vignettes"], cwd=film).returncode:
+    if subprocess.run([binary, "originals", "work/index.jsonl", "work/thumbnails"], cwd=film).returncode:
         return 1
     return module("contact_sheets", direct=direct)
 
@@ -74,10 +74,10 @@ def new(name):
     target = os.path.abspath(name)
     if os.path.exists(target):
         raise SystemExit(f"'{target}' already exists")
-    shutil.copytree(paths.TEMPLATE, target, ignore=shutil.ignore_patterns(".DS_Store", ".gardien", ".keep"))
-    for d in ("originaux", "musique", "visuels", "work"):
+    shutil.copytree(paths.TEMPLATE, target, ignore=shutil.ignore_patterns(".DS_Store", ".keep", ".keep"))
+    for d in ("originals", "music", "visuals", "work"):
         os.makedirs(f"{target}/{d}", exist_ok=True)
-    print(f'created: {target}\nnext: put the photos in originaux/, then  cd "{target}" && atelier index')
+    print(f'created: {target}\nnext: put the photos in originals/, then  cd "{target}" && atelier index')
     return 0
 
 
@@ -110,11 +110,11 @@ def doctor():
         print(f"  {name:13} {v or ('MISSING (required)' if required else 'missing (optional)')}")
     print(f"  {'data':13} {paths.DATA}")
     for d, role in (
-        ("cotes", "route maps"),
+        ("coastlines", "route maps"),
         ("figures", "animated map figures"),
-        ("profondeur", "depth transitions"),
-        ("matieres", "3D materials"),
-        ("ciels", "3D skies"),
+        ("depth", "depth transitions"),
+        ("materials", "3D materials"),
+        ("skies", "3D skies"),
         ("annapurna", "sample terrain"),
     ):
         print(f"    {d:11} {'present' if os.path.isdir(paths.DATA + '/' + d) else 'missing'}  ({role})")

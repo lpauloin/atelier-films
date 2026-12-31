@@ -1,13 +1,13 @@
 """Measure each video of the film second by second: sound level, motion, sharpness.
 
-    atelier analyze                  every video originaux/*.mp4
+    atelier analyze                  every video originals/*.mp4
     atelier analyze a.mp4 b.mp4      only these files
 
-Writes `apercu/analyse.json` (and prints it), which a render reads to raise the original sound of a clip
+Writes `preview/analyse.json` (and prints it), which a render reads to raise the original sound of a clip
 that is too quiet:
 
     {"142803": {"son":  [-31, -28, …],    sound level of each second (RMS, whole dB; 0 = full scale)
-                "mouv": [1.2, 0.8, …],    motion of each second: mean gap, out of 255, between successive images
+                "motion": [1.2, 0.8, …],    motion of each second: mean gap, out of 255, between successive images
                 "net":  [5.1, 5.3, …]}}   sharpness at the start of each second: mean contrast between neighbouring pixels
 
 The image measures are taken at 4 images per second, in 96x54. A video without sound has an empty "son" list.
@@ -37,7 +37,7 @@ def key(path):
 
 
 def measure(f):
-    """Return (key, {"son", "mouv", "net"}) for the video `f`: one value per second."""
+    """Return (key, {"son", "motion", "net"}) for the video `f`: one value per second."""
     images, r = ffmpeg.frames(f, 96, 54, "fps=4,scale=96:54,format=gray")
     if not len(images):
         raise SystemExit(f"unreadable video: {f} ({ffmpeg.reason(r.stderr)})")
@@ -47,8 +47,8 @@ def measure(f):
     db = [round(float(20 * np.log10(np.sqrt((x[i * 16000 : (i + 1) * 16000] ** 2).mean()) + 1e-6))) for i in range(n)]
     d = np.abs(np.diff(v, axis=0)).mean((1, 2))
     mv = [round(float(d[i * 4 : (i + 1) * 4].mean()), 1) for i in range(len(d) // 4)]
-    net = [round(float(np.abs(np.diff(v[i * 4], axis=1)).mean()), 1) for i in range(len(v) // 4)]
-    return key(f), dict(son=db, mouv=mv, net=net)
+    sharpness = [round(float(np.abs(np.diff(v[i * 4], axis=1)).mean()), 1) for i in range(len(v) // 4)]
+    return key(f), dict(sound=db, motion=mv, sharpness=sharpness)
 
 
 def analyze(paths):
@@ -66,18 +66,18 @@ def analyze(paths):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier analyze", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("videos", nargs="*", help="videos to measure (default: originaux/*.mp4)")
+    p.add_argument("videos", nargs="*", help="videos to measure (default: originals/*.mp4)")
     a = p.parse_args(argv)
     D = project.D
-    paths = [ffmpeg.require_file(f, "video") for f in a.videos] or sorted(glob.glob(glob.escape(D) + "/originaux/*.mp4"))
+    paths = [ffmpeg.require_file(f, "video") for f in a.videos] or sorted(glob.glob(glob.escape(D) + "/originals/*.mp4"))
     if not paths:
-        raise SystemExit(f"no .mp4 video in {D}/originaux: nothing to measure (for other files: atelier analyze file.mov …)")
+        raise SystemExit(f"no .mp4 video in {D}/originals: nothing to measure (for other files: atelier analyze file.mov …)")
     R = analyze(paths)
-    os.makedirs(D + "/apercu", exist_ok=True)
-    with open(D + "/apercu/analyse.json", "w") as f:
+    os.makedirs(D + "/preview", exist_ok=True)
+    with open(D + "/preview/analysis.json", "w") as f:
         json.dump(R, f)
     for k, r in R.items():
-        print(k, "\n sound ", " ".join(str(v) for v in r["son"]), "\n motion", " ".join(str(v) for v in r["mouv"]))
+        print(k, "\n sound ", " ".join(str(v) for v in r["sound"]), "\n motion", " ".join(str(v) for v in r["motion"]))
     return 0
 
 

@@ -32,9 +32,9 @@ def frame_range_args():
     S = json.load(open(A[0]))
     OUT = A[1]
     I0, I1, W, H, N = map(int, A[2:7])
-    SAUT = int(A[7]) if len(A) > 7 else 1
+    FRAME_STEP = int(A[7]) if len(A) > 7 else 1
     os.makedirs(OUT, exist_ok=True)
-    return A, S, OUT, I0, I1, W, H, N, SAUT
+    return A, S, OUT, I0, I1, W, H, N, FRAME_STEP
 
 
 def frame_list_args():
@@ -85,10 +85,10 @@ def cycles_scene(use):
 
 
 def linker(sc):
-    """Returns lie(o): link the object o to the scene and return it."""
+    """Returns link(o): link the object o to the scene and return it."""
 
-    def lie(o):
+    def link(o):
         sc.collection.objects.link(o)
         return o
 
-    return lie
+    return link

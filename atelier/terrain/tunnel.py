@@ -10,7 +10,7 @@
 
 Run it from the film folder. Writes:
   work/tunnel_NAME/000.jpg …      the prints given to Blender (900 x 600, the last one at the size of the frames)
-  visuels/NAME/0001.jpg …         the rendered frames, to show with the view tropique.Sequence(NAME)
+  visuals/NAME/0001.jpg …         the rendered frames, to show with the view bright.Sequence(NAME)
 Both folders are emptied first. Blender (blender/architecture/print_corridor.py) is started through the queue and its watchdog.
 """
 
@@ -48,7 +48,7 @@ def prepare_prints(folder, names, W, H):
 def render(name, frames, W, H, names):
     """Prepare the prints and render the sequence `name` with Blender; return the folder of the rendered frames."""
     tex = f"{project.D}/work/tunnel_{name}"
-    out = f"{project.D}/visuels/{name}"
+    out = f"{project.D}/visuals/{name}"
     shutil.rmtree(tex, ignore_errors=True)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(tex)
@@ -69,7 +69,7 @@ def render(name, frames, W, H, names):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier tunnel", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("name", metavar="NAME", help="name of the sequence (visuels/NAME)")
+    p.add_argument("name", metavar="NAME", help="name of the sequence (visuals/NAME)")
     p.add_argument("frames", metavar="FRAMES", type=int, help="number of frames")
     p.add_argument("width", metavar="WIDTH", type=int, help="width of the frames in pixels")
     p.add_argument("height", metavar="HEIGHT", type=int, help="height of the frames in pixels")

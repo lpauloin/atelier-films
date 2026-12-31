@@ -2,7 +2,7 @@
 a red trail; Eiffel towers stacked against the wall to give the scale.
 
 Units: 1 unit = 1 km, same frame of reference as real_terrain.py (origin at base camp, y to the north).
-Elevation data and trail: data/annapurna/ (haut.npy, cadre.json, trace.json).
+Elevation data and trail: data/annapurna/ (top.npy, frame.json, trace.json).
 
 Usage:
     blender -b -P scale_model.py -- scenario.json out/ start end W H samples [frame_step]
@@ -11,33 +11,33 @@ the project's queue guard so that only one runs at a time.
 
 Scenario keys (default in brackets):
     "cadre"     [x0, x1, y0, y1] in km: the part of the range that is shown
-    "niveau"    [[frame, altitude_km], ...]: the altitude reached by the sheets over time
+    "level"    [[frame, altitude_km], ...]: the altitude reached by the sheets over time
     "camera"    [[frame, x, y, z, tx, ty, tz, focal], ...]: position and target point in km, focal length; smooth interpolation
     "monotone"  true = camera interpolation without overshoot
     "images"    explicit list of frames to render, instead of start/end
-    "fil"       [[frame, share], ...]: share of the trail that is drawn, 0 to 1 (absent = no trail)
+    "thread"       [[frame, share], ...]: share of the trail that is drawn, 0 to 1 (absent = no trail)
     "jours"     days of the trek whose trail is drawn  ["J2" ... "J7"]
-    "largeur"   radius of the trail in km  [0.03]
-    "tours"     [x, y, base_km, count, first_frame, frames_between]: stacked Eiffel towers, 330 m each
-    "gras", "grossir"  thickness factor of the tower bars, horizontal widening of the towers  [1, 1]
-    "textes"    [[text, x, y, z, height_km, facing_azimuth, frame], ...]: standing red words; "police": font file; "aligne": alignment
+    "width"   radius of the trail in km  [0.03]
+    "towers"     [x, y, base_km, count, first_frame, frames_between]: stacked Eiffel towers, 330 m each
+    "boldness", "grossir"  thickness factor of the tower bars, horizontal widening of the towers  [1, 1]
+    "texts"    [[text, x, y, z, height_km, facing_azimuth, frame], ...]: standing red words; "police": font file; "aligne": alignment
     "palier"    height of one sheet in km  [0.1]
     "raideur", "centre"  shape of the step between two sheets  [0.10, 1]
     "base"      altitude of the bottom of the model in km  [0.9]
-    "maille"    keep one elevation point out of n  [1]
+    "mesh"    keep one elevation point out of n  [1]
     "fin"       above 1: a mesh twice as fine, for crisp sheet edges  [1]
-    "lisse"     smoothing radius of the terrain, in grid cells; the summits keep their height  [0]
+    "smooth"     smoothing radius of the terrain, in grid cells; the summits keep their height  [0]
     "casse"     random roughness added to the terrain below the summits  [0.035]
     "ardoise"   1 = photographed rock and snow materials tinted by altitude, 0 = plain cardboard  [1]
-    "etages_roche", "etages_dessus"  [(altitude_km, (r, g, b)), ...]: tints of the rock faces and of the tops, by altitude
+    "rock_bands", "upper_bands"  [(altitude_km, (r, g, b)), ...]: tints of the rock faces and of the tops, by altitude
     "neige_claire"  brightness of the snow  [1.7]
-    "carton", "tranche", "rouge"  [r, g, b]: cardboard, sheet edges, red (trail, towers, words)
+    "carton", "edge", "rouge"  [r, g, b]: cardboard, sheet edges, red (trail, towers, words)
     "grain"     depth of the cardboard grain  [0.012]
-    "soleil"    [azimuth, elevation, strength]  [235, 24, 3.2]; "couleur_soleil": [r, g, b]
-    "ciel_physique"  1 = computed atmosphere as sky and light ("force_atmosphere" [0.10]); 0 = the plain "fond" [r, g, b]
-                background, lit by a pale sky ("force_ciel" [0.45])  [1]
+    "soleil"    [azimuth, elevation, strength]  [235, 24, 3.2]; "sun_colour": [r, g, b]
+    "physical_sky"  1 = computed atmosphere as sky and light ("force_atmosphere" [0.10]); 0 = the plain "fond" [r, g, b]
+                background, lit by a pale sky ("sky_strength" [0.45])  [1]
     "exposition"  exposure  [0.3]
-    "brume_basse"  low mist, see mist.py
+    "low_mist"  low mist, see mist.py
 """
 
 import bpy, sys, json, os, math, numpy as np
@@ -47,21 +47,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_setup import frame_range_args, metal_devices, only_metal
 from bl_camera import new_camera, motion_blur as _ob
 
-A, S, OUT, I0, I1, W, H, N, SAUT = frame_range_args()
+A, S, OUT, I0, I1, W, H, N, FRAME_STEP = frame_range_args()
 D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/annapurna/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-C = json.load(open(D + "cadre.json"))
+C = json.load(open(D + "frame.json"))
 T = json.load(open(D + "trace.json"))
-h = np.load(D + "haut.npy") / 1000
-P = C["PAS"] / 1000
+h = np.load(D + "elevation.npy") / 1000
+P = C["STEP"] / 1000
 X0, Y1 = C["X0"] / 1000, C["Y1"] / 1000
-x0, x1, y0, y1 = S["cadre"]
-k = S.get("maille", 1)
+x0, x1, y0, y1 = S["frame"]
+k = S.get("mesh", 1)
 h = h[int((Y1 - y1) / P) : int((Y1 - y0) / P) : k, int((x0 - X0) / P) : int((x1 - X0) / P) : k]
 p = P * k
 h = h + (8.091 - 7.96) * np.clip((h - 7.6) / 0.36, 0, 1)
-LI = S.get("lisse", 0)
+LI = S.get("smooth", 0)
 if LI:  # smooths the terrain for clean sheets, without lowering the summits
     g = np.exp(-0.5 * (np.arange(-3 * LI, 3 * LI + 1) / LI) ** 2)
     g /= g.sum()
@@ -70,20 +70,20 @@ if LI:  # smooths the terrain for clean sheets, without lowering the summits
     q = np.apply_along_axis(np.convolve, 1, q, g, "valid")
     w_ = np.clip((h - 7.7) / 0.25, 0, 1)
     h = q * (1 - w_) + h * w_
-if S.get("fin", 1) > 1:  # a mesh twice as fine: crisp sheet edges
+if S.get("fine", 1) > 1:  # a mesh twice as fine: crisp sheet edges
     q = np.empty((h.shape[0] * 2 - 1, h.shape[1] * 2 - 1))
     q[::2, ::2] = h
     q[1::2, ::2] = (h[1:] + h[:-1]) / 2
     q[:, 1::2] = (q[:, :-1:2] + q[:, 2::2]) / 2
     h = q
     p = p / 2
-if S.get("casse", 0.035):
+if S.get("jagged", 0.035):
     rg = np.random.default_rng(8)
     bz = np.zeros_like(h)
-    for pas, am in ((14, 1.0), (6, 0.7), (3, 0.45)):
-        a_ = rg.random((h.shape[0] // pas + 2, h.shape[1] // pas + 2))
-        yy = np.arange(h.shape[0]) / pas
-        xx = np.arange(h.shape[1]) / pas
+    for step, am in ((14, 1.0), (6, 0.7), (3, 0.45)):
+        a_ = rg.random((h.shape[0] // step + 2, h.shape[1] // step + 2))
+        yy = np.arange(h.shape[0]) / step
+        xx = np.arange(h.shape[1]) / step
         y0_ = yy.astype(int)
         x0_ = xx.astype(int)
         fy = (yy - y0_)[:, None]
@@ -91,16 +91,16 @@ if S.get("casse", 0.035):
         bz += am * (
             (a_[y0_][:, x0_] * (1 - fx) + a_[y0_][:, x0_ + 1] * fx) * (1 - fy) + (a_[y0_ + 1][:, x0_] * (1 - fx) + a_[y0_ + 1][:, x0_ + 1] * fx) * fy - 0.5
         )
-    h = h + bz * S.get("casse", 0.035) * 2 * np.clip((7.9 - h) / 0.3, 0, 1)
-PAL = S.get("palier", 0.1)
-q0 = np.floor(h / PAL)
-fr = h / PAL - q0
-m_ = np.clip(fr / S.get("raideur", 0.10), 0, 1)
-h2 = (q0 - 1 + m_) * PAL + PAL / 2 * S.get("centre", 1) + (1 - S.get("centre", 1)) * PAL
+    h = h + bz * S.get("jagged", 0.035) * 2 * np.clip((7.9 - h) / 0.3, 0, 1)
+SHEET_HEIGHT = S.get("sheet_height", 0.1)
+q0 = np.floor(h / SHEET_HEIGHT)
+fr = h / SHEET_HEIGHT - q0
+m_ = np.clip(fr / S.get("steepness", 0.10), 0, 1)
+h2 = (q0 - 1 + m_) * SHEET_HEIGHT + SHEET_HEIGHT / 2 * S.get("centre", 1) + (1 - S.get("centre", 1)) * SHEET_HEIGHT
 base = S.get("base", 0.9)
 
 
-def courbe(K, t):
+def curve(K, t):
     K = np.array(K, float)
     x, y = K[:, 0], K[:, 1:]
     if len(x) == 1 or t <= x[0]:
@@ -117,8 +117,8 @@ def courbe(K, t):
     return (2 * u**3 - 3 * u * u + 1) * y[i] + (u**3 - 2 * u * u + u) * hh * m[i] + (3 * u * u - 2 * u**3) * y[i + 1] + (u**3 - u * u) * hh * m[i + 1]
 
 
-def mat(nom, c, e=0, r=0.75):
-    m = bpy.data.materials.new(nom)
+def mat(name, c, e=0, r=0.75):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = (*c, 1)
@@ -146,7 +146,7 @@ me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
 me.update()
 o = bpy.data.objects.new("plaques", me)
 sc.collection.objects.link(o)
-m = mat("carton", S.get("carton", [0.86, 0.85, 0.82]))
+m = mat("cardboard", S.get("cardboard", [0.86, 0.85, 0.82]))
 nt = m.node_tree
 L = nt.links.new
 b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -155,15 +155,15 @@ sp = nt.nodes.new("ShaderNodeSeparateXYZ")
 L(g.outputs["Normal"], sp.inputs[0])
 r = nt.nodes.new("ShaderNodeValToRGB")
 L(sp.outputs["Z"], r.inputs[0])
-ca = S.get("carton", [0.86, 0.85, 0.82])
-r.color_ramp.elements[0].color = (*S.get("tranche", [0.30, 0.29, 0.28]), 1)
+ca = S.get("cardboard", [0.86, 0.85, 0.82])
+r.color_ramp.elements[0].color = (*S.get("edge", [0.30, 0.29, 0.28]), 1)
 r.color_ramp.elements[0].position = 0.55
 r.color_ramp.elements[1].color = (*ca, 1)
 r.color_ramp.elements[1].position = 0.93
 L(r.outputs[0], b.inputs["Base Color"])
 me.materials.append(m)
 tx = nt.nodes.new("ShaderNodeTexImage")
-tx.image = bpy.data.images.load(D + "../matieres/white_plaster_rough_01/hauteur.jpg")
+tx.image = bpy.data.images.load(D + "../materials/white_plaster_rough_01/hauteur.jpg")
 tx.image.colorspace_settings.name = "Non-Color"
 tx.projection = "BOX"
 tx.projection_blend = 0.3
@@ -175,9 +175,9 @@ bu = nt.nodes.new("ShaderNodeBump")
 bu.inputs["Distance"].default_value = S.get("grain", 0.012)
 L(tx.outputs[0], bu.inputs["Height"])
 L(bu.outputs[0], b.inputs["Normal"])
-if S.get("ardoise", 1):
-    MA = D + "../matieres/"
-    m = mat("ardoise", (0.5, 0.5, 0.5), 0, 0.8)
+if S.get("slate", 1):
+    MA = D + "../materials/"
+    m = mat("slate", (0.5, 0.5, 0.5), 0, 0.8)
     nt = m.node_tree
     L = nt.links.new
     b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -223,16 +223,16 @@ if S.get("ardoise", 1):
     hs = N_("ShaderNodeHueSaturation")
     hs.inputs["Saturation"].default_value = 0.55
     hs.inputs["Value"].default_value = 1.7
-    L(tx("rabdentse_ruins_wall", "couleur", 0.75, False), hs.inputs["Color"])
+    L(tx("rabdentse_ruins_wall", "colour", 0.75, False), hs.inputs["Color"])
     ne = N_("ShaderNodeMix")
     ne.data_type = "RGBA"
     I = [q for q in ne.inputs if q.type == "RGBA"]
     L(mu.outputs[0], ne.inputs[0])
     L(hs.outputs[0], I[0])
     sn = N_("ShaderNodeHueSaturation")
-    sn.inputs["Value"].default_value = S.get("neige_claire", 1.7)
+    sn.inputs["Value"].default_value = S.get("snow_bright", 1.7)
     sn.inputs["Saturation"].default_value = 0.35
-    L(tx("snow_02", "couleur", 1.3, False), sn.inputs["Color"])
+    L(tx("snow_02", "colour", 1.3, False), sn.inputs["Color"])
     L(sn.outputs[0], I[1])
     # altitude bands of the mountain: altitude + irregularity
     zp = N_("ShaderNodeSeparateXYZ")
@@ -251,16 +251,16 @@ if S.get("ardoise", 1):
     L(zp.outputs["Z"], za.inputs[2])
     L(za.outputs[0], zb_.inputs[0])
 
-    def etage(cles, src):
+    def altitude_band(keys, src):
         k = N_("ShaderNodeMapRange")
         k.inputs[1].default_value = 2.4
         k.inputs[2].default_value = 8.2
         L(zb_.outputs[0], k.inputs[0])
         rp = N_("ShaderNodeValToRGB")
         el_ = rp.color_ramp.elements
-        while len(el_) < len(cles):
+        while len(el_) < len(keys):
             el_.new(0.5)
-        for e_, (z_, c_) in zip(el_, cles):
+        for e_, (z_, c_) in zip(el_, keys):
             e_.position = (z_ - 2.4) / 5.8
             e_.color = (*c_, 1)
         L(k.outputs[0], rp.inputs[0])
@@ -274,9 +274,9 @@ if S.get("ardoise", 1):
         return [q for q in x_.outputs if q.type == "RGBA"][0]
 
     L(
-        etage(
+        altitude_band(
             S.get(
-                "etages_roche",
+                "rock_bands",
                 [(2.6, (0.42, 0.50, 0.30)), (3.5, (0.95, 0.55, 0.30)), (4.5, (1.1, 0.72, 0.48)), (5.8, (0.72, 0.66, 0.66)), (7.6, (0.50, 0.52, 0.62))],
             ),
             hs.outputs[0],
@@ -284,9 +284,9 @@ if S.get("ardoise", 1):
         I[0],
     )
     L(
-        etage(
+        altitude_band(
             S.get(
-                "etages_dessus",
+                "upper_bands",
                 [(2.6, (0.10, 0.17, 0.06)), (3.3, (0.20, 0.22, 0.08)), (3.9, (0.52, 0.27, 0.11)), (4.5, (0.95, 0.90, 0.86)), (5.2, (1.0, 1.0, 1.0))],
             ),
             sn.outputs[0],
@@ -296,14 +296,14 @@ if S.get("ardoise", 1):
     L([q for q in ne.outputs if q.type == "RGBA"][0], b.inputs["Base Color"])
     b1 = N_("ShaderNodeBump")
     b1.inputs["Distance"].default_value = 0.035
-    L(tx("rabdentse_ruins_wall", "hauteur", 0.75, True), b1.inputs["Height"])
+    L(tx("rabdentse_ruins_wall", "height", 0.75, True), b1.inputs["Height"])
     b2 = N_("ShaderNodeBump")
     b2.inputs["Distance"].default_value = 0.03
-    L(tx("snow_02", "hauteur", 1.3, True), b2.inputs["Height"])
+    L(tx("snow_02", "height", 1.3, True), b2.inputs["Height"])
     L(b1.outputs[0], b2.inputs["Normal"])
     L(b2.outputs[0], b.inputs["Normal"])
     me.materials[0] = m
-ro = mat("rouge", S.get("rouge", [0.85, 0.035, 0.02]), 0.35, 0.4)
+ro = mat("red", S.get("red", [0.85, 0.035, 0.02]), 0.35, 0.4)
 
 
 def alt(x, y):
@@ -311,26 +311,26 @@ def alt(x, y):
     return float(h2[a, b])
 
 
-fil = None
-if S.get("fil"):
-    pts = [q for j in T["jours"] if j["j"] in S.get("jours", ["J2", "J3", "J4", "J5", "J6", "J7"]) for q in j["trace"]]
+thread = None
+if S.get("thread"):
+    pts = [q for j in T["days"] if j["j"] in S.get("days", ["J2", "J3", "J4", "J5", "J6", "J7"]) for q in j["trace"]]
     pts = [(a / 1000, b / 1000) for a, b, _ in pts if x0 < a / 1000 < x1 and y0 < b / 1000 < y1]
-    cu = bpy.data.curves.new("fil", "CURVE")
+    cu = bpy.data.curves.new("thread", "CURVE")
     cu.dimensions = "3D"
     s = cu.splines.new("POLY")
     s.points.add(len(pts) - 1)
     zz = np.array([alt(*q) for q in pts])
     zz = np.array([zz[max(0, n - 3) : n + 4].max() for n in range(len(zz))])
     for q, (x, y), z in zip(s.points, pts, zz):
-        q.co = (x, y, z + S.get("largeur", 0.03), 1)
-    cu.bevel_depth = S.get("largeur", 0.03)
+        q.co = (x, y, z + S.get("width", 0.03), 1)
+    cu.bevel_depth = S.get("width", 0.03)
     cu.bevel_resolution = 3
     cu.materials.append(ro)
-    fil = bpy.data.objects.new("fil", cu)
-    sc.collection.objects.link(fil)
+    thread = bpy.data.objects.new("thread", cu)
+    sc.collection.objects.link(thread)
 TO = []
-if S.get("tours"):  # simplified tower: four legs that meet, three floors, lattice; 330 m
-    prof = [
+if S.get("towers"):  # simplified tower: four legs that meet, three floors, lattice; 330 m
+    profile = [
         (0, 0.0625),
         (0.03, 0.053),
         (0.0575, 0.0355),
@@ -346,8 +346,8 @@ if S.get("tours"):  # simplified tower: four legs that meet, three floors, latti
     F = []
     Ar = []
 
-    def barre(a, b, e):
-        e *= S.get("gras", 1)
+    def rod(a, b, e):
+        e *= S.get("boldness", 1)
         a, b = Vector(a), Vector(b)
         d = (b - a).normalized()
         u = d.orthogonal().normalized()
@@ -360,15 +360,15 @@ if S.get("tours"):  # simplified tower: four legs that meet, three floors, latti
             F.append((n + q, n + (q + 1) % 4, n + 4 + (q + 1) % 4, n + 4 + q))
         F.extend([(n, n + 1, n + 2, n + 3), (n + 4, n + 5, n + 6, n + 7)])
 
-    def demi(z):
-        return float(np.interp(z, [a for a, _ in prof], [b for _, b in prof]))
+    def half_width(z):
+        return float(np.interp(z, [a for a, _ in profile], [b for _, b in profile]))
 
     zs = list(np.linspace(0, 0.30, 25))
     for a, b in zip(zs, zs[1:]):
         for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
-            da, db = demi(a), demi(b)
+            da, db = half_width(a), half_width(b)
             ep = max(0.0011, 0.0034 * (1 - a / 0.3))
-            barre((sx * da, sy * da, a), (sx * db, sy * db, b), ep)
+            rod((sx * da, sy * da, a), (sx * db, sy * db, b), ep)
             ia, ib = da * (0.55 if a < 0.115 else 0), db * (0.55 if b < 0.115 else 0)
             for p1, p2 in (
                 ((sx * da, sy * ia, a), (sx * ib, sy * db, b)),
@@ -376,30 +376,30 @@ if S.get("tours"):  # simplified tower: four legs that meet, three floors, latti
                 ((sx * da, sy * ia, a), (sx * db, sy * db, b)),
                 ((sx * ia, sy * da, a), (sx * db, sy * db, b)),
             ):
-                barre(p1, p2, 0.0008)
+                rod(p1, p2, 0.0008)
     for z, d in ((0.0575, 0.0385), (0.1157, 0.0205), (0.2761, 0.0062)):
         for a, b in (((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1)), ((1, -1), (1, 1))):
-            barre((a[0] * d, a[1] * d, z), (b[0] * d, b[1] * d, z), 0.0028)
-    barre((0, 0, 0.30), (0, 0, 0.33), 0.0009)
+            rod((a[0] * d, a[1] * d, z), (b[0] * d, b[1] * d, z), 0.0028)
+    rod((0, 0, 0.30), (0, 0, 0.33), 0.0009)
     mt = bpy.data.meshes.new("tour")
     mt.from_pydata([tuple(a) for a in V], [], F)
     mt.materials.append(ro)
-    tx, ty, tb, nb, t0, dt = S["tours"]
+    tx, ty, tb, nb, t0, dt = S["towers"]
     for n in range(nb):
         q = bpy.data.objects.new(f"tour{n}", mt)
         sc.collection.objects.link(q)
         q.location = (tx, ty, tb + n * 0.33)
-        gr = S.get("grossir", 1)
+        gr = S.get("magnify", 1)
         q.scale = (gr, gr, 1)
         TO.append((q, tb + n * 0.33, t0 + n * dt))
-for tx_ in S.get("textes", []):  # [text, x, y, z, height_km, facing_azimuth, frame]: standing, red
+for tx_ in S.get("texts", []):  # [text, x, y, z, height_km, facing_azimuth, frame]: standing, red
     t, x, y, z, ht, azi, t0 = tx_
     cu = bpy.data.curves.new(t, "FONT")
     cu.body = t
     cu.size = ht / 0.7
     cu.extrude = ht * 0.05
-    cu.align_x = S.get("aligne", "CENTER")
-    cu.font = bpy.data.fonts.load(S.get("police", "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"))
+    cu.align_x = S.get("align", "CENTER")
+    cu.font = bpy.data.fonts.load(S.get("font", "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"))
     q = bpy.data.objects.new(t, cu)
     sc.collection.objects.link(q)
     q.location = (x, y, z)
@@ -416,12 +416,12 @@ mx = nt.nodes.new("ShaderNodeMix")
 mx.data_type = "RGBA"
 ci = [q for q in mx.inputs if q.type == "RGBA"]
 ci[0].default_value = (0.8, 0.87, 1, 1)
-ci[1].default_value = (*S.get("fond", [0.015, 0.03, 0.075]), 1)
+ci[1].default_value = (*S.get("background", [0.015, 0.03, 0.075]), 1)
 nt.links.new(lp.outputs["Is Camera Ray"], mx.inputs[0])
 nt.links.new([q for q in mx.outputs if q.type == "RGBA"][0], bg.inputs[0])
-bg.inputs[1].default_value = S.get("force_ciel", 0.45)
-if S.get("ciel_physique", 1):
-    _a, _e = S.get("soleil", [235, 24])[:2]
+bg.inputs[1].default_value = S.get("sky_strength", 0.45)
+if S.get("physical_sky", 1):
+    _a, _e = S.get("sun", [235, 24])[:2]
     nt = w.node_tree
     sk = nt.nodes.new("ShaderNodeTexSky")
     sk.sky_type = "MULTIPLE_SCATTERING"
@@ -432,12 +432,12 @@ if S.get("ciel_physique", 1):
     sk.aerosol_density = 0.6
     sk.ozone_density = 1.8
     nt.links.new(sk.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = S.get("force_atmosphere", 0.10)
-az, el, fo = S.get("soleil", [235, 24, 3.2])
+    bg.inputs[1].default_value = S.get("atmosphere_strength", 0.10)
+az, el, fo = S.get("sun", [235, 24, 3.2])
 s = bpy.data.lights.new("s", "SUN")
 s.energy = fo
 s.angle = 0.02
-s.color = S.get("couleur_soleil", [1, 0.93, 0.84])
+s.color = S.get("sun_colour", [1, 0.93, 0.84])
 so = bpy.data.objects.new("s", s)
 sc.collection.objects.link(so)
 a, e = math.radians(az), math.radians(el)
@@ -457,42 +457,42 @@ r.resolution_x, r.resolution_y = W, H
 r.image_settings.file_format = "JPEG"
 r.image_settings.quality = 94
 sc.view_settings.view_transform = "AgX"
-sc.view_settings.exposure = S.get("exposition", 0.3)
+sc.view_settings.exposure = S.get("exposure", 0.3)
 try:
     sc.view_settings.look = "AgX - Medium High Contrast"
 except TypeError:
     pass
-prec = None
+previous = None
 import sys as _s
 
 _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mist import brume as _b
+from mist import mist as _b
 
 BR = _b(S)
 
 
 def _pose(n):
-    q = courbe(S["camera"], n)
+    q = curve(S["camera"], n)
     co.location = q[:3]
     co.rotation_euler = (Vector(q[3:6]) - Vector(q[:3])).to_track_quat("-Z", "Y").to_euler()
     cam.lens = q[6]
 
 
-for n in S["images"] if S.get("images") else range(I0, I1, SAUT):
+for n in S["images"] if S.get("images") else range(I0, I1, FRAME_STEP):
     BR(n)
-    nv = float(courbe(S["niveau"], n)[0])
-    if prec is None or abs(nv - prec) > 1e-5:  # the current sheet rises and settles
+    nv = float(curve(S["level"], n)[0])
+    if previous is None or abs(nv - previous) > 1e-5:  # the current sheet rises and settles
         z = np.minimum(h2, nv)
         z = np.maximum(z, base)
         v[:, 2] = z.ravel()
         me.vertices.foreach_set("co", v.ravel())
         me.update()
-        prec = nv
+        previous = nv
     _ob(sc, co, cam, _pose, n)
-    if fil:
-        u = float(courbe(S["fil"], n)[0])
-        fil.data.bevel_factor_end = min(max(u, 0), 1)
-        fil.hide_render = u <= 0
+    if thread:
+        u = float(curve(S["thread"], n)[0])
+        thread.data.bevel_factor_end = min(max(u, 0), 1)
+        thread.hide_render = u <= 0
     for q, z0, t0 in TO:
         u = min(max((n - t0) / 10, 0), 1)
         q.hide_render = n < t0

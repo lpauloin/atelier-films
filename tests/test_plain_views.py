@@ -18,7 +18,7 @@ W, H = 320, 180
 
 @pytest.fixture(scope="module")
 def names(film):
-    return sorted(photos.FICH)[:8]
+    return sorted(photos.FILES)[:8]
 
 
 def flat(v):
@@ -35,14 +35,14 @@ def test_word_mask_is_cached_and_sized():
 
 
 def test_shadowed_text_anchors_and_fades():
-    left = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, ancre="g")
-    right = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, ancre="d")
+    left = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, anchor="g")
+    right = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, anchor="d")
     lit = lambda o: np.argwhere(o[..., 0] > 200)[:, 1]  # noqa: E731
     assert lit(left).min() >= W // 2 and lit(right).max() <= W // 2, "g starts at x, d ends at x"
     assert left.min() < 90, "the shadow darkens around the letters"
     o = flat(90)
     assert glyphs.shadowed(o, "COL", 0.5, 0.4, 0.2, al=0.0) is o and (o == 90).all(), "invisible: nothing is drawn"
-    red = glyphs.shadowed(flat(0), "COL", 0.1, 0.4, 0.2, coul=(0, 0, 255))
+    red = glyphs.shadowed(flat(0), "COL", 0.1, 0.4, 0.2, colour=(0, 0, 255))
     assert red[..., 2].max() == 255 and red[..., 0].max() == 0
 
 
@@ -54,7 +54,7 @@ def test_place_caption_fades_in_and_out_and_colours_the_figure():
     white = np.argwhere((o > 230).all(2))
     assert len(white) and len(accent) and accent[:, 1].min() > white[:, 1].min(), "the figure follows the name, in the accent colour"
     assert white[:, 0].min() > 0.8 * H, "at the bottom"
-    right = captions.place("LE CAMP", cote="d")(flat(60), 2.0, 3.0)
+    right = captions.place("LE CAMP", side="d")(flat(60), 2.0, 3.0)
     assert np.argwhere((right > 230).all(2))[:, 1].min() > W // 2
     frozen = flat(60)
     frozen.flags.writeable = False
@@ -65,14 +65,14 @@ def test_place_caption_fades_in_and_out_and_colours_the_figure():
 def test_drift_moves_as_asked(names):
     n = names[0]
     a = photos.photo(n, 600)
-    still = [full_frame.drift(a, n, u, W, H, "avant", force=0.0) for u in (0.0, 1.0)]
+    still = [full_frame.drift(a, n, u, W, H, "forward", strength=0.0) for u in (0.0, 1.0)]
     assert np.array_equal(*still), "no force, no movement"
-    forward = [full_frame.drift(a, n, u, W, H, "avant") for u in (0.0, 1.0)]
-    backward = [full_frame.drift(a, n, u, W, H, "arriere") for u in (0.0, 1.0)]
+    forward = [full_frame.drift(a, n, u, W, H, "forward") for u in (0.0, 1.0)]
+    backward = [full_frame.drift(a, n, u, W, H, "back") for u in (0.0, 1.0)]
     assert np.array_equal(forward[0], backward[1]) and np.array_equal(forward[1], backward[0])
-    left, right = (full_frame.drift(a, n, 1.0, W, H, sens, force=3.0) for sens in ("gauche", "droite"))
+    left, right = (full_frame.drift(a, n, 1.0, W, H, direction, strength=3.0) for direction in ("left", "right"))
     assert left.shape == (H, W, 3) and not np.array_equal(left, right)
-    v = full_frame.DriftFrame(n, "monte")
+    v = full_frame.DriftFrame(n, "rise")
     assert v.base(W, H) is None and v.image(1.0, 4.0, W, H).shape == (H, W, 3)
 
 
@@ -96,12 +96,12 @@ def test_side_by_side_raises_the_photos_one_after_the_other(names):
     changed = lambda o: (np.abs(o.astype(int) - back).sum(2) > 0).any(0)  # noqa: E731
     assert changed(during)[: W // 3].mean() > changed(during)[-W // 3 :].mean(), "the left one first"
     assert changed(after).mean() > 0.5
-    assert np.array_equal(side_by_side.SideBySide(names[0], names[1], names[2], debut=4.0).image(0.0, 5.0, W, H), after)
+    assert np.array_equal(side_by_side.SideBySide(names[0], names[1], names[2], start=4.0).image(0.0, 5.0, W, H), after)
 
 
 def test_pano_sweep_crosses_both_ways(names):
     n = names[0]
-    go, back = pano_view.PanoSweep(n), pano_view.PanoSweep(n, sens=-1)
+    go, back = pano_view.PanoSweep(n), pano_view.PanoSweep(n, direction=-1)
     assert np.array_equal(go.image(0.0, 4.0, W, H), back.image(4.0, 4.0, W, H))
     assert not np.array_equal(go.image(0.0, 4.0, W, H), go.image(4.0, 4.0, W, H))
     part = pano_view.PanoSweep(n, x0=0.5, x1=0.5)
@@ -132,9 +132,9 @@ def test_timed_sequence_starts_later_and_draws_over(tmp_path, monkeypatch):
 
     level = lambda o: round(float(o.mean()) / 20)  # noqa: E731
     assert level(Clip("x").image(0.25, 9, 64, 36)) == 0 and level(Clip("x").image(0.55, 9, 64, 36)) == 3
-    assert level(Clip("x", debut=0.4).image(0.25, 9, 64, 36)) == 4
+    assert level(Clip("x", start=0.4).image(0.25, 9, 64, 36)) == 4
     seen = []
-    Clip("x", debut=0.4, texte=lambda o, seconds: seen.append(seconds) or o).image(0.25, 9, 64, 36)
+    Clip("x", start=0.4, text=lambda o, seconds: seen.append(seconds) or o).image(0.25, 9, 64, 36)
     assert seen == [pytest.approx(0.4)]
 
 
@@ -144,7 +144,7 @@ def trek(tmp_path, monkeypatch):
     pts = [[i * 100.0, 0.0, 1000.0 + 20.0 * i] for i in range(200)]
     (tmp_path / "hills").mkdir()
     (tmp_path / "annapurna").mkdir()
-    walk = dict(jours=[dict(trace=pts[:100]), dict(trace=pts[100:])], lieux={"The pass": pts[150]})
+    walk = dict(days=[dict(trace=pts[:100]), dict(trace=pts[100:])], places={"The pass": pts[150]})
     for region in ("hills", "annapurna"):
         (tmp_path / region / "trace.json").write_text(json.dumps(walk))
     monkeypatch.setattr(project, "DATA", str(tmp_path))
@@ -176,7 +176,7 @@ def test_elevation_profile_draws_the_line_as_far_as_the_walk_went(trek):
     assert red(early)[:, 1].max() < red(late)[:, 1].max(), "the line advances"
     assert red(late)[:, 0].min() < red(early)[:, 0].min(), "and climbs"
     assert late[int(0.95 * H), 5].tolist() == [42, 42, 42], "the view behind is darkened"
-    assert v.name("The pass of x", {"PASS": "COL"}) == "THE COL OF X"
+    assert v.place_name("The pass of x", {"PASS": "COL"}) == "THE COL OF X"
 
 
 # ---------------------------------------------------------------- transitions
@@ -203,7 +203,7 @@ def test_drum_turns_from_one_image_to_the_other():
 
 
 def test_drift_frame_reads_the_photo_when_it_is_asked(names, monkeypatch):
-    """`transitions.depth` swaps `photos.photo` for the depth map while it asks a `Vue` for its frame."""
+    """`transitions.depth` swaps `photos.photo` for the depth map while it asks a `View` for its frame."""
     v = full_frame.DriftFrame(names[0])
     real = v.image(1.0, 4.0, W, H)
     monkeypatch.setattr(photos, "photo", lambda n, L: np.full((300, 400, 3), 77, np.uint8))
@@ -220,5 +220,5 @@ def test_flooded_cutout_removes_the_white_reached_from_the_corners():
     cut = white_cutout.flooded(a)
     assert cut.shape == (60, 80, 4) and np.array_equal(cut[..., :3], a), "the colours are untouched"
     assert cut[2, 2, 3] == 0 and cut[30, 25, 3] == 255 and cut[30, 40, 3] == 255, "the white island inside stays"
-    assert white_cutout.flooded(a, dedans=True)[30, 40, 3] == 0, "unless the centre is asked for"
-    assert white_cutout.flooded(a, seuil=252)[2, 2, 3] == 255, "below the threshold nothing is white"
+    assert white_cutout.flooded(a, inside=True)[30, 40, 3] == 0, "unless the centre is asked for"
+    assert white_cutout.flooded(a, threshold=252)[2, 2, 3] == 255, "below the threshold nothing is white"

@@ -4,7 +4,7 @@
     atelier proof_film                    the preview of the film, "<film> - preview.mp4"
     atelier proof_film "voyage - 4K.mp4" work/relu_4k 1
 
-FOLDER: where to write the sheets (work/relu in the film folder by default; it is created).
+FOLDER: where to write the sheets (work/proofs in the film folder by default; it is created).
 SECONDS: time between two frames of the sheets (2.5 by default).
 
 Writes FOLDER/v0.jpg, v1.jpg...: 72 frames of 320 x 180 per sheet, in six columns, each with its time.
@@ -87,12 +87,12 @@ def black_frames(lights, fps):
 def main(argv=None):
     parser = _common.argument_parser("proof_film", __doc__)
     parser.add_argument("film", nargs="?", help="the rendered film to review (default: the preview of the film)")
-    parser.add_argument("folder", nargs="?", help="where to write the sheets (default: work/relu)")
+    parser.add_argument("folder", nargs="?", help="where to write the sheets (default: work/proofs)")
     parser.add_argument("seconds", nargs="?", type=float, default=INTERVAL, help="time between two frames of the sheets")
     options = parser.parse_args(argv)
     if options.seconds <= 0:
         raise SystemExit(f"the time between two frames must be positive, not {options.seconds:g}")
-    folder = options.folder or project.D + "/work/relu"
+    folder = options.folder or project.D + "/work/proofs"
     film = _common.rendered_film(options.film)
     thumbnails, lights, differences, fps, announced = scan(film, options.seconds)
     if not thumbnails:

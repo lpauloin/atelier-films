@@ -1,7 +1,7 @@
 """The current film: one process works on one film.
 
 The film folder is the current directory, or the `ATELIER_PROJECT` environment variable. It holds
-`originaux/`, `musique/`, `visuels/`, `work/` and the montage: `story.py`, or another module named
+`originals/`, `music/`, `visuals/`, `work/` and the montage: `story.py`, or another module named
 by `ATELIER_MONTAGE` or by the `--montage` option of the `atelier` command.
 
 Every module tied to a film imports `project` first: it puts the film folder at the head of
@@ -25,7 +25,7 @@ sys.path.insert(0, D)
 
 def is_film(folder):
     """True when the folder holds a film: its photos, its music, its visuals or a montage."""
-    return any(os.path.exists(f"{folder}/{x}") for x in ("originaux", "musique", "visuels", "story.py", MONTAGE + ".py"))
+    return any(os.path.exists(f"{folder}/{x}") for x in ("originals", "music", "visuals", "story.py", MONTAGE + ".py"))
 
 
 if is_film(D):  # the tools write straight into work/; a folder that is not a film (a mistyped --folder) is left untouched

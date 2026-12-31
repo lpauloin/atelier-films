@@ -30,10 +30,10 @@ SETTINGS = "elevation_profile.json"
 def section(trace):
     """The walk of the trace file: -> (distance in km at each point, altitude smoothed, {place: (km, altitude)})."""
     T = json.load(open(trace))
-    P = np.array([p for j in T["jours"] for p in j["trace"]])
+    P = np.array([p for j in T["days"] for p in j["trace"]])
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))] / 1000
     L = {}
-    for n, (x, y, z) in T["lieux"].items():
+    for n, (x, y, z) in T["places"].items():
         i = int(np.hypot(P[:, 0] - x, P[:, 1] - y).argmin())
         L[n] = (s[i], P[i, 2])
     return s, cv2.GaussianBlur(P[:, 2].astype(np.float32)[None], (0, 0), 2)[0], L
@@ -62,7 +62,7 @@ def _scale(region, data):
 class ElevationProfile:
     """The elevation profile of the walk of `region`: the line advances, the summit stays far above.
 
-    fond = the view shown darkened behind; duree = seconds of the shot; noms = [(place of the trace, dy)], each name
+    fond = the view shown darkened behind; duration = seconds of the shot; names = [(place of the trace, dy)], each name
     written dy (fraction of the height) above its point when the line reaches it.
     """
 
@@ -72,30 +72,30 @@ class ElevationProfile:
     figures = (70, 80, 255)
     font = glyphs.DIN
 
-    def __init__(s, fond, duree, noms, region=None):
-        s.fond, s.duree, s.noms = fond, duree, noms
+    def __init__(s, background, duration, names, region=None):
+        s.background, s.duration, s.names = background, duration, names
         if region:
             s.region = region
 
     def base(s, W, H):
         return None
 
-    def name(s, n, labels):
+    def place_name(s, n, labels):
         """a place name as it is written"""
         n = n.upper()
         for old, new in labels.items():
             n = n.replace(old, new)
         return n
 
-    def image(s, t, d, W, H, dessous=None):
-        o = s.fond.image(t, d, W, H)
+    def image(s, t, d, W, H, under=None):
+        o = s.background.image(t, d, W, H)
         o = cv2.convertScaleAbs(o, alpha=0.42)
         c = scale(s.region)
         dk, z, L = section(c["trace"])
         floor, span = c["floor"], c["span"]
         X = lambda k: (0.06 + 0.88 * k / dk[-1]) * W  # noqa: E731
         Y = lambda a: (0.90 - 0.72 * (a - floor) / span) * H  # noqa: E731
-        u = smooth((t - 0.3) / (s.duree - 1.8))
+        u = smooth((t - 0.3) / (s.duration - 1.8))
         km = u * dk[-1]
         i = int(np.searchsorted(dk, km))
         a0 = smooth(t / 0.5)
@@ -111,16 +111,16 @@ class ElevationProfile:
             o = cv2.addWeighted(m, 0.80, o, 0.20, 0)
             cv2.polylines(o, [np.int32(pts * 16)], False, s.line, max(2, round(H / 170)), cv2.LINE_AA, 4)
             cv2.circle(o, tuple(int(v) for v in pts[-1]), round(H / 80), s.line, -1, cv2.LINE_AA)
-        for n, dy in s.noms:
+        for n, dy in s.names:
             k, a = L[n]
             e = smooth((km - k) / 1.5)
             if e > 0:
                 x, y = X(k), Y(a)
                 cv2.line(o, (int(x), int(y - 0.012 * H)), (int(x), int(y - dy * H + 0.045 * H)), (255, 255, 255), max(1, H // 700), cv2.LINE_AA)
-                o = glyphs.shadowed(o, s.name(n, c["labels"]), x / W, y / H - dy, 0.046, (255, 255, 255), e, "c", s.font)
+                o = glyphs.shadowed(o, s.place_name(n, c["labels"]), x / W, y / H - dy, 0.046, (255, 255, 255), e, "c", s.font)
         if c["summit"]:
             ys = int(Y(c["summit"]["altitude"]))
             o[ys - max(1, H // 500) : ys + max(1, H // 500), int(0.06 * W) : int(0.06 * W + 0.88 * W * a0)] = s.line
-            o = glyphs.shadowed(o, c["summit"]["label"], 0.065, ys / H + 0.012, 0.055, s.figures, a0, pol=s.font)
+            o = glyphs.shadowed(o, c["summit"]["label"], 0.065, ys / H + 0.012, 0.055, s.figures, a0, font=s.font)
         o = glyphs.shadowed(o, f"{km:.0f} km", 0.94, 0.22, 0.13, s.figures, a0, "d", s.font)
         return o

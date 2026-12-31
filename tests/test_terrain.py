@@ -1,6 +1,6 @@
 """The terrain tools: regions and their frame, camera geometry, trails, and the tools that make or check images.
 
-Tests marked `donnees` read the real Annapurna data and are skipped when the data folder is not there. The others
+Tests marked `data` read the real Annapurna data and are skipped when the data folder is not there. The others
 build what they need: a small synthetic region on another continent, drawn frames, a tiny cloud volume.
 """
 
@@ -18,7 +18,7 @@ import pytest
 from atelier import paths
 from atelier.terrain import trail, region, elevation, flight
 
-HAS_DATA = os.path.exists(paths.DATA + "/annapurna/haut.npy")
+HAS_DATA = os.path.exists(paths.DATA + "/annapurna/elevation.npy")
 TOOLS = "elevation road road_wide rivers satellite satellite_tone road_map topo_map viewpoint project_photo sequences night_render clouds materials tunnel bad_frames".split()
 LIBRARIES = "region flight trail scroll".split()
 MAPS = ("road_map", "topo_map")  # the two maps laid on the terrain live with the other maps, in atelier/maps
@@ -32,7 +32,7 @@ def full_name(name):
 
 def needs_data(test):
     """Mark a test that reads data/annapurna, and skip it when the data is not there."""
-    return pytest.mark.data(pytest.mark.skipif(not HAS_DATA, reason="needs data/annapurna/haut.npy")(test))
+    return pytest.mark.data(pytest.mark.skipif(not HAS_DATA, reason="needs data/annapurna/elevation.npy")(test))
 
 
 @pytest.fixture(autouse=True)
@@ -69,7 +69,7 @@ def test_elevation_module_gives_the_values_of_the_current_region():
     assert elevation.utm(28.1, 84.2) == (814432.7162520542, 3112418.520239159)
     assert elevation.xy(28.4185, 83.81828) == (-5545.569092952646, -12554.619347671047)
     assert elevation.geo(1234.5, -6789.0) == (28.469028585599112, 83.88883318807952)
-    assert (elevation.PAS, elevation.X0, elevation.X1, elevation.Y0, elevation.Y1) == (20.0, -17500.0, 30500.0, -32500.0, 19500.0)
+    assert (elevation.STEP, elevation.X0, elevation.X1, elevation.Y0, elevation.Y1) == (20.0, -17500.0, 30500.0, -32500.0, 19500.0)
     assert elevation.D == paths.DATA + "/annapurna/" == trail.D
     with pytest.raises(AttributeError):
         elevation.nothing_like_this
@@ -125,7 +125,7 @@ def test_region_read_from_a_json_file(empty_data, monkeypatch):
     assert again.O == R.O and again.stages == R.stages and again.days == R.days
     # the current region follows the environment variable, and the option of the tools
     monkeypatch.setenv(region.VARIABLE, "island")
-    assert region.current() == "island" and region.load() is R and elevation.D == R.folder and elevation.PAS == 50.0
+    assert region.current() == "island" and region.load() is R and elevation.D == R.folder and elevation.STEP == 50.0
     monkeypatch.delenv(region.VARIABLE)
     assert region.select("island") is R and os.environ[region.VARIABLE] == "island"
 
@@ -167,7 +167,7 @@ def test_unknown_region_and_missing_data_give_a_message(empty_data):
         region.select("atlantis")
     with pytest.raises(SystemExit) as e:  # the built-in region is known, but its elevation is not in this empty folder
         flight.ground(0, 0)
-    assert "missing data" in str(e.value) and "cadre.json" in str(e.value) and "atelier elevation --region annapurna" in str(e.value)
+    assert "missing data" in str(e.value) and "frame.json" in str(e.value) and "atelier elevation --region annapurna" in str(e.value)
     with pytest.raises(SystemExit, match="atelier elevation --region annapurna"):
         trail.trace()
     with pytest.raises(SystemExit, match="'frame' and 'step'"):
@@ -178,8 +178,8 @@ def test_ground_on_a_drawn_elevation(empty_data):
     """a slope rising 1 km per km towards the east: the altitude of a point is its x"""
     os.makedirs(empty_data / "slope")
     (empty_data / "slope" / "region.json").write_text(json.dumps({"origin": [0.0, 3.0]}))
-    np.save(empty_data / "slope" / "haut.npy", np.tile(np.arange(0, 2001, 100, dtype=np.float32), (11, 1)))
-    (empty_data / "slope" / "cadre.json").write_text(json.dumps({"PAS": 100.0, "X0": 0.0, "X1": 2000.0, "Y0": 0.0, "Y1": 1000.0}))
+    np.save(empty_data / "slope" / "elevation.npy", np.tile(np.arange(0, 2001, 100, dtype=np.float32), (11, 1)))
+    (empty_data / "slope" / "frame.json").write_text(json.dumps({"STEP": 100.0, "X0": 0.0, "X1": 2000.0, "Y0": 0.0, "Y1": 1000.0}))
     R = region.load("slope")
     h, step, x0, y1 = R.elevation_km()
     assert h.shape == (11, 21) and step == 0.1 and (x0, y1) == (0.0, 1.0) and R.elevation_km()[0] is h  # kept in memory
@@ -222,7 +222,7 @@ def island(tmp_path_factory):
         {"type": "way", "tags": {"highway": "path"}, "geometry": line((10.49, -85.51), (10.5, -85.5), 8)},
         {"type": "way", "tags": {"highway": "track"}, "geometry": line((10.5, -85.5), (10.51, -85.495), 6)},
     ]
-    (d / "chemins.json").write_text(json.dumps({"elements": ways}))
+    (d / "trails.json").write_text(json.dumps({"elements": ways}))
     with pytest.MonkeyPatch.context() as m:
         m.setattr(paths, "DATA", str(data))
         elevation.prepare(region.load("island"))
@@ -242,7 +242,7 @@ def test_a_new_region_is_prepared_from_its_raw_data(on_island):
     assert R.meridian == -87.0 and elevation.tile_name(10, -86) == "Copernicus_DSM_COG_10_N10_00_W086_00_DEM.tif"
     assert elevation.tile_name(-34, 18) == "Copernicus_DSM_COG_10_S34_00_E018_00_DEM.tif"
     h, frame = R.elevation()
-    assert h.shape == (41, 41) and h.dtype == np.float32 and frame == {"PAS": 100.0, "X0": -2000.0, "X1": 2000.0, "Y0": -2000.0, "Y1": 2000.0}
+    assert h.shape == (41, 41) and h.dtype == np.float32 and frame == {"STEP": 100.0, "X0": -2000.0, "X1": 2000.0, "Y0": -2000.0, "Y1": 2000.0}
     la, lo = R.geo(*R.grid())
     assert np.abs(h - (1000 + 2000 * (la - 10) + 1000 * (lo + 86))).max() < 0.5  # the plane, to half a metre
     assert R.ground(0, 0, smooth=True) == pytest.approx(2.5, abs=1e-3) and flight.ground(0, 0) == pytest.approx(2.5, abs=0.01)
@@ -251,10 +251,10 @@ def test_a_new_region_is_prepared_from_its_raw_data(on_island):
     assert sat.shape == (400, 400, 3) and sat.min() > 0  # the whole frame is covered
     assert abs(int(sat[200, 200, 0]) - 126) < 4 and abs(int(sat[200, 200, 1]) - 126) < 4  # the middle of the image, 250 px from its corner
     T = json.load(open(R.folder + "trace.json"))
-    assert list(T["lieux"]) == ["Beach", "Village", "Crater"] and [j["j"] for j in T["jours"]] == ["D1", "D2", "D3"]
-    assert np.allclose(T["lieux"]["Village"], [0, 0, 2500], atol=1)
-    assert T["jours"][0]["km"] == pytest.approx(1.6, abs=0.1) and T["jours"][0]["etapes"] == ["Beach", "Village"]
-    x, y, z, official = T["sommets"]["Crater rim"]
+    assert list(T["places"]) == ["Beach", "Village", "Crater"] and [j["j"] for j in T["days"]] == ["D1", "D2", "D3"]
+    assert np.allclose(T["places"]["Village"], [0, 0, 2500], atol=1)
+    assert T["days"][0]["km"] == pytest.approx(1.6, abs=0.1) and T["days"][0]["stages"] == ["Beach", "Village"]
+    x, y, z, official = T["summits"]["Crater rim"]
     assert official == 2000 and z == h.max() or z > 2500  # the highest sample within 500 m of the summit: towards the north-east
     assert x > R.xy(10.51, -85.49)[0] and y > R.xy(10.51, -85.49)[1]
 
@@ -379,7 +379,7 @@ def test_the_walker_eases_in_and_out():
 def test_the_scroll_sheet_is_flat_then_rolled():
     from atelier.terrain import scroll
 
-    wheel = dict(axe=[0.0, 0.0], z=1.0, R=0.4, l=1.6)
+    wheel = dict(axis=[0.0, 0.0], z=1.0, R=0.4, l=1.6)
     q = np.array([0.0, 6.0, 1.0, 0.0, 0.0, 1.0, 26.0])  # looking south, at the wheel
     U, V, ok = scroll.sheet(q, wheel, np.pi / 2, 0.0, 320, 180)  # flat sheet facing the camera
     assert ok[90, 160] and U[90, 160] == pytest.approx(0.5, abs=0.02) and V[90, 160] == pytest.approx(0.5, abs=0.02)  # the centre, to half a pixel
@@ -423,12 +423,12 @@ def test_the_trail_climbs_to_the_base_camp():
 
 @needs_data
 def test_the_road_and_the_way_back():
-    P, s, towns = trail.trace("route", brut=True)
+    P, s, towns = trail.trace("route", raw=True)
     assert s[-1] == pytest.approx(234.8, abs=1) and towns["Katmandou"][0] == 0 and towns["Kande"][0] == pytest.approx(s[-1])
     assert list(towns) == list(region.load("route").stages)
     wide = trail.trace("route")
     assert wide[0].shape == P.shape and np.hypot(*(wide[0][:, :2] - P[:, :2]).T).max() < 2  # the widened road stays close to the real one
-    P2, s2, L2 = trail.trace("route2", brut=True)
+    P2, s2, L2 = trail.trace("route2", raw=True)
     assert L2["Ghandruk"] == (0.0, 2022) and 250 < s2[-1] < 270 and L2["Katmandou"][0] == pytest.approx(s2[-1], abs=0.2)
 
 
@@ -500,7 +500,7 @@ def test_the_skyline_of_a_drawn_photo():
 def test_viewpoint_tools_say_what_is_missing(film):
     from atelier.terrain import viewpoint, project_photo
 
-    with pytest.raises(SystemExit, match="missing photo: .*originaux/no_such_photo.JPG"):
+    with pytest.raises(SystemExit, match="missing photo: .*originals/no_such_photo.JPG"):
         viewpoint.main(["no_such_photo", "1.0", "-2.5", "-", "30"])
     with pytest.raises(SystemExit, match="(?s)photo not located yet.*atelier viewpoint no_such_photo"):
         project_photo.main(["no_such_photo"])
@@ -553,12 +553,12 @@ def test_failed_frames_are_found_and_set_aside(film, tmp_path, capsys):
     # --show lists them and moves nothing
     assert bad_frames.main(["bus_scene", "--show", "--folder", str(tmp_path)]) == 0
     assert "suspect frames: [('0040'" in capsys.readouterr().out and sorted(os.listdir(tmp_path / "bus_scene")) == names
-    # without it they are moved to work/t/noires of the film, and the exit code says so
+    # without it they are moved to work/t/black of the film, and the exit code says so
     assert bad_frames.main(["bus_scene", "--folder", str(tmp_path)]) == 1
     assert "130 frames, failed: ['0040', '0077', '0058', '0118']" in capsys.readouterr().out
     left = sorted(os.listdir(tmp_path / "bus_scene"))
     assert len(left) == 126 and not {"i0040.jpg", "i0077.jpg", "i0058.jpg", "i0118.jpg"} & set(left)
-    assert all(os.path.exists(f"{film}/work/t/noires/bus_scene_i{k:04d}.jpg") for k in (40, 77, 58, 118))
+    assert all(os.path.exists(f"{film}/work/t/black/bus_scene_i{k:04d}.jpg") for k in (40, 77, 58, 118))
     assert bad_frames.main(["bus_scene", "--folder", str(tmp_path)]) == 0  # nothing left to move
 
 
@@ -603,7 +603,7 @@ def test_the_cloud_tool_writes_its_volume(tmp_path, capsys):
 
     assert clouds.main([str(tmp_path / "sea.npz"), "9", "0.7", "40"]) == 0
     d = np.load(tmp_path / "sea.npz")
-    assert d["d"].shape == (22, 18, 1) and d["d"].dtype == np.float16 and d["o"].tolist() == [-440, -190, -28] and float(d["pas"]) == 40.0
+    assert d["d"].shape == (22, 18, 1) and d["d"].dtype == np.float16 and d["o"].tolist() == [-440, -190, -28] and float(d["step"]) == 40.0
     assert cv2.imread(str(tmp_path / "sea.png")).shape[:2] == (18, 22) and "filled:" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         clouds.main([str(tmp_path / "sea.vdb")])
@@ -618,7 +618,7 @@ def test_an_image_sequence_from_rendered_frames(film, tmp_path, capsys):
     assert len(frames) == 8 and len(sequences.read_frames(str(tmp_path / "render"), 2, 6)) == 4 and frames[0].shape == (180, 320, 3)
     # every frame rendered: nothing is made up (the last one is held twice more)
     d = sequences.build("all_frames", frames, 30, 160, 90, folder=str(tmp_path))
-    assert d == f"{tmp_path}/visuels/suites/all_frames" and sorted(os.listdir(d)) == [f"{i:05d}.jpg" for i in range(1, 11)]
+    assert d == f"{tmp_path}/visuals/sequences/all_frames" and sorted(os.listdir(d)) == [f"{i:05d}.jpg" for i in range(1, 11)]
     assert cv2.imread(d + "/00001.jpg").shape == (90, 160, 3)
     # every other frame rendered: the sequence is twice as long, the missing frames follow the motion
     d = sequences.build("half_frames", frames, 15, 160, 90, folder=str(tmp_path))
@@ -627,8 +627,8 @@ def test_an_image_sequence_from_rendered_frames(film, tmp_path, capsys):
     assert np.abs(second - first).mean() > 0.3 and np.abs(second - first).mean() < np.abs(third - first).mean() + 1
     # the tool itself writes in the film folder, and replaces a sequence of the same name
     assert sequences.main(["terrain_test", f"{tmp_path}/render:2:6", "30"]) == 0
-    assert len(os.listdir(f"{film}/visuels/suites/terrain_test")) == 6 and "terrain_test: 0.20 s of film" in capsys.readouterr().out
-    shutil.rmtree(f"{film}/visuels/suites/terrain_test")
+    assert len(os.listdir(f"{film}/visuals/sequences/terrain_test")) == 6 and "terrain_test: 0.20 s of film" in capsys.readouterr().out
+    shutil.rmtree(f"{film}/visuals/sequences/terrain_test")
 
 
 def test_image_sequence_errors(tmp_path):
@@ -656,10 +656,10 @@ def test_night_render_checks_its_list_before_starting(tmp_path):
     assert (night_render.W, night_render.H, night_render.SPP) == (1920, 1080, 24)
     with pytest.raises(SystemExit, match="list of sequences not found"):
         night_render.main([str(tmp_path / "list.json")])
-    (tmp_path / "list.json").write_text(json.dumps([{"nom": "a", "script": "nothing_bl.py", "scenario": "nothing.json"}]))
+    (tmp_path / "list.json").write_text(json.dumps([{"name": "a", "script": "nothing_bl.py", "scenario": "nothing.json"}]))
     with pytest.raises(SystemExit, match="script of 'a' not found"):
         night_render.main([str(tmp_path / "list.json"), "--frames", "0,40"])
-    (tmp_path / "list.json").write_text(json.dumps([{"nom": "a"}]))
+    (tmp_path / "list.json").write_text(json.dumps([{"name": "a"}]))
     with pytest.raises(SystemExit, match="has no 'script'"):
         night_render.main([str(tmp_path / "list.json"), "--frames", "0"])
 
@@ -668,7 +668,7 @@ def test_materials_are_chosen_without_touching_the_network():
     from atelier.terrain import materials
 
     assert materials.parse("rocky_trail") == (False, "rocky_trail", "2k") and materials.parse("rocky_trail:4k") == (False, "rocky_trail", "4k")
-    assert materials.parse("sky:dawn") == (True, "dawn", "4k") and materials.parse("ciel:dawn:8k") == (True, "dawn", "8k")
+    assert materials.parse("sky:dawn") == (True, "dawn", "4k") and materials.parse("sky:dawn:8k") == (True, "dawn", "8k")
     for bad in ("", "sky:", "a:b:c"):
         with pytest.raises(SystemExit, match="unreadable name"):
             materials.parse(bad)
@@ -676,12 +676,12 @@ def test_materials_are_chosen_without_touching_the_network():
     listing = {"col_1": entry("col"), "nor_gl": entry("nor"), "Rough": entry("rough"), "nor_dx": entry("dx"), "blend": {"2k": {}}}
     files = materials.wanted_files(listing, False, "rock", "2k")
     assert [(e["url"], o) for e, o in files] == [
-        ("https://x/col_2k.jpg", "matieres/rock/couleur.jpg"),
-        ("https://x/nor_2k.jpg", "matieres/rock/relief.jpg"),
-        ("https://x/rough_2k.jpg", "matieres/rock/rugosite.jpg"),
+        ("https://x/col_2k.jpg", "materials/rock/colour.jpg"),
+        ("https://x/nor_2k.jpg", "materials/rock/normal.jpg"),
+        ("https://x/rough_2k.jpg", "materials/rock/roughness.jpg"),
     ]
     sky = {"hdri": {"4k": {"hdr": {"url": "https://x/dawn.hdr", "size": 5, "md5": "1"}}}}
-    assert materials.wanted_files(sky, True, "dawn", "4k") == [(sky["hdri"]["4k"]["hdr"], "ciels/dawn.hdr")]
+    assert materials.wanted_files(sky, True, "dawn", "4k") == [(sky["hdri"]["4k"]["hdr"], "skies/dawn.hdr")]
     with pytest.raises(SystemExit, match="has no 8k version"):
         materials.wanted_files(sky, True, "dawn", "8k")
     with pytest.raises(SystemExit, match="is it a sky"):
@@ -694,18 +694,18 @@ def test_road_tools_say_which_data_is_missing(empty_data):
 
     with pytest.raises(SystemExit) as e:
         rivers.main(["route"])
-    assert "haut_brut.npy" in str(e.value) and "atelier satellite" in str(e.value)
+    assert "elevation_raw.npy" in str(e.value) and "atelier satellite" in str(e.value)
     with pytest.raises(SystemExit, match="is not a road"):
         road_wide.main(["annapurna"])
-    with pytest.raises(SystemExit, match="haut_brut.npy.*\n.*atelier satellite"):
+    with pytest.raises(SystemExit, match="elevation_raw.npy.*\n.*atelier satellite"):
         road_wide.main(["route"])
     with pytest.raises(SystemExit, match="s2.jpg"):
         road.main([])
     with pytest.raises(SystemExit, match="annapurna/osm.json"):
         topo_map.main([])
-    with pytest.raises(SystemExit, match="route/cadre.json"):
+    with pytest.raises(SystemExit, match="route/frame.json"):
         road_map.main(["route2"])
-    with pytest.raises(SystemExit, match="route/fin/brut.png"):
+    with pytest.raises(SystemExit, match="route/fine/raw.png"):
         importlib.import_module("atelier.terrain.satellite_tone").main([])
     with pytest.raises(SystemExit, match="unknown region"):
         topo_map.main(["--region", "atlantis"])
@@ -719,13 +719,13 @@ def test_road_geometry_on_drawn_data():
     # two passes of a road 100 m apart are pushed to more than the gap, and stay close to where they were
     t = np.linspace(0, 1, 120)
     A = np.r_[np.c_[t * 6, np.zeros(120)], np.c_[6 - t * 6, np.full(120, 0.1)]]
-    B = road_wide.spread(A, tours=120)
+    B = road_wide.spread(A, rounds=120)
     assert np.hypot(*(B[60] - B[179])) > road_wide.GAP and np.hypot(*(B - A).T).max() < 0.4 and len(road_wide.tight_spots(A)) > len(road_wide.tight_spots(B))
     assert np.allclose(road_wide.smooth(np.ones((50, 2)), 3), 1)
     # the roadbed is flat across the road and the terrain far from it is untouched
     g = np.random.default_rng(6)
     h = (1000 + g.uniform(0, 300, (120, 160))).astype(np.float32)
-    frame = {"PAS": 50.0, "X0": -1000.0, "Y1": 5000.0}
+    frame = {"STEP": 50.0, "X0": -1000.0, "Y1": 5000.0}
     axis = np.c_[np.linspace(0, 5, 80), np.full(80, 2.0)]
     H, z = road_wide.carve(h, frame, axis, np.full(80, 1.1))
     row = int((5.0 - 2.0) / 0.05)
@@ -759,7 +759,7 @@ def test_text_is_written_on_a_map():
     if not os.path.exists(road_map.FONT):
         pytest.skip("needs the macOS font DIN Condensed Bold")
     paper = np.full((600, 600, 3), 200, np.uint8)
-    road_map.write_text(paper, "POKHARA", 300, 300, 40, 0.0, cen=True)
+    road_map.write_text(paper, "POKHARA", 300, 300, 40, 0.0, centred=True)
     dark = np.argwhere(paper.max(2) < 100)
     assert len(dark) > 200 and abs(dark[:, 1].mean() - 300) < 15 and abs(dark[:, 0].mean() - 300) < 15
     before = paper.copy()
@@ -770,7 +770,7 @@ def test_text_is_written_on_a_map():
 def test_tunnel_prints_are_framed_from_the_photos_of_the_film(film, tmp_path):
     from atelier.terrain import tunnel
 
-    names = sorted(os.path.splitext(f)[0] for f in os.listdir(film + "/originaux"))[:3]
+    names = sorted(os.path.splitext(f)[0] for f in os.listdir(film + "/originals"))[:3]
     files = tunnel.prepare_prints(str(tmp_path), names, 640, 360)
     assert [os.path.basename(f) for f in files] == ["000.jpg", "001.jpg", "002.jpg"]
     assert [cv2.imread(f).shape[:2] for f in files] == [(600, 900), (600, 900), (360, 640)]  # prints, then the final photo at the size of the frames

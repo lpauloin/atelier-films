@@ -1,5 +1,5 @@
 {
- "about": "Retouching of the sheets of ink drawings pasted on the board-game map (visuels/<sheet>.png), in pixels of the sheet.",
+ "about": "Retouching of the sheets of ink drawings pasted on the board-game map (visuals/<sheet>.png), in pixels of the sheet.",
  "holes": {
   "dessins": [
    [

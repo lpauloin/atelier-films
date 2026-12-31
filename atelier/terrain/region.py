@@ -1,6 +1,6 @@
 """A region of the world for 3D journeys: its data folder, its frame in metres, its terrain.
 
-A region is a folder of `data/` (elevation `haut.npy`, ground image `sat.jpg`, trails) plus a frame: metres
+A region is a folder of `data/` (elevation `top.npy`, ground image `sat.jpg`, trails) plus a frame: metres
 counted east (x) and north (y) from a chosen origin — for the Annapurna, the base camp — in the UTM projection of
 a central meridian. Every terrain tool works in this frame; camera flights use it in kilometres.
 
@@ -212,7 +212,7 @@ class Region(UTMFrame):
     # ---------- the terrain
 
     def elevation(self):
-        """Return (altitudes in metres, rows from north to south; frame {PAS, X0, X1, Y0, Y1} in metres), read from haut.npy and cadre.json."""
+        """Return (altitudes in metres, rows from north to south; frame {STEP, X0, X1, Y0, Y1} in metres), read from top.npy and frame.json."""
         return elevation(self.folder, f"elevation --region {self.name}")
 
     def elevation_km(self, k=1):
@@ -260,13 +260,13 @@ _ELEVATIONS = {}  # (region folder, k) -> elevation in km
 
 
 def elevation(folder, tool=None):
-    """Return (altitudes in metres, frame) of an elevation folder: haut.npy and cadre.json.
+    """Return (altitudes in metres, frame) of an elevation folder: top.npy and frame.json.
 
     `tool`: the command that makes them, for the message if they are missing."""
-    for name, what in (("cadre.json", "the frame of the elevation"), ("haut.npy", "the elevation")):
+    for name, what in (("frame.json", "the frame of the elevation"), ("elevation.npy", "the elevation")):
         if not os.path.exists(folder + name):
             raise missing(folder + name, tool, what)
-    return np.load(folder + "haut.npy"), json.load(open(folder + "cadre.json"))
+    return np.load(folder + "elevation.npy"), json.load(open(folder + "frame.json"))
 
 
 def elevation_km(folder, k=1, tool=None):
@@ -274,7 +274,7 @@ def elevation_km(folder, k=1, tool=None):
     key = (folder, k)
     if key not in _ELEVATIONS:
         h, c = elevation(folder, tool)
-        _ELEVATIONS[key] = (np.ascontiguousarray(h[::k, ::k]) / 1000 if k > 1 else h / 1000, c["PAS"] * k / 1000, c["X0"] / 1000, c["Y1"] / 1000)
+        _ELEVATIONS[key] = (np.ascontiguousarray(h[::k, ::k]) / 1000 if k > 1 else h / 1000, c["STEP"] * k / 1000, c["X0"] / 1000, c["Y1"] / 1000)
     return _ELEVATIONS[key]
 
 

@@ -13,16 +13,16 @@ from atelier.wipes import mosaic_flip
 class StudLineUp:
     """The people of a group photo drop one by one to their exact place on a set rebuilt in studded bricks, which then becomes the photo again.
 
-    n = photo; masque() -> matte 0..1 of the whole group; traits = broken lines (as fractions of the photo) that separate
-    neighbours, from left to right; ordre = order of arrival; pas = seconds between two arrivals; debut = seconds before the
-    first; tenue = seconds the photo stays at the end; c, z = centre and zoom of the framing; nx = studs across the frame.
+    n = photo; mask() -> matte 0..1 of the whole group; strokes = broken lines (as fractions of the photo) that separate
+    neighbours, from left to right; order = order of arrival; step = seconds between two arrivals; debut = seconds before the
+    first; hold = seconds the photo stays at the end; c, z = centre and zoom of the framing; nx = studs across the frame.
     """
 
-    def __init__(s, n, masque, traits, ordre, pas=0.3, debut=0.5, tenue=2.2, c=None, z=1.0, nx=48):
-        s.n, s.m, s.tr, s.o, s.p, s.a, s.te, s.c, s.z, s.nx = n, masque, traits, ordre, pas, debut, tenue, c, z, nx
-        s.forme = "alignement"
+    def __init__(s, n, mask, strokes, order, step=0.3, start=0.5, hold=2.2, c=None, z=1.0, nx=48):
+        s.n, s.m, s.tr, s.o, s.p, s.a, s.te, s.c, s.z, s.nx = n, mask, strokes, order, step, start, hold, c, z, nx
+        s.form = "lineup"
 
-    def duree(s):
+    def duration(s):
         return s.a + s.p * len(s.o) + 0.5 + 1.0 + s.te
 
     def _prep(s, W, H):
@@ -69,7 +69,7 @@ class StudLineUp:
             )[:H, :W]
         ).astype(np.uint8)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         s._prep(W, H)
         t = max(0.0, t - 0.25)
         T1 = s.a + s.p * len(s.o) + 0.5

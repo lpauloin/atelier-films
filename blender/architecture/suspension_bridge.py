@@ -12,8 +12,8 @@ that only one runs at a time.
 Scenario keys:
     "x"         [x, ...]: abscissa of each span of the deck
     "z"         [[z, ...], ...]: for each frame, the height of the deck at each x (the bridge sags under the prints)
-    "images"    names of the prints; "larg", "haut": their width and height in metres
-    "tirages"   for each frame, one [x, z, tilt_degrees, turn_radians] per print: where it stands on the deck
+    "images"    names of the prints; "width", "top": their width and height in metres
+    "prints"   for each frame, one [x, z, tilt_degrees, turn_radians] per print: where it stands on the deck
     "entree", "sortie"  the first print is hidden before frame "entree", the last one after frame "sortie"
     "camera"    one [frame, x, y, z, tx, ty, tz, focal] per frame: position, target point, focal length
     "soleil"    [azimuth, elevation, strength]
@@ -28,9 +28,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_setup import frame_range_args, metal_devices, only_metal
 from bl_camera import new_camera
 
-A, S, OUT, I0, I1, W, H, N, PAS = frame_range_args()
+A, S, OUT, I0, I1, W, H, N, STEP = frame_range_args()
 R = random.Random(5)
-MA = os.path.dirname(os.path.abspath(__file__)) + "/../../data/matieres/"
+MA = os.path.dirname(os.path.abspath(__file__)) + "/../../data/materials/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 X = np.array(S["x"])
@@ -45,14 +45,14 @@ def nd(nt, t, **k):
     return n
 
 
-def mat(nom, c=(0.5, 0.5, 0.5), rug=0.6, metal=0, src=None, taille=1.0, alea=0.0, val=1.0, sat=1.0, axe=(1, 1, 1)):
-    m = bpy.data.materials.new(nom)
+def mat(name, c=(0.5, 0.5, 0.5), roughness=0.6, metal=0, src=None, size=1.0, jitter=0.0, val=1.0, sat=1.0, axis=(1, 1, 1)):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     L = nt.links.new
     b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = (*c, 1)
-    b.inputs["Roughness"].default_value = rug
+    b.inputs["Roughness"].default_value = roughness
     b.inputs["Metallic"].default_value = metal
     if src:
         tc = nd(nt, "ShaderNodeTexCoord")
@@ -66,29 +66,29 @@ def mat(nom, c=(0.5, 0.5, 0.5), rug=0.6, metal=0, src=None, taille=1.0, alea=0.0
         L(tc.outputs["Object"], ad.inputs[0])
         L(de.outputs[0], ad.inputs[1])
         mp = nd(nt, "ShaderNodeMapping")
-        mp.inputs["Scale"].default_value = [a / taille for a in axe]
+        mp.inputs["Scale"].default_value = [a / size for a in axis]
         L(ad.outputs[0], mp.inputs[0])
 
-        def tex(f, non):
+        def tex(f, non_colour):
             t = nd(nt, "ShaderNodeTexImage")
             t.image = bpy.data.images.load(f"{MA}{src}/{f}.jpg", check_existing=True)
             t.projection = "BOX"
             t.projection_blend = 0.2
-            if non:
+            if non_colour:
                 t.image.colorspace_settings.name = "Non-Color"
             L(mp.outputs[0], t.inputs[0])
             return t.outputs[0]
 
         h = nd(nt, "ShaderNodeHueSaturation")
         h.inputs["Saturation"].default_value = sat
-        L(tex("couleur", False), h.inputs["Color"])
+        L(tex("colour", False), h.inputs["Color"])
         v = nd(nt, "ShaderNodeMapRange")
-        v.inputs[3].default_value = val * (1 - alea)
-        v.inputs[4].default_value = val * (1 + alea)
+        v.inputs[3].default_value = val * (1 - jitter)
+        v.inputs[4].default_value = val * (1 + jitter)
         L(oi.outputs["Random"], v.inputs[0])
         L(v.outputs[0], h.inputs["Value"])
         L(h.outputs[0], b.inputs["Base Color"])
-        L(tex("rugosite", True), b.inputs["Roughness"])
+        L(tex("roughness", True), b.inputs["Roughness"])
         bu = nd(nt, "ShaderNodeBump")
         bu.inputs["Strength"].default_value = 0.7
         bu.inputs["Distance"].default_value = 0.02
@@ -97,19 +97,19 @@ def mat(nom, c=(0.5, 0.5, 0.5), rug=0.6, metal=0, src=None, taille=1.0, alea=0.0
     return m
 
 
-BOIS = mat("bois", src="medieval_wood", taille=1.3, alea=0.32, val=1.15, sat=0.75)
-PIERRE = mat("pierre", src="japanese_stone_wall", taille=2.0, val=0.85, sat=0.8)
+WOOD = mat("wood", src="medieval_wood", size=1.3, jitter=0.32, val=1.15, sat=0.75)
+STONE = mat("stone", src="japanese_stone_wall", size=2.0, val=0.85, sat=0.8)
 CABLE = mat("cable", (0.10, 0.075, 0.06), 0.55, 0.7)
-FER = mat("fer", (0.22, 0.21, 0.20), 0.5, 0.8)
+IRON = mat("fer", (0.22, 0.21, 0.20), 0.5, 0.8)
 
 
-def cube(l, p, h, m, bis=0.012):
+def cube(l, p, h, m, bevel=0.012):
     bpy.ops.mesh.primitive_cube_add(size=1)
     o = bpy.context.object
     o.scale = (l, p, h)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     q = o.modifiers.new("b", "BEVEL")
-    q.width = bis
+    q.width = bevel
     q.segments = 2
     o.data.materials.append(m)
     return o
@@ -118,40 +118,40 @@ def cube(l, p, h, m, bis=0.012):
 PL = []
 for i in range(len(X)):
     for k in range(2):  # two planks per span, slightly uneven
-        o = cube(0.185 + R.uniform(-0.015, 0.01), 2 * LA + R.uniform(-0.10, 0.12), 0.045 + R.uniform(0, 0.012), BOIS)
+        o = cube(0.185 + R.uniform(-0.015, 0.01), 2 * LA + R.uniform(-0.10, 0.12), 0.045 + R.uniform(0, 0.012), WOOD)
         PL.append((o, X[i] + (k - 0.5) * 0.212, R.uniform(-0.03, 0.03), R.uniform(-0.025, 0.025), R.uniform(-0.008, 0.008)))
 
 
-def courbes(nom, n, pts, ep, m):
-    c = bpy.data.curves.new(nom, "CURVE")
+def curves(name, n, pts, ep, m):
+    c = bpy.data.curves.new(name, "CURVE")
     c.dimensions = "3D"
     c.bevel_depth = ep
     c.bevel_resolution = 2
     for _ in range(n):
         s = c.splines.new("POLY")
         s.points.add(pts - 1)
-    o = bpy.data.objects.new(nom, c)
+    o = bpy.data.objects.new(name, c)
     sc.collection.objects.link(o)
     c.materials.append(m)
     return c
 
 
-CB = courbes("cables", 4, len(X), 0.021, CABLE)
-SU = courbes("suspentes", 2 * len(X), 2, 0.0065, FER)
-CR = courbes("croisillons", 2 * (len(X) - 1), 2, 0.004, FER)
-BA = courbes("bas", 2, len(X), 0.03, BOIS)
+CB = curves("cables", 4, len(X), 0.021, CABLE)
+SU = curves("suspentes", 2 * len(X), 2, 0.0065, IRON)
+CR = curves("croisillons", 2 * (len(X) - 1), 2, 0.004, IRON)
+BA = curves("bottom", 2, len(X), 0.03, WOOD)
 for s in (-1, 1):  # stone piers and gate posts
     x = X[0] - 1.2 if s < 0 else X[-1] + 1.2
     z = float(Z[0][0])
-    o = cube(2.5, 3.1, 7.0, PIERRE, 0.10)
+    o = cube(2.5, 3.1, 7.0, STONE, 0.10)
     o.location = (x, 0.0, z - 3.55)
     for y in (-1, 1):
-        o = cube(0.62, 0.62, 1.75, PIERRE, 0.06)
+        o = cube(0.62, 0.62, 1.75, STONE, 0.06)
         o.location = (x - s * 0.75, y * (LA + 0.42), z + 0.8)
-        o = cube(0.72, 0.72, 0.14, PIERRE, 0.04)
+        o = cube(0.72, 0.72, 0.14, STONE, 0.04)
         o.location = (x - s * 0.75, y * (LA + 0.42), z + 1.72)
-COUL = [(0.02, 0.09, 0.42), (0.82, 0.80, 0.76), (0.55, 0.02, 0.02), (0.02, 0.24, 0.07), (0.86, 0.50, 0.02)]
-MF = [mat(f"dr{i}", c, 0.85) for i, c in enumerate(COUL)]
+COLOURS = [(0.02, 0.09, 0.42), (0.82, 0.80, 0.76), (0.55, 0.02, 0.02), (0.02, 0.24, 0.07), (0.86, 0.50, 0.02)]
+MF = [mat(f"dr{i}", c, 0.85) for i, c in enumerate(COLOURS)]
 DR = []
 for m in MF:
     nt = m.node_tree
@@ -171,11 +171,11 @@ for i, x in enumerate(GX):
     o = bpy.data.objects.new("d", me)
     sc.collection.objects.link(o)
     DR.append((o, me, np.array(V), x, R.uniform(0, 6)))
-FC = courbes("ficelle", 1, NF, 0.006, mat("fic", (0.6, 0.55, 0.45), 0.9))
+FC = curves("ficelle", 1, NF, 0.006, mat("fic", (0.6, 0.55, 0.45), 0.9))
 TI = []
-l, h = S["larg"], S["haut"]
+l, h = S["width"], S["height"]
 b = l * 13 / 1280
-for i, nom in enumerate(S["images"]):
+for i, name in enumerate(S["images"]):
     me = bpy.data.meshes.new("t")
     e = 0.014
     P = [(-l / 2 - b, 0, -h / 2 - b), (l / 2 + b, 0, -h / 2 - b), (l / 2 + b, 0, h / 2 + b), (-l / 2 - b, 0, h / 2 + b)]
@@ -188,7 +188,7 @@ for i, nom in enumerate(S["images"]):
     nt = m.node_tree
     p = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
     t = nd(nt, "ShaderNodeTexImage")
-    t.image = bpy.data.images.load(os.path.abspath(f"work/scenes/tx_{nom}.jpg"))
+    t.image = bpy.data.images.load(os.path.abspath(f"work/scenes/tx_{name}.jpg"))
     nt.links.new(t.outputs[0], p.inputs["Base Color"])
     nt.links.new(t.outputs[0], p.inputs["Emission Color"])
     p.inputs["Emission Strength"].default_value = 0.30
@@ -206,10 +206,10 @@ w.use_nodes = True
 nt = w.node_tree
 bg = next(x for x in nt.nodes if x.type == "BACKGROUND")
 t = nd(nt, "ShaderNodeTexEnvironment")
-t.image = bpy.data.images.load(MA + "../ciels/kloppenheim_06_puresky.hdr")
+t.image = bpy.data.images.load(MA + "../skies/kloppenheim_06_puresky.hdr")
 nt.links.new(t.outputs[0], bg.inputs[0])
 bg.inputs[1].default_value = 0.75
-a, e, f = S["soleil"]
+a, e, f = S["sun"]
 a, e = math.radians(a), math.radians(e)
 di = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
 su = bpy.data.lights.new("s", "SUN")
@@ -241,7 +241,7 @@ try:
     sc.view_settings.look = "AgX - Medium High Contrast"
 except TypeError:
     pass
-sc.view_settings.exposure = S.get("exposition", 0.35)
+sc.view_settings.exposure = S.get("exposure", 0.35)
 
 
 def pts(c, k, P):
@@ -249,7 +249,7 @@ def pts(c, k, P):
     s.points.foreach_set("co", np.c_[P, np.ones(len(P))].astype(np.float32).ravel())
 
 
-for n in S["images_essai"] if S.get("images_essai") else range(I0, I1, PAS):
+for n in S["trial_frames"] if S.get("trial_frames") else range(I0, I1, STEP):
     t0 = time.time()
     z = Z[n]
     ti = n / 30
@@ -287,10 +287,10 @@ for n in S["images_essai"] if S.get("images_essai") else range(I0, I1, PAS):
         me.update()
         o.location = (GX[i], fy[i], fz[i])
     for i, o in enumerate(TI):
-        x, zz, an, ya = S["tirages"][n][i]
+        x, zz, an, ya = S["prints"][n][i]
         o.location = (x, 0, zz + h / 2)
         o.rotation_euler = (0, math.radians(an), ya)
-        o.hide_render = (i == 0 and n < S["entree"]) or (i == len(TI) - 1 and n > S["sortie"])
+        o.hide_render = (i == 0 and n < S["entry"]) or (i == len(TI) - 1 and n > S["exit"])
     q = S["camera"][n][1:]
     co.location = q[:3]
     co.rotation_euler = (Vector(q[3:6]) - Vector(q[:3])).to_track_quat("-Z", "Y").to_euler()

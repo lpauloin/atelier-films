@@ -13,15 +13,13 @@ shows through faintly). Everything is in kilometres, in the frame of the current
   without Blender.
 
 Reads, on demand and only once:
-  data/<region>/trace.json, haut.npy, cadre.json     the trail and the elevation (made by `atelier elevation`)
-  data/route*/route.json, haut.npy, cadre.json       the road and its elevation (`atelier road`, `atelier satellite`)
-  data/route*/large.json                             the road widened to the scale of the bus (`atelier road_wide`)
-  data/route/osrm_retour.json                        the itinerary of the way back (OSRM, © OpenStreetMap contributors)
+  data/<region>/trace.json, height.npy, frame.json     the trail and the elevation (made by `atelier elevation`)
+  data/route*/road.json, height.npy, frame.json       the road and its elevation (`atelier road`, `atelier satellite`)
+  data/route*/wide.json                             the road widened to the scale of the bus (`atelier road_wide`)
+  data/route/osrm_return.json                        the itinerary of the way back (OSRM, © OpenStreetMap contributors)
 
 Specific to the Nepal film: the "route2" path (trail Ghandruk -> Birethanti, then the road to Kathmandu), and the
 displayed name of the base camp.
-
-French names (`dessiner`, `suivre`, `solr`, `projeter`…) are kept as aliases for existing montages.
 """
 
 import functools
@@ -46,7 +44,7 @@ STAGE_NEAR_TRAIL = 0.5  # km: a stage farther than this from the path of the day
 # the way back of the Nepal film ("route2"): we leave the trail at Birethanti for the road
 RETURN_START = ("Ghandruk", 2022)  # first stage of the path, and its altitude in metres
 RETURN_END_OF_TRAIL = "Birethanti"
-RETURN_ITINERARY = ("route", "osrm_retour.json")  # OSRM answer: Birethanti -> Kathmandu
+RETURN_ITINERARY = ("route", "osrm_return.json")  # OSRM answer: Birethanti -> Kathmandu
 DISPLAYED_NAMES = {"Annapurna Base Camp": "CAMP DE BASE"}  # text drawn in the film
 
 GOLD = (70, 185, 255)  # the walked trail (blue, green, red)
@@ -82,34 +80,34 @@ def _smooth(P, columns, n, sigma):
     return np.stack([np.convolve(np.pad(P[:, i], n, mode="edge"), g, "valid") for i in columns], 1)
 
 
-def trace(retour=False, brut=False):
+def trace(return_trip=False, raw=False):
     """Return the path: (points (n, 3) in km, distance along the path of each point in km, {stage: (distance, altitude)}).
 
-    `retour`: False = the way out on foot (one point every 40 m), True = the way back on foot, "route…" = a road (one
-    point every 100 m). `brut`: the real course of the road, not its version widened for the bus (road_wide)."""
-    return _trace(region.current(), paths.DATA, retour, bool(brut))
+    `return_trip`: False = the way out on foot (one point every 40 m), True = the way back on foot, "route…" = a road (one
+    point every 100 m). `raw`: the real course of the road, not its version widened for the bus (road_wide)."""
+    return _trace(region.current(), paths.DATA, return_trip, bool(raw))
 
 
 @functools.lru_cache(16)
 def _trace(massif, data, which, raw):
-    if is_road(which) and not raw and os.path.exists(_folder(which) + "large.json"):  # the widened road, at the scale of the bus
+    if is_road(which) and not raw and os.path.exists(_folder(which) + "wide.json"):  # the widened road, at the scale of the bus
         _, q, L = _trace(massif, data, which, True)
-        P = np.array(json.load(open(_folder(which) + "large.json"))["pts"])
+        P = np.array(json.load(open(_folder(which) + "wide.json"))["pts"])
         P[:, 2] += ABOVE_ROADWAY
         return P, q, L
     if which == "route2":
         return _nepal_way_back(massif, data)
     if is_road(which):
-        T = _read(_folder(which) + "route.json", "route", "the course of the road")
+        T = _read(_folder(which) + "road.json", "route", "the course of the road")
         P = np.array(T["pts"]) / 1000
         q = np.arange(len(P)) * ROAD_STEP
         P = _smooth(P, range(3), 30, 2.5)
         P[:, 2] = [road_ground(x, y, which) + ABOVE_ROAD for x, y in P[:, :2]]
-        return P, q, {k: tuple(v) for k, v in T["lieux"].items()}
+        return P, q, {k: tuple(v) for k, v in T["places"].items()}
     R = region.load(massif)
     T = _read(R.folder + "trace.json", f"elevation --region {R.name}", "the trail")
     days = R.days_of(which)
-    P = np.array([p for j in T["jours"] if j["j"] in days for p in j["trace"]], float) / 1000
+    P = np.array([p for j in T["days"] if j["j"] in days for p in j["trace"]], float) / 1000
     P = P[np.r_[True, np.hypot(*np.diff(P[:, :2], axis=0).T) > 1e-4]]
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]
     q = np.arange(0, s[-1], TRAIL_STEP)
@@ -117,7 +115,7 @@ def _trace(massif, data, which, raw):
     P[:, :2] = _smooth(P, (0, 1), 6, 2.0)
     P[:, 2] = [R.ground(x, y) + ABOVE_GROUND for x, y in P[:, :2]]
     L = {}
-    for n, (x, y, z) in T["lieux"].items():
+    for n, (x, y, z) in T["places"].items():
         d = np.hypot(P[:, 0] - x / 1000, P[:, 1] - y / 1000)
         i = int(d.argmin())
         if d[i] < STAGE_NEAR_TRAIL:
@@ -157,19 +155,19 @@ def _h(reg=None):
     """Return (altitudes in km, step, x of the west edge, y of the north edge): the elevation of the road `reg`, or of the massif (one sample out of two)."""
     if not is_road(reg):
         return region.load().elevation_km(2)
-    d = _folder(reg) if os.path.exists(_folder(reg) + "haut.npy") else _folder("route")  # a road without its own elevation uses that of "route"
+    d = _folder(reg) if os.path.exists(_folder(reg) + "elevation.npy") else _folder("route")  # a road without its own elevation uses that of "route"
     return region.elevation_km(d, 1, "satellite, then atelier road_wide")
 
 
-def visible(o, P, n=110, marge=0.012, reg=None):
-    """For each point of P: can it be seen from o, with no terrain in between? `marge`: tolerance in km (the path floats a little above the ground)."""
+def visible(o, P, n=110, margin=0.012, reg=None):
+    """For each point of P: can it be seen from o, with no terrain in between? `margin`: tolerance in km (the path floats a little above the ground)."""
     h, p, x0, y1 = _h(reg)
-    marge = 0.06 if is_road(reg) else marge
+    margin = 0.06 if is_road(reg) else margin
     k = np.linspace(0.015, 0.985, n)[:, None, None]
     Q = o + (P - o)[None] * k
     i = np.clip(((y1 - Q[..., 1]) / p).astype(int), 0, h.shape[0] - 1)
     j = np.clip(((Q[..., 0] - x0) / p).astype(int), 0, h.shape[1] - 1)
-    return (Q[..., 2] + marge + 0.03 * k[..., 0] ** 8 > h[i, j]).all(0)
+    return (Q[..., 2] + margin + 0.03 * k[..., 0] ** 8 > h[i, j]).all(0)
 
 
 def project(q, P, W, H):
@@ -181,27 +179,27 @@ def project(q, P, W, H):
     return np.stack([W / 2 + W * k * (d @ r) / zz, H / 2 - W * k * (d @ u) / zz], 1), z
 
 
-def draw(o, q, s, etapes=(), retour=False, al=1.0, devant=1.0, aller=False, trou=None, evite=None):
+def draw(o, q, s, stages=(), return_trip=False, al=1.0, ahead=1.0, outbound=False, hole=None, avoid=None):
     """Return the image o with the path drawn as seen by camera q.
 
-    s: where we are (km along the path); etapes: stage names to show; retour: which path (see `trace`); al: opacity;
-    devant: share of the path still to walk that is already dotted (0-1); aller: also show the way out, in gold,
-    during the way back; trou: (km behind, km ahead) left empty for the bus; evite: boxes where no name may go."""
+    s: where we are (km along the path); stages: stage names to show; retour: which path (see `trace`); al: opacity;
+    ahead: share of the path still to walk that is already dotted (0-1); aller: also show the way out, in gold,
+    during the way back; hole: (km behind, km ahead) left empty for the bus; avoid: boxes where no name may go."""
     if al <= 0.01:
         return o
     H, W = o.shape[:2]
-    ech = W / 1280
-    P, S, L = trace(retour)
+    scale = W / 1280
+    P, S, L = trace(return_trip)
     XY, z = project(q, P, W, H)
-    v = visible(np.asarray(q[:3], float), P, reg=retour) & (z > 0.05)
+    v = visible(np.asarray(q[:3], float), P, reg=return_trip) & (z > 0.05)
     de = (z > 0.05) & (np.abs(XY[:, 0] - W / 2) < W) & (np.abs(XY[:, 1] - H / 2) < H)
-    pr = np.clip((2.2 if is_road(retour) else 6.0) / np.maximum(z, 0.3), 0.42, 1.05 if is_road(retour) else 1.9)  # thicker when close
-    fait = np.zeros((H, W), np.float32)
-    reste = fait.copy()
+    pr = np.clip((2.2 if is_road(return_trip) else 6.0) / np.maximum(z, 0.3), 0.42, 1.05 if is_road(return_trip) else 1.9)  # thicker when close
+    done = np.zeros((H, W), np.float32)
+    remaining = done.copy()
     sh = 3
     pt = lambda i: tuple(int(round(c * 8)) for c in XY[i])
 
-    def fil(m, xy, zz, vv, dd, pp, a, b):
+    def thread(m, xy, zz, vv, dd, pp, a, b):
         for i in range(a, b):
             if dd[i] and dd[i + 1]:
                 cv2.line(
@@ -209,69 +207,69 @@ def draw(o, q, s, etapes=(), retour=False, al=1.0, devant=1.0, aller=False, trou
                     tuple(int(round(c * 8)) for c in xy[i]),
                     tuple(int(round(c * 8)) for c in xy[i + 1]),
                     1.0 if vv[i] else 0.20,
-                    max(1, int(round(4.6 * ech * pp[i]))),
+                    max(1, int(round(4.6 * scale * pp[i]))),
                     cv2.LINE_AA,
                     sh,
                 )
 
     k = int(np.searchsorted(S, s))
     k = min(k, len(S) - 1)
-    k0 = max(0, int(np.searchsorted(S, s - trou[0]))) if trou else k
-    fil(fait, XY, z, v, de, pr, 0, k0)
-    if aller:
+    k0 = max(0, int(np.searchsorted(S, s - hole[0]))) if hole else k
+    thread(done, XY, z, v, de, pr, 0, k0)
+    if outbound:
         P2, S2, _ = trace(False)
         X2, z2 = project(q, P2, W, H)
-        fil(
-            fait,
+        thread(
+            done,
             X2,
             z2,
             visible(np.asarray(q[:3], float), P2),
             (z2 > 0.05) & (np.abs(X2[:, 0] - W / 2) < W) & (np.abs(X2[:, 1] - H / 2) < H),
-            np.clip((2.2 if is_road(retour) else 6.0) / np.maximum(z2, 0.3), 0.45, 1.05 if is_road(retour) else 1.9) * 0.7,
+            np.clip((2.2 if is_road(return_trip) else 6.0) / np.maximum(z2, 0.3), 0.45, 1.05 if is_road(return_trip) else 1.9) * 0.7,
             0,
             len(S2) - 1,
         )
-    fin = k + int((len(S) - 1 - k) * devant)
+    end = k + int((len(S) - 1 - k) * ahead)
     av = None
-    pas = 13 * ech  # dots evenly spaced on screen
-    for i in range(int(np.searchsorted(S, s + trou[1])) if trou else k + 1, fin):  # trou: the room left for the bus
+    step = 13 * scale  # dots evenly spaced on screen
+    for i in range(int(np.searchsorted(S, s + hole[1])) if hole else k + 1, end):  # hole: the room left for the bus
         if not de[i]:
             continue
-        if av is None or np.hypot(*(XY[i] - av)) >= pas * max(0.7, pr[i] ** 0.7):
-            cv2.circle(reste, pt(i), int(2.7 * ech * pr[i] ** 0.8 * 8), 1.0 if v[i] else 0.16, -1, cv2.LINE_AA, sh)
+        if av is None or np.hypot(*(XY[i] - av)) >= step * max(0.7, pr[i] ** 0.7):
+            cv2.circle(remaining, pt(i), int(2.7 * scale * pr[i] ** 0.8 * 8), 1.0 if v[i] else 0.16, -1, cv2.LINE_AA, sh)
             av = XY[i]
     f = o.astype(np.float32)
-    m = np.clip(fait + reste, 0, 1)
-    om = cv2.GaussianBlur(m, (0, 0), 3.2 * ech)[..., None]
+    m = np.clip(done + remaining, 0, 1)
+    om = cv2.GaussianBlur(m, (0, 0), 3.2 * scale)[..., None]
     f *= 1 - np.clip(om * 1.1, 0, 0.62) * al
-    lu = cv2.GaussianBlur(fait, (0, 0), 7 * ech)[..., None]
+    lu = cv2.GaussianBlur(done, (0, 0), 7 * scale)[..., None]
     f += lu * np.float32((20, 95, 190)) * 0.75 * al
-    f = f * (1 - fait[..., None] * al) + np.float32(GOLD) * fait[..., None] * al
-    co = cv2.erode(fait, None, iterations=max(1, int(1.2 * ech)))[..., None]
+    f = f * (1 - done[..., None] * al) + np.float32(GOLD) * done[..., None] * al
+    co = cv2.erode(done, None, iterations=max(1, int(1.2 * scale)))[..., None]
     f = f * (1 - co * 0.6 * al) + np.float32(LIGHT_GOLD) * co * 0.6 * al
-    f = f * (1 - reste[..., None] * al) + np.float32((250, 252, 255)) * reste[..., None] * al
-    if not trou and 0 < k < len(S) - 1 and de[k] and s > 0.02:  # the walker
+    f = f * (1 - remaining[..., None] * al) + np.float32((250, 252, 255)) * remaining[..., None] * al
+    if not hole and 0 < k < len(S) - 1 and de[k] and s > 0.02:  # the walker
         a = np.interp(s, S, XY[:, 0]), np.interp(s, S, XY[:, 1])
         c = np.zeros((H, W), np.float32)
-        r = 8.5 * ech * min(1.5, pr[k])
+        r = 8.5 * scale * min(1.5, pr[k])
         pp = tuple(int(round(x * 8)) for x in a)
         cv2.circle(c, pp, int(r * 1.55 * 8), 1.0, -1, cv2.LINE_AA, sh)
-        f *= 1 - cv2.GaussianBlur(c, (0, 0), 5 * ech)[..., None] * 0.4 * al
+        f *= 1 - cv2.GaussianBlur(c, (0, 0), 5 * scale)[..., None] * 0.4 * al
         f = f * (1 - c[..., None] * al) + np.float32((255, 255, 255)) * c[..., None] * al
         c[:] = 0
         cv2.circle(c, pp, int(r * 8), 1.0, -1, cv2.LINE_AA, sh)
         f = f * (1 - c[..., None] * al) + np.float32((30, 70, 235)) * c[..., None] * al
     o = np.clip(f, 0, 255).astype(np.uint8)
-    B = list(evite or [])
-    if not trou and 0 < k < len(S) - 1 and de[k]:
+    B = list(avoid or [])
+    if not hole and 0 < k < len(S) - 1 and de[k]:
         a = XY[k]
-        B.append([a[0] - 16 * ech, a[1] - 16 * ech, a[0] + 16 * ech, a[1] + 16 * ech])  # no name over the walker
-    from atelier.themes.bare import poser, _mot, DIN
+        B.append([a[0] - 16 * scale, a[1] - 16 * scale, a[0] + 16 * scale, a[1] + 16 * scale])  # no name over the walker
+    from atelier.themes.bare import lay, _word, DIN
 
-    for n in sorted(etapes, key=lambda n: -abs(L[n][0] - s) if n in L else 0)[::-1]:
+    for n in sorted(stages, key=lambda n: -abs(L[n][0] - s) if n in L else 0)[::-1]:
         if n not in L:
             continue
-        if trou and abs(L[n][0] - s) < 1.6:
+        if hole and abs(L[n][0] - s) < 1.6:
             continue  # never a label over the bus
         i = int(np.searchsorted(S, L[n][0]))
         i = min(i, len(S) - 1)
@@ -280,33 +278,33 @@ def draw(o, q, s, etapes=(), retour=False, al=1.0, devant=1.0, aller=False, trou
             continue
         T = 0.050
         h = round(T * H)
-        nom = DISPLAYED_NAMES.get(n, n).upper()
-        w = _mot(nom, DIN, h).shape[1]
+        name = DISPLAYED_NAMES.get(n, n).upper()
+        w = _word(name, DIN, h).shape[1]
         ht = H * 0.085
         x0 = min(max(x - w / 2, 0.02 * W), 0.98 * W - w)
-        b = [x0 - 8 * ech, y - ht - h * 1.1, x0 + w + 8 * ech, y - ht + h * 0.2]
+        b = [x0 - 8 * scale, y - ht - h * 1.1, x0 + w + 8 * scale, y - ht + h * 0.2]
         if any(b[0] < c[2] and c[0] < b[2] and b[1] < c[3] and c[1] < b[3] for c in B) or b[1] < 0:
             continue
         B.append(b)
         c = o.copy()
-        cv2.line(c, (int(x), int(y)), (int(x), int(y - ht + h * 0.25)), (245, 248, 250), max(1, round(1.6 * ech)), cv2.LINE_AA)
-        cv2.circle(c, (int(x), int(y)), max(3, int(5 * ech)), (250, 252, 255), -1, cv2.LINE_AA)
+        cv2.line(c, (int(x), int(y)), (int(x), int(y - ht + h * 0.25)), (245, 248, 250), max(1, round(1.6 * scale)), cv2.LINE_AA)
+        cv2.circle(c, (int(x), int(y)), max(3, int(5 * scale)), (250, 252, 255), -1, cv2.LINE_AA)
         o = cv2.addWeighted(c, al, o, 1 - al, 0)
-        o = poser(o, nom, x0 / W, (y - ht - h) / H, T, (255, 255, 255), al)
+        o = lay(o, name, x0 / W, (y - ht - h) / H, T, (255, 255, 255), al)
     return o
 
 
-def follow(a, b, sa, sb, N, retour=False, haut=1.35, loin=2.6, vise=1.3, cote=0.5, lisse_=1.1, f=26.0, i0=0.20, i1=0.80):
+def follow(a, b, sa, sb, N, return_trip=False, height=1.35, far=2.6, aim=1.3, side=0.5, smooth_=1.1, f=26.0, i0=0.20, i1=0.80):
     """Return dense camera keys (one every 3 frames): the camera leaves photo a, follows the trail over the walker's shoulder, and enters photo b.
 
     a, b: panels (or None); sa, sb: the walker's start and end, km along the path; N: number of frames; retour: which
-    path (see `trace`); haut, loin, cote: camera height above, distance behind and sideways shift from the walker
-    (km); vise: how far ahead of the walker it looks (km); lisse_: smoothing of the path (km); f: focal length;
+    path (see `trace`); height, loin, cote: camera height above, distance behind and sideways shift from the walker
+    (km); vise: how far ahead of the walker it looks (km); smooth_: smoothing of the path (km); f: focal length;
     i0, i1: the fractions of the flight where the camera has left a and starts to enter b."""
-    from atelier.terrain.flight import full_frame_position as plein, heading as dirv
+    from atelier.terrain.flight import full_frame_position, heading
 
-    P, S, _ = trace(retour)
-    g = np.exp(-0.5 * (np.arange(-80, 81) * 0.04 / lisse_) ** 2)
+    P, S, _ = trace(return_trip)
+    g = np.exp(-0.5 * (np.arange(-80, 81) * 0.04 / smooth_) ** 2)
     g /= g.sum()
     G = np.stack([np.convolve(np.pad(P[:, i], 80, mode="edge"), g, "valid") for i in range(3)], 1)
     at = lambda s: np.array([np.interp(s, S, G[:, i]) for i in range(3)])
@@ -317,27 +315,27 @@ def follow(a, b, sa, sb, N, retour=False, haut=1.35, loin=2.6, vise=1.3, cote=0.
         x = n / N
         s = walker_position(x, sa, sb)
         w = at(s)
-        w2 = at(s + vise)
+        w2 = at(s + aim)
         w0 = at(max(0, s - 1.6))
         t = w2 - w0
         t[2] = 0
         t /= np.linalg.norm(t) + 1e-9
         l = np.cross(t, u_)
-        p = w - t * loin + u_ * haut + l * cote
+        p = w - t * far + u_ * height + l * side
         c = w2 * 0.75 + w * 0.25 + u_ * 0.10
         p[2] = max(p[2], max(ground(*(p[:2] + (w[:2] - p[:2]) * k)) for k in (0, 0.15, 0.3)) + 0.55)  # at least 550 m above the ground
         for A_, y, d_ in ((a, 1 - e(x / (i0 * 2)), x / i0), (b, e((x - 1 + i1 * 0 + (1 - i1) * 2) / ((1 - i1) * 2)), (1 - x) / (1 - i1))):
             if A_ is None or y <= 0:
                 continue
-            q0 = plein(A_) + dirv(A_["az"]) * 2.0 * A_["l"] * e(min(1, d_)) + u_ * 0.30 * e(min(1, d_))
+            q0 = full_frame_position(A_) + heading(A_["az"]) * 2.0 * A_["l"] * e(min(1, d_)) + u_ * 0.30 * e(min(1, d_))
             c0 = np.array(A_["c"], float)
             p = p * (1 - y) + q0 * y
             c = c * (1 - y) + c0 * y
         K.append([n, *p, *c, f])
     if a is not None:
-        K[0][1:4] = plein(a)
+        K[0][1:4] = full_frame_position(a)
     if b is not None:
-        K[-1][1:4] = plein(b)
+        K[-1][1:4] = full_frame_position(b)
     return K
 
 
@@ -355,17 +353,17 @@ def shaded_preview(q, W=480, H=270, reg=None):
     Y = (-((np.arange(H) + 0.5) / H - 0.5) * H / W)[:, None, None] / k
     d = f + X * r + Y * u
     t = np.full((H, W), 0.05)
-    vu = np.zeros((H, W), bool)
+    seen = np.zeros((H, W), bool)
     for _ in range(260):
         Q = o + d * t[..., None]
         i = np.clip(((y1 - Q[..., 1]) / p).astype(int), 0, h.shape[0] - 2)
         j = np.clip(((Q[..., 0] - x0) / p).astype(int), 0, h.shape[1] - 2)
         e = Q[..., 2] - h[i, j]
-        vu |= e < 0
-        t = np.where(vu | (t > 45), t, t + np.maximum(e * 0.5, 0.02 + t * 0.004))
+        seen |= e < 0
+        t = np.where(seen | (t > 45), t, t + np.maximum(e * 0.5, 0.02 + t * 0.004))
     a = h[i, j]
     dx = h[i, j + 1] - a
     dy = h[i + 1, j] - a
     s = np.clip(0.62 + (dx * 0.8 + dy * 0.5) / p * 0.5, 0.1, 1)
     c = np.where((a > 4.8)[..., None], (240, 235, 230), np.where((a > 3.2)[..., None], (70, 90, 130), (60, 105, 70))) * s[..., None]
-    return np.where((vu & (t < 45))[..., None], c, (225, 190, 150)).astype(np.uint8)
+    return np.where((seen & (t < 45))[..., None], c, (225, 190, 150)).astype(np.uint8)

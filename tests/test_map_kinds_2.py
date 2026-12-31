@@ -134,20 +134,20 @@ STOPS = [("A", (38.2, 34.0), "d", 1.5, "photo", (0.2, -0.2)), ("B", (38.5, 34.6)
 
 
 def test_friends_map_without_views_shows_the_whole_map():
-    """it used to fail with IndexError when `vues` was left out (or held a single view)"""
-    v = Friends(STOPS, pas=0.5, intro=1, fin=1)
+    """it used to fail with IndexError when `views` was left out (or held a single view)"""
+    v = Friends(STOPS, step=0.5, intro=1, end=1)
     o = v.image(3.0, 8.0, W, H)
     whole = cv2.warpAffine(v._prep(W, H), np.float32([[0.5, 0, 0], [0, 0.5, 0]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     untouched = (o == whole).all(2)
     assert untouched.mean() > 0.6, "the background is the whole map, reduced by two"
-    still = Friends(STOPS, pas=0.5, intro=1, fin=1, vues=[(0, (38.43, 34.57), 1.0), (2, (38.43, 34.57), 1.0)])
+    still = Friends(STOPS, step=0.5, intro=1, end=1, views=[(0, (38.43, 34.57), 1.0), (2, (38.43, 34.57), 1.0)])
     assert np.array_equal(still.image(3.0, 8.0, W, H), o), "the same as a still view of the middle at zoom 1"
-    one = Friends(STOPS, pas=0.5, intro=1, fin=1, vues=[(0, (38.5, 34.6), 2.0)])
+    one = Friends(STOPS, step=0.5, intro=1, end=1, views=[(0, (38.5, 34.6), 2.0)])
     assert one.image(7.0, 8.0, W, H).shape == (H, W, 3), "a single view: the camera settles there"
 
 
 def test_friends_map_background_depends_on_relief_and_frame():
-    """two maps of one film used to share the background of the first: the memory key ignored `monts` and `cadre_`"""
+    """two maps of one film used to share the background of the first: the memory key ignored `mounts` and `bounds`"""
     shared = {}
 
     class Same(Friends):
@@ -157,37 +157,37 @@ def test_friends_map_background_depends_on_relief_and_frame():
             return shared[key]
 
     flat = Same(STOPS)._prep(W, H)
-    hilly = Same(STOPS, monts=[("M", (38.4, 34.5), 1.0, 0.15)])._prep(W, H)
-    elsewhere = Same(STOPS, cadre_=(38.0, 39.0, 33.0, 36.0), monts=[("M", (38.4, 34.5), 1.0, 0.15)])._prep(W, H)
+    hilly = Same(STOPS, mounts=[("M", (38.4, 34.5), 1.0, 0.15)])._prep(W, H)
+    elsewhere = Same(STOPS, bounds=(38.0, 39.0, 33.0, 36.0), mounts=[("M", (38.4, 34.5), 1.0, 0.15)])._prep(W, H)
     assert not np.array_equal(flat, hilly) and not np.array_equal(hilly, elsewhere)
-    assert Same(STOPS, monts=[("another name", (38.4, 34.5), 1.0, 0.15)])._prep(W, H) is hilly, "the name of a mountain does not change the relief"
+    assert Same(STOPS, mounts=[("another name", (38.4, 34.5), 1.0, 0.15)])._prep(W, H) is hilly, "the name of a mountain does not change the relief"
     assert len(shared) == 3
 
 
 def test_friends_map_draws_the_line_as_far_as_it_went():
-    v = Friends(STOPS, pas=0.5, intro=1, fin=1, vues=[(0, (38.4, 34.5), 1.0), (2, (38.4, 34.5), 1.0)])
+    v = Friends(STOPS, step=0.5, intro=1, end=1, views=[(0, (38.4, 34.5), 1.0), (2, (38.4, 34.5), 1.0)])
     red = lambda o: ((o[..., 2] > 170) & (o[..., 0] < 80) & (o[..., 1] < 80)).sum()  # noqa: E731
     early, late = v.image(0.5, 8.0, W, H), v.image(7.5, 8.0, W, H)
     assert red(late) > red(early) + 50
     grey = (np.abs(late.astype(int) - 180).max(2) < 3).sum()
     assert grey > 200, "the print of the first stop is pinned"
-    assert v._arr(0, 3, 1.0, 5.0) == pytest.approx(1.0, abs=0.2) and v._arr(2, 3, 1.0, 5.0) > 4.0
+    assert v._arrival(0, 3, 1.0, 5.0) == pytest.approx(1.0, abs=0.2) and v._arrival(2, 3, 1.0, 5.0) > 4.0
 
 
 def test_write_name_sides_and_sketches():
-    def lit(cote):
+    def lit(side):
         o = np.full((100, 200, 3), 250, np.uint8)
-        friends_map.write_name(o, "name", 100, 50, 20, cote, glyphs=mask_of, remember=lambda k, make, n: make())
+        friends_map.write_name(o, "name", 100, 50, 20, side, glyphs=mask_of, remember=lambda k, make, n: make())
         return np.argwhere((o < 100).all(2))
 
     assert lit("d")[:, 1].min() > 100 and lit("g")[:, 1].max() < 100 and lit("h")[:, 0].max() < 50 and lit("b")[:, 0].min() > 50
     o = np.full((100, 200, 3), 250, np.uint8)
     friends_map.write_name(o, "name", 100, 50, 20, a=0.0, glyphs=mask_of)
     assert (o == 250).all(), "invisible: nothing is written"
-    for kind in ("cheminees", "ballon"):
+    for kind in ("chimneys", "balloon"):
         o = np.full((100, 200, 3), 250, np.uint8)
         friends_map.sketch(o, kind, 100, 80, 30)
-        assert (o != 250).any() and (o[85:] == 250).all() == (kind == "cheminees")
+        assert (o != 250).any() and (o[85:] == 250).all() == (kind == "chimneys")
 
 
 def test_the_theme_map_runs_with_its_defaults(film, env):
@@ -195,9 +195,9 @@ def test_the_theme_map_runs_with_its_defaults(film, env):
 from atelier import project
 from atelier.themes import colour_plates as th
 E = [("A", (38.2, 34.0), "d", 1.5), ("B", (38.5, 34.6), "g", 2.0), ("C", (38.7, 35.2), "h", 2.0)]
-a = th.CarteAmis(E)
+a = th.MapOfFriends(E)
 print(a.image(3.0, 8.0, 320, 180).shape)
-b = th.CarteAmis(E, monts=[(None, (38.4, 34.5), 1.0, 0.15)])
+b = th.MapOfFriends(E, mounts=[(None, (38.4, 34.5), 1.0, 0.15)])
 print((a._prep(320, 180) != b._prep(320, 180)).any())
 """
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True, timeout=120)
@@ -244,7 +244,7 @@ def test_engraved_map_paints_the_route_stop_by_stop(tmp_path):
         mounts=[(7.0, 4.0, 0.8, 1.0)],
         captions=[("lake", 1.0, 8.0, 0.02)],
     )
-    v = Slab(etapes=(0, 2), vues=((0, 4.5, 8.0, 1.0), (1, 4.5, 8.0, 1.0)), trace=(0.2, 0.8), carte=chart)
+    v = Slab(stages=(0, 2), views=((0, 4.5, 8.0, 1.0), (1, 4.5, 8.0, 1.0)), trace=(0.2, 0.8), chart=chart)
     big, half, small = v.slab(W, H)
     assert big.shape == (3 * H, 3 * W, 3) and half.shape == (3 * H // 2, 3 * W // 2, 3) and small.shape == (H, W, 3)
     assert v.slab(W, H)[0] is big, "engraved once"
@@ -254,9 +254,9 @@ def test_engraved_map_paints_the_route_stop_by_stop(tmp_path):
     before, middle, after = (v.image(t, 10.0, W, H) for t in (0.0, 5.0, 10.0))
     assert red(before)[:, 1].max() < W * 0.2, "only the dot of the first stop"
     assert W * 0.4 < red(middle)[:, 1].max() < W * 0.6 and red(after)[:, 1].max() > W * 0.8, "the line advances at a steady speed"
-    done = Slab(etapes=(2, 2), vues=v.vues, carte=chart).image(0.0, 10.0, W, H)
+    done = Slab(stages=(2, 2), views=v.views, chart=chart).image(0.0, 10.0, W, H)
     assert red(done)[:, 1].max() > W * 0.8, "the stops before the first one are already painted"
-    closer = Slab(etapes=(0, 2), vues=((0, 4.5, 8.0, 1.0), (1, 4.5, 2.0, 3.0)), carte=chart).image(10.0, 10.0, W, H)
+    closer = Slab(stages=(0, 2), views=((0, 4.5, 8.0, 1.0), (1, 4.5, 2.0, 3.0)), chart=chart).image(10.0, 10.0, W, H)
     assert abs(red(closer)[:, 1].min() - 120) < 8, (
         "three times closer, the camera stops at the edge of the slab: the first stop is 40 pixels left of the middle"
     )
@@ -265,11 +265,11 @@ def test_engraved_map_paints_the_route_stop_by_stop(tmp_path):
 # ---------------------------------------------------------------- the painted map
 def test_painted_samples_load_and_complete_each_other():
     C = painted_map.load()
-    assert set(C["framings"]) == {"tout", "titre", 1, 2, 3, 4, 5, 6} and C["framings"][1] == (0.78, 0.72, 2.25)
+    assert set(C["framings"]) == {"all", "title", 1, 2, 3, 4, 5, 6} and C["framings"][1] == (0.78, 0.72, 2.25)
     assert C["places"]["Kamp"][0] == (1.195, 0.675) and C["route"][1][1] == (0.385, 0.775) and C["links"] == {}
     R = painted_map.load(painted_map.SAMPLE.replace(".json", "_route.json"))
     assert R["places"] == C["places"] and R["route"] == C["route"], "same_as: the same trip"
-    assert R["framings"][1] == (0.825, 0.715, 2.05) and R["framings"]["titre"] == C["framings"]["titre"] and "fin" in R["framings"]
+    assert R["framings"][1] == (0.825, 0.715, 2.05) and R["framings"]["title"] == C["framings"]["title"] and "end" in R["framings"]
     assert R["links"][6] == [(1.50, 0.33)] and R["title_at"] == (0.208, 0.137) and R["enlarged"]["Kızılırmak"] == 1.3
 
 
@@ -312,12 +312,12 @@ class Painted(painted_map.PaintedMap):
 def test_painted_map_shows_past_stages_and_paints_the_current_one():
     nothing = Painted("all", "all").image(1.0, 4.0, W, H)
     assert nothing[H // 2, W // 8].tolist() == [220, 220, 220], "no stage seen yet: the bare map"
-    v = Painted("all", "all", etape=2, quand=(0.2, 0.5))
+    v = Painted("all", "all", stage=2, when=(0.2, 0.5))
     start, end = v.image(0.0, 4.0, W, H), v.image(4.0, 4.0, W, H)
     assert start[H // 2, W // 8].tolist() == [0, 0, 200] and start[H // 2, 3 * W // 8].tolist() == [220, 220, 220], "stage 1 is there, stage 2 not yet"
     assert end[H // 2, 3 * W // 8].tolist() == [0, 200, 0]
-    glide = Painted("all", "left", arrive=1.0)
-    assert Painted("all", "left", vu=2).image(4.0, 4.0, W, H)[H // 2, 5].tolist() == [0, 0, 200]
+    glide = Painted("all", "left", arrival=1.0)
+    assert Painted("all", "left", seen=2).image(4.0, 4.0, W, H)[H // 2, 5].tolist() == [0, 0, 200]
     A = glide.painting(3 * H)[0]
     z = map_camera.log_zoom(1.0, 2.0, 1.0) * 1.03
     assert map_camera.crop(0.3 * 3 * H, 0.5 * 3 * H, z, A.shape[1], A.shape[0])[0] == 0, "the camera stops at the edge of the map"
@@ -335,12 +335,12 @@ class Route(painted_map.PaintedRoute):
         full[: S // 4, Wm // 2 :], stage[: S // 4, Wm // 2 :] = (0, 200, 0), 2
         return back, full, stage, None
 
-    def dashes(s, m, P, ep, pas):
-        pictograms.dashed_route(m, P, (255, 255, 255), ep, pas)
+    def dashes(s, m, P, ep, step):
+        pictograms.dashed_route(m, P, (255, 255, 255), ep, step)
 
 
 def test_painted_route_moves_a_dot_along_the_day():
-    v = Route(2, quand=(0.1, 0.8))
+    v = Route(2, when=(0.1, 0.8))
     assert v.path(2, 100) == (None, [(90.0, 50.0), (150.0, 50.0)]) and v.path(1, 100)[1][0] == (30.0, 50.0)
     start, end = v.image(0.0, 10.0, W, H), v.image(10.0, 10.0, W, H)
     assert start[10, 10].astype(int).tolist() == pytest.approx([212, 128, 128], abs=3), "yesterday stays, pale (42 % of its paint)"
@@ -348,5 +348,5 @@ def test_painted_route_moves_a_dot_along_the_day():
     middle = v.image(5.0, 10.0, W, H)
     dot = np.argwhere((middle[..., 2] > 180) & (middle[..., 0] < 60) & (middle[..., 1] < 80))
     assert len(dot) and 0.9 * H < dot[:, 1].mean() < 1.5 * H and abs(dot[:, 0].mean() - H / 2) < 3, "the dot is on its way from b to c"
-    whole = Route("tout").image(10.0, 10.0, W, H)
+    whole = Route("all").image(10.0, 10.0, W, H)
     assert whole[10, 10].tolist() == [200, 0, 0] and whole[10, W - 10].tolist() == [0, 200, 0], "the whole trip retraced: every stage vivid"

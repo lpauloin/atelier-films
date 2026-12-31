@@ -36,35 +36,35 @@ def _plain(colour):
 class PressedPage:
     """Whole photos (preferably vertical) on a page, each one lands with its shadow; the camera drifts without stopping.
 
-    ns = the photos, from left to right; ecart = seconds between two landings; haut = height of a print as a fraction of the
+    ns = the photos, from left to right; gap = seconds between two landings; height = height of a print as a fraction of the
     frame; page = picture file of the page (`default_page` of the theme, inside the film folder, when not given);
-    onde > 0: the photo ripples inside its print (see `waving_print.ripple`); sens = -1 turns the camera the other way.
+    wave > 0: the photo ripples inside its print (see `waving_print.ripple`); direction = -1 turns the camera the other way.
     """
 
-    default_page = None  # e.g. "visuels/herbier.png"
+    default_page = None  # e.g. "visuals/herbarium.png"
     page_keep = 1.0  # part of the page picture kept from its top left corner
     border = (242, 249, 251)  # of a print (BGR)
 
-    def __init__(s, ns, ecart=0.42, haut=0.86, page=None, onde=0.0, sens=1):
-        s.ns, s.ecart, s.haut, s.onde, s.sens = ns, ecart, haut, onde, sens
+    def __init__(s, ns, gap=0.42, height=0.86, page=None, wave=0.0, direction=1):
+        s.ns, s.gap, s.height, s.wave, s.direction = ns, gap, height, wave, direction
         s.page = page or D + "/" + s.default_page
-        s.forme = "herbier"
+        s.form = "herbarium"
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = max(0.0, t - 0.25)
         d -= 0.5
         u = t / d
         P = page_picture(W, H, s.page, s.page_keep)
         k = len(s.ns)
-        L = [fitted_print(n, int(s.haut * H * 1.2), int(W * 1.2 * 0.93 / k - 0.03 * W)) for n in s.ns]
+        L = [fitted_print(n, int(s.height * H * 1.2), int(W * 1.2 * 0.93 / k - 0.03 * W)) for n in s.ns]
         b = 0.016 * H
         wt = [a.shape[1] / 1.2 + 2 * b for a in L]
         g = min(0.05 * W, (W * 0.97 - sum(wt)) / (k + 1))
         x = (W - sum(wt) - g * (k - 1)) / 2
-        a = math.radians((-3.2 + 6.4 * u) * s.sens)
+        a = math.radians((-3.2 + 6.4 * u) * s.direction)
         z = 0.985 + 0.05 * u
         f = 2.6  # small rotation around the vertical axis and continuous push in
 
@@ -82,7 +82,7 @@ class PressedPage:
             flags=cv2.INTER_LINEAR,
         )
         for i, im in enumerate(L):
-            e = 1 - (1 - min(1.0, max(0.0, (t + 0.08 - i * s.ecart) / 0.5))) ** 3
+            e = 1 - (1 - min(1.0, max(0.0, (t + 0.08 - i * s.gap) / 0.5))) ** 3
             if e > 0:
                 h = im.shape[0] / 1.2 + 2 * b
                 cx, cy = x + wt[i] / 2, H / 2 + (1 - e) * 0.16 * H + (0.008 * H if i % 2 else -0.008 * H) * (k > 1)
@@ -93,7 +93,7 @@ class PressedPage:
                     pr((cx + zz * (c * X - q * Y), cy + zz * (q * X + c * Y)))
                     for X, Y in ((-w_ / 2, -h_ / 2), (w_ / 2, -h_ / 2), (w_ / 2, h_ / 2), (-w_ / 2, h_ / 2))
                 ]
-                im = waving_print.ripple(im, t, s.onde) if s.onde else im
+                im = waving_print.ripple(im, t, s.wave) if s.wave else im
                 o = paste.lay_quad(o, _plain(s.border), C(wt[i], h), 0.010 + 0.05 * (1 - e))
                 o = paste.lay_quad(o, im, C(wt[i] - 2 * b, h - 2 * b))
             x += wt[i] + g

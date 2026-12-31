@@ -36,19 +36,19 @@ from atelier.core.photos import framing, center, photo, view
 
 
 # ---------------------------------------------------------------- zoom, pan, tilt capped by the faces
-def clamped_move(n, aspect, u, z, ancre=None, pan=None, tilt=None, both=False, zoom_in_move=False, anchor_zoom=9.0):
+def clamped_move(n, aspect, u, z, anchor=None, pan=None, tilt=None, both=False, zoom_in_move=False, anchor_zoom=9.0):
     """Centre and zoom of the camera at progress u (0 -> 1) on photo `n` of proportion `aspect`; -> (cx, cy, zoom).
 
     z        (start, end) zoom; it is capped by the largest zoom that crops no face (`photos.framing`)
-    ancre    (cx, cy) forces the centre; the cap then becomes `anchor_zoom` (math.inf: no cap)
+    anchor    (cx, cy) forces the centre; the cap then becomes `anchor_zoom` (math.inf: no cap)
     pan      (x0, x1): the centre travels sideways; tilt = (y0, y1): it travels up or down
     both     False: a pan hides a tilt given with it; True: the two combine (a diagonal move)
     zoom_in_move   False: during a pan or a tilt the zoom stays at its start value; True: it goes on
     The zoom returned may be below 1 when z asks for it: the caller shows max(1, zoom), the photo always fills the frame.
     """
     cx, cy, zm = framing(n, aspect)
-    if ancre:
-        cx, cy = ancre
+    if anchor:
+        cx, cy = anchor
         zm = anchor_zoom
     zoom = min(z[0] + (z[1] - z[0]) * u, max(1.0, zm))
     moving = False
@@ -64,7 +64,7 @@ def clamped_move(n, aspect, u, z, ancre=None, pan=None, tilt=None, both=False, z
 class ClampedFrame:
     """Full-frame photo that moves forward, sideways (pan) or up and down (tilt), framed on its subject without cropping a face.
 
-    The instance holds n, z = (start, end) zoom, ancre, pan, tilt. A style may change:
+    The instance holds n, z = (start, end) zoom, anchor, pan, tilt. A style may change:
     read_factor   the photo is read at this many times the long side of the frame
     both, zoom_in_move, anchor_zoom   see `clamped_move`
     from_zero     True: a negative time counts as the start of the shot
@@ -86,7 +86,7 @@ class ClampedFrame:
 
     def framing(s, u, w, h):
         """(cx, cy, zoom) at progress u for the photo read at w x h; the zoom is at least 1"""
-        cx, cy, zoom = clamped_move(s.n, w / h, u, s.z, s.ancre, s.pan, s.tilt, s.both, s.zoom_in_move, s.anchor_zoom)
+        cx, cy, zoom = clamped_move(s.n, w / h, u, s.z, s.anchor, s.pan, s.tilt, s.both, s.zoom_in_move, s.anchor_zoom)
         return cx, cy, max(1.0, zoom)
 
     def frame(s, t, d, W, H):
@@ -94,24 +94,24 @@ class ClampedFrame:
         a = s.read(int(max(W, H) * s.read_factor))
         u = min(1.0, max(0.0, t / max(d, 0.1))) if s.from_zero else min(1.0, t / max(d, 0.1))
         h, w = a.shape[:2]
-        cx, cy, zoom = clamped_move(s.n, w / h, u, s.z, s.ancre, s.pan, s.tilt, s.both, s.zoom_in_move, s.anchor_zoom)
+        cx, cy, zoom = clamped_move(s.n, w / h, u, s.z, s.anchor, s.pan, s.tilt, s.both, s.zoom_in_move, s.anchor_zoom)
         s.check(w, h, W, H, cx, cy, zoom)
         return view(a, W, H, cx, cy, max(1.0, zoom))
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return s.frame(t, d, W, H)
 
 
 # ---------------------------------------------------------------- soft centre
-def soft_centre_move(a, n, t, u, W, H, z, ancre=None, pan=None, soften=0.7, wide=2.3, sweep=(0.22, 0.78), settle=0.012):
+def soft_centre_move(a, n, t, u, W, H, z, anchor=None, pan=None, soften=0.7, wide=2.3, sweep=(0.22, 0.78), settle=0.012):
     """The frame W x H cut in the photo `a` (name `n`) at time t, progress u.
 
-    The camera pushes from zoom z[0] to z[1] towards the subject, whose centre (`ancre`, or `photos.center`) is
+    The camera pushes from zoom z[0] to z[1] towards the subject, whose centre (`anchor`, or `photos.center`) is
     brought `soften` of the way from the middle of the photo; a small extra zoom `settle` comes in during the first
     0.8 s. A photo wider than `wide` times its height, or any photo given pan = (x0, x1), is swept sideways instead
     (`sweep` by default), at zoom 1.
     """
-    cx, cy = ancre or center(n)
+    cx, cy = anchor or center(n)
     h, w = a.shape[:2]
     if pan or (pan is None and w / h > wide):
         p0, p1 = pan or sweep
@@ -120,14 +120,14 @@ def soft_centre_move(a, n, t, u, W, H, z, ancre=None, pan=None, soften=0.7, wide
 
 
 class SoftCentreFrame:
-    """Full-frame photo, slow move towards its subject; a very wide photo is swept sideways. The instance holds n, z, ancre, pan."""
+    """Full-frame photo, slow move towards its subject; a very wide photo is swept sideways. The instance holds n, z, anchor, pan."""
 
     def frame(s, t, d, W, H):
         """the bare photo, t seconds into a shot of d seconds"""
         a = photo(s.n, int(W * 1.5))
-        return soft_centre_move(a, s.n, t, min(1.0, t / max(d, 0.1)), W, H, s.z, s.ancre, s.pan)
+        return soft_centre_move(a, s.n, t, min(1.0, t / max(d, 0.1)), W, H, s.z, s.anchor, s.pan)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return s.frame(t, d, W, H)
 
 
@@ -156,7 +156,7 @@ class WindowFrame:
 
     A style writes `nu(u, W, H)`, the bare frame at progress u (it chooses its window, its easing and how the photo is
     reduced beforehand: those three choices are visible), and `label(o, t, d)` that lays its place name; the instance
-    holds `lieu` (nothing is laid when it is empty). from_zero = False hands `nu` a negative progress during the lead-in
+    holds `place` (nothing is laid when it is empty). from_zero = False hands `nu` a negative progress during the lead-in
     (a style whose easing clamps it itself).
     """
 
@@ -169,36 +169,36 @@ class WindowFrame:
     def label(s, o, t, d):
         return o
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.nu((max(0.0, t - s.lead) if s.from_zero else t - s.lead) / max(0.1, d - 2 * s.lead), W, H)
-        return s.label(o, t, d) if s.lieu else o
+        return s.label(o, t, d) if s.place else o
 
 
 # ---------------------------------------------------------------- slow drift
-def drift(a, n, u, W, H, sens="avant", cy=None, force=1.0):
+def drift(a, n, u, W, H, direction="forward", cy=None, strength=1.0):
     """The frame W x H cut in the photo `a` (name `n`) at progress u (0 -> 1) of a slow drift.
 
-    sens     "avant" / "arriere": the camera moves forward / backward (zoom up to 9 %, less when a face is near the
-             edge); "droite" / "gauche": it slides sideways; "monte": it rises. Sideways and upward moves are made at
+    direction     "before" / "arriere": the camera moves forward / backward (zoom up to 9 %, less when a face is near the
+             edge); "right" / "gauche": it slides sideways; "monte": it rises. Sideways and upward moves are made at
              a fixed zoom (up to 7 %).
     cy       forces the height of the centre (fraction of the photo); force scales the amount of movement
     """
     cx, cy0, zm = photos.framing(n, a.shape[1] / a.shape[0])  # read at call time: a montage may replace it
     cy = cy if cy is not None else cy0
-    forward = sens in ("avant", "arriere")
+    forward = direction in ("forward", "back")
     z1 = min(1.09, max(1.0, zm)) if forward else min(1.07, max(1.0, zm))
-    k = (z1 - 1) * force
-    z = 1.002 + k * (u if sens != "arriere" else 1 - u) if forward else 1.002 + k
+    k = (z1 - 1) * strength
+    z = 1.002 + k * (u if direction != "back" else 1 - u) if forward else 1.002 + k
     h, w = a.shape[:2]
     S = max(W / w, H / h) * z
     mx, my = S * w - W, S * h - H
     fx, fy = np.clip((cx * S * w - W / 2) / max(mx, 1e-6), 0, 1), np.clip((cy * S * h - H / 2) / max(my, 1e-6), 0, 1)
-    q = (u - 0.5) * force
-    if sens == "droite":
+    q = (u - 0.5) * strength
+    if direction == "right":
         fx = 0.5 + q
-    if sens == "gauche":
+    if direction == "left":
         fx = 0.5 - q
-    if sens == "monte":
+    if direction == "rise":
         fy = np.clip(fy - q * 0.5, 0, 1)
     return cv2.warpAffine(
         a, np.float32([[S, 0, -fx * mx], [0, S, -fy * my]]), (W, H), flags=cv2.INTER_AREA if S < 0.6 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
@@ -206,47 +206,47 @@ def drift(a, n, u, W, H, sens="avant", cy=None, force=1.0):
 
 
 class DriftFrame:
-    """Full-frame photo; the camera drifts without ever cutting a face. sens: avant, arriere, gauche, droite, monte (see `drift`)."""
+    """Full-frame photo; the camera drifts without ever cutting a face. direction: before, arriere, gauche, right, monte (see `drift`)."""
 
     read_factor = 1.35  # the photo is read at this many times the width of the frame,
     read_max = 4896  # never beyond this width
 
-    def __init__(s, n, sens="avant", cy=None, force=1.0):
-        s.n, s.sens, s.cy, s.force = n, sens, cy, force
+    def __init__(s, n, direction="forward", cy=None, strength=1.0):
+        s.n, s.direction, s.cy, s.strength = n, direction, cy, strength
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a = photos.photo(s.n, min(s.read_max, int(W * s.read_factor)))  # read at call time: `transitions.depth` swaps it for the depth map
-        return drift(a, s.n, min(1.0, t / d), W, H, s.sens, s.cy, s.force)
+        return drift(a, s.n, min(1.0, t / d), W, H, s.direction, s.cy, s.strength)
 
 
 # ---------------------------------------------------------------- closer in steps
-def stepped_move(n, aspect, t, pas, tous=2, crans=(1.0, 1.16, 1.36), lead=0.25):
+def stepped_move(n, aspect, t, step, every=2, notches=(1.0, 1.16, 1.36), lead=0.25):
     """Centre and zoom t seconds into a shot that comes closer in steps; -> (cx, cy, zoom).
 
-    A step lasts `tous` beats of `pas` seconds; `crans` are the zooms of the steps, capped by the largest zoom that crops
-    no face. The centre goes from the middle of the photo to its subject as the zoom grows, and each step breathes
+    A span lasts `every` beats of `step` seconds; `notches` are the zooms of the steps, capped by the largest zoom that crops
+    no face. The centre goes from the middle of the photo to its subject as the zoom grows, and each span breathes
     forward a little.
     """
     cx, cy, zm = framing(n, aspect)
-    step = pas * tous
-    i = min(len(crans) - 1, int(max(0.0, t - lead) / step))
-    u = (max(0.0, t - lead) - i * step) / step
-    z = min(crans[i], max(1.0, zm))
-    k = (z - 1) / max(0.01, crans[-1] - 1)
+    span = step * every
+    i = min(len(notches) - 1, int(max(0.0, t - lead) / span))
+    u = (max(0.0, t - lead) - i * span) / span
+    z = min(notches[i], max(1.0, zm))
+    k = (z - 1) / max(0.01, notches[-1] - 1)
     return 0.5 + (cx - 0.5) * min(1.0, k * 1.5), 0.5 + (cy - 0.5) * min(1.0, k * 1.5), z * (1 + 0.025 * min(1.5, u))
 
 
 class SteppedFrame:
     """The photo comes closer in steps, in time with the music (wide shot, then closer, then on the subject) without ever cutting a face.
 
-    pas = seconds of a beat, tous = beats per step, crans = the zooms. The look: `finish(a)`, `caption(o, t, d)`.
+    step = seconds of a beat, every = beats per span, notches = the zooms. The look: `finish(a)`, `caption(o, t, d)`.
     """
 
-    def __init__(s, n, pas=0.56, tous=2, crans=(1.0, 1.16, 1.36), lieu=None):
-        s.n, s.pas, s.tous, s.crans, s.lieu, s.dit, s.haut = n, pas, tous, crans, lieu, None, False
+    def __init__(s, n, step=0.56, every=2, notches=(1.0, 1.16, 1.36), place=None):
+        s.n, s.step, s.every, s.notches, s.place, s.said, s.top = n, step, every, notches, place, None, False
 
     def finish(s, a):
         return a
@@ -257,10 +257,10 @@ class SteppedFrame:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a = photo(s.n, int(max(W, H) * 1.5))
         h, w = a.shape[:2]
-        cx, cy, z = stepped_move(s.n, w / h, t, s.pas, s.tous, s.crans)
+        cx, cy, z = stepped_move(s.n, w / h, t, s.step, s.every, s.notches)
         return s.caption(s.finish(view(a, W, H, cx, cy, z)), t, d)
 
 
@@ -271,8 +271,8 @@ class BannerFrame(SoftCentreFrame):
 
     z = (1.0, 1.07)
 
-    def __init__(s, n, z=None, bandeau=None, ancre=None, pan=None):
-        s.n, s.z, s.bandeau, s.ancre, s.pan = n, z or type(s).z, bandeau, ancre, pan
+    def __init__(s, n, z=None, banner_text=None, anchor=None, pan=None):
+        s.n, s.z, s.banner_text, s.anchor, s.pan = n, z or type(s).z, banner_text, anchor, pan
 
     def finish(s, a):
         return a
@@ -280,30 +280,30 @@ class BannerFrame(SoftCentreFrame):
     def banner(s, o, t, d, W, H):
         return o
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.finish(s.frame(t, d, W, H))
-        return s.banner(o, t, d, W, H) if s.bandeau else o
+        return s.banner(o, t, d, W, H) if s.banner_text else o
 
 
 # ---------------------------------------------------------------- between the bars of a wide format, breathing on the beat
 def bar_height(W, H):
-    """Height in pixels of each black bar that `engine.BANDES` (the aspect of the film) leaves on a 16:9 frame; 0 on any other frame."""
-    return int((H - W / engine.BANDES) / 2) if abs(W / H - 16 / 9) < 0.02 else 0
+    """Height in pixels of each black bar that `engine.BANDS` (the aspect of the film) leaves on a 16:9 frame; 0 on any other frame."""
+    return int((H - W / engine.BANDS) / 2) if abs(W / H - 16 / 9) < 0.02 else 0
 
 
-def letterbox_move(a, n, t, u, W, H, z, ancre=None, pan=None, tilt=None, punch=0.0, wide=2.6, sweep=(0.25, 0.75)):
+def letterbox_move(a, n, t, u, W, H, z, anchor=None, pan=None, tilt=None, punch=0.0, wide=2.6, sweep=(0.25, 0.75)):
     """The frame W x H cut in the photo `a` (name `n`) at time t, progress u, for a film shown between bars.
 
     tilt = (y0, y1): the whole width, travelled vertically. pan = (x0, x1), or a photo wider than `wide` times its
     height (then `sweep`): crossed sideways, its whole height fitting between the bars. Otherwise a push from zoom
-    z[0] to z[1] on the subject (`ancre` or `photos.framing`), capped by the zoom that would crop a face, with a small
+    z[0] to z[1] on the subject (`anchor` or `photos.framing`), capped by the zoom that would crop a face, with a small
     settling zoom during the first 0.8 s and `punch` (see `easing.beat_punch`) added to it.
     """
     h, w = a.shape[:2]
     cx, cy, zm = framing(n, w / h)
     my = bar_height(W, H)
-    if ancre:
-        cx, cy = ancre
+    if anchor:
+        cx, cy = anchor
         zm = 9.0
     if tilt:
         return view(a, W, H, 0.5, tilt[0] + (tilt[1] - tilt[0]) * smooth(u), 1.0, max(0, my - 3))
@@ -317,15 +317,15 @@ def letterbox_move(a, n, t, u, W, H, z, ancre=None, pan=None, tilt=None, punch=0
 class LetterboxFrame:
     """Full-frame photo that moves forward slowly between the bars of a wide format, breathing with the music.
 
-    pas = duration of one beat (the punch on the beats); eclat = strength of a glint (`engine.eclat`); rayons = (x, y) the
-    source of light rays (`engine.rayons`); dit, lieu, haut, k and serre are for the look: `finish(o)` grades the frame,
+    step = duration of one beat (the punch on the beats); eclat = strength of a glint (`engine.bloom`); rays = (x, y) the
+    source of light rays (`engine.rays`); dit, lieu, top, k and tight are for the look: `finish(o)` grades the frame,
     `caption(o, t, d)` writes on it.
     """
 
-    def __init__(s, n, z=(1.0, 1.07), dit=None, lieu=None, ancre=None, pan=None, k=1.0, pas=None, eclat=0.0, serre=0.7, rayons=None, haut=False, tilt=None):
-        s.haut = haut
+    def __init__(s, n, z=(1.0, 1.07), said=None, place=None, anchor=None, pan=None, k=1.0, step=None, bloom=0.0, tight=0.7, rays=None, top=False, tilt=None):
+        s.top = top
         s.tilt = tilt
-        s.n, s.z, s.dit, s.lieu, s.ancre, s.pan, s.k, s.pas, s.eclat, s.serre, s.ray = n, z, dit, lieu, ancre, pan, k, pas, eclat, serre, rayons
+        s.n, s.z, s.said, s.place, s.anchor, s.pan, s.k, s.step, s.bloom, s.tight, s.ray = n, z, said, place, anchor, pan, k, step, bloom, tight, rays
 
     def finish(s, o):
         return o
@@ -334,17 +334,17 @@ class LetterboxFrame:
         return o
 
     def punch(s, t):
-        return easing.beat_punch(t, s.pas)
+        return easing.beat_punch(t, s.step)
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a = photo(s.n, int(max(W, H) * 1.5))
         b = s.punch(t)
-        o = s.finish(letterbox_move(a, s.n, t, min(1.0, t / max(d, 0.1)), W, H, s.z, s.ancre, s.pan, s.tilt, b))
-        if s.eclat:
-            o = engine.bloom(o, s.eclat * (0.55 + 0.45 * math.sin(t * 2.2) ** 2))
+        o = s.finish(letterbox_move(a, s.n, t, min(1.0, t / max(d, 0.1)), W, H, s.z, s.anchor, s.pan, s.tilt, b))
+        if s.bloom:
+            o = engine.bloom(o, s.bloom * (0.55 + 0.45 * math.sin(t * 2.2) ** 2))
         if s.ray:
             o = engine.rays(o, s.ray[0], s.ray[1], 0.55 * smooth(t / 1.5), t)
         if b > 0.02:
@@ -354,9 +354,9 @@ class LetterboxFrame:
 
 # ---------------------------------------------------------------- the last photo
 class FadingEnd:
-    """Mixin for the last photo of a film: whatever the view shows fades to black over `fondu` seconds, black 0.4 s before the end."""
+    """Mixin for the last photo of a film: whatever the view shows fades to black over `crossfade` seconds, black 0.4 s before the end."""
 
-    fondu = 3.0
+    crossfade = 3.0
 
-    def image(s, t, d, W, H, dessous=None):
-        return cv2.convertScaleAbs(super().image(t, d, W, H), alpha=smooth((d - 0.4 - t) / s.fondu))
+    def image(s, t, d, W, H, under=None):
+        return cv2.convertScaleAbs(super().image(t, d, W, H), alpha=smooth((d - 0.4 - t) / s.crossfade))

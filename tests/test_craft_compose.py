@@ -45,7 +45,7 @@ def test_lay_quad_fills_the_quadrilateral_and_shades_around():
     Q = [(40, 20), (100, 20), (100, 60), (40, 60)]
     r = paste.lay_quad(o, img, Q)
     assert r is not o and r[40, 70].tolist() == [10, 20, 30] and r[10, 10].tolist() == [200, 200, 200] and r[70, 110].tolist() == [200, 200, 200]
-    shaded = paste.lay_quad(o, img, Q, ombre=0.05)
+    shaded = paste.lay_quad(o, img, Q, shadow=0.05)
     assert shaded[62, 104].mean() < 190 and shaded[10, 10].tolist() == [200, 200, 200], "the shadow falls down and to the right"
     assert paste.lay_quad(o, img, Q, lum=2.0)[40, 70].tolist() == [20, 40, 60]
 
@@ -78,7 +78,7 @@ def test_cord_follows_its_curve():
     red = (o[..., 2] > 120) & (o[..., 0] < 90)
     assert red[:, 38:43].any(0).all() and not red[:, :30].any() and red.any(1).all(), "a vertical red cord around x = 40"
     h = np.full((60, 80, 3), 255, np.uint8)
-    cord.draw(h, np.full(80, 20.0, np.float32), 3.0, 10, 50, ombre=0.0, vert=False, colour=(200, 60, 20))
+    cord.draw(h, np.full(80, 20.0, np.float32), 3.0, 10, 50, shadow=0.0, vertical=False, colour=(200, 60, 20))
     blue = (h[..., 0] > 100) & (h[..., 2] < 90)
     assert blue[18:23, 10:50].any() and not blue[:, :10].any() and not blue[:, 50:].any() and not blue[40:].any()
     untouched = np.full((60, 80, 3), 255, np.uint8)
@@ -88,22 +88,22 @@ def test_cord_follows_its_curve():
 
 def test_string_art_stretches_threads_between_two_curves():
     piece = string_art.StringArt()
-    assert piece.nappe([(0, 0, 0), (1, 0, 0)], [(0, 0, 1), (1, 0, 1)], 10, quand=(0.2, 0.7)) is piece
+    assert piece.sheet([(0, 0, 0), (1, 0, 0)], [(0, 0, 1), (1, 0, 1)], 10, when=(0.2, 0.7)) is piece
     assert len(piece.f) == 10 and piece.f[0] == [0, 0, 0, 0, 0, 1, 0] and piece.f[-1][:6] == [1, 0, 0, 1, 0, 1]
     assert piece.t[0] == pytest.approx(0.2) and piece.t[-1] == pytest.approx(0.65)
-    shifted = string_art.StringArt().nappe([(0, 0, 0), (1, 0, 0)], [(0, 0, 1), (1, 0, 1)], 10, dec=3)
+    shifted = string_art.StringArt().sheet([(0, 0, 0), (1, 0, 0)], [(0, 0, 1), (1, 0, 1)], 10, offset=3)
     assert len(shifted.f) == 7 and shifted.f[0][3] == pytest.approx(1 / 3), "thread i goes to notch i + 3; those that fall outside are not laid"
     ring = string_art.circle((0, 0, 0), 1.0, 50)
-    chords = string_art.StringArt().cordes(ring, 12, 5, groupe="rose")
-    assert len(chords.f) == 12 and chords.groupes["rose"] == list(range(12)), "a closed curve wraps around"
+    chords = string_art.StringArt().chords(ring, 12, 5, group="rose")
+    assert len(chords.f) == 12 and chords.groups["rose"] == list(range(12)), "a closed curve wraps around"
     assert np.hypot(ring[:, 0], ring[:, 2]) == pytest.approx(1.0) and (ring[:, 1] == 0).all()
     assert string_art.circle((0, 0, 0), 2.0, 9, "z")[:, 2].tolist() == [0] * 9
-    scene = chords.rouge([(0, 0, 0), (1, 1, 1)]).scene(1.0, 3.0, (0.5, 2.0), speed=2)
-    assert scene["rouge"] == [[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]] and scene["rouges"] is None and scene["speed"] == 2 and scene["rouge_t"] == [0.5, 2.0]
-    assert len(scene["fils"][0]) == 8 and scene["fils"][0][-1] == 1.0 and scene["fils"][-1][-1] < 3.0
+    scene = chords.red([(0, 0, 0), (1, 1, 1)]).scene(1.0, 3.0, (0.5, 2.0), speed=2)
+    assert scene["red"] == [[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]] and scene["reds"] is None and scene["speed"] == 2 and scene["red_t"] == [0.5, 2.0]
+    assert len(scene["threads"][0]) == 8 and scene["threads"][0][-1] == 1.0 and scene["threads"][-1][-1] < 3.0
 
     class Dense(string_art.StringArt):
         density = 2.0
 
-    assert len(Dense().nappe([(0, 0, 0), (1, 0, 0)], [(0, 0, 1), (1, 0, 1)], 10).f) == 20
+    assert len(Dense().sheet([(0, 0, 0), (1, 0, 0)], [(0, 0, 1), (1, 0, 1)], 10).f) == 20
     assert len(string_art.corners(string_art.StringArt(), n=5).f) == 20, "four corners"

@@ -2,9 +2,9 @@
 
 A library: it is not run, it is PLUGGED IN. Importing it is enough, at the top of the montage:
 
-    from atelier.image import etalonner        # or, the old way: import etalonner
+    from atelier.image import grade        # or, the old way: import grade
 
-On import, the module installs itself in `photos.MIEUX` and empties the cache of `photos.photo`: from then
+On import, the module installs itself in `photos.IMPROVE` and empties the cache of `photos.photo`: from then
 on, every photo read by the engine goes through `grade.grade` instead of the default gentle grading.
 This is intended: it is how the module is used. It replaces `enhance`: do not plug in both.
 
@@ -16,15 +16,13 @@ according to the measured sharpness.
 Per-photo settings, to fill from the montage (the names are the short names of the photos). Fill these
 containers, do not replace them:
 
-    etalonner.MANUAL["DSCF9151"] = (0.74, 1.0, 1.30)    # imposed gains (blue, green, red): a dawn without any grey
-    etalonner.STRENGTH["DSCF9170"] = 0.3                # share of the white-balance correction: 0.60 by default,
+    grade.MANUAL["DSCF9151"] = (0.74, 1.0, 1.30)    # imposed gains (blue, green, red): a dawn without any grey
+    grade.STRENGTH["DSCF9170"] = 0.3                # share of the white-balance correction: 0.60 by default,
                                                         # 0 = none (keep the gold of a temple, the blue of a dawn)
-    etalonner.HAZE.add("DSCF9140")                      # real haze: to be kept soft
+    grade.HAZE.add("DSCF9140")                      # real haze: to be kept soft
 
-A setting changed after a photo has been read needs `etalonner.measure.cache_clear()` and
-`photos.photo.cache_clear()`. A filled-in example: exemples/nepal/couleurs.py.
-
-Old names, still valid (they are the same objects): MANU, FORCE, BRUME, mesures, mieux, epaule.
+A setting changed after a photo has been read needs `grade.measure.cache_clear()` and
+`photos.photo.cache_clear()`. A filled-in example: exemples/nepal/colours.py.
 """
 
 import functools
@@ -63,7 +61,7 @@ def shoulder(x, k=0.80):
 
 def _reduction(n):
     """Return photo `n` reduced to 640 pixels on its long side, turned upright, in BGR from 0 to 1."""
-    with Image.open(f"{photos.D}/originaux/{photos.FICH[n]}") as file:
+    with Image.open(f"{photos.D}/originals/{photos.FILES[n]}") as file:
         im = ImageOps.exif_transpose(file).convert("RGB")
     im.thumbnail((640, 640))
     f = np.asarray(im)[..., ::-1].astype(np.float32) / 255
@@ -105,8 +103,8 @@ def measure(n):
     lo, me, hi = np.percentile(y, (0.6, 50, 99.5))
     lo = min(lo, 0.06 if n in HAZE else 0.17)  # a black measured too high (haze, milky backlight) is only partly removed
     y0 = cv2.cvtColor((f * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY)
-    net = float(np.percentile(np.abs(cv2.Laplacian(y0, cv2.CV_32F)), 96))
-    return g, float(lo), float(me), float(hi), net
+    sharpness = float(np.percentile(np.abs(cv2.Laplacian(y0, cv2.CV_32F)), 96))
+    return g, float(lo), float(me), float(hi), sharpness
 
 
 def _levels(f, lo, me, hi):
@@ -151,18 +149,18 @@ def _colors(f):
     return gr + (f - gr) * (1 + 0.16 * np.clip(1 - ch * 1.6, 0, 1))
 
 
-def _sharpen(f, net):
+def _sharpen(f, sharpness):
     """Dosed sharpening: strong for a soft photo, light for one that is already crisp; the radius follows the image size."""
     h, w = f.shape[:2]
     s = max(0.6, max(h, w) / 1900)
-    q = float(np.clip(0.95 - net / 60, 0.30, 0.85))
+    q = float(np.clip(0.95 - sharpness / 60, 0.30, 0.85))
     d = f - cv2.GaussianBlur(f, (0, 0), s)
     return f + q * np.clip(d, -0.09, 0.09)  # the added detail is bounded: no fringe around hard edges
 
 
 def grade(a, n):
-    """Return the BGR uint8 image `a` of photo `n`, graded (same size, uint8); this is the function plugged into `photos.MIEUX`."""
-    g, lo, me, hi, net = measure(n)
+    """Return the BGR uint8 image `a` of photo `n`, graded (same size, uint8); this is the function plugged into `photos.IMPROVE`."""
+    g, lo, me, hi, sharpness = measure(n)
     f = a.astype(np.float32) / 255
     f = _to_screen(_to_light(f) * g)
     f, me = _levels(f, lo, me, hi)
@@ -172,10 +170,10 @@ def grade(a, n):
     f = np.where(np.isfinite(f), f, 0)
     f = _colors(f)
     f = shoulder(f)
-    f = _sharpen(f, net)
+    f = _sharpen(f, sharpness)
     return (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
 # the plug: importing this module is enough to grade every photo of the film (see the documentation at the top)
-photos.MIEUX = grade
+photos.IMPROVE = grade
 photos.photo.cache_clear()

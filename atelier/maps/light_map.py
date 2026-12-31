@@ -21,9 +21,9 @@ leg after leg (from one tenth to six sevenths of the shot); each name appears wh
 moves back at the end.
 
 What rides at the tip of the track (3rd value of a stage) is either:
-- the name of a cut-out photo of the film (its mask is in work/masques, see `atelier matte`): it becomes a
+- the name of a cut-out photo of the film (its mask is in work/masks, see `atelier matte`): it becomes a
   sticker with a white edge that wobbles;
-- the name of a drawing `visuels/carte/NAME.png` (with transparency): it points in the direction of travel (a
+- the name of a drawing `visuals/map_page/NAME.png` (with transparency): it points in the direction of travel (a
   plane, a boat).
 
 Options of `LightMap(stages, title="", …)`:
@@ -34,15 +34,13 @@ Options of `LightMap(stages, title="", …)`:
 - `relief=[([(lat, lon), …], height from 0 to 1, width in degrees), …]`: drawn mountain ranges (a ridge line, or a
   single point for a massif);
 - `rivers=[[(lat, lon), …], …]`: blue lines under the track;
-- `decor=[(name, (lat, lon), size, rank), …]`: small drawings `visuels/carte/name.png` put on the map; `size` is a
+- `decor=[(name, (lat, lon), size, rank), …]`: small drawings `visuals/map_page/name.png` put on the map; `size` is a
   fraction of the image height; each one pops up when the track gets near stage `rank`;
 - `margin=0.22`: fraction of the image left free around the trip when the whole trip is shown;
 - `max_zoom=3.6`: how close the camera may get on a short leg;
 - `size=0.15`: height of the sticker, as a fraction of the image height.
-The former French names still work: `titre`, `papier`, `mentions` (with "mer"), `fleuves`, `marge`, `zmax`,
-`taille`, and the class name `CarteClaire`.
 
-Data: the Natural Earth "10m land" coastline (public domain), file `data/cotes/ne_10m_land.shp`
+Data: the Natural Earth "10m land" coastline (public domain), file `data/coastlines/ne_10m_land.shp`
 (https://www.naturalearthdata.com/downloads/10m-physical-vectors/). It is read when the first image is drawn, once
 per process. The `data/` folder can be moved with the `ATELIER_DATA` environment variable.
 
@@ -64,7 +62,7 @@ from atelier.core.photos import paste
 from atelier.maps import coastlines, map_labels, markers, route_line as route, shading
 from atelier.maps.projection import Equirectangular, View
 
-COASTLINE_FILE = paths.DATA + "/cotes/ne_10m_land.shp"
+COASTLINE_FILE = paths.DATA + "/coastlines/ne_10m_land.shp"
 
 # ---------- colours (blue, green, red)
 SEA, LAND, SHORE = (214, 186, 120), (176, 222, 226), (120, 150, 150)  # map in flat colours
@@ -103,9 +101,9 @@ ZONE_MARGIN = coastlines.ZONE_MARGIN  # degrees kept around the requested zone w
 # the coastline reader, the drawings and the stickers are shared with the other maps; their names here are kept for the montages and the styles
 coastline_file = coastlines.coastline_file
 coastline_polygons = coastlines.land_polygons
-_rings = _anneaux = coastlines.rings
+_rings = coastlines.rings
 _sticker = markers.sticker
-_drawing = _dessin = markers.drawing
+_drawing = markers.drawing
 
 
 @functools.lru_cache(4)
@@ -145,7 +143,7 @@ def _name_in_box(o, txt, x, y, a):
     """stage name in a rounded white box, dark text"""
     H, W = o.shape[:2]
     T = NAME_SIZE
-    l = engine.text_width(txt, "rond", T) * H
+    l = engine.text_width(txt, "rounded", T) * H
     h = int(T * H * 1.5)
     w = int(l + T * H * 1.1)
     x0 = int(min(max(x - w / 2, 0.01 * W), W - w - 0.01 * W))
@@ -158,7 +156,7 @@ def _name_in_box(o, txt, x, y, a):
     cv2.circle(c, (x0 + r, y0 + r), r, WHITE, -1, cv2.LINE_AA)
     cv2.circle(c, (x0 + w - r, y0 + r), r, WHITE, -1, cv2.LINE_AA)
     o[:] = cv2.addWeighted(o, 1 - a, c, a, 0)
-    return write_text(o, txt, (x0 + w / 2) / W, (y0 + h * 0.70) / H, T, "rond", coul=BOX_INK, alpha=a)
+    return write_text(o, txt, (x0 + w / 2) / W, (y0 + h * 0.70) / H, T, "rounded", colour=BOX_INK, alpha=a)
 
 
 def _stage_name(o, txt, x, y, a, paper=False):
@@ -258,12 +256,12 @@ class LightMap:
             p = V(T0([la], [lo]))[0]
             if not (0.08 * W < p[0] < 0.92 * W and 0.1 * H < p[1] < 0.9 * H):
                 continue
-            at_sea = bool(where) and where[0] in ("sea", "mer")
+            at_sea = bool(where) and where[0] == "sea"
             if self.paper:
                 font, colour, alpha = "lum", (SEA_INK_PAPER if at_sea else COUNTRY_INK_PAPER), 1.0
             else:  # tone on tone: the colour of the background, darkened
-                font, colour, alpha = "rond", tuple(int(x * 0.52) for x in (self.sea if at_sea else self.land)), 0.9
-            o = write_text(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, font, coul=colour, inter=0.25, alpha=alpha)
+                font, colour, alpha = "rounded", tuple(int(x * 0.52) for x in (self.sea if at_sea else self.land)), 0.9
+            o = write_text(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, font, colour=colour, spacing=0.25, alpha=alpha)
         return o
 
     def _draw_rivers(self, o, V, T0, W, H):
@@ -316,7 +314,7 @@ class LightMap:
 
     def _draw_figure(self, o, fig, tip, direction, t, H):
         """what rides at the tip of the track: a drawing turned in the direction of travel, or a cut-out photo that wobbles; with its shadow"""
-        is_drawing = os.path.exists(project.D + "/visuels/carte/" + fig + ".png")
+        is_drawing = os.path.exists(project.D + "/visuals/map/" + fig + ".png")
         if is_drawing:
             b, gm = _drawing(fig, int(H * self.size * 0.8))
             pd = max(b.shape[:2]) // 3  # margin to turn without cropping
@@ -331,7 +329,7 @@ class LightMap:
         markers.drop_shadow(o, gg, x + int(H * 0.006), y + int(H * 0.010), H * 0.006, 0.4)
         paste(o, bb, gg, x, y)
 
-    def image(self, t, d, W, H, dessous=None):
+    def image(self, t, d, W, H, under=None):
         """the image of the map t seconds after the start of a shot of d seconds, W x H pixels"""
         u = min(1.0, t / max(d, 0.1))
         T0, zone = self._projection(W, H)
@@ -355,6 +353,17 @@ class LightMap:
             title = self.title.upper()
             visible = min(d - t, d * 0.16 - t) - 0.2  # the title goes away before the camera moves in
             o = write_text(
-                o, title, 0.045, 0.11, TITLE_SIZE, "lum" if self.paper else "rond", coul=BOX_INK, t=t - 0.3, sortie=visible, inter=0.10, centre=False, pas=0.03
+                o,
+                title,
+                0.045,
+                0.11,
+                TITLE_SIZE,
+                "lum" if self.paper else "rounded",
+                colour=BOX_INK,
+                t=t - 0.3,
+                out=visible,
+                spacing=0.10,
+                centre=False,
+                step=0.03,
             )
         return o

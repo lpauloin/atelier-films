@@ -8,9 +8,9 @@
     spring(x)         a damped spring released at 0: overshoots 1, comes back, settles (not clamped)
     rest_to_rest(x)   starts and ends at rest, almost constant speed in between: a slow camera move
 
-Not a curve from 0 to 1 but kept with them: `beat_punch(t, pas)`, a short impulse that comes back with the music.
+Not a curve from 0 to 1 but kept with them: `beat_punch(t, step)`, a short impulse that comes back with the music.
 
-The engine's `lisse` is the plain smoothstep (3x^2 - 2x^3): the two curves differ, a view written with one must
+The engine's `smooth` is the plain smoothstep (3x^2 - 2x^3): the two curves differ, a view written with one must
 keep it.
 """
 
@@ -44,12 +44,12 @@ def rest_to_rest(x):
     return 0.5 * x + 0.5 * smootherstep(x) if 0 < x < 1 else x
 
 
-def beat_punch(t, pas, lead=0.25, beats=4, amount=0.30, decay=0.16):
+def beat_punch(t, step, lead=0.25, beats=4, amount=0.30, decay=0.16):
     """A small impulse on the music: `amount` on the first beat of each bar of `beats` beats, dying away in about `decay` seconds.
 
-    t = seconds into the shot (the first beat falls at `lead`), pas = seconds of a beat; 0 when pas is not given.
+    t = seconds into the shot (the first beat falls at `lead`), step = seconds of a beat; 0 when step is not given.
     """
-    return amount * math.exp(-(((t - lead) % (pas * beats)) / decay)) if pas else 0.0
+    return amount * math.exp(-(((t - lead) % (step * beats)) / decay)) if step else 0.0
 
 
 def between(a, b, x):

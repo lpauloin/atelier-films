@@ -21,7 +21,7 @@ W, H = 240, 135
 
 @pytest.fixture(scope="module")
 def names(film):
-    return sorted(photos.FICH)[:6]
+    return sorted(photos.FILES)[:6]
 
 
 def flat(v, w=W, h=H):
@@ -105,10 +105,10 @@ def test_opening_mask_finds_the_bright_or_the_dark_area():
     a = cave()
     m = backlit_opening.opening_mask(a, {}, q=0.2)
     assert m.dtype == np.float32 and m.shape == (200, 320) and m[100, 160] == 1 and m[10, 10] == 0, "the hole in the bright area is filled"
-    assert backlit_opening.opening_mask(a, dict(plein=False, ouvre=3), q=0.2)[100, 160] < 0.5, "unless the holes are asked for"
-    dark = backlit_opening.opening_mask(255 - a, dict(mode="sombre"), q=0.2)
+    assert backlit_opening.opening_mask(a, dict(filled=False, opening=3), q=0.2)[100, 160] < 0.5, "unless the holes are asked for"
+    dark = backlit_opening.opening_mask(255 - a, dict(mode="dark"), q=0.2)
     assert dark[100, 160] == 1 and dark[10, 10] == 0
-    assert backlit_opening.opening_mask(np.full((200, 320, 3), 20, np.uint8), dict(seuil=100), q=0.2).max() == 0, "nothing bright: an empty mask"
+    assert backlit_opening.opening_mask(np.full((200, 320, 3), 20, np.uint8), dict(threshold=100), q=0.2).max() == 0, "nothing bright: an empty mask"
     poly = backlit_opening.opening_mask(a, dict(mode="poly", poly=[(0.3, 0.25), (0.7, 0.25), (0.7, 0.75), (0.3, 0.75)]), q=0.2)
     assert poly[100, 130] == 1 and poly[5, 5] == 0
 
@@ -118,7 +118,7 @@ def test_fill_holes_and_settings_of_a_film():
     cv2.circle(m, (20, 20), 12, 255, 3)
     assert backlit_opening.fill_holes(m)[20, 20] == 255 and backlit_opening.fill_holes(m)[2, 2] == 0
     c = backlit_opening.settings_of("cappadocia")
-    assert len(c) == 12 and "_" not in c and c["NA_IMG2357"] == dict(mode="sombre", graine=[0.62, 0.5])
+    assert len(c) == 12 and "_" not in c and c["NA_IMG2357"] == dict(mode="dark", seed=[0.62, 0.5])
     assert backlit_opening.settings_of("nowhere") == {}
 
 
@@ -134,7 +134,7 @@ class Dive(backlit_opening.DiveThrough):
     def read(s, n, L):
         return cave(L, L * 9 // 16)
 
-    def fit(s, n, W, H, z=1.0, ancre=None):
+    def fit(s, n, W, H, z=1.0, anchor=None):
         return np.full((H, W, 3), (0, 200, 0), np.uint8)
 
     def label(s, o, t, re):
@@ -156,7 +156,7 @@ def test_dive_through_ends_inside_the_other_photo():
 
 def test_backlit_dive_takes_the_largest_bright_area():
     class Simple(backlit_opening.BacklitDive):
-        def fit(s, n, W, H, z=1.0, ancre=None):
+        def fit(s, n, W, H, z=1.0, anchor=None):
             return cave(W, H, hole=False) if n == "cave" else np.full((H, W, 3), (0, 200, 0), np.uint8)
 
     v = Simple("cave", "meadow")
@@ -170,13 +170,13 @@ class Panels(wall_frames.MullionedPanels):
     def rock(s, H, W, seed, q):
         return np.full((H, W, 3), 200, np.float32)
 
-    def fit(s, n, W, H, z=1.0, ancre=None):
+    def fit(s, n, W, H, z=1.0, anchor=None):
         return np.full((H, W, 3), 100, np.uint8)
 
 
 def test_mullioned_panels_light_up_one_after_the_other():
     assert set(wall_frames.PANELS) == {"2", "2g", "2d", "3", "3g", "3d"}
-    v = Panels(["a", "b", "c"], grille="3g")
+    v = Panels(["a", "b", "c"], grid="3g")
     R = v.rects(W, H)
     assert len(R) == 3 and R[0][0] == int(H * 0.024) and R[1][0] - R[0][2] == 2 * (int(H * 0.046) // 2), "a jamb at the edge, a mullion between two panels"
     early, late = v.image(0.2, 6.0, W, H), v.image(5.0, 6.0, W, H)
@@ -191,7 +191,7 @@ def test_arched_niches_open_one_by_one(names):
     assert m[59, 20] == 255 and m[2, 2] == 0 and m[2, 20] == 255, "a rectangle under a half-circle"
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     assert wall_frames.opening_circle(x, y, 120, 60, 50, 0.0).max() == 0 and wall_frames.opening_circle(x, y, 120, 60, 50, 1.0)[60, 172] == 1
-    v = wall_frames.ArchedNiches(names[0], names[1:4], pas=0.5)
+    v = wall_frames.ArchedNiches(names[0], names[1:4], step=0.5)
     ground, niches = v._prep(W, H)
     assert len(niches) == 3
     first, last = v.image(0.4, 6.0, W, H), v.image(5.9, 6.0, W, H)
@@ -203,10 +203,10 @@ def test_arched_niches_open_one_by_one(names):
 
 def test_lamp_light_follows_its_path_then_lights_everything(names):
     class Lamp(lamp_light.LampLight):
-        def fit(s, n, W, H, z=1.0, ancre=None):
+        def fit(s, n, W, H, z=1.0, anchor=None):
             return np.full((H, W, 3), 200, np.uint8)
 
-    v = Lamp("x", chemin=((0.2, 0.5), (0.8, 0.5)), r=0.3)
+    v = Lamp("x", path=((0.2, 0.5), (0.8, 0.5)), r=0.3)
     start, end = v.image(0.6, 6.0, W, H), v.image(6.0, 6.0, W, H)
     assert start[H // 2, int(0.2 * W)].mean() > 4 * start[H // 2, int(0.8 * W)].mean(), "the light is where the path starts"
     assert end[H // 2, int(0.8 * W)].mean() > end[H // 2, int(0.2 * W)].mean() > start[H // 2, int(0.8 * W)].mean(), (
@@ -229,7 +229,7 @@ def test_rod_puppets_rise_in_front_of_the_screen():
         def subject(s, n, L):
             return figure()
 
-    v = Stage(["a", "b"], pas=0.5, haut=0.5)
+    v = Stage(["a", "b"], step=0.5, height=0.5)
     screen = v.stage(W, H)
     assert screen.shape == (H, W, 3) and screen[H // 2, W // 2].mean() > screen[H // 2, 3].mean(), "a lit cloth between dark curtains"
     assert screen[H // 2, 3, 2] > screen[H // 2, 3, 0], "red curtains"
@@ -245,7 +245,7 @@ def test_wall_helpers(names, film):
     wall = shadow_play.dim_wall(np.full((10, 10, 3), (100, 150, 200), np.uint8), 0.5)
     assert wall.dtype == np.float32 and wall[0, 0, 2] > wall[0, 0, 0] and wall.mean() < 80
     assert shadow_play.people_mask("NOBODY", 20, 10) is None
-    n = next(n for n in names if os.path.exists(f"{film}/work/masques/{n}.png"))
+    n = next(n for n in names if os.path.exists(f"{film}/work/masks/{n}.png"))
     assert shadow_play.people_mask(n, 20, 10).shape == (10, 20)
     a, al, m, (x0, y0, w, h) = shadow_play.fresco(np.full((300, 400, 3), 90, np.uint8), n, W, H, 0.8, tone=lambda o: o + 10)
     assert a.shape == (h, w, 3) and (a == 100).all() and h == int(H * 0.8) and x0 == (W - w) // 2
@@ -257,15 +257,15 @@ def test_wall_shadows_then_fresco():
         def wall(s, n, W, H):
             return np.full((H, W, 3), 120, np.float32)
 
-        def painting(s, n, W, H, haut):
+        def painting(s, n, W, H, height):
             a, m = figure(100, 150)
             return np.full((100, 150, 3), (0, 0, 220), np.uint8), np.ones((100, 150), np.float32), m.astype(np.float32) / 255, (45, 17, 150, 100)
 
-    v = Play("x", ombre=0.5)
+    v = Play("x", shadow=0.5)
     shadows, painted = v.image(1.5, 6.0, W, H), v.image(5.5, 6.0, W, H)
     assert shadows[60:80, 110:130].mean() < shadows[60:80, 20:40].mean() * 0.5, "a dark silhouette on the lit wall"
     assert painted[67, 120, 2] > 150 and painted[67, 120, 0] < 60, "then the photo, painted on the wall"
-    alone = Play("x", ombre=0)
+    alone = Play("x", shadow=0)
     assert alone.image(3.0, 6.0, W, H)[67, 120, 2] > 150
 
 
@@ -281,7 +281,7 @@ class Sheet(framed_page.FramedPage):
         return flat(240, W, H)
 
     def block(s, n, w, h, H):
-        b = int(s.border_width.get(s.bord, s.border_default) * H)
+        b = int(s.border_width.get(s.border, s.border_default) * H)
         return np.full((h + 2 * b, w + 2 * b, 3), 60, np.uint8)
 
     def margin(s, w, h):
@@ -292,14 +292,14 @@ class Sheet(framed_page.FramedPage):
 
 
 def test_framed_page_never_crops_and_leaves_a_margin():
-    one = Sheet("wide", tr="x", bord="wide")
-    (x, y, w, h), margin, (px, py) = (lambda L, c, p: (L[0], c, p))(*one._plan(W, H))
+    one = Sheet("wide", tr="x", border="wide")
+    (x, y, w, h), margin, (px, py) = (lambda L, c, p: (L[0], c, p))(*one._layout(W, H))
     assert w / h == pytest.approx(1.5, abs=0.03) and margin is not None and margin[0] > x + w, "the margin is on the right"
-    assert Sheet("wide", cote="g")._plan(W, H)[1][0] < Sheet("wide", cote="g")._plan(W, H)[0][0][0]
-    three, none, _ = Sheet(["wide", "tall", "square"])._plan(W, H)
+    assert Sheet("wide", side="g")._layout(W, H)[1][0] < Sheet("wide", side="g")._layout(W, H)[0][0][0]
+    three, none, _ = Sheet(["wide", "tall", "square"])._layout(W, H)
     assert none is None and [round(w / h, 1) for _, _, w, h in three] == [1.5, 0.7, 1.0]
     assert three[0][0] < three[1][0] < three[2][0] and len({h for *_, h in three}) == 1, "side by side, the same height"
-    two = Sheet(["wide", "tall"])._plan(W, H)[0]
+    two = Sheet(["wide", "tall"])._layout(W, H)[0]
     assert two[0][1] != two[1][1], "two photos are staggered"
 
 
@@ -337,7 +337,7 @@ def test_disc_portrait_and_medallion_row():
         def built(s, W, H):
             return page, L, r
 
-    v = Row(P, pas=0.5)
+    v = Row(P, step=0.5)
     opened = lambda o: [o[y, x, 0] == 30 for _, x, y, _ in L]  # noqa: E731
     assert opened(v.image(0.1, 6.0, W, H)) == [False, False, False]
     assert opened(v.image(0.75, 6.0, W, H)) == [True, False, False] or opened(v.image(0.9, 6.0, W, H)) == [True, True, False]
@@ -358,7 +358,7 @@ def test_parade_moves_the_prints_between_two_sliding_bands():
         def period(s, h):
             return 16
 
-    v = March(["a", "b", "c"], pas=0.5)
+    v = March(["a", "b", "c"], step=0.5)
     start, end = v.image(0.0, 6.0, W, H), v.image(6.0, 6.0, W, H)
     red = lambda o, level: np.argwhere((np.abs(o[..., 2].astype(int) - level) < 12) & (o[..., 0] < 20))  # noqa: E731
     assert abs(red(start, 40)[:, 1].mean() - W / 2) < 4, "the first print starts in the middle"
@@ -392,10 +392,10 @@ def test_face_square_and_flip_wall():
         def built(s, W, H):
             return S, T, V, flat(0, W, H)
 
-    v = Wall((("p", 0), ("p", 1, 3.0)), cols=3, rangs=2, pas=0.5)
+    v = Wall((("p", 0), ("p", 1, 3.0)), cols=3, rows=2, step=0.5)
     start, end = v.image(0.0, 8.0, W, H), v.image(7.9, 8.0, W, H)
     assert ((start == 150) | (start == 200)).all(2).mean() > 0.5 and ((end == 150) | (end == 200)).all(2).mean() < 0.02, "every tile has flipped"
-    assert not np.array_equal(Wall((("p", 0),), cols=3, rangs=2, g=1).image(1.0, 8.0, W, H), Wall((("p", 0),), cols=3, rangs=2, g=2).image(1.0, 8.0, W, H))
+    assert not np.array_equal(Wall((("p", 0),), cols=3, rows=2, g=1).image(1.0, 8.0, W, H), Wall((("p", 0),), cols=3, rows=2, g=2).image(1.0, 8.0, W, H))
 
 
 def test_whirling_print_turns_on_its_ground():
@@ -408,7 +408,7 @@ def test_whirling_print_turns_on_its_ground():
             a[:, :40] = (0, 0, 255)
             return a
 
-    v = Turn("x", pas=0.5, tours=1.0)
+    v = Turn("x", step=0.5, turns=1.0)
     quarter, half = v.image(1.5, 6.0, W, H), v.image(3.0, 6.0, W, H)
     assert quarter[5, 5].tolist() == [124, 124, 124], "the ground, darkened"
     red = lambda o: np.argwhere((o[..., 2] > 200) & (o[..., 0] < 50)).mean(0)  # noqa: E731
@@ -440,17 +440,17 @@ def test_fitted_window_and_file_aspect(names):
 def test_the_themes_keep_their_views(film, env):
     code = """
 from atelier import project
-from atelier.themes import carved_stone as roc, rock_windows as tuf, illuminated as mini
+from atelier.themes import carved_stone, rock_windows, illuminated
 from atelier.views import backlit_opening as bo, engraved_title as et, flip_tiles, framed_page, lamp_light, medallions, parade, shadow_play as sp, wall_frames as wf, whirl
-pairs = [(roc.Grave, et.RakingLightTitle), (roc.Traversee, bo.DiveThrough), (roc.Lampe, lamp_light.LampLight), (roc.Meneaux, wf.MullionedPanels),
-         (roc.Ombres, sp.WallShadows), (tuf.Grave, et.FixedLightTitle), (tuf.Fenetre, bo.BacklitDive), (tuf.Niches, wf.ArchedNiches), (tuf.Karagoz, sp.RodPuppets),
-         (mini.Page, framed_page.FramedPage), (mini.Medaillons, medallions.MedallionRow), (mini.Frise, parade.SwayingParade), (mini.Mur, flip_tiles.FlipWall),
-         (mini.Derviche, whirl.WhirlingPrint)]
+pairs = [(carved_stone.Engraved, et.RakingLightTitle), (carved_stone.Crossing, bo.DiveThrough), (carved_stone.Lamp, lamp_light.LampLight), (carved_stone.Mullions, wf.MullionedPanels),
+         (carved_stone.Shadows, sp.WallShadows), (rock_windows.Engraved, et.FixedLightTitle), (rock_windows.Window, bo.BacklitDive), (rock_windows.Niches, wf.ArchedNiches), (rock_windows.Karagoz, sp.RodPuppets),
+         (illuminated.Page, framed_page.FramedPage), (illuminated.Medallions, medallions.MedallionRow), (illuminated.Frieze, parade.SwayingParade), (illuminated.Wall, flip_tiles.FlipWall),
+         (illuminated.Dervish, whirl.WhirlingPrint)]
 assert all(issubclass(a, b) for a, b in pairs)
-print(" ".join(a.__name__ for a, _ in pairs), len(roc.TROUS), roc.CASES is wf.PANELS, roc.Ombres("x").paroi, roc.Grave.fonts, mini._page is framed_page.built)
+print(" ".join(a.__name__ for a, _ in pairs), len(carved_stone.HOLES), carved_stone.PANELS is wf.PANELS, carved_stone.Shadows("x").rock_wall, carved_stone.Engraved.fonts, illuminated._page is framed_page.built)
 """
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-2000:]
     assert r.stdout.split() == (
-        "Grave Traversee Lampe Meneaux Ombres Grave Fenetre Niches Karagoz Page Medaillons Frise Mur Derviche 12 True NA_IMG2376 ('lum', 'roc_it') True".split()
+        "Engraved Crossing Lamp Mullions Shadows Engraved Window Niches Karagoz Page Medallions Frieze Wall Dervish 12 True NA_IMG2376 ('lum', 'stone_it') True".split()
     )

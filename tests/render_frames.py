@@ -9,27 +9,27 @@ import sys
 import numpy as np
 
 
-def images(module, largeur=480):
+def images(module, width=480):
     from atelier.core import montage
 
     L, S, T = montage.layout(montage.load(module, None))
-    hauteur = largeur * 9 // 16
+    height = width * 9 // 16
     try:
-        montage.prepare(L, largeur, hauteur, 2)
+        montage.prepare(L, width, height, 2)
     except Exception as e:  # noqa: BLE001
         print("preparation:", type(e).__name__, e)
     instants = []
     for i, p in enumerate(L):
         d = p.t1 - p.t0
         instants += [(f"p{i}a", p.t0 + min(0.5, d * 0.2)), (f"p{i}m", p.t0 + d * 0.55)]
-        if i and p.tr != "coupe":
+        if i and p.tr != "cut":
             instants.append((f"p{i}t", p.t0 - p.dt * 0.05))
-    out = {"_duree": np.float64(T), "_plans": np.int64(len(L))}
-    for nom, t in instants:
+    out = {"_duration": np.float64(T), "_shots": np.int64(len(L))}
+    for name, t in instants:
         try:
-            out[nom] = montage.frame(L, T, min(t, T - 0.01), largeur, hauteur)
+            out[name] = montage.frame(L, T, min(t, T - 0.01), width, height)
         except Exception as e:  # noqa: BLE001
-            out[nom] = np.array(f"{type(e).__name__}: {e}"[:200])
+            out[name] = np.array(f"{type(e).__name__}: {e}"[:200])
     return out
 
 

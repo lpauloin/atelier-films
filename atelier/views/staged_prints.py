@@ -17,22 +17,22 @@ _RAILS = {}
 
 
 class StandingPrints(staging.Staging):
-    """vertical photos shown whole on the painted rays; they arrive one by one, on the beats (tous = beats between two of them)"""
+    """vertical photos shown whole on the painted rays; they arrive one by one, on the beats (every = beats between two of them)"""
 
     def __init__(
         s,
         ns,
-        pas,
-        tous=1,
-        hauteur=0.88,
+        step,
+        every=1,
+        height=0.88,
         seed=2,
         angs=(-2.4, 1.8, -1.4, 2.2),
-        tons=(staging.RED, staging.YELLOW, staging.TURQUOISE, staging.CREAM, staging.ORANGE),
+        tones=(staging.RED, staging.YELLOW, staging.TURQUOISE, staging.CREAM, staging.ORANGE),
     ):
-        s.ns, s.pas, s.tous, s.hh, s.seed, s.angs, s.tons = list(ns), pas, tous, hauteur, seed, angs, tons
+        s.ns, s.step, s.every, s.hh, s.seed, s.angs, s.tones = list(ns), step, every, height, seed, angs, tones
 
-    def image(s, t, d, W, H, dessous=None):
-        o = s.backdrop(W, H, t, s.tons, seed=s.seed)
+    def image(s, t, d, W, H, under=None):
+        o = s.backdrop(W, H, t, s.tones, seed=s.seed)
         T = [s.print_of(n, int(s.hh * H)) for n in s.ns]
         tot = sum(a.shape[1] for a in T)
         g = max(0.012 * W, min(0.035 * W, (W * 0.97 - tot) / max(1, len(T))))
@@ -40,7 +40,7 @@ class StandingPrints(staging.Staging):
         x = W / 2 - (tot + g * (len(T) - 1)) * k / 2
         b = s.beat(t)
         for i, a in enumerate(T):
-            e = 1.0 if i == 0 else ease_out((b - i * s.tous) * s.pas / 0.32 + 0.35, 3)
+            e = 1.0 if i == 0 else ease_out((b - i * s.every) * s.step / 0.32 + 0.35, 3)
             if e > 0:
                 s.lay(o, a, x + a.shape[1] * k / 2, H * (0.5 + (1 - e) * (1.1 if i % 2 else -1.1)), s.angs[i % 4] * (1 if len(T) > 1 else 0.5) + (1 - e) * 9, k)
             x += (a.shape[1] + g) * k
@@ -50,10 +50,10 @@ class StandingPrints(staging.Staging):
 class BalanceBeam(staging.Staging):
     """the photos walk in balance on a leaning trunk: the beam tips to one side then the other on the beats, the photos slide, catch themselves, and the last one falls. chute = beat of the fall (None: nobody falls)"""
 
-    def __init__(s, ns, pas, chute=None, haut=0.72, amp=7.0, qui=-1):
-        s.ns, s.pas, s.ch, s.ha, s.amp, s.qui = list(ns), pas, chute, haut, amp, qui
+    def __init__(s, ns, step, fall=None, height=0.72, amp=7.0, who=-1):
+        s.ns, s.step, s.ch, s.ha, s.amp, s.who = list(ns), step, fall, height, amp, who
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         b = s.beat(t)
         o = s.backdrop(W, H, t, (s.turquoise, s.yellow, s.paper), nb=18, seed=7)
         an = s.amp * math.sin(math.pi * b / 2) * min(1, 0.35 + b / 8 if b > 0 else 0.35)
@@ -78,8 +78,8 @@ class BalanceBeam(staging.Staging):
         for i, a in enumerate(T):
             u = np.array([x + a.shape[1] / 2 + gl, -a.shape[0] / 2 - abs(math.sin(math.pi * (b + i * 0.33))) * 0.014 * H]) @ R.T + P
             r = -an
-            if s.ch and b > s.ch and i == s.qui % len(T):
-                v = (b - s.ch) * s.pas
+            if s.ch and b > s.ch and i == s.who % len(T):
+                v = (b - s.ch) * s.step
                 u = u + np.array([0.25 * W * v, 2.2 * H * v * v])
                 r -= 150 * v
             e_ = ease_out((b + 1 - i * 0.6) / 0.8, 3)
@@ -89,12 +89,12 @@ class BalanceBeam(staging.Staging):
 
 
 class PhotoTrain(staging.Staging):
-    """the friends push: the photo moves back one notch at each push, it turns out to be a wagon on rails, and the whole train follows. ns[0] = the photo that pushes; essais = beats of the trial pushes; then one wagon every `tous` beats"""
+    """the friends push: the photo moves back one notch at each push, it turns out to be a wagon on rails, and the whole train follows. ns[0] = the photo that pushes; trials = beats of the trial pushes; then one wagon every `every` beats"""
 
-    def __init__(s, ns, pas, essais=4, tous=2, taille=0.80):
-        s.ns, s.pas, s.es, s.tous, s.ta = list(ns), pas, essais, tous, taille
+    def __init__(s, ns, step, trials=4, every=2, size=0.80):
+        s.ns, s.step, s.es, s.every, s.ta = list(ns), step, trials, every, size
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         b = s.beat(t)
         g = 0.055 * W
         z = 1 - (1 - s.ta) * smooth((b - 1) / max(1, s.es - 1))
@@ -103,14 +103,14 @@ class PhotoTrain(staging.Staging):
             u = b - k
             x += 0 if u <= 0 else (0.012 + 0.010 * k) * W * (ease_out(u / 0.35, 3) - 0.55 * smooth((u - 0.35) / 0.5))
         x0 = x
-        pasw = W * s.ta + g
-        u = (b - s.es) / s.tous
+        step_w = W * s.ta + g
+        u = (b - s.es) / s.every
         if u > 0:
             k = int(u)
             f = u - k
             m = k + smooth(min(1, f / 0.62)) + 0.012 * easing.damped_wobble((f - 0.62) * 2, 3, 6) * (f > 0.62)
             m = min(m, len(s.ns) - 1)
-            x = x0 + m * pasw
+            x = x0 + m * step_w
         o = s.rails(W, H).copy()
         hw, hh = int(W * z), int(H * z)
         yh = int((H - hh) * 0.28)

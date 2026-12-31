@@ -4,18 +4,16 @@ A library for montages (not a tool to run): the view `Scroll(scene)` and the tra
 
 The scenario of a scene (work/scenes/<name>.json, computed by blender/architecture/temple_realistic.py) holds:
   "camera"    one key per frame [frame, x, y, z, target x, y, z, focal length]
-  "feuilles"  [entry, exit]; each one {"axe": [x, y], "z": centre, "R": radius, "l": width, "phi": [angle per frame]} or null
-  "sur"       [frame, duration]: the last image of the next flight covers the end
-The rendered frames are in visuels/suites/<name> (see `atelier sequences`).
-
-French names (`Rouleau`, `Cale`, `feuille`, `poser`) are kept as aliases for existing montages.
+  "leaves"  [entry, exit]; each one {"axe": [x, y], "z": centre, "R": radius, "l": width, "phi": [angle per frame]} or null
+  "on_top"       [frame, duration]: the last image of the next flight covers the end
+The rendered frames are in visuals/sequences/<name> (see `atelier sequences`).
 """
 
 import math
 
 import numpy as np
 
-from atelier.terrain.flight import Flight, _figee, _scene, eye
+from atelier.terrain.flight import Flight, _frozen, _scene, eye
 
 MATCHING_POINTS = 80  # below this, the alignment of the photo on the 3D view is not reliable
 
@@ -34,7 +32,7 @@ def sheet(q, p, phi, c, W, H):
     R = p["R"]
     rho = R / max(c, 2e-4)
     e = np.array([math.cos(phi), math.sin(phi)])
-    T = np.array(p["axe"]) + R * e
+    T = np.array(p["axis"]) + R * e
     A = T - rho * e
     X = ((np.arange(W) + 0.5) / W - 0.5)[None] / k
     Y = (-((np.arange(H) + 0.5) / H - 0.5) * H / W)[:, None] / k
@@ -62,10 +60,10 @@ def sheet(q, p, phi, c, W, H):
     return np.float32(U), np.float32(V), ok & (t > 0) & (n_ < 0) & (np.abs(ang) < 1.5)
 
 
-def lay(o, I, U, V, ok, larg, al, bord):
+def lay(o, I, U, V, ok, width, al, border):
     """Return the image o with the photo I laid at the coordinates (U, V): light border, resolution matched to the distance.
 
-    larg: width of the photo on screen (fraction of the image); al: opacity; bord: strength of the border (0-1)."""
+    width: width of the photo on screen (fraction of the image); al: opacity; bord: strength of the border (0-1)."""
     import cv2
 
     H, W = o.shape[:2]
@@ -76,14 +74,14 @@ def lay(o, I, U, V, ok, larg, al, bord):
     if not ma.any() or al <= 0:
         return o
     J = I
-    px = larg * W
+    px = width * W
     while px * 2 < J.shape[1] and J.shape[1] > 160:
         J = cv2.resize(J, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
     f = cv2.remap(J, U * J.shape[1] - 0.5, V * J.shape[0] - 0.5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
     ec = 1.2 / px
-    i_ = 1 - (1 - np.clip(ei / ec + 0.5, 0, 1)) * bord
+    i_ = 1 - (1 - np.clip(ei / ec + 0.5, 0, 1)) * border
     f = f * i_[..., None] + np.float32((214, 226, 234)) * (1 - i_[..., None])
-    a = np.clip((ei + b * bord) / ec + 0.5 + (1 - bord), 0, 1) * ok * al
+    a = np.clip((ei + b * border) / ec + 0.5 + (1 - border), 0, 1) * ok * al
     return np.clip(o * (1 - a[..., None]) + f * a[..., None], 0, 255).astype(np.uint8)
 
 
@@ -94,43 +92,43 @@ class Scroll(Flight):
         """Return the scenario of the scene: camera frame by frame, sheets, final cover."""
         from atelier import project
 
-        return _scene(project.D + f"/work/scenes/{s.nom}.json")
+        return _scene(project.D + f"/work/scenes/{s.name}.json")
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         """Return the image of the shot at second t out of d: the rendered frame, then the neighbouring photos rolled on their wheel."""
         S = s.scenario()
         N = len(S["camera"]) - 1
         n = float(round(min(1.0, max(0.0, (t - 0.25) / (d - 0.5))) * N))
-        o = s.fond(n / 30, W, H)  # one frame of the film = one rendered frame, nothing in between
+        o = s.background(n / 30, W, H)  # one frame of the film = one rendered frame, nothing in between
         i = min(N - 1, int(n))
         fr = n - i
         K = S["camera"]
         q = np.array(K[i][1:]) * (1 - fr) + np.array(K[i + 1][1:]) * fr
-        for j, p in enumerate(S["feuilles"]):
+        for j, p in enumerate(S["sheets"]):
             if not p:
                 continue
             phi = p["phi"][i] * (1 - fr) + p["phi"][i + 1] * fr
             e = np.array([math.cos(phi), math.sin(phi)])
-            T = np.r_[np.array(p["axe"]) + p["R"] * e, p["z"]]
+            T = np.r_[np.array(p["axis"]) + p["R"] * e, p["z"]]
             o_, f, r, u, k = eye(q)
             di = (T - o_) @ f
-            loin = np.linalg.norm(T - o_)
+            far = np.linalg.norm(T - o_)
             if di <= 0 or (n > N / 2) != bool(j):
                 continue
-            g = p["l"] * k / loin
+            g = p["l"] * k / far
             al = ss((g - 0.34) / 0.20)
             v = s.av if j == 0 else s.ap
             if al <= 0 or v is None:
                 continue
             c = 1 - ss((g - 0.52) / 0.42)
             U, V, ok = sheet(q, p, phi, c, W, H)
-            o = lay(o, _figee(v, j == 0, W, H), U, V, ok, g, al, ss((0.985 - g) / 0.05))
-        if S.get("sur") and s.ap is not None:
+            o = lay(o, _frozen(v, j == 0, W, H), U, V, ok, g, al, ss((0.985 - g) / 0.05))
+        if S.get("on_top") and s.ap is not None:
             import cv2
 
-            a = ss((n - S["sur"][0]) / S["sur"][1])
+            a = ss((n - S["on_top"][0]) / S["on_top"][1])
             if a > 0:
-                B = s.ap.vue.image(0.25, s.ap.t1 - s.ap.t0 + 0.5, W, H)
+                B = s.ap.view.image(0.25, s.ap.t1 - s.ap.t0 + 0.5, W, H)
                 o = cv2.addWeighted(B, a, o, 1 - a, 0)
         return o
 
@@ -148,8 +146,8 @@ class Align:
         if W not in s.m:  # always aligned at 1280: in 4K the enlarged 3D view no longer has enough matching points
             I = None
             p_ = lambda x: cv2.resize(x, (1280, 720), interpolation=cv2.INTER_AREA)
-            I = p_(_figee(pa, True, W, H))
-            J = p_(_figee(pb, False, W, H))
+            I = p_(_frozen(pa, True, W, H))
+            J = p_(_frozen(pb, False, W, H))
             o = cv2.SIFT_create(5000)
             g = lambda x: cv2.cvtColor(x, cv2.COLOR_BGR2GRAY)
             ka, da = o.detectAndCompute(g(I), None)
@@ -168,19 +166,19 @@ class Align:
         D = cv2.perspectiveTransform(C, M)
         P = cv2.getPerspectiveTransform(C, np.float32(C * (1 - x) + D * x))
         Q = P @ np.linalg.inv(M)
-        un = np.full((H, W), 255, np.uint8)
+        ones = np.full((H, W), 255, np.uint8)
         a = cv2.warpPerspective(A, P, (W, H), borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
         b = cv2.warpPerspective(B, Q, (W, H), borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
         f = W / 60
-        mou = lambda R: np.clip(
+        soft = lambda R: np.clip(
             cv2.distanceTransform(
-                cv2.copyMakeBorder(cv2.warpPerspective(un, R, (W, H), flags=cv2.INTER_NEAREST), 1, 1, 1, 1, cv2.BORDER_REPLICATE), cv2.DIST_L2, 3
+                cv2.copyMakeBorder(cv2.warpPerspective(ones, R, (W, H), flags=cv2.INTER_NEAREST), 1, 1, 1, 1, cv2.BORDER_REPLICATE), cv2.DIST_L2, 3
             )[1:-1, 1:-1]
             / f,
             0,
             1,
         )
-        ma, mb = mou(P), mou(Q)
+        ma, mb = soft(P), soft(Q)
         w = ss((e - 0.25) / 0.5)
         wa = (1 - w) * (0.001 + ma)
         wb = w * (0.001 + mb)

@@ -7,19 +7,19 @@ The region (see atelier/terrain/region.py) gives the origin, the frame, the step
 Reads in data/<region>/:
   Copernicus_DSM_COG_10_N28_00_E083_00_DEM.tif …   the elevation tiles that cover the frame (one per degree)
   TCI.tif                                           the ground image (the "satellite" key of the region)
-  chemins.json                                      trails and roads of OpenStreetMap (Overpass answer with "geometry")
+  paths.json                                      trails and roads of OpenStreetMap (Overpass answer with "geometry")
 Writes in the same folder:
-  haut.npy     altitudes in metres, one sample every `step` metres, rows from north to south
+  top.npy     altitudes in metres, one sample every `step` metres, rows from north to south
   sat.jpg      the ground image in the same frame, 10 m per pixel
-  trace.json   {"lieux": {stage: [x, y, z]}, "jours": [{"j", "etapes", "km", "trace": [[x, y, z], …]}],
-                "sommets": {name: [x, y, altitude of the terrain, official altitude]}}, in metres from the origin
-  cadre.json   {PAS, X0, X1, Y0, Y1} in metres
+  trace.json   {"places": {stage: [x, y, z]}, "jours": [{"j", "stages", "km", "trace": [[x, y, z], …]}],
+                "summits": {name: [x, y, altitude of the terrain, official altitude]}}, in metres from the origin
+  frame.json   {STEP, X0, X1, Y0, Y1} in metres
 
 Data sources: Copernicus DEM GLO-30 elevation (copernicus-dem-30m.s3.amazonaws.com), Sentinel-2 image
 (sentinel-cogs.s3.us-west-2.amazonaws.com), trails © OpenStreetMap contributors (ODbL). The credits to reproduce
-are in data/<region>/LISEZMOI.md.
+are in data/<region>/README.md.
 
-The names `utm`, `xy`, `geo`, `O`, `D`, `PAS`, `X0`, `X1`, `Y0`, `Y1` of this module are those of the current region.
+The names `utm`, `xy`, `geo`, `O`, `D`, `STEP`, `X0`, `X1`, `Y0`, `Y1` of this module are those of the current region.
 """
 
 import argparse
@@ -65,7 +65,7 @@ def __getattr__(name):
         return region.load().O
     if name == "D":  # the data folder, ending with '/'
         return region.load().folder
-    if name == "PAS":  # metres between two elevation samples
+    if name == "STEP":  # metres between two elevation samples
         return region.load().step
     if name in _FRAME:
         return region.load().declared_frame[_FRAME.index(name)]
@@ -187,13 +187,13 @@ def shortest_path(G, a, b):
 
 
 def trail(R, h):
-    """Trace the journey on foot: position of the stages and path of each day along the trails -> {"lieux", "jours"}."""
+    """Trace the journey on foot: position of the stages and path of each day along the trails -> {"places", "jours"}."""
     X0, _, _, Y1 = R.declared_frame
 
     def z(x, y):
         return float(cv2.remap(h, np.float32([[(x - X0) / R.step]]), np.float32([[(Y1 - y) / R.step]]), 1)[0, 0])
 
-    G, P = trail_network(R.file("chemins.json", what="OpenStreetMap trails, Overpass answer with 'geometry'"), R.xy)
+    G, P = trail_network(R.file("trails.json", what="OpenStreetMap trails, Overpass answer with 'geometry'"), R.xy)
     K = list(G)
     A = np.array([P[k] for k in K])
 
@@ -203,10 +203,10 @@ def trail(R, h):
         i = int(q.argmin())
         return K[i], q[i]
 
-    out = {"lieux": {}, "jours": []}
+    out = {"places": {}, "days": []}
     for n, (a, b) in R.stages.items():
         x, y = R.xy(a, b)
-        out["lieux"][n] = [x, y, z(x, y)]
+        out["places"][n] = [x, y, z(x, y)]
         print(n, "distance to the trail %.0f m, altitude %.0f" % (nearest(a, b)[1], z(x, y)))
     for day, stages in R.days:
         r = []
@@ -225,8 +225,8 @@ def trail(R, h):
         k = np.ones(ALTITUDE_SMOOTHING) / ALTITUDE_SMOOTHING
         zz = np.convolve(np.pad(zz, ALTITUDE_SMOOTHING // 2, mode="edge"), k, "valid")
         d = np.diff(zz)
-        out["jours"].append(
-            {"j": day, "etapes": stages, "km": round(c[-1] / 1000, 1), "trace": [[round(a, 1), round(b, 1), round(float(t), 1)] for (a, b), t in zip(p, zz)]}
+        out["days"].append(
+            {"j": day, "stages": stages, "km": round(c[-1] / 1000, 1), "trace": [[round(a, 1), round(b, 1), round(float(t), 1)] for (a, b), t in zip(p, zz)]}
         )
         print(day, stages, "%.1f km  +%.0f -%.0f" % (c[-1] / 1000, d[d > 0].sum(), -d[d < 0].sum()))
     return out
@@ -249,12 +249,12 @@ def summits(R, h):
 
 
 def prepare(R):
-    """Make haut.npy, sat.jpg, trace.json and cadre.json of the region."""
+    """Make top.npy, sat.jpg, trace.json and frame.json of the region."""
     X0, X1, Y0, Y1 = R.declared_frame
     if not os.path.isdir(R.folder):
         raise region.missing(R.folder, what="the folder of the region, with its elevation tiles")
     h = elevations(R)
-    np.save(R.folder + "haut.npy", h.astype(np.float32))
+    np.save(R.folder + "elevation.npy", h.astype(np.float32))
     if R.satellite:
         t = ground_image(R)
         cv2.imwrite(R.folder + "sat.jpg", t, [cv2.IMWRITE_JPEG_QUALITY, 95])
@@ -263,11 +263,11 @@ def prepare(R):
         print("elevation", h.shape, h.min(), h.max(), "; no ground image: the region declares no 'satellite'")
     if R.stages:
         out = trail(R, h)
-        out["sommets"] = summits(R, h)
+        out["summits"] = summits(R, h)
         json.dump(out, open(R.folder + "trace.json", "w"), ensure_ascii=False)
     else:
         print("no trail: the region declares no 'stages'")
-    json.dump({"PAS": R.step, "X0": X0, "X1": X1, "Y0": Y0, "Y1": Y1}, open(R.folder + "cadre.json", "w"))
+    json.dump({"STEP": R.step, "X0": X0, "X1": X1, "Y0": Y0, "Y1": Y1}, open(R.folder + "frame.json", "w"))
 
 
 def main(argv=None):

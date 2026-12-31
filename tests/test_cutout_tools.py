@@ -33,11 +33,11 @@ def test_inked_cutout_keeps_inner_white_unless_told():
     c, al = white_cutout.inked(ring())
     assert al.dtype == np.uint8 and al[5, 5] == 0 and al[100, 170] == 255, "the white around goes, the ink stays"
     assert al[100, 120] == 255, "the white inside the ring is kept"
-    assert white_cutout.inked(ring(), trous=[(120, 100)])[1][100, 120] == 0, "unless a point designates it as a hole"
+    assert white_cutout.inked(ring(), holes=[(120, 100)])[1][100, 120] == 0, "unless a point designates it as a hole"
     assert c[100, 170].tolist() == [30, 30, 200]
     edge = np.argwhere((al > 20) & (al < 235))
     assert len(edge) and (c[edge[:, 0], edge[:, 1], 2] > 150).all(), "no white fringe: the edge has the colour of the ink"
-    filled = white_cutout.inked(ring(), pleins=[[(5.0, 5.0), (40.0, 5.0), (40.0, 40.0), (5.0, 40.0)]])[1]
+    filled = white_cutout.inked(ring(), solids=[[(5.0, 5.0), (40.0, 5.0), (40.0, 40.0), (5.0, 40.0)]])[1]
     assert filled[20, 20] > 200, "an outline given as filled stays opaque"
 
 
@@ -45,12 +45,12 @@ def test_soft_cutout_pierces_only_pure_white():
     c, al = white_cutout.soft(ring(), principal=False)
     assert c.dtype == al.dtype == np.float32 and al[5, 5] == 0 and al[100, 170] == 1
     assert al[100, 120] == 0, "pure white inside: pierced"
-    assert white_cutout.soft(ring(), trous=0, principal=False)[1][100, 120] == 1, "trous = 0: nothing enclosed is pierced"
+    assert white_cutout.soft(ring(), holes=0, principal=False)[1][100, 120] == 1, "holes = 0: nothing enclosed is pierced"
 
 
 def test_sheet_and_proof(tmp_path):
     sheet = np.hstack([ring(), ring()])
-    cut = white_cutout.sheet(sheet, cols=2, rangs=1)
+    cut = white_cutout.sheet(sheet, cols=2, rows=1)
     assert len(cut) == 2 and cut[0][0].shape[:2] == cut[0][1].shape and 118 <= cut[0][0].shape[0] <= 130, "each drawing cropped to itself"
     white_cutout.proof(f"{tmp_path}/p.png", cut, np.full((50, 50, 3), 90, np.uint8), k=1)
     p = cv2.imread(f"{tmp_path}/p.png")
@@ -67,10 +67,10 @@ def test_covering_a_mark():
 
 
 def test_faces_are_framed_whole_and_guarded(film, monkeypatch):
-    n = sorted(photos.FICH)[0]
+    n = sorted(photos.FILES)[0]
     a = photos.photo(n, 600)
     h, w = a.shape[:2]
-    monkeypatch.setitem(photos.IDX, n, dict(photos.IDX.get(n, {}), visages=[(0.30, 0.40, 0.10, 0.15), (0.55, 0.42, 0.10, 0.15)]))
+    monkeypatch.setitem(photos.IDX, n, dict(photos.IDX.get(n, {}), faces=[(0.30, 0.40, 0.10, 0.15), (0.55, 0.42, 0.10, 0.15)]))
     cx, cy, z = faces_whole.framing(n, w, h, 320, 180)
     assert 0.45 < cx < 0.55 and 2.2 < z < 2.4, "the largest zoom shows both faces with 40 % of a face on each side"
     x0, y0, x1, y1 = faces_whole.window(a, 320, 180, cx, cy, z)
@@ -82,7 +82,7 @@ def test_faces_are_framed_whole_and_guarded(film, monkeypatch):
     assert o.shape == (180, 320, 3) and not alerts
     faces_whole.guarded(a, 320, 180, 0.9, 0.9, 3.0, n, profile, alerts)
     assert {x[0] for x in alerts} == {n} and len(alerts) == 2, "a frame elsewhere cuts both faces"
-    monkeypatch.setitem(photos.IDX, n, dict(photos.IDX.get(n, {}), visages=[]))
+    monkeypatch.setitem(photos.IDX, n, dict(photos.IDX.get(n, {}), faces=[]))
     assert faces_whole.framing(n, w, h, 320, 180)[2] == 1.12, "no face: the subject, hardly zoomed"
 
 
@@ -134,11 +134,11 @@ def test_sanding_goes_down_the_panel():
 
 def test_fading_end():
     class Flat:
-        def image(s, t, d, W, H, dessous=None):
+        def image(s, t, d, W, H, under=None):
             return np.full((H, W, 3), 200, np.uint8)
 
     class End(full_frame.FadingEnd, Flat):
-        fondu = 2.0
+        crossfade = 2.0
 
     v = End()
     assert (v.image(0.0, 10.0, 8, 4) == 200).all() and (v.image(9.7, 10.0, 8, 4) == 0).all() and 90 < v.image(8.6, 10.0, 8, 4).mean() < 110

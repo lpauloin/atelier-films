@@ -2,7 +2,7 @@
 
 The queue is tested through what it does (who may start, exit codes), with its own registry file and a fake probe:
 no real measure of the screen or of the graphics card. The final render is run small (640 x 360) on the demo film,
-with a copy of the montage tests/montages/tour_saga.py that the tests are free to change.
+with a copy of the montage tests/montages/tour_dark_epic.py that the tests are free to change.
 """
 
 import argparse
@@ -33,7 +33,7 @@ video = pytest.mark.skipif(not shutil.which("ffmpeg") or not shutil.which("ffpro
 @pytest.fixture
 def queue(monkeypatch):
     """the queue module, with no queue or film forced by the environment"""
-    for variable in ("ATELIER_QUEUE", "ATELIER_FILE", "ATELIER_FILM"):
+    for variable in ("ATELIER_QUEUE", "ATELIER_FILM"):
         monkeypatch.delenv(variable, raising=False)
     from atelier.render import queue
 
@@ -51,7 +51,7 @@ def queues(queue):
 @pytest.fixture
 def registry(queue, tmp_path):
     """an empty registry file and the names of its two lists: (file, waiting, running)"""
-    file = str(tmp_path / "registre.json")
+    file = str(tmp_path / "registry.json")
     waiting, running = queue.registry(lambda r: list(r), file)
     return file, waiting, running
 
@@ -61,13 +61,13 @@ def launch(env, tmp_path):
     """runs `python -m atelier.render.queue …` with its own registry and log, a fake probe that always answers at once, and no wait for a quiet machine"""
     cache = tmp_path / "cache"
     cache.mkdir()
-    probe = cache / "sonde"
+    probe = cache / "probe"
     probe.write_text("#!/bin/sh\necho 1 1\n")
     probe.chmod(0o755)
     own = dict(
-        env, ATELIER_REGISTRE=str(tmp_path / "registre.json"), ATELIER_JOURNAL=str(tmp_path / "garde.log"), ATELIER_CACHE=str(cache), ATELIER_SEUIL="100000"
+        env, ATELIER_REGISTRY=str(tmp_path / "registry.json"), ATELIER_LOG=str(tmp_path / "watchdog.log"), ATELIER_CACHE=str(cache), ATELIER_THRESHOLD="100000"
     )
-    for k in ("ATELIER_QUEUE", "ATELIER_FILE", "ATELIER_FILM", "ATELIER_DEDANS"):
+    for k in ("ATELIER_QUEUE", "ATELIER_FILM", "ATELIER_INSIDE_QUEUE"):
         own.pop(k, None)
 
     def run(*command, start=False):
@@ -76,13 +76,69 @@ def launch(env, tmp_path):
             return subprocess.Popen(full, env=own, cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         return subprocess.run(full, env=own, cwd=tmp_path, capture_output=True, text=True, timeout=120)
 
-    run.registry = own["ATELIER_REGISTRE"]
+    run.registry = own["ATELIER_REGISTRY"]
+    run.env = own
     return run
 
 
 def entries(file):
     """every entry of a registry file, waiting or running"""
     return [x for group in json.load(open(file)).values() for x in group]
+
+
+def test_registry_can_take_the_words_of_another_program(env, tmp_path):
+    """registry_format.json: the registry is read and written with the words of the program the queue is shared with"""
+    words = {"file": str(tmp_path / "theirs.json"), "waiting": "W", "running": "R", "queues": {"gpu": "card", "cpu": "sums"}, "inside": "THEIR_QUEUE"}
+    (tmp_path / "format.json").write_text(json.dumps(words))
+    (tmp_path / "theirs.json").write_text(
+        json.dumps({"W": [[5.0, os.getpid(), "their film", "card"], [6.0, os.getpid(), "old job"]], "R": [[1.0, os.getpid(), "x", "sums"]]})
+    )
+    code = (
+        "import json, os; from atelier.render import queue as q\n"
+        "print(json.dumps([q.REGISTRY, q.registry(lambda r: json.loads(json.dumps(r))), q.FORMAT['inside']]))\n"
+        "q.registry(lambda r: r['waiting'].append([7.0, os.getppid(), 'mine', 'cpu']))"
+    )
+    own = {k: v for k, v in env.items() if k != "ATELIER_REGISTRY"} | {"ATELIER_REGISTRY_FORMAT": str(tmp_path / "format.json")}
+    r = subprocess.run([sys.executable, "-c", code], env=own, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    file, seen, inside = json.loads(r.stdout)
+    assert file == words["file"] and inside == "THEIR_QUEUE"
+    assert [x[2:] for x in seen["waiting"]] == [["their film", "gpu"], ["old job", "gpu"]], (
+        "their queue names are read as ours; a job without a queue counts as gpu"
+    )
+    assert [x[2:] for x in seen["running"]] == [["x", "cpu"]]
+    written = json.loads((tmp_path / "theirs.json").read_text())
+    assert sorted(written) == ["R", "W"] and [x[3] for x in written["W"]] == ["card", "card", "sums"], "and written back with their words"
+
+
+def test_a_job_started_by_the_other_program_does_not_wait_again(launch, tmp_path):
+    (tmp_path / "format.json").write_text(json.dumps({"inside": "THEIR_QUEUE"}))
+    r = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "atelier.render.queue",
+            sys.executable,
+            "-c",
+            "import os; print(os.environ.get('ATELIER_INSIDE_QUEUE'), os.environ.get('THEIR_QUEUE'))",
+        ],
+        env=launch.env | {"ATELIER_REGISTRY_FORMAT": str(tmp_path / "format.json")},
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert r.stdout.split() == ["1", "1"], "a job of this queue carries both marks"
+    assert not os.path.exists(launch.registry) or not entries(launch.registry)
+    r = subprocess.run(
+        [sys.executable, "-m", "atelier.render.queue", sys.executable, "-c", "print('ran')"],
+        env=launch.env | {"ATELIER_REGISTRY_FORMAT": str(tmp_path / "format.json"), "THEIR_QUEUE": "1", "ATELIER_REGISTRY": str(tmp_path / "untouched.json")},
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert r.stdout.split() == ["ran"] and not os.path.exists(tmp_path / "untouched.json"), "inside their queue: run at once, no registry"
 
 
 def test_queue_is_chosen_from_the_command(queue, queues):
@@ -247,7 +303,7 @@ def test_fingerprint_follows_code_and_visuals(final, film):
     untouched = package_watch()
     before = final.fingerprint("story")
     assert len(before) == 32 and before == final.fingerprint("story")
-    code, visual = film + "/fingerprint_trial.py", film + "/visuels/fingerprint_trial.png"
+    code, visual = film + "/fingerprint_trial.py", film + "/visuals/fingerprint_trial.png"
     try:
         open(code, "w").write("X = 1\n")
         with_code = final.fingerprint("story")
@@ -302,10 +358,10 @@ def streams(file):
 
 
 def write_montage(film, shots=None):
-    """copies tests/montages/tour_saga.py in the film as the montage of these tests, keeping only the first `shots` shots"""
-    lines = open(HERE + "/montages/tour_saga.py", encoding="utf-8").read().split("\n")
+    """copies tests/montages/tour_dark_epic.py in the film as the montage of these tests, keeping only the first `shots` shots"""
+    lines = open(HERE + "/montages/tour_dark_epic.py", encoding="utf-8").read().split("\n")
     where = [i for i, line in enumerate(lines) if line.strip().startswith("P(")]
-    assert len(where) >= 6, "tour_saga.py no longer has one shot per line: adapt write_montage"
+    assert len(where) >= 6, "tour_dark_epic.py no longer has one shot per line: adapt write_montage"
     dropped = set(where[shots:]) if shots else set()
     with open(f"{film}/{MONTAGE}.py", "w", encoding="utf-8") as f:
         f.write("\n".join(line for i, line in enumerate(lines) if i not in dropped))
@@ -328,7 +384,7 @@ def render(film, env):
     write_montage(film)
     with open(f"{film}/{SHORT_MONTAGE}.py", "w", encoding="utf-8") as f:
         f.write(
-            'from atelier import project\nfrom atelier.core.montage import P, Chapter\nfrom atelier.core.engine import Photo\n\n\ndef film():\n    return [Chapter("court", "DEMO", 0, [P(Photo("DEMO_0001"), 2), P(Photo("DEMO_0002"), 2, "fondu", 0.5)], fin=0.5)]\n'
+            'from atelier import project\nfrom atelier.core.montage import P, Chapter\nfrom atelier.core.engine import Photo\n\n\ndef film():\n    return [Chapter("short", "DEMO", 0, [P(Photo("DEMO_0001"), 2), P(Photo("DEMO_0002"), 2, "crossfade", 0.5)], end=0.5)]\n'
         )
 
     def run(*more):
@@ -362,12 +418,12 @@ def test_final_writes_the_film(render, film):
     s = streams(f"{film}/{NAME} - 360p.mp4")
     frames = int(s["video"]["nb_read_packets"])
     assert (s["video"]["width"], s["video"]["height"]) == (640, 360)
-    assert abs(frames - 21 * 30) <= 2, "tour_saga lasts 42 beats at 120 per minute: 21 seconds at 30 frames per second"
+    assert abs(frames - 21 * 30) <= 2, "tour_dark_epic lasts 42 beats at 120 per minute: 21 seconds at 30 frames per second"
     assert f"{frames} frames expected" in r.stdout and f"{frames} in {NAME} - 360p.mp4" in r.stdout
     assert "audio" in s and abs(float(s["audio"]["duration"]) - frames / 30) < 0.3, "the sound track runs the length of the film"
     folder = film + "/work/seg360p"
-    assert sorted(os.listdir(folder)) == ["empreinte.txt", "f000.mp4", "f001.mp4", "f002.mp4", "f003.mp4", "f004.mp4", "f005.mp4", "l.txt", "son.m4a"]
-    assert len(open(folder + "/empreinte.txt").read()) == 32
+    assert sorted(os.listdir(folder)) == ["f000.mp4", "f001.mp4", "f002.mp4", "f003.mp4", "f004.mp4", "f005.mp4", "fingerprint.txt", "l.txt", "sound.m4a"]
+    assert len(open(folder + "/fingerprint.txt").read()) == 32
     assert not os.path.exists(f"{film}/{NAME} - 1080p.mp4") and "no 1080p copy" in r.stdout, "a film smaller than 1080p is not blown up"
     assert not os.path.exists(film + "/work/seg4k"), "a trial never touches the 4K segments"
 
@@ -409,7 +465,7 @@ def test_patch_renders_one_segment_and_updates_the_fingerprint(render, film, env
     render.ensure()
     with open(f"{film}/{MONTAGE}.py", "a", encoding="utf-8") as f:
         f.write("\n# a small correction that changes no duration\n")
-    before, old_print = segment_dates(film), open(film + "/work/seg360p/empreinte.txt").read()
+    before, old_print = segment_dates(film), open(film + "/work/seg360p/fingerprint.txt").read()
     os.remove(f"{film}/{NAME} - 360p.mp4")
     r = tool("patch", "1", "--name", NAME, "--montage", MONTAGE, "--size", SMALL, film=film, env=env)
     assert r.returncode == 0, r.stderr[-1500:]
@@ -417,7 +473,7 @@ def test_patch_renders_one_segment_and_updates_the_fingerprint(render, film, env
     assert [f for f in after if after[f] != before[f]] == ["f001.mp4"], "only the segment asked for is rendered again"
     s = streams(f"{film}/{NAME} - 360p.mp4")
     assert int(s["video"]["nb_read_packets"]) in (629, 630) and "audio" in s, "the film is assembled again, with the sound already mixed"
-    assert open(film + "/work/seg360p/empreinte.txt").read() != old_print
+    assert open(film + "/work/seg360p/fingerprint.txt").read() != old_print
     untouched = package_watch()
     r = render()
     untouched()
@@ -475,8 +531,8 @@ def test_patch_legacy_layout(render, film, env):
     after = {f: os.stat(f"{folder}/{f}").st_mtime_ns for f in before}
     assert [f for f in after if after[f] != before[f]] == ["f002.mp4"], "600 frames in the first two segments, the rest in the third"
     s = streams(f"{film}/legacy trial - 360p.mp4")
-    assert int(s["video"]["nb_read_packets"]) in (629, 630) and "audio" not in s, "no son.m4a next to these segments: a silent film"
-    assert not os.path.exists(folder + "/empreinte.txt"), "no fingerprint is invented for segments that never had one"
+    assert int(s["video"]["nb_read_packets"]) in (629, 630) and "audio" not in s, "no sound.m4a next to these segments: a silent film"
+    assert not os.path.exists(folder + "/fingerprint.txt"), "no fingerprint is invented for segments that never had one"
 
 
 @video
@@ -511,7 +567,7 @@ def test_final_refuses_what_it_cannot_do(film, env):
 def test_final_new_montage_renders_everything_again(render, film):
     """the montage changes: the fingerprint no longer matches, old segments are deleted, the film is the new one"""
     render.ensure()
-    before, old_print = segment_dates(film), open(film + "/work/seg360p/empreinte.txt").read()
+    before, old_print = segment_dates(film), open(film + "/work/seg360p/fingerprint.txt").read()
     write_montage(film, shots=3)
     try:
         r = render()
@@ -519,7 +575,7 @@ def test_final_new_montage_renders_everything_again(render, film):
         after = segment_dates(film)
         assert sorted(after) == ["f000.mp4", "f001.mp4", "f002.mp4"], "the segments of the longer film are gone"
         assert all(after[f] != before[f] for f in after), "every segment was rendered again"
-        assert open(film + "/work/seg360p/empreinte.txt").read() != old_print
+        assert open(film + "/work/seg360p/fingerprint.txt").read() != old_print
         frames = int(streams(f"{film}/{NAME} - 360p.mp4")["video"]["nb_read_packets"])
         assert abs(frames - 9 * 30) <= 2 and f"{frames} frames expected" in r.stdout, "three shots: 18 beats, 9 seconds"
         assert "0 already done" in r.stdout and "6 segments deleted" in r.stdout

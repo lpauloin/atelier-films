@@ -3,10 +3,10 @@
     atelier topo_map [--region NAME]
 
 Reads in data/<region>/:
-  haut.npy, cadre.json     the elevation (`atelier elevation`)
+  top.npy, frame.json     the elevation (`atelier elevation`)
   osm.json                 all of OpenStreetMap inside the frame (Overpass answer with "geometry"): water, woods,
                            farmland, glaciers, buildings, roads, tracks, trails
-  noms.json                villages (place) and summits (natural=peak) of OpenStreetMap; if missing, the one of data/route
+  names.json                villages (place) and summits (natural=peak) of OpenStreetMap; if missing, the one of data/route
   topo_map.json            what the film decides for this map (optional, see below)
 Writes in the same folder:
   topo.jpg     the map, M metres per pixel
@@ -48,7 +48,7 @@ M = 4.0  # metres per pixel, unless the settings of the region say otherwise
 
 # colours (blue, green, red)
 PAPER = (222, 238, 243)
-FILLS = (("bois", (178, 214, 190)), ("champ", (196, 232, 238)), ("bati", (190, 212, 232)), ("glace", (250, 240, 222)), ("eau", (222, 186, 120)))
+FILLS = (("wood", (178, 214, 190)), ("field", (196, 232, 238)), ("built", (190, 212, 232)), ("ice", (250, 240, 222)), ("water", (222, 186, 120)))
 CONTOURS = ((40.0, 0.75, 0.55), (200.0, 1.7, 0.95))  # (interval in metres, thickness, opacity): thin lines, index lines
 LIGHTER_ABOVE = (3600, 1200)  # the paper gets lighter from 3600 to 4800 m
 ICE_ABOVE = (4700, 300)  # contour lines turn from brown to blue from 4700 to 5000 m
@@ -87,7 +87,7 @@ def draw_map(R):
     D = R.folder
     s, F = settings(R.name), frame(R)
     unnamed = tuple(s["unnamed"]) if "unnamed" in s else tuple(n.lower() for n in R.stages)
-    names = D + "noms.json" if os.path.exists(D + "noms.json") else paths.DATA + "/route/noms.json"
+    names = D + "names.json" if os.path.exists(D + "names.json") else paths.DATA + "/route/names.json"
     for path, what in (
         (D + "osm.json", "OpenStreetMap inside the frame of the region"),
         (names, "villages and summits of OpenStreetMap"),
@@ -117,21 +117,21 @@ def draw_map(R):
     g = shading.slope(z)
     ice = np.clip((z - ICE_ABOVE[0]) / ICE_ABOVE[1], 0, 1)[..., None]
     col = np.float32((78, 120, 176)) * (1 - ice) + np.float32((190, 130, 70)) * ice
-    for pas, ep, al in CONTOURS:
-        a = np.clip(ep - shading.contour_distance(z, pas, g) + 0.5, 0, 1) * al * np.clip(pas / g / 3.2, 0.15, 1)
+    for step, ep, al in CONTOURS:
+        a = np.clip(ep - shading.contour_distance(z, step, g) + 0.5, 0, 1) * al * np.clip(step / g / 3.2, 0.15, 1)
         o = o * (1 - a[..., None]) + col * a[..., None]
     o = np.clip(o, 0, 255).astype(np.uint8)
 
     # water, roads, dashed trails, houses
-    osm_raster.draw_lines(o, S.get("ruis", []), (205, 150, 70), 2)
-    osm_raster.draw_lines(o, S.get("riv", []), (200, 140, 55), 7)
-    osm_raster.draw_lines(o, S.get("piste", []), (120, 140, 150), 3)
-    osm_raster.draw_lines(o, S.get("route", []), (70, 110, 170), 7)
-    osm_raster.draw_lines(o, S.get("route", []), (120, 215, 255), 4)
-    for p in S.get("sent", []):
+    osm_raster.draw_lines(o, S.get("stream", []), (205, 150, 70), 2)
+    osm_raster.draw_lines(o, S.get("river", []), (200, 140, 55), 7)
+    osm_raster.draw_lines(o, S.get("track", []), (120, 140, 150), 3)
+    osm_raster.draw_lines(o, S.get("road", []), (70, 110, 170), 7)
+    osm_raster.draw_lines(o, S.get("road", []), (120, 215, 255), 4)
+    for p in S.get("trail", []):
         for a, b in route.dashes(p.reshape(-1, 2) / 8.0, *TRAIL_DASH):
             cv2.line(o, tuple(int(v * 8) for v in a), tuple(int(v * 8) for v in b), (60, 60, 70), 2, cv2.LINE_AA, route.SUBPIXEL)
-    osm_raster.fill(o, S.get("mais", []), (50, 45, 95))
+    osm_raster.fill(o, S.get("house", []), (50, 45, 95))
 
     # the names: summits first, then villages; never two names too close, never a stage of the journey
     V = []
@@ -139,25 +139,25 @@ def draw_map(R):
         t = e["tags"]
         n = osm_raster.place_name(t, s.get("renames"), s.get("drop", ()))
         x, y = pixels(e["lat"], e["lon"])
-        pic = t.get("natural") == "peak"
+        peak = t.get("natural") == "peak"
         if (
             not n
             or not (60 < x < W - 60 and 60 < y < H - 60)
             or any(q in n.lower() for q in unnamed)
-            or not osm_raster.far_enough(x, y, V, BETWEEN_NAMES if not pic else BETWEEN_SUMMITS)
+            or not osm_raster.far_enough(x, y, V, BETWEEN_NAMES if not peak else BETWEEN_SUMMITS)
         ):
             continue
         V.append((x, y))
-        if pic:
+        if peak:
             cv2.fillPoly(o, [np.int32([[x, y - 12], [x - 11, y + 8], [x + 11, y + 8]])], (40, 40, 45), cv2.LINE_AA)
         road_map.write_text(
             o,
-            n + (f"  {int(float(t['ele']))} m" if pic and t.get("ele", "").replace(".", "").isdigit() else ""),
+            n + (f"  {int(float(t['ele']))} m" if peak and t.get("ele", "").replace(".", "").isdigit() else ""),
             x,
-            y + (30 if pic else -20),
-            34 if pic else 30,
+            y + (30 if peak else -20),
+            34 if peak else 30,
             0.0,
-            cen=True,
+            centred=True,
         )
     o = osm_raster.vivid(o)
     cv2.imwrite(D + "topo.jpg", o, [cv2.IMWRITE_JPEG_QUALITY, 92])

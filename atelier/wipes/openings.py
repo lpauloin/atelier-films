@@ -73,10 +73,10 @@ def arch(A, B, e, shape, rule=None):
     f = (M.astype(np.float32) / 255 * min(1.0, e * 6))[..., None]
     o = (A * (1 - f) + B * f).astype(np.uint8)
     if e < 0.97 and rule:
-        lig = np.zeros((H, W), np.float32)
-        cv2.polylines(lig, [np.int32(c + (x0, y0))], False, 1.0, max(3, int(H * 0.008)), cv2.LINE_AA)
-        cv2.line(lig, (x0, y0 + h), (x0 + w, y0 + h), 1.0, max(3, int(H * 0.008)), cv2.LINE_AA)
-        o = rule(o, lig * min(1.0, e * 6))
+        line = np.zeros((H, W), np.float32)
+        cv2.polylines(line, [np.int32(c + (x0, y0))], False, 1.0, max(3, int(H * 0.008)), cv2.LINE_AA)
+        cv2.line(line, (x0, y0 + h), (x0 + w, y0 + h), 1.0, max(3, int(H * 0.008)), cv2.LINE_AA)
+        o = rule(o, line * min(1.0, e * 6))
     return o
 
 

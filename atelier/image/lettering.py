@@ -80,7 +80,7 @@ def build(text, output, weight=900, N=REFERENCE, spacing=0.09, slope=0.62, flat=
         e = q[s]
         F.append(np.stack([e[:, j], e[:, i], e[:, i] + n, e[:, j] + n], 1))
     F = np.concatenate(F).astype(np.int32)
-    np.savez_compressed(output, v=V, f=F, nf=int(ok.sum()), large=w / cap)
+    np.savez_compressed(output, v=V, f=F, nf=int(ok.sum()), width=w / cap)
     print(text, "points", len(V), "faces", len(F), "width/height", round(w / cap, 2))
     return len(V), len(F), w / cap
 

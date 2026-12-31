@@ -2,28 +2,28 @@
 
     atelier rhythm
 
-Reads every `musique/*.wav` of the film and writes `work/rythme.json`, which the montage reads to put each
+Reads every `music/*.wav` of the film and writes `work/rhythm.json`, which the montage reads to put each
 shot on a beat. Without music: a silent rhythm at 100 bpm, named S100, and the film is rendered without sound.
 
 When a tempo is wrong (most often twice or half the real one), give the expected range in
-`musique/tempos.json`:
+`music/tempos.json`:
 
     {"AB1": [70, 92], "AB": [100, 130]}
 
 The key is the beginning of the file name; the longest matching key wins. Without a range, the tempo is
 searched between 70 and 170 bpm.
 
-Format of work/rythme.json: one entry per piece, under the file name without ".wav".
+Format of work/rhythm.json: one entry per piece, under the file name without ".wav".
 
-    {"AB1": {"dur": 183.4,              length of the piece, in seconds
+    {"AB1": {"duration": 183.4,              length of the piece, in seconds
              "bpm": 96.0,               tempo: 60 / median gap between two beats
-             "temps": [0.37, 0.995, …], the time of each beat, in seconds from the start of the file
-             "mesures": [0.37, 2.87, …],the time of the first beat of each bar (one beat out of four)
+             "beats": [0.37, 0.995, …], the time of each beat, in seconds from the start of the file
+             "bars": [0.37, 2.87, …],the time of the first beat of each bar (one beat out of four)
              "db": [-14.2, …],          mean level (RMS, dB) of each bar: one value fewer than there are bars
              "grave": [31.5, …],        bass energy (20 to 130 Hz, dB) of each bar
              "force": [2.31, …]}}       sharpness of the attack on each beat (in standard deviations of the novelty)
 
-Bars always have four beats. The silent rhythm only has "dur", "bpm", "temps" and "mesures".
+Bars always have four beats. The silent rhythm only has "duration", "bpm", "beats" and "bars".
 
 The algorithm, with no dependency other than numpy and ffmpeg:
 
@@ -52,7 +52,7 @@ from atelier.media import ffmpeg
 
 SR, HOP, N = 22050, 256, 1024  # samples per second; step between two windows; window size
 FPS = SR / HOP  # windows per second
-DEFAULT_RANGE = (70, 170)  # tempo range (bpm) when musique/tempos.json says nothing
+DEFAULT_RANGE = (70, 170)  # tempo range (bpm) when music/tempos.json says nothing
 MIN_SECONDS = 2.0  # below this there is no rhythm to find
 OTHER_FORMATS = (".mp3", ".m4a", ".aac", ".flac", ".aif", ".aiff", ".ogg")  # music that must be converted to WAV first
 
@@ -146,7 +146,7 @@ def downbeat(b, o, gr):
 
 
 def analyze(path):
-    """Return (name of the piece, its entry for work/rythme.json: dur, bpm, temps, mesures, db, grave, force)."""
+    """Return (name of the piece, its entry for work/rhythm.json: duration, bpm, beats, bars, db, grave, force)."""
     x = read(path)
     if len(x) < MIN_SECONDS * SR:
         raise SystemExit(f"music too short to find a rhythm in it ({len(x) / SR:.1f} s): {path}")
@@ -159,26 +159,26 @@ def analyze(path):
     bt = b / FPS + N / 2 / SR  # in seconds, at the middle of the window
     ms = bt[d::4]
     rms = [float(20 * np.log10(np.sqrt((x[int(u * SR) : int(v * SR)] ** 2).mean()) + 1e-6)) for u, v in zip(ms[:-1], ms[1:])]
-    bas = [float(10 * np.log10((S[int(u * FPS) : int(v * FPS), 1:7] ** 2).mean() + 1e-6)) for u, v in zip(ms[:-1], ms[1:])]
+    bass = [float(10 * np.log10((S[int(u * FPS) : int(v * FPS), 1:7] ** 2).mean() + 1e-6)) for u, v in zip(ms[:-1], ms[1:])]
     return os.path.basename(path)[:-4], dict(
-        dur=len(x) / SR,
+        duration=len(x) / SR,
         bpm=float(60 / np.median(np.diff(bt))),
-        temps=[round(float(v), 3) for v in bt],
-        mesures=[round(float(v), 3) for v in ms],
+        beats=[round(float(v), 3) for v in bt],
+        bars=[round(float(v), 3) for v in ms],
         db=[round(v, 1) for v in rms],
-        grave=[round(v, 1) for v in bas],
-        force=[round(float(v), 2) for v in hi],
+        bass=[round(v, 1) for v in bass],
+        strength=[round(float(v), 2) for v in hi],
     )
 
 
 def silent_rhythm():
     """Return the rhythm of a film without music: half an hour at 100 bpm, under the name S100."""
-    return {"S100": {"dur": 1800, "bpm": 100, "temps": [round(i * 0.6, 3) for i in range(3000)], "mesures": [round(i * 2.4, 3) for i in range(750)]}}
+    return {"S100": {"duration": 1800, "bpm": 100, "beats": [round(i * 0.6, 3) for i in range(3000)], "bars": [round(i * 2.4, 3) for i in range(750)]}}
 
 
 def music_files(film=None):
-    """Return the musique/*.wav files of the film, sorted by name."""
-    return sorted(glob.glob(glob.escape(film or project.D) + "/musique/*.wav"))
+    """Return the music/*.wav files of the film, sorted by name."""
+    return sorted(glob.glob(glob.escape(film or project.D) + "/music/*.wav"))
 
 
 def compute(paths, processes=5):
@@ -192,10 +192,10 @@ def print_summary(R):
     """Print, for each piece: length, tempo, number of bars, level and bass per group of four bars."""
     for n, r in R.items():
         print(
-            f"{n:14s} {r['dur']:.0f}s bpm {r['bpm']:.1f} bars {len(r['mesures'])}\n  dB/4 bars",
+            f"{n:14s} {r['duration']:.0f}s bpm {r['bpm']:.1f} bars {len(r['bars'])}\n  dB/4 bars",
             [round(float(np.mean(r["db"][i : i + 4]))) for i in range(0, len(r["db"]), 4)],
             "\n  bass     ",
-            [round(float(np.mean(r["grave"][i : i + 4]))) for i in range(0, len(r["grave"]), 4)],
+            [round(float(np.mean(r["bass"][i : i + 4]))) for i in range(0, len(r["bass"]), 4)],
         )
 
 
@@ -203,20 +203,20 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier rhythm", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.parse_args(argv)
     film = project.D
-    if not any(os.path.isdir(f"{film}/{d}") for d in ("musique", "originaux")):
-        raise SystemExit(f"{film} is not a film folder (neither musique/ nor originaux/): go there, or run `atelier --folder FILM rhythm`")
+    if not any(os.path.isdir(f"{film}/{d}") for d in ("music", "originals")):
+        raise SystemExit(f"{film} is not a film folder (neither music/ nor originals/): go there, or run `atelier --folder FILM rhythm`")
     os.makedirs(film + "/work", exist_ok=True)
     paths = music_files(film)
     if not paths:
-        with open(film + "/work/rythme.json", "w") as f:
+        with open(film + "/work/rhythm.json", "w") as f:
             json.dump(silent_rhythm(), f)
-        print("no music in musique/: silent rhythm S100 (100 bpm); the film will be rendered without sound")
-        others = sorted(x for x in os.listdir(film + "/musique") if x.lower().endswith(OTHER_FORMATS + (".wav",))) if os.path.isdir(film + "/musique") else []
+        print("no music in music/: silent rhythm S100 (100 bpm); the film will be rendered without sound")
+        others = sorted(x for x in os.listdir(film + "/music") if x.lower().endswith(OTHER_FORMATS + (".wav",))) if os.path.isdir(film + "/music") else []
         if others:
             print(f"  ({', '.join(others)}: only files ending in .wav are read; convert with  ffmpeg -i music.mp3 music.wav)")
         return 0
     R = compute(paths)
-    with open(film + "/work/rythme.json", "w") as f:
+    with open(film + "/work/rhythm.json", "w") as f:
         json.dump(R, f)
     print_summary(R)
     return 0

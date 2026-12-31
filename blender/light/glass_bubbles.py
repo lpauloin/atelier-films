@@ -1,6 +1,6 @@
 """glass_bubbles.py: THE TIME BUBBLES: large glass spheres float in a blue night above the water; each one holds a frozen moment in volume (wedding film C).
 Usage: blender -b --factory-startup -P glass_bubbles.py -- scenario.json out_dir 0,1,2… width height samples   (0,1,2… = the frames to render)
-Scenario: bulles [{c [x, y, z], lacet (yaw), couches (layers) [{img, masque, z, ap}], f, sol, decor}]: radius 1; the original lens of the photo is at (0, -REC, 0) inside the bubble and looks toward +y; each layer is projected from it, the background follows the wall
+Scenario: bubbles [{c [x, y, z], lacet (yaw), layers (layers) [{img, masque, z, ap}], f, sol, decor}]: radius 1; the original lens of the photo is at (0, -PULLBACK, 0) inside the bubble and looks toward +y; each layer is projected from it, the background follows the wall
            cam [[x, y, z, target x, y, z, focal length mm, shift x, y, aperture, focus distance, roll]], verre [[presence of the glass 0..1 per frame] per bubble], lum [[brightness per frame] per bubble], tau [inner time per frame]"""
 
 import bpy, sys, os, json, math, time, numpy as np
@@ -11,7 +11,7 @@ from bl_setup import frame_list_args, cycles_scene, not_cpu, linker
 from bl_materials import node_of_type as tr
 
 a, S, OUT, IM, W, H, SP = frame_list_args()
-REC = S["rec"]
+PULLBACK = S["pullback"]
 sc, pr, cy = cycles_scene(not_cpu)
 cy.samples = SP
 cy.use_denoising = True
@@ -32,7 +32,7 @@ sc.render.image_settings.file_format = "JPEG"
 sc.render.image_settings.quality = 96
 cy.filter_width = 1.2
 sc.render.use_persistent_data = True
-g = np.random.default_rng(S.get("graine", 7))
+g = np.random.default_rng(S.get("seed", 7))
 # ---- blue night: glow just above the water, stars
 w = bpy.data.worlds.new("w")
 sc.world = w
@@ -57,11 +57,11 @@ q = e.new(0.30)
 q.color = (0.003, 0.018, 0.095, 1)
 
 
-lie = linker(sc)
+link = linker(sc)
 
 
-def princ(nom, c, ru=0.3, me=0.0, em=0.0, **k):
-    m = bpy.data.materials.new(nom)
+def princ(name, c, ru=0.3, me=0.0, em=0.0, **k):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     q = tr(m.node_tree.nodes, "BSDF_PRINCIPLED")
     q.inputs["Base Color"].default_value = (*c, 1)
@@ -74,10 +74,10 @@ def princ(nom, c, ru=0.3, me=0.0, em=0.0, **k):
     return m
 
 
-def relief_mat(m, ech, f, dist):
+def relief_mat(m, scale, f, dist):
     N = m.node_tree
     no = N.nodes.new("ShaderNodeTexNoise")
-    no.inputs["Scale"].default_value = ech
+    no.inputs["Scale"].default_value = scale
     no.inputs["Detail"].default_value = 3.0
     b = N.nodes.new("ShaderNodeBump")
     b.inputs["Strength"].default_value = f
@@ -87,15 +87,15 @@ def relief_mat(m, ech, f, dist):
     return m
 
 
-def maille(nom, v, f, m, lisse=True):
-    me = bpy.data.meshes.new(nom)
+def mesh(name, v, f, m, smooth=True):
+    me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
     me.materials.append(m)
-    me.polygons.foreach_set("use_smooth", [lisse] * len(me.polygons))
+    me.polygons.foreach_set("use_smooth", [smooth] * len(me.polygons))
     return me
 
 
-def sphere(nom, r, m, seg=96, an=48):
+def sphere(name, r, m, seg=96, an=48):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=an, radius=r)
     o = bpy.context.object
     me = o.data
@@ -106,9 +106,9 @@ def sphere(nom, r, m, seg=96, an=48):
 
 
 # ---- water
-if S.get("eau") is not None:
-    bpy.ops.mesh.primitive_plane_add(size=500, location=(0, 0, S["eau"]))
-    m = relief_mat(princ("eau", (0.002, 0.010, 0.045), 0.06), 1.6, 0.32, 0.10)
+if S.get("water") is not None:
+    bpy.ops.mesh.primitive_plane_add(size=500, location=(0, 0, S["water"]))
+    m = relief_mat(princ("water", (0.002, 0.010, 0.045), 0.06), 1.6, 0.32, 0.10)
     bpy.context.object.data.materials.append(m)
     N = m.node_tree.nodes
     L = m.node_tree.links.new
@@ -126,21 +126,21 @@ if S.get("eau") is not None:
     L(tr(N, "BSDF_PRINCIPLED").outputs[0], mx.inputs[1])
     L(em.outputs[0], mx.inputs[2])
     L(mx.outputs[0], o_.inputs[0])
-am = princ("etoile", (0.75, 0.87, 1.0), 0.4, 0, 5.0)
+am = princ("star", (0.75, 0.87, 1.0), 0.4, 0, 5.0)
 ET = sphere("e", 1.0, am, 8, 6)
-amc = princ("lueur", (1.0, 0.74, 0.42), 0.4, 0, 8.0)
+amc = princ("glow", (1.0, 0.74, 0.42), 0.4, 0, 8.0)
 EC = sphere("e", 1.0, amc, 12, 8)
-for i in range(S.get("etoiles", 420)):
+for i in range(S.get("stars", 420)):
     t, u = g.uniform(0, 6.283), g.uniform(0.02, 0.75)
     R = 90.0
-    o = lie(bpy.data.objects.new("e", ET))
+    o = link(bpy.data.objects.new("e", ET))
     o.location = (R * math.cos(t) * math.cos(u), 12 + R * math.sin(t) * math.cos(u), R * math.sin(u))
     o.scale = (g.uniform(0.03, 0.07),) * 3
 
 
 # ---- thin glass: real refraction through the thickness, slight iridescent film, bright rim; `presence` dissolves the glass before the camera passes through it
-def verre():
-    m = bpy.data.materials.new("verre")
+def glass():
+    m = bpy.data.materials.new("glass")
     m.use_nodes = True
     nt = m.node_tree
     N = nt.nodes
@@ -184,24 +184,24 @@ def verre():
     pr.outputs[0].default_value = 1.0
     pv = pr.outputs[0]
     lp = N.new("ShaderNodeLightPath")
-    vu = ma("MULTIPLY", pv, ma("SUBTRACT", 1.0, lp.outputs["Is Shadow Ray"]))
+    seen = ma("MULTIPLY", pv, ma("SUBTRACT", 1.0, lp.outputs["Is Shadow Ray"]))
     a1 = N.new("ShaderNodeMixShader")
     b1 = N.new("ShaderNodeMapRange")
     b1.interpolation_type = "SMOOTHSTEP"
     b1.inputs[1].default_value = 0.74
     b1.inputs[2].default_value = 0.93
     L(fa_, b1.inputs[0])
-    L(ma("MULTIPLY", b1.outputs[0], ma("MULTIPLY", vu, 0.8)), a1.inputs[0])
+    L(ma("MULTIPLY", b1.outputs[0], ma("MULTIPLY", seen, 0.8)), a1.inputs[0])
     L(tp.outputs[0], a1.inputs[1])
     L(rf.outputs[0], a1.inputs[2])
     fr = ma("ADD", 0.035, ma("MULTIPLY", ma("POWER", fa_, 4.0), 0.75))
     a2 = N.new("ShaderNodeMixShader")
-    L(ma("MULTIPLY", fr, vu), a2.inputs[0])
+    L(ma("MULTIPLY", fr, seen), a2.inputs[0])
     L(a1.outputs[0], a2.inputs[1])
     L(gl.outputs[0], a2.inputs[2])
     em = N.new("ShaderNodeEmission")
     em.inputs[0].default_value = (0.16, 0.48, 1.0, 1)
-    L(ma("MULTIPLY", ma("POWER", fa_, 7.0), ma("MULTIPLY", vu, 0.55)), em.inputs[1])
+    L(ma("MULTIPLY", ma("POWER", fa_, 7.0), ma("MULTIPLY", seen, 0.55)), em.inputs[1])
     ad = N.new("ShaderNodeAddShader")
     tc = N.new("ShaderNodeTexCoord")
     ge = N.new("ShaderNodeNewGeometry")
@@ -224,7 +224,7 @@ def verre():
     rim.inputs[2].default_value = 0.90
     L(fa_, rim.inputs[0])
     so_ = ma("MULTIPLY", so_, rim.outputs[0])  # at the rim only: nothing passes in front of the picture
-    so_ = ma("MULTIPLY", so_, ma("MULTIPLY", vu, ma("SUBTRACT", 1.0, ma("MULTIPLY", ge.outputs["Backfacing"], 0.8))))
+    so_ = ma("MULTIPLY", so_, ma("MULTIPLY", seen, ma("SUBTRACT", 1.0, ma("MULTIPLY", ge.outputs["Backfacing"], 0.8))))
     e2 = N.new("ShaderNodeEmission")
     e2.inputs[0].default_value = (0.70, 0.88, 1.0, 1)
     L(so_, e2.inputs[1])
@@ -237,30 +237,30 @@ def verre():
     return m, pv
 
 
-def coque(m):
-    return sphere("coque", 1.0, m, 160, 80)
+def shell(m):
+    return sphere("shell", 1.0, m, 160, 80)
 
 
 # ---- projected photo
-def couche(c, f, nom, par):
+def layer(c, f, name, par):
     ap = c["ap"]
-    de = c.get("deborde", 0.0)
+    de = c.get("bleed", 0.0)
     z = c["z"]
-    carte = np.load(z) if isinstance(z, str) else None
-    h, w_ = carte.shape if carte is not None else (110, 164)
+    depth_map = np.load(z) if isinstance(z, str) else None
+    h, w_ = depth_map.shape if depth_map is not None else (110, 164)
     u, v = np.meshgrid(np.linspace(-de, 1 + de, w_), np.linspace(-de, 1 + de, h))
     D = np.stack([(u - 0.5) / f, np.ones_like(u), -(v - 0.5) / ap / f], -1)
     n2 = (D**2).sum(-1)
-    rr = c.get("paroi", 0.955)
-    b = -REC
-    paroi = (-b + np.sqrt(np.maximum(0, b * b - n2 * (REC * REC - rr * rr)))) / n2
-    zz = paroi if carte is None else np.minimum(carte, paroi - c.get("marge", 0.02))
+    rr = c.get("shell", 0.955)
+    b = -PULLBACK
+    shell = (-b + np.sqrt(np.maximum(0, b * b - n2 * (PULLBACK * PULLBACK - rr * rr)))) / n2
+    zz = shell if depth_map is None else np.minimum(depth_map, shell - c.get("margin", 0.02))
     co = D * zz[..., None]
-    co[..., 1] -= REC
+    co[..., 1] -= PULLBACK
     n = np.arange(h * w_).reshape(h, w_)
     q = np.stack([n[1:, :-1], n[1:, 1:], n[:-1, 1:], n[:-1, :-1]], -1).reshape(-1, 4)
-    if c["masque"] and carte is not None:
-        im = bpy.data.images.load(c["masque"], check_existing=True)
+    if c["mask"] and depth_map is not None:
+        im = bpy.data.images.load(c["mask"], check_existing=True)
         iw, ih = im.size
         p = np.empty(iw * ih * im.channels, np.float32)
         im.pixels.foreach_get(p)
@@ -271,7 +271,7 @@ def couche(c, f, nom, par):
         for _ in range(3):
             G = G | np.roll(G, 1, 0) | np.roll(G, -1, 0) | np.roll(G, 1, 1) | np.roll(G, -1, 1)
         q = q[G.reshape(-1)[q].any(1)]
-    me = bpy.data.meshes.new(nom)
+    me = bpy.data.meshes.new(name)
     me.vertices.add(h * w_)
     me.vertices.foreach_set("co", co.reshape(-1, 3).astype(np.float32).ravel())
     me.loops.add(q.size)
@@ -283,7 +283,7 @@ def couche(c, f, nom, par):
     pe = c.get("pad", 0.0)
     uv = np.stack([(u + pe) / (1 + 2 * pe), 1 - (v + pe) / (1 + 2 * pe)], -1).reshape(-1, 2)[q.ravel()]
     me.uv_layers.new().data.foreach_set("uv", uv.astype(np.float32).ravel())
-    m = bpy.data.materials.new(nom)
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     N = nt.nodes
@@ -317,35 +317,35 @@ def couche(c, f, nom, par):
         mc.inputs[0].default_value = 0.0
         L(mc.outputs[0], em.inputs[0])
         f2 = mc.inputs[0]
-    if c["masque"]:
-        bo = np.minimum(np.minimum(u, 1 - u), np.minimum(v if c.get("haut", 1) else 9.0, 1 - v) * 0.7) / c.get("bord", 0.07)
+    if c["mask"]:
+        bo = np.minimum(np.minimum(u, 1 - u), np.minimum(v if c.get("top", 1) else 9.0, 1 - v) * 0.7) / c.get("border", 0.07)
         al = np.clip(bo, 0, 1)
         al = al * al * (3 - 2 * al)
-        at = me.attributes.new("bord", "FLOAT", "POINT")
+        at = me.attributes.new("border", "FLOAT", "POINT")
         at.data.foreach_set("value", al.astype(np.float32).ravel())
         ab = N.new("ShaderNodeAttribute")
-        ab.attribute_name = "bord"
+        ab.attribute_name = "border"
         mu = N.new("ShaderNodeMath")
         mu.operation = "MULTIPLY"
         L(ab.outputs["Fac"], mu.inputs[1])
-    if c["masque"]:
+    if c["mask"]:
         x = N.new("ShaderNodeTexImage")
-        x.image = bpy.data.images.load(c["masque"], check_existing=True)
+        x.image = bpy.data.images.load(c["mask"], check_existing=True)
         x.image.colorspace_settings.name = "Non-Color"
         x.extension = "EXTEND"
         L(x.outputs[0], mu.inputs[0])
         L(mu.outputs[0], mx.inputs[0])
     elif de:  # the set fades into the night beyond the frame
-        d = np.maximum(np.maximum(np.abs(u - 0.5), np.abs(v - 0.5)) - 0.51, 0) / (c.get("perd", de) - 0.02)
+        d = np.maximum(np.maximum(np.abs(u - 0.5), np.abs(v - 0.5)) - 0.51, 0) / (c.get("fade_end", de) - 0.02)
         al = np.clip(1 - d, 0, 1)
         al = al * al * (3 - 2 * al)
-        at = me.attributes.new("fondu", "FLOAT", "POINT")
+        at = me.attributes.new("crossfade", "FLOAT", "POINT")
         at.data.foreach_set("value", al.astype(np.float32).ravel())
         x = N.new("ShaderNodeAttribute")
-        x.attribute_name = "fondu"
+        x.attribute_name = "crossfade"
         L(x.outputs["Fac"], mx.inputs[0])
     me.materials.append(m)
-    ob = lie(bpy.data.objects.new(nom, me))
+    ob = link(bpy.data.objects.new(name, me))
     ob.parent = par
     ob.visible_diffuse = False
     return em.inputs[1], f2, IMV
@@ -364,13 +364,13 @@ PAL = [
         )
     )
 ]
-feuille = lambda m, la: maille(
+leaf = lambda m, la: mesh(
     "f",
     [(x, s * la / 2, 0.22 * (x * x * 4 - 0.3)) for x in (-0.5, -0.25, 0, 0.25, 0.5) for s in (-1, 1)],
     [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(4)],
     m,
 )
-CONF = [feuille(m, 0.45 + 0.3 * (i % 2)) for i, m in enumerate(PAL)]
+CONF = [leaf(m, 0.45 + 0.3 * (i % 2)) for i, m in enumerate(PAL)]
 BAL = [
     sphere("bal", 1.0, princ("b%d" % i, c, 0.22, 0, 0.05, **{"Coat Weight": 0.6}), 28, 16)
     for i, c in enumerate(((0.80, 0.88, 0.98), (0.30, 0.60, 0.95), (0.05, 0.24, 0.85), (0.02, 0.55, 0.72)))
@@ -388,16 +388,16 @@ def lamp(c):
 
 
 LAM = [lamp(c) for c in ((0.02, 0.11, 0.85), (0.02, 0.45, 0.75), (0.60, 0.78, 1.0))]
-SOL = dict(
-    eau=relief_mat(princ("eau2", (0.006, 0.035, 0.11), 0.05), 14.0, 0.35, 0.02),
+GROUNDS = dict(
+    water=relief_mat(princ("eau2", (0.006, 0.035, 0.11), 0.05), 14.0, 0.35, 0.02),
     nacre=relief_mat(princ("nacre", (0.05, 0.16, 0.42), 0.20), 40.0, 0.4, 0.01),
-    herbe=relief_mat(princ("herbe", (0.02, 0.07, 0.10), 0.8), 120.0, 1.0, 0.03),
-    pave=relief_mat(princ("pave", (0.03, 0.09, 0.26), 0.22), 60.0, 0.5, 0.008),
+    grass=relief_mat(princ("grass", (0.02, 0.07, 0.10), 0.8), 120.0, 1.0, 0.03),
+    paving=relief_mat(princ("pave", (0.03, 0.09, 0.26), 0.22), 60.0, 0.5, 0.008),
 )
 ZS = -0.665
 
 
-def calotte(mat):
+def dome(mat):
     """bottom of the bubble: a flat surface, set in the glass bowl"""
     n = 72
     r1 = 0.972
@@ -415,33 +415,33 @@ def calotte(mat):
         for i in range(n):
             p, q_ = 1 + j * n, 1 + (j + 1) * n
             F.append((p + i, q_ + i, q_ + (i + 1) % n, p + (i + 1) % n))
-    return maille("calotte", V, F, mat, False)
+    return mesh("dome", V, F, mat, False)
 
 
-def hors(p, f, de=0.05):
+def outside(p, f, de=0.05):
     """outside the field of the photo (seen from the original lens)"""
-    d = p[1] + REC
+    d = p[1] + PULLBACK
     return d < 0.12 or abs(p[0]) > (0.5 + de) * d / f + 0.03 or abs(p[2]) > (0.5 + de) * d / f * 9 / 16 + 0.03
 
 
 B = []
 MOB = []
-for i, b in enumerate(S["bulles"]):
-    par = lie(bpy.data.objects.new("bulle%d" % i, None))
+for i, b in enumerate(S["bubbles"]):
+    par = link(bpy.data.objects.new("bulle%d" % i, None))
     par.location = b["c"]
-    par.rotation_euler = (0, 0, b["lacet"])
-    mv, pv = verre()
-    co = lie(bpy.data.objects.new("verre%d" % i, coque(mv)))
+    par.rotation_euler = (0, 0, b["yaw"])
+    mv, pv = glass()
+    co = link(bpy.data.objects.new("verre%d" % i, shell(mv)))
     co.parent = par
     f = b["f"]
-    ems = [couche(c, f, "p%d_%d" % (i, k), par) for k, c in enumerate(b["couches"])]
-    ca_ = lie(bpy.data.objects.new("sol", calotte(SOL[b["sol"]])))
+    ems = [layer(c, f, "p%d_%d" % (i, k), par) for k, c in enumerate(b["layers"])]
+    ca_ = link(bpy.data.objects.new("ground", dome(GROUNDS[b["ground"]])))
     ca_.parent = par
     l = bpy.data.lights.new("l", "AREA")
     l.size = 0.7
     l.energy = 9.0
     l.color = (0.72, 0.86, 1.0)
-    o = lie(bpy.data.objects.new("l", l))
+    o = link(bpy.data.objects.new("l", l))
     o.parent = par
     o.location = (-0.25, -0.45, 0.80)
     o.rotation_euler = (Vector((0, 0.05, -0.6)) - Vector(o.location)).to_track_quat("-Z", "Y").to_euler()
@@ -449,30 +449,30 @@ for i, b in enumerate(S["bulles"]):
     o.visible_glossy = False
     o.visible_transmission = False
     de = b["decor"]
-    dedans = lambda r: next(p for p in (g.uniform(-r, r, 3) for _ in range(9999)) if np.linalg.norm(p) < r)
-    if "confettis" in de:  # hanging in the air, and fallen to the bottom
-        for k in range(de["confettis"]):
-            sol = k % 3 == 0
-            p = dedans(0.90)
-            if sol:
+    inside = lambda r: next(p for p in (g.uniform(-r, r, 3) for _ in range(9999)) if np.linalg.norm(p) < r)
+    if "confetti" in de:  # hanging in the air, and fallen to the bottom
+        for k in range(de["confetti"]):
+            ground = k % 3 == 0
+            p = inside(0.90)
+            if ground:
                 p[:2] *= 0.8
                 p[2] = ZS + g.uniform(0.006, 0.03)
-            elif p[2] < ZS + 0.05 or not hors(p, f, -0.02) and p[1] + REC < 0.62:
+            elif p[2] < ZS + 0.05 or not outside(p, f, -0.02) and p[1] + PULLBACK < 0.62:
                 continue
-            o = lie(bpy.data.objects.new("c", CONF[g.integers(len(CONF))]))
+            o = link(bpy.data.objects.new("c", CONF[g.integers(len(CONF))]))
             o.parent = par
             o.scale = (g.uniform(0.022, 0.036),) * 3
             o.location = p
             r = g.uniform(0, 6.28, 3)
-            o.rotation_euler = (r[0] * (0.05 if sol else 1), r[1] * (0.05 if sol else 1), r[2])
-            if not sol:
+            o.rotation_euler = (r[0] * (0.05 if ground else 1), r[1] * (0.05 if ground else 1), r[2])
+            if not ground:
                 MOB.append((o, i, p.copy(), r, g.normal(0, 3.0, 3), g.uniform(0.25, 0.5), g.uniform(0, 6)))
-    if "ballons" in de:  # small balloons on the floor and an arch around the frame
-        for k in range(de["ballons"]):
+    if "balloons" in de:  # small balloons on the floor and an arch around the frame
+        for k in range(de["balloons"]):
             t = g.uniform(0, 6.28)
             r = g.uniform(0.25, 0.66)
             s = g.uniform(0.035, 0.062)
-            o = lie(bpy.data.objects.new("b", BAL[g.integers(4)]))
+            o = link(bpy.data.objects.new("b", BAL[g.integers(4)]))
             o.parent = par
             o.location = (r * math.cos(t), r * math.sin(t), ZS + s)
             o.scale = (s, s, s * 1.12)
@@ -487,12 +487,12 @@ for i, b in enumerate(S["bulles"]):
                 q = k * 0.8 + j * math.pi / 2
                 s = g.uniform(0.042, 0.056)
                 di = math.cos(q) * np.array([0, 1.0, 0]) + math.sin(q) * np.array([math.cos(a_), 0, math.sin(a_)])
-                o = lie(bpy.data.objects.new("b", BAL[(k + 2 * (j % 2)) % 4]))
+                o = link(bpy.data.objects.new("b", BAL[(k + 2 * (j % 2)) % 4]))
                 o.parent = par
                 o.location = ce + di * s + np.array([0, de.get("y", -0.25), 0])
                 o.scale = (s, s, s)
-    if "lampions" in de:
-        fi = princ("fil", (0.02, 0.05, 0.12), 0.5)
+    if "lanterns" in de:
+        fi = princ("thread", (0.02, 0.05, 0.12), 0.5)
         for y_, zf in ((-0.45, 0.70), (-0.12, 0.80), (0.25, 0.76), (0.55, 0.62)):
             P = []
             X = math.sqrt(max(0.01, 0.9**2 - y_**2 - (zf - 0.08) ** 2))
@@ -507,14 +507,14 @@ for i, b in enumerate(S["bulles"]):
             sp.points.add(14)
             [setattr(sp.points[k], "co", (*p, 1)) for k, p in enumerate(P)]
             cu.materials.append(fi)
-            o = lie(bpy.data.objects.new("f", cu))
+            o = link(bpy.data.objects.new("f", cu))
             o.parent = par
             for k in range(1, 14):
                 s = g.uniform(0.045, 0.068) if k % 2 else 0.011
                 p = P[k] - np.array([0, 0, s + 0.012])
-                if k % 2 and not hors(p, f, 0.02):
+                if k % 2 and not outside(p, f, 0.02):
                     continue
-                o = lie(bpy.data.objects.new("l", LAM[g.integers(3)] if k % 2 else EC))
+                o = link(bpy.data.objects.new("l", LAM[g.integers(3)] if k % 2 else EC))
                 o.parent = par
                 o.location = p
                 o.scale = (s,) * 3
@@ -522,12 +522,12 @@ for i, b in enumerate(S["bulles"]):
             t = g.uniform(0, 6.28)
             r = g.uniform(0.3, 0.6)
             s = g.uniform(0.04, 0.06)
-            o = lie(bpy.data.objects.new("l", LAM[g.integers(3)]))
+            o = link(bpy.data.objects.new("l", LAM[g.integers(3)]))
             o.parent = par
             o.location = (r * math.cos(t), r * math.sin(t), ZS + s * 0.92)
             o.scale = (s,) * 3
-    if "barque" in de:  # a Mekong boat and its lantern
-        bo = princ("bois", (0.07, 0.045, 0.035), 0.55)
+    if "rowboat" in de:  # a Mekong boat and its lantern
+        bo = princ("wood", (0.07, 0.045, 0.035), 0.55)
         n = 24
         V = []
         F = []
@@ -548,15 +548,15 @@ for i, b in enumerate(S["bulles"]):
         for k in range(n):
             for j in range(8):
                 F.append((8 * k + j, 8 * k + (j + 1) % 8, 8 * k + 8 + (j + 1) % 8, 8 * k + 8 + j))
-        o = lie(bpy.data.objects.new("barque", maille("barque", V, F, bo)))
+        o = link(bpy.data.objects.new("rowboat", mesh("rowboat", V, F, bo)))
         o.parent = par
         o.location = (0.10, -0.10, ZS + 0.012)
         o.rotation_euler = (0, 0, 0.38)
-        toit = princ("toit", (0.10, 0.13, 0.20), 0.8)
+        roof = princ("toit", (0.10, 0.13, 0.20), 0.8)
         V = [(x, 0.068 * math.cos(t), 0.035 + 0.085 * math.sin(t)) for x in (-0.13, 0.13) for t in np.linspace(0, math.pi, 13)]
-        T = lie(bpy.data.objects.new("toit", maille("toit", V, [(k, k + 1, k + 14, k + 13) for k in range(12)], toit)))
+        T = link(bpy.data.objects.new("toit", mesh("toit", V, [(k, k + 1, k + 14, k + 13) for k in range(12)], roof)))
         T.parent = o
-        l2 = lie(bpy.data.objects.new("lan", EC))
+        l2 = link(bpy.data.objects.new("lan", EC))
         l2.parent = o
         l2.location = (0.24, 0, 0.10)
         l2.scale = (0.016,) * 3
@@ -564,7 +564,7 @@ for i, b in enumerate(S["bulles"]):
         d.energy = 0.35
         d.color = (1.0, 0.66, 0.34)
         d.shadow_soft_size = 0.02
-        dl = lie(bpy.data.objects.new("lan", d))
+        dl = link(bpy.data.objects.new("lan", d))
         dl.parent = o
         dl.location = (0.24, 0, 0.13)
         dl.visible_camera = False
@@ -574,10 +574,10 @@ for i, b in enumerate(S["bulles"]):
             t = g.uniform(0, 6.28)
             r = g.uniform(0.35, 0.68)
             s = g.uniform(0.018, 0.045)
-            o = lie(
+            o = link(
                 bpy.data.objects.new(
                     "n",
-                    maille("n", [(0, 0, 0)] + [(math.cos(x), math.sin(x), 0) for x in np.linspace(0.25, 6.03, 16)], [(0, 1 + j, 2 + j) for j in range(15)], ne),
+                    mesh("n", [(0, 0, 0)] + [(math.cos(x), math.sin(x), 0) for x in np.linspace(0.25, 6.03, 16)], [(0, 1 + j, 2 + j) for j in range(15)], ne),
                 )
             )
             o.parent = par
@@ -585,12 +585,12 @@ for i, b in enumerate(S["bulles"]):
             o.scale = (s,) * 3
             o.rotation_euler[2] = t * 3
     for k in range(26):
-        p = dedans(0.9)
-        o = lie(bpy.data.objects.new("p", EC if k % 4 == 0 else ET))
+        p = inside(0.9)
+        o = link(bpy.data.objects.new("p", EC if k % 4 == 0 else ET))
         o.parent = par
         o.location = p
         o.scale = (g.uniform(0.0016, 0.0034),) * 3
-        o.hide_render = not hors(p, f)
+        o.hide_render = not outside(p, f)
     # very soft halo behind the bubble
     hm = bpy.data.materials.new("halo")
     hm.use_nodes = True
@@ -621,34 +621,34 @@ for i, b in enumerate(S["bulles"]):
     L(em.outputs[0], ad.inputs[0])
     L(tp.outputs[0], ad.inputs[1])
     L(ad.outputs[0], N.new("ShaderNodeOutputMaterial").inputs[0])
-    hme = maille("halo", [(-2.4, -2.4, 0), (2.4, -2.4, 0), (2.4, 2.4, 0), (-2.4, 2.4, 0)], [(0, 1, 2, 3)], hm)
-    ha = lie(bpy.data.objects.new("halo", hme))
+    hme = mesh("halo", [(-2.4, -2.4, 0), (2.4, -2.4, 0), (2.4, 2.4, 0), (-2.4, 2.4, 0)], [(0, 1, 2, 3)], hm)
+    ha = link(bpy.data.objects.new("halo", hme))
     ha.visible_shadow = False
     ha.visible_diffuse = False
     B.append((par, co, pv, ems, b, ha, mu.inputs[1]))
-for i in range(S.get("poussiere", 70)):
-    o = lie(bpy.data.objects.new("p", EC if i % 7 == 0 else ET))
+for i in range(S.get("dust", 70)):
+    o = link(bpy.data.objects.new("p", EC if i % 7 == 0 else ET))
     o.location = (g.uniform(-14, 14), g.uniform(-16, 34), g.uniform(-2.0, 6))
     o.scale = (g.uniform(0.004, 0.012),) * 3
-OR = []
-if S.get("orbes"):
-    ob_ = S["orbes"]
+ORBS = []
+if S.get("orbs"):
+    ob_ = S["orbs"]
     mo = princ("orbe", (0.35, 0.68, 1.0), 0.4, 0, 4.0)
     mo2 = princ("orbe2", (1.0, 0.78, 0.48), 0.4, 0, 5.0)
     eo = [tr(x.node_tree.nodes, "BSDF_PRINCIPLED").inputs["Emission Strength"] for x in (mo, mo2)]
     me_ = [sphere("or", 1.0, x, 16, 10) for x in (mo, mo2)]
     for i in range(ob_["n"]):
-        o = lie(bpy.data.objects.new("or", me_[i % 4 == 0]))
-        OR.append((o, g.uniform(0, 6.28), g.uniform(*ob_.get("rayon", (1.15, 1.75))), g.uniform(-1.7, 1.7), g.uniform(0.004, 0.013), g.uniform(0.10, 0.22)))
+        o = link(bpy.data.objects.new("or", me_[i % 4 == 0]))
+        ORBS.append((o, g.uniform(0, 6.28), g.uniform(*ob_.get("radius", (1.15, 1.75))), g.uniform(-1.7, 1.7), g.uniform(0.004, 0.013), g.uniform(0.10, 0.22)))
 DUO = S.get("duo")
 if DUO:  # two bubbles that answer each other, come together and become one (metaball surface, same glass)
-    mv, pvd = verre()
+    mv, pvd = glass()
     mb = bpy.data.metaballs.new("duo")
     mb.resolution = 0.06
     mb.render_resolution = 0.035
     mb.threshold = 0.6
     mb.materials.append(mv)
-    od = lie(bpy.data.objects.new("duo", mb))
+    od = link(bpy.data.objects.new("duo", mb))
     EL = []
     for _ in range(2):
         e = mb.elements.new()
@@ -671,15 +671,15 @@ if DUO:  # two bubbles that answer each other, come together and become one (met
         N = nt.nodes
         N.clear()
         L = nt.links.new
-        me = maille("pan", np.stack([x_, y_, z_], -1).reshape(-1, 3).tolist(), fs.tolist(), m)
+        me = mesh("pan", np.stack([x_, y_, z_], -1).reshape(-1, 3).tolist(), fs.tolist(), m)
         me.uv_layers.new().data.foreach_set("uv", np.stack([u, v], -1).reshape(-1, 2)[fs.ravel()].astype(np.float32).ravel())
         sd = ((np.abs(u - 0.5) * 2) ** 2.6 + (np.abs(v - 0.5) * 2) ** 2.6) ** (1 / 2.6)
         al = np.clip((1 - sd) / 0.34, 0, 1)
         al = al * al * (3 - 2 * al)
-        at = me.attributes.new("bord", "FLOAT", "POINT")
+        at = me.attributes.new("border", "FLOAT", "POINT")
         at.data.foreach_set("value", al.astype(np.float32).ravel())
         ab = N.new("ShaderNodeAttribute")
-        ab.attribute_name = "bord"
+        ab.attribute_name = "border"
         mu = N.new("ShaderNodeMath")
         mu.operation = "MULTIPLY"
         L(ab.outputs["Fac"], mu.inputs[0])
@@ -694,14 +694,14 @@ if DUO:  # two bubbles that answer each other, come together and become one (met
         L(tp.outputs[0], mx.inputs[1])
         L(em.outputs[0], mx.inputs[2])
         L(mx.outputs[0], N.new("ShaderNodeOutputMaterial").inputs[0])
-        o = lie(bpy.data.objects.new("pan", me))
+        o = link(bpy.data.objects.new("pan", me))
         o.visible_diffuse = False
         PA.append((o, ti, mu.inputs[1], em.inputs[1]))
-so = bpy.data.lights.new("lune", "SUN")
+so = bpy.data.lights.new("moon", "SUN")
 so.energy = 0.5
 so.angle = 0.1
 so.color = (0.45, 0.66, 1.0)
-o = lie(bpy.data.objects.new("lune", so))
+o = link(bpy.data.objects.new("moon", so))
 o.rotation_euler = (math.radians(50), 0, math.radians(35))
 o.visible_glossy = False
 o.visible_transmission = False
@@ -711,44 +711,44 @@ ca.sensor_width = 36.0
 ca.dof.use_dof = True
 ca.clip_start = 0.004
 ca.clip_end = 400
-cam = lie(bpy.data.objects.new("c", ca))
+cam = link(bpy.data.objects.new("c", ca))
 sc.camera = cam
 cam.rotation_mode = "QUATERNION"
 T0 = time.time()
 
 
-def poser(f):
-    x, y, z, X, Y, Z, fo, dx, dy, ouv, mp, ro = S["cam"][f]
+def lay(f):
+    x, y, z, X, Y, Z, fo, dx, dy, aperture, mp, ro = S["cam"][f]
     q = (Vector((X, Y, Z)) - Vector((x, y, z))).to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), ro)
     cam.location = (x, y, z)
     cam.rotation_quaternion = q
     ca.lens = fo
     ca.shift_x = dx
     ca.shift_y = dy
-    ca.dof.aperture_fstop = ouv
+    ca.dof.aperture_fstop = aperture
     ca.dof.focus_distance = mp
     return q
 
 
 for f in IM:
-    q = poser(f)
+    q = lay(f)
     P = Vector(S["cam"][f][:3])
     tau = S["tau"][f]
     for i, (par, co, pv, ems, b, ha, hk) in enumerate(B):
-        v = S["verre"][i][f]
+        v = S["glass"][i][f]
         pv.default_value = v
         co.hide_render = v < 0.003
         for e, f2, imv in ems:
             e.default_value = S["lum"][i][f]
             if f2:
-                f2.default_value = S["net"][i][f]
+                f2.default_value = S["sharp"][i][f]
             if imv:
                 q_ = S["video"][f]
                 an = imv.image
                 imv.image = bpy.data.images.load(q_, check_existing=True)
                 if an and an != imv.image and an.users == 0:
                     bpy.data.images.remove(an)
-        fl = 0.035 * math.sin(0.9 * f / 30 + 1.7 * i) * S["flotte"][i][f]
+        fl = 0.035 * math.sin(0.9 * f / 30 + 1.7 * i) * S["floating"][i][f]
         par.location = Vector(S["pos"][str(i)][f] if str(i) in S.get("pos", {}) else b["c"]) + Vector((0, 0, fl))
         d = par.location - P
         ha.location = par.location + d.normalized() * 1.15
@@ -760,18 +760,18 @@ for f in IM:
             o.location[2] = ZS + 0.012 + 0.004 * math.sin(f / 22)
             o.rotation_euler[0] = 0.03 * math.sin(f / 27)
             continue
-        t = tau if i == S.get("vivante", -1) else 0.0
+        t = tau if i == S.get("alive", -1) else 0.0
         s = 0.02 * math.sin(f / 40 + ph)
         o.location = (p[0] + 0.03 * math.sin(2.2 * t + ph) - 0.03 * math.sin(ph), p[1], max(ZS + 0.01, p[2] - vt * t + s * 0.3))
         o.rotation_euler = r + om * (t + 0.012 * f / 30)
     if DUO:
         for k in range(2):
             EL[k].co = DUO["pos"][k][f]
-            EL[k].radius = 1.739 * DUO["taille"][k][f]
+            EL[k].radius = 1.739 * DUO["size"][k][f]
         for k, (o, ti, al_, em_) in enumerate(PA):
             q_ = DUO["img"][k][f]
             o.location = DUO["pos"][k][f] if k < 2 else [(x + y) / 2 for x, y in zip(DUO["pos"][0][f], DUO["pos"][1][f])]
-            e_ = DUO["taille"][k][f] if k < 2 else 1.0
+            e_ = DUO["size"][k][f] if k < 2 else 1.0
             o.scale = (e_, e_, e_)
             al_.default_value = DUO["alpha"][k][f]
             em_.default_value = DUO["lum"][k][f]
@@ -780,16 +780,16 @@ for f in IM:
             ti.image = bpy.data.images.load(q_, check_existing=True)
             if an and an != ti.image and an.users == 0:
                 bpy.data.images.remove(an)
-    for k, (o, a_, r_, z_, t_, v_) in enumerate(OR):
-        c_ = ob_["centre"] if "centre" in ob_ else B[ob_["bulle"]][4]["c"]
+    for k, (o, a_, r_, z_, t_, v_) in enumerate(ORBS):
+        c_ = ob_["centre"] if "centre" in ob_ else B[ob_["bubble"]][4]["c"]
         w_ = a_ + 0.16 * f / 30 * (1 + 0.4 * (k % 3))
         zz = (z_ + 1.7 + v_ * f / 30) % 3.4 - 1.7
         o.location = (c_[0] + r_ * math.cos(w_), c_[1] + abs(math.sin(w_)) * r_ + 0.25, c_[2] + zz)
         q_ = min(1, (1.7 - abs(zz)) / 0.4)
-        o.scale = (t_ * q_ * (0.75 + 0.5 * ob_["son"][f]),) * 3
-    if OR:
-        eo[0].default_value = 1.3 + 1.6 * ob_["son"][f]
-        eo[1].default_value = 1.6 + 2 * ob_["son"][f]
+        o.scale = (t_ * q_ * (0.75 + 0.5 * ob_["sound"][f]),) * 3
+    if ORBS:
+        eo[0].default_value = 1.3 + 1.6 * ob_["sound"][f]
+        eo[1].default_value = 1.6 + 2 * ob_["sound"][f]
     sc.render.filepath = f"{OUT}/{f:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-print("TEMPS", round((time.time() - T0) / len(IM), 2), "s par image")
+print("TIME", round((time.time() - T0) / len(IM), 2), "s par image")

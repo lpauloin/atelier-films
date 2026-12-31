@@ -13,15 +13,15 @@ from atelier.core import blends, engine, finishing, photos, settings, typeset, v
 # What `atelier.core.engine` exported when it was one module (the commit before the split): nothing may be lost,
 # because montages and themes do `from atelier.core.engine import *` and reach for any of these names.
 PUBLIC = """
-BANDES Black Burst CINE Clip D Diorama Dolly EXTRA FINIR FPS Image ImageDraw ImageFont POLICES Pano Photo RATIO ReliefMap Slide Split Video Visual
+BANDS Black Burst CINE Clip D Diorama Dolly EXTRA FINISH FPS Image ImageDraw ImageFont FONTS Pano Photo RATIO ReliefMap Slide Split Video Visual
 bloom class_key cv2 dust ease_out find_sun finish font functools glow glyph label layers math motion_blur np os overlay pin project rays smooth
 subprocess text_width transition write_text zoomed
 """.split()
 PRIVATE = """
-_diorama _dust_seeds _ease_in_out _grain_frames _layers _map_frame _map_meta _pano _photo_size _pin_art _subject_box _track_frame _track_meta _va
+_diorama _dust_seeds _ease_in_out _grain_frames _layers _map_frame _map_meta _pano _photo_size _pin_art _subject_box _track_frame _track_meta
 _video_lut _vignette _visual
 """.split()
-HOOKS = ("FPS", "D", "POLICES", "EXTRA", "BANDES", "FINIR", "CINE", "RATIO")
+HOOKS = ("FPS", "D", "FONTS", "EXTRA", "BANDS", "FINISH", "CINE", "RATIO")
 VIEWS = "Photo Slide Dolly Pano Black Split Burst Video Clip Visual Diorama ReliefMap".split()
 
 
@@ -30,12 +30,12 @@ def restored():
     """the engine without any theme for the time of a test, then the hooks as they were: a hook is set for the whole process,
     and another test of this session may have imported a theme"""
     before = {name: getattr(settings, name) for name in HOOKS}
-    fonts, extra = dict(settings.POLICES), dict(settings.EXTRA)
-    settings.BANDES, settings.FINIR, settings.CINE, settings.RATIO, settings.FPS = None, None, False, 2.0, 30
+    fonts, extra = dict(settings.FONTS), dict(settings.EXTRA)
+    settings.BANDS, settings.FINISH, settings.CINE, settings.RATIO, settings.FPS = None, None, False, 2.0, 30
     yield
     for name, value in before.items():
         setattr(settings, name, value)
-    settings.POLICES.clear(), settings.POLICES.update(fonts)
+    settings.FONTS.clear(), settings.FONTS.update(fonts)
     settings.EXTRA.clear(), settings.EXTRA.update(extra)
 
 
@@ -94,41 +94,41 @@ def test_a_hook_is_one_variable_whatever_the_module_it_is_reached_by(name, resto
 
 
 def test_assignment_statements_like_the_themes_write_them(restored):
-    engine.BANDES = 2.35
-    assert settings.BANDES == 2.35 and engine.BANDES == 2.35
-    engine.BANDES = 0
-    assert settings.BANDES == 0 and engine.BANDES == 0
+    engine.BANDS = 2.35
+    assert settings.BANDS == 2.35 and engine.BANDS == 2.35
+    engine.BANDS = 0
+    assert settings.BANDS == 0 and engine.BANDS == 0
     engine.CINE, engine.RATIO = True, 2.39
     assert (settings.CINE, settings.RATIO) == (True, 2.39)
-    engine.POLICES["trial"] = engine.POLICES["rond"]
+    engine.FONTS["trial"] = engine.FONTS["rounded"]
     engine.EXTRA.update(trial=lambda A, B, e: B)
-    assert "trial" in settings.POLICES and "trial" in settings.EXTRA
-    assert engine.POLICES is settings.POLICES and engine.EXTRA is settings.EXTRA
+    assert "trial" in settings.FONTS and "trial" in settings.EXTRA
+    assert engine.FONTS is settings.FONTS and engine.EXTRA is settings.EXTRA
     engine.EXTRA = {"other": lambda A, B, e: A}  # a new dictionary instead of a new entry
     assert settings.EXTRA is engine.EXTRA and list(settings.EXTRA) == ["other"]
 
 
 def test_an_imported_hook_is_a_copy_as_before(restored):
-    engine.BANDES = 2.35
-    from atelier.core.engine import BANDES as copied
+    engine.BANDS = 2.35
+    from atelier.core.engine import BANDS as copied
 
-    engine.BANDES = 1.85
-    assert copied == 2.35 and engine.BANDES == 1.85, "`from engine import BANDES` keeps the value of the moment of the import"
+    engine.BANDS = 1.85
+    assert copied == 2.35 and engine.BANDS == 1.85, "`from engine import BANDS` keeps the value of the moment of the import"
 
 
 def test_bars_set_through_the_engine_are_drawn_by_the_finish(restored):
     assert finishing.finish(frame())[:5].min() > 100, "no bars by default"
-    engine.BANDES = 2.35
+    engine.BANDS = 2.35
     o = finishing.finish(frame())
     bar = round((90 - 160 / 2.35) / 2)
     assert o[:bar].max() == 0 and o[-bar:].max() == 0 and o[bar + 1 : -bar - 1].min() > 100
     wide = photos.framing.__wrapped__("DEMO_0003", 16 / 9)  # not the cached one: its value would outlive this test
-    engine.BANDES = None
+    engine.BANDS = None
     assert wide[2] < photos.framing.__wrapped__("DEMO_0003", 16 / 9)[2], "between the bars, the subject cannot be zoomed as much"
 
 
 def test_a_finish_set_through_the_engine_replaces_the_finish(restored):
-    engine.FINIR = lambda o, t: np.full_like(o, int(t))
+    engine.FINISH = lambda o, t: np.full_like(o, int(t))
     assert finishing.finish(frame(), 7.0).tolist() == frame(7).tolist()
     assert engine.finish(frame(), 3.0).max() == 3
 
@@ -136,16 +136,16 @@ def test_a_finish_set_through_the_engine_replaces_the_finish(restored):
 def test_a_transition_added_through_the_engine_is_used_by_the_blend(restored):
     A, B = frame(10), frame(200)
     calls = []
-    engine.EXTRA["fondu"] = lambda a, b, e: calls.append(e) or np.full_like(a, 99)
-    assert blends.transition(A, B, 1.7, "fondu").max() == 99 and calls == [1.0], "an added transition comes first, and e is clamped"
-    del engine.EXTRA["fondu"]
-    assert 100 < blends.transition(A, B, 0.5, "fondu").mean() < 110
+    engine.EXTRA["crossfade"] = lambda a, b, e: calls.append(e) or np.full_like(a, 99)
+    assert blends.transition(A, B, 1.7, "crossfade").max() == 99 and calls == [1.0], "an added transition comes first, and e is clamped"
+    del engine.EXTRA["crossfade"]
+    assert 100 < blends.transition(A, B, 0.5, "crossfade").mean() < 110
 
 
 def test_a_font_added_through_the_engine_is_found_by_the_text(restored):
     with pytest.raises(KeyError):
         typeset.font("trial", 20)
-    engine.POLICES["trial"] = engine.POLICES["bask"]
+    engine.FONTS["trial"] = engine.FONTS["bask"]
     assert typeset.font("trial", 20).size == 20
     assert typeset.text_width("ATELIER", "trial", 0.1) == typeset.text_width("ATELIER", "bask", 0.1)
 
@@ -169,7 +169,7 @@ def test_frame_rate_and_film_folder_set_through_the_engine(restored, tmp_path):
     engine.FPS = 25
     assert same(finishing.finish(still.copy(), 0.035), finishing.finish(still.copy(), 0.0)), "at 25 frames per second it is still the first"
     engine.D = str(tmp_path)
-    assert video_views.Video("9001", 0, 2).dossier() == f"{tmp_path}/work/video/9001_0_2"
+    assert video_views.Video("9001", 0, 2).folder() == f"{tmp_path}/work/video/9001_0_2"
 
 
 def test_a_theme_sets_the_engine_for_the_whole_process(film, env):
@@ -179,7 +179,7 @@ def test_a_theme_sets_the_engine_for_the_whole_process(film, env):
         "from atelier.themes import dark_epic\n"
         "from atelier.core import engine, settings, finishing, blends\n"
         "import numpy as np\n"
-        "assert settings.BANDES == engine.BANDES == 2.35, settings.BANDES\n"
+        "assert settings.BANDS == engine.BANDS == 2.35, settings.BANDS\n"
         "assert 'luma' in settings.EXTRA and settings.EXTRA is engine.EXTRA\n"
         "o = finishing.finish(np.full((90, 160, 3), 200, np.uint8))\n"
         "assert o[:10].max() == 0 and o[45].min() > 150\n"
@@ -204,16 +204,16 @@ def test_a_view_class_pickles_from_its_new_module(name):
 
 def test_views_and_functions_survive_a_round_trip():
     views = [
-        engine.Photo("DEMO_0001", sens="gauche", lum=0.4),
-        engine.Slide("DEMO_0002", "haut"),
+        engine.Photo("DEMO_0001", direction="left", lum=0.4),
+        engine.Slide("DEMO_0002", "up"),
         engine.Dolly("DEMO_0003", horizon=0.5),
-        engine.Pano("visuels/pano.jpg", x1=0.8),
+        engine.Pano("visuals/pano.jpg", x1=0.8),
         engine.Black((1, 2, 3)),
         engine.Split([(engine.Black(), 0, 0, 1, 1, 0.0, "g")]),
         engine.Burst([engine.Black(), engine.Black((9, 9, 9))], [0.0, 0.5]),
-        engine.Video("9001", 0, 2, vitesse=0.5),
+        engine.Video("9001", 0, 2, speed=0.5),
         engine.Visual("illus", horizon=0.5),
-        engine.Diorama("demo", None, file=0.3),
+        engine.Diorama("demo", None, scroll_speed=0.3),
         engine.ReliefMap("map", 1, 40, [("a", "A", 0.0, 0.5, None)]),
     ]
     for view in views:

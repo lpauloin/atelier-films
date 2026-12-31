@@ -7,14 +7,14 @@ exemples/nepal/scenes/bus.py). Two neighbouring hairpins would overlap: they are
 curve close to the real course.
 
 Reads:
-  data/route/haut_brut.npy, cadre.json    the original elevation (`atelier satellite`); if haut_brut.npy is missing,
-                                             haut.npy is first copied to it
-  the real course of each road               trail.trace(road, brut=True): route.json (`atelier road`), and for
-                                             route2 the trail of the massif and data/route/osrm_retour.json
+  data/route/elevation_raw.npy, frame.json    the original elevation (`atelier satellite`); if elevation_raw.npy is missing,
+                                             top.npy is first copied to it
+  the real course of each road               trail.trace(road, brut=True): road.json (`atelier road`), and for
+                                             route2 the trail of the massif and data/route/osrm_return.json
 Writes in data/<road>/:
-  haut.npy     the elevation with the roadbed
-  large.json   {"debut": first widened point, "larg": width in km, "pts": [[x, y, z] in km, every 100 m]}
-and, for route2: cadre.json and sat.jpg, copied from data/route.
+  top.npy     the elevation with the roadbed
+  wide.json   {"debut": first widened point, "width": width in km, "pts": [[x, y, z] in km, every 100 m]}
+and, for route2: frame.json and sat.jpg, copied from data/route.
 
 Specific to the Nepal film: "route2" (the way back) starts with a stretch of trail, left as it is up to
 Birethanti, where the U-turn loop of the itinerary is replaced by a gentle curve. Any other road name is handled
@@ -49,11 +49,11 @@ def smooth(A, sg):
     return np.stack([np.convolve(np.pad(A[:, i], n, mode="edge"), g, "valid") for i in range(A.shape[1])], 1)
 
 
-def spread(A, tours=350, ec=GAP + 0.06, m0=7, m1=420):
+def spread(A, rounds=350, ec=GAP + 0.06, m0=7, m1=420):
     """Return the road A with its neighbouring passes pushed apart, keeping a supple curve close to the real course.
 
     Two points repel each other when they are between m0 and m1 points apart along the road and closer than ec km;
-    tours: number of relaxation rounds."""
+    rounds: number of relaxation rounds."""
     B = smooth(A, 2.5)
     R = B.copy()
     n = len(A)
@@ -61,7 +61,7 @@ def spread(A, tours=350, ec=GAP + 0.06, m0=7, m1=420):
     I = np.arange(n)[:, None] + off
     ok = I < n
     I = np.minimum(I, n - 1)
-    for t in range(tours):
+    for t in range(rounds):
         d = B[:, None] - B[I]
         l = np.hypot(d[..., 0], d[..., 1]) + 1e-6
         f = np.where(ok, np.clip(ec - l, 0, None), 0) / l
@@ -88,7 +88,7 @@ def carve(h, c, B, z=None):
     """Carve a flat roadbed WIDTH km wide along the road B, its banks blended into the mountain -> (elevation, altitude of the road).
 
     h: elevation in metres; c: its frame; z: altitude of each point of the road in km (default: the smoothed ground)."""
-    p = c["PAS"] / 1000
+    p = c["STEP"] / 1000
     x0, y1 = c["X0"] / 1000, c["Y1"] / 1000
     if z is None:
         z = cv2.remap(h, np.float32((B[:, 0] - x0) / p)[None], np.float32((y1 - B[:, 1]) / p)[None], 1)[0] / 1000
@@ -119,16 +119,16 @@ def widen(reg, elevations):
     source = ELEVATION_FROM.get(reg, reg)
     ds, d = f"{paths.DATA}/{source}/", f"{paths.DATA}/{reg}/"
     if source not in elevations:
-        if not os.path.exists(ds + "haut_brut.npy"):
-            if not os.path.exists(ds + "haut.npy"):
-                raise region.missing(ds + "haut_brut.npy", "satellite", "the original elevation of the road")
-            shutil.copy(ds + "haut.npy", ds + "haut_brut.npy")
-        if not os.path.exists(ds + "cadre.json"):
-            raise region.missing(ds + "cadre.json", "satellite", "the frame of the elevation of the road")
-        elevations[source] = np.load(ds + "haut_brut.npy"), json.load(open(ds + "cadre.json"))
+        if not os.path.exists(ds + "elevation_raw.npy"):
+            if not os.path.exists(ds + "elevation.npy"):
+                raise region.missing(ds + "elevation_raw.npy", "satellite", "the original elevation of the road")
+            shutil.copy(ds + "elevation.npy", ds + "elevation_raw.npy")
+        if not os.path.exists(ds + "frame.json"):
+            raise region.missing(ds + "frame.json", "satellite", "the frame of the elevation of the road")
+        elevations[source] = np.load(ds + "elevation_raw.npy"), json.load(open(ds + "frame.json"))
     h, c = elevations[source]
     os.makedirs(d, exist_ok=True)
-    P, S, L = trail.trace(reg, brut=True)
+    P, S, L = trail.trace(reg, raw=True)
     i = int(np.searchsorted(S, L[START[reg]][0])) if reg in START else 0
     B = P[:, :2].copy()
     if i:  # the loop in the village (a U-turn of the routing engine): go straight through, in a gentle curve
@@ -146,9 +146,9 @@ def widen(reg, elevations):
     B[i:] = R
     s = tight_spots(R[30 if i else 0 :])
     H, z = carve(h, c, R)
-    np.save(d + "haut.npy", H)
+    np.save(d + "elevation.npy", H)
     Z = np.r_[P[:i, 2] - trail.ABOVE_ROAD, z]  # the trail before the road keeps its altitude, brought back to the ground
-    json.dump({"debut": i, "larg": WIDTH, "pts": [[round(float(v), 4) for v in (*b, a)] for b, a in zip(B, Z)]}, open(d + "large.json", "w"))
+    json.dump({"start": i, "width": WIDTH, "pts": [[round(float(v), 4) for v in (*b, a)] for b, a in zip(B, Z)]}, open(d + "wide.json", "w"))
     print(
         reg,
         "passes still too close:",
@@ -158,7 +158,7 @@ def widen(reg, elevations):
         round(float(np.hypot(*(B - P[:, :2]).T).max()), 2),
     )
     if source != reg:
-        shutil.copy(ds + "cadre.json", d)
+        shutil.copy(ds + "frame.json", d)
         shutil.copy(ds + "sat.jpg", d)
 
 

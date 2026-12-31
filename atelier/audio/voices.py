@@ -3,23 +3,23 @@
     atelier voices               the sounds marked in the montage of the film (story.py)
     atelier voices draft         those of the montage draft.py (same as `atelier --montage draft voices`)
 
-The sounds are those of the shots marked in the montage with `fil_briques.son(shot, "what", "file.mov", start, duration)`:
+The sounds are those of the shots marked in the montage with `thread_bricks.mark_sound(shot, "what", "file.mov", start, duration)`:
 nothing to copy by hand, everything follows the montage. The first word of "what" chooses the treatment
 (the words are French, as in the montages):
 
     piano…      nearly untouched, -15 LUFS; the music is not lowered (set gain=-90 on the chapter to silence it)
-    ambiance…   soft, -24 LUFS; music lowered by 4 dB
+    ambience…   soft, -24 LUFS; music lowered by 4 dB
     … vœux …    a voice (-15.5 LUFS), music not lowered: it is already low in the montage (gain=-14)
     other       a voice: denoised, brightened, compressed, -15.5 LUFS; music lowered by 14 dB
 
-Writes `work/voix/NN.wav` (48 kHz stereo, one per sound, in film order) and `work/voix.json`, the list read by
+Writes `work/voices/NN.wav` (48 kHz stereo, one per sound, in film order) and `work/voices.json`, the list read by
 `atelier mix film.mp4 output.mp4`:
 
-    [{"son": "work/voix/00.wav",   the cleaned sound
+    [{"sound": "work/voices/00.wav",  the cleaned sound
       "t": 62.4,                   the second of the film where it starts
-      "baisse": 14,                dB taken off the music during this sound
-      "quoi": "speech of …",       what is heard, as written in the montage
-      "src": "file.mov",           the video of originaux/ it comes from
+      "ducking": 14,                dB taken off the music during this sound
+      "what": "speech of …",       what is heard, as written in the montage
+      "src": "file.mov",           the video of originals/ it comes from
       "a": 12.0, "d": 8.5}]        start and length in that video, in seconds (`atelier lipsync` uses them)
 """
 
@@ -46,12 +46,12 @@ def treatment(what):
 
 
 def extract(i, p):
-    """Extract and clean sound number i, described by `p` (one line of `fil_briques.paroles`); return (its entry for voix.json, the loudness measured before leveling)."""
+    """Extract and clean sound number i, described by `p` (one line of `thread_bricks.sound_lines`); return (its entry for voices.json, the loudness measured before leveling)."""
     D = project.D
-    q = p["quoi"]
+    q = p["what"]
     f, target, fade, lowering = treatment(q)
-    n = f"work/voix/{i:02d}.wav"
-    src = ffmpeg.require_file(f"{D}/originaux/{p['src']}", f'video of the sound "{q}"')
+    n = f"work/voices/{i:02d}.wav"
+    src = ffmpeg.require_file(f"{D}/originals/{p['src']}", f'video of the sound "{q}"')
     e = ["-nostdin", "-hide_banner", "-ss", str(p["a"]), "-t", str(p["d"]), "-i", src, "-vn", "-ac", "2"]
     measured = lufs.measure(src, f'measuring "{q}" in {p["src"]}', p["a"], p["d"], filters=f, channels=2)
     if measured is None:
@@ -60,7 +60,7 @@ def extract(i, p):
     af = f"{f},volume={target - I:.2f}dB,alimiter=limit=0.89:level=0,afade=t=in:d=0.06,afade=t=out:st={p['d'] - fade:.3f}:d={fade}"
     ffmpeg.run(e + ["-v", "error", "-y", "-af", af, "-ar", "48000", "-ac", "2", f"{D}/{n}"], f'extracting "{q}"')
     print(f"{int(p['t'] // 60)}:{p['t'] % 60:05.2f} {q} {p['d']} s, {I:.1f} -> {target} LUFS", flush=True)
-    return dict(son=n, t=p["t"], baisse=lowering, quoi=q, src=p["src"], a=p["a"], d=p["d"]), I
+    return dict(sound=n, t=p["t"], ducking=lowering, what=q, src=p["src"], a=p["a"], d=p["d"]), I
 
 
 def main(argv=None):
@@ -72,13 +72,13 @@ def main(argv=None):
     from atelier.themes import thread_bricks  # a style: imported only when it is used
 
     D = project.D
-    os.makedirs(D + "/work/voix", exist_ok=True)
-    V = [extract(i, x)[0] for i, x in enumerate(thread_bricks.paroles(L))]
-    with open(D + "/work/voix.json", "w") as f:
+    os.makedirs(D + "/work/voices", exist_ok=True)
+    V = [extract(i, x)[0] for i, x in enumerate(thread_bricks.sound_lines(L))]
+    with open(D + "/work/voices.json", "w") as f:
         json.dump(V, f, ensure_ascii=False, indent=1)
-    print(len(V), "sounds -> work/voix.json")
+    print(len(V), "sounds -> work/voices.json")
     if not V:
-        print('  (no shot of the montage is marked with fil_briques.son(shot, "what", "file.mov", start, duration))')
+        print('  (no shot of the montage is marked with thread_bricks.mark_sound(shot, "what", "file.mov", start, duration))')
     return 0
 
 

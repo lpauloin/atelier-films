@@ -51,14 +51,14 @@ def rich(film, tmp_path_factory):
     for i, r in enumerate(records):
         print_ = np.eye(16, dtype=np.float32)[0 if i < 2 else i] + rng.normal(0, 0.01, 16).astype(np.float32)
         r["fp"] = base64.b64encode(print_.tobytes()).decode()
-    records[2]["visages"] = [[0.40, 0.30, 0.20, 0.25], [0.05, 0.05, 0.01, 0.01]]  # a large face, and one too small to be cut out
-    records[3]["visages"] = [[0.30, 0.20, 0.10, 0.08]]
-    records[6]["mots"] = [["bird", 0.9]]
-    records[7]["gens"] = [[0.2, 0.2, 0.3, 0.6]]
+    records[2]["faces"] = [[0.40, 0.30, 0.20, 0.25], [0.05, 0.05, 0.01, 0.01]]  # a large face, and one too small to be cut out
+    records[3]["faces"] = [[0.30, 0.20, 0.10, 0.08]]
+    records[6]["words"] = [["bird", 0.9]]
+    records[7]["people"] = [[0.2, 0.2, 0.3, 0.6]]
     del records[4]["date"]
     with open(folder + "/work/index.jsonl", "w") as index:
         index.write("".join(json.dumps(r) + "\n" for r in records))
-    json.dump(["DEMO_0010.jpg"], open(folder + "/work/floues.json", "w"))
+    json.dump(["DEMO_0010.jpg"], open(folder + "/work/blurred.json", "w"))
     json.dump(["DEMO_0012.jpg", {"f": "DEMO_0011.jpg"}], open(folder + "/work/favorites.json", "w"))
     return folder
 
@@ -66,7 +66,7 @@ def rich(film, tmp_path_factory):
 @pytest.fixture(scope="module")
 def bare(tmp_path_factory):
     folder = tmp_path_factory.mktemp("tri_bare") / "bare"
-    (folder / "originaux").mkdir(parents=True)
+    (folder / "originals").mkdir(parents=True)
     return str(folder)
 
 
@@ -97,13 +97,13 @@ def image(path):
 
 @pytest.fixture(scope="module")
 def sheets(trial, run):
-    """`atelier contact_sheets` run once on the trial film: it also writes work/net.json, which other tools read."""
+    """`atelier contact_sheets` run once on the trial film: it also writes work/subject_sharpness.json, which other tools read."""
     return succeeded(run(trial, "contact_sheets"))
 
 
 @pytest.fixture(scope="module")
 def sharpness(rich, run):
-    """`atelier sharpness` run once on the rich film: `atelier selection` needs its work/nettete.json."""
+    """`atelier sharpness` run once on the rich film: `atelier selection` needs its work/sharpness.json."""
     return succeeded(run(rich, "sharpness"))
 
 
@@ -188,24 +188,24 @@ def test_read_json(film):
 
 def test_contact_sheets(trial, sheets):
     assert "12 photos, 1 contact sheet(s)" in sheets
-    sheet = image(trial + "/work/planche_00.jpg")
+    sheet = image(trial + "/work/sheet_00.jpg")
     assert sheet.shape == (6 * (211 + 18), 8 * (316 + 4), 3)
     assert sheet[:211, :316].std() > 10, "the first cell holds a photo"
     assert abs(float(sheet[2 * 229 + 10 :].mean()) - 25) < 1, "the rows without photo stay grey"
-    scores = json.load(open(trial + "/work/net.json"))
+    scores = json.load(open(trial + "/work/subject_sharpness.json"))
     assert sorted(scores) == [n + ".jpg" for n in PHOTOS]
     assert all(isinstance(v, float) and v > 0 for v in scores.values())
 
 
 def test_contact_sheets_keeps_known_scores(trial, sheets, run):
     """A photo that already has a score is not measured again."""
-    scores = json.load(open(trial + "/work/net.json"))
-    json.dump(dict(scores, **{"DEMO_0001.jpg": 99.0}), open(trial + "/work/net.json", "w"))
+    scores = json.load(open(trial + "/work/subject_sharpness.json"))
+    json.dump(dict(scores, **{"DEMO_0001.jpg": 99.0}), open(trial + "/work/subject_sharpness.json", "w"))
     try:
         succeeded(run(trial, "contact_sheets", "0"))
-        assert json.load(open(trial + "/work/net.json"))["DEMO_0001.jpg"] == 99.0
+        assert json.load(open(trial + "/work/subject_sharpness.json"))["DEMO_0001.jpg"] == 99.0
     finally:
-        json.dump(scores, open(trial + "/work/net.json", "w"))
+        json.dump(scores, open(trial + "/work/subject_sharpness.json", "w"))
 
 
 def test_contact_sheets_start_too_far(trial, sheets, run):
@@ -227,20 +227,20 @@ def test_theme_sheets_nothing_found(trial, sheets, run):
     """The demo film has neither animals nor day prefixes: the tool says so instead of failing as it used to."""
     r = run(trial, "theme_sheets")
     assert r.returncode == 1 and "Traceback" not in r.stderr
-    assert "animaux: no photo for this theme" in r.stdout and "jours: no photo for this theme" in r.stdout
+    assert "animals: no photo for this theme" in r.stdout and "days: no photo for this theme" in r.stdout
     failed(run(trial, "theme_sheets", "unicorns"), "unknown theme", "--words")
     failed(run(trial, "theme_sheets", "--words", "mountain"), "name")
 
 
 def test_theme_sheets_needs_scores(rich, run):
-    failed(run(rich, "theme_sheets", "mountains", "--words", "mountain"), "net.json", "atelier contact_sheets")
+    failed(run(rich, "theme_sheets", "mountains", "--words", "mountain"), "subject_sharpness.json", "atelier contact_sheets")
 
 
 def test_theme_sheets_choose():
     records = [
-        {"f": "J02_b.jpg", "mots": [["bird", 0.2]]},
-        {"f": "J01_a.jpg", "mots": [["bird", 0.9]], "date": "2024:05:02 08:00:00"},
-        {"f": "x.jpg", "mots": [["gull", 0.5]], "date": "2024:05:01 08:00:00"},
+        {"f": "J02_b.jpg", "words": [["bird", 0.2]]},
+        {"f": "J01_a.jpg", "words": [["bird", 0.9]], "date": "2024:05:02 08:00:00"},
+        {"f": "x.jpg", "words": [["gull", 0.5]], "date": "2024:05:01 08:00:00"},
     ]
     assert [r["f"] for r in theme_sheets.choose(records, words=("bird", "gull"))] == ["x.jpg", "J01_a.jpg"]
     assert [r["f"] for r in theme_sheets.choose(records, words=("bird",), threshold=0.1)] == ["J01_a.jpg", "J02_b.jpg"]
@@ -252,9 +252,9 @@ def test_theme_sheets_choose():
 
 def test_summary(trial, run):
     assert "12 photos, 12 bursts" in succeeded(run(trial, "summary", "--prefix", "DEMO_"))
-    assert image(trial + "/work/resume_0.jpg").shape == (2 * 235, 8 * 320, 3)
+    assert image(trial + "/work/summary_0.jpg").shape == (2 * 235, 8 * 320, 3)
     assert "6 photos, 6 bursts" in succeeded(run(trial, "summary", "7", "--prefix", "DEMO_"))
-    assert image(trial + "/work/resume_0.jpg").shape == (235, 8 * 320, 3)
+    assert image(trial + "/work/summary_0.jpg").shape == (235, 8 * 320, 3)
 
 
 def test_summary_other_camera(trial, run):
@@ -265,7 +265,7 @@ def test_summary_other_camera(trial, run):
 def test_summary_number_and_best():
     assert summary.number("DSCF1234.JPG", "DSCF") == 1234 and summary.number("IMG_0042.jpg", "IMG_") == 42
     assert summary.number("DSCF12.JPG", "DSCF") is None and summary.number("other.jpg", "DSCF") is None
-    assert summary.best([{"f": "a", "beau": 0.2}, {"f": "b", "beau": 0.7}, {"f": "c"}])["f"] == "b"
+    assert summary.best([{"f": "a", "beauty": 0.2}, {"f": "b", "beauty": 0.7}, {"f": "c"}])["f"] == "b"
 
 
 def test_summary_groups_bursts(rich, run):
@@ -277,14 +277,14 @@ def test_summary_groups_bursts(rich, run):
     open(rich + "/work/index.jsonl", "w").write("".join(json.dumps(r) + "\n" for r in records))
     try:
         assert "12 photos, 7 bursts" in succeeded(run(rich, "summary", "--prefix", "DEMO_"))
-        assert image(rich + "/work/resume_0.jpg").shape == (235, 8 * 320, 3)
+        assert image(rich + "/work/summary_0.jpg").shape == (235, 8 * 320, 3)
     finally:
         open(rich + "/work/index.jsonl", "w").write(saved)
 
 
 def test_summary2(trial, run):
-    failed(run(trial, "summary2", "beach", "res"), "lieux.json", "yourself")
-    json.dump({n + ".jpg": ("North beach" if i % 2 else "town") for i, n in enumerate(PHOTOS)}, open(trial + "/work/lieux.json", "w"))
+    failed(run(trial, "summary2", "beach", "res"), "places.json", "yourself")
+    json.dump({n + ".jpg": ("North beach" if i % 2 else "town") for i, n in enumerate(PHOTOS)}, open(trial + "/work/places.json", "w"))
     assert "6 photos, 6 bursts, 6 shown" in succeeded(run(trial, "summary2", "beach", "res"))
     assert image(trial + "/work/res_0.jpg").shape == (190, 10 * 256, 3)
     assert "6 photos, 6 bursts, 2 shown" in succeeded(run(trial, "summary2", "beach", "best", "2"))
@@ -306,7 +306,7 @@ def test_phone_summary(trial, run):
         "IMG-20240520-WA0001.jpg",
     ]
     for name in names:
-        shutil.copy(trial + "/work/vignettes/DEMO_0001.jpg", f"{trial}/phone/{name}")
+        shutil.copy(trial + "/work/thumbnails/DEMO_0001.jpg", f"{trial}/phone/{name}")
     assert "6 photos, 4 series" in succeeded(run(trial, "phone_summary", "phone", "--output", "phone"))
     assert image(trial + "/work/phone_0.jpg").shape == (218, 10 * 256, 3)
     os.makedirs(trial + "/empty_folder")
@@ -330,26 +330,26 @@ def test_phone_summary_reads_names(tmp_path):
 def test_faces_without_faces(trial, run):
     """The demo film has no face: the tool says so and writes an empty list."""
     assert "no face" in succeeded(run(trial, "faces"))
-    assert json.load(open(trial + "/work/tetes.json")) == []
-    assert not os.path.exists(trial + "/work/tetes")
+    assert json.load(open(trial + "/work/heads.json")) == []
+    assert not os.path.exists(trial + "/work/heads")
 
 
 def test_faces(rich, run):
     assert "2 faces, 2 heads" in succeeded(run(rich, "faces"))
-    found = json.load(open(rich + "/work/tetes.json"))
+    found = json.load(open(rich + "/work/heads.json"))
     assert [f for f, _ in found] == ["DEMO_0003.jpg", "DEMO_0004.jpg"], "the face that is too small is left out"
-    head = image(rich + "/work/tetes/00000.jpg")
+    head = image(rich + "/work/heads/00000.jpg")
     assert head.shape[1] == 256 and head.shape[0] > 256, "256 wide, taller than wide: room for the neck"
-    assert os.path.isfile(rich + "/work/tetes/00001.jpg")
+    assert os.path.isfile(rich + "/work/heads/00001.jpg")
 
 
 def test_whole_subject(trial, run):
     assert "12 masks; 2 whole subjects: DEMO_0004 DEMO_0009" in succeeded(run(trial, "whole_subject"))
-    measures = json.load(open(trial + "/work/entier.json"))
+    measures = json.load(open(trial + "/work/whole_subject.json"))
     assert sorted(measures) == PHOTOS
-    assert all(0 < m["part"] < 0.2 and m["coupe"] == [] for m in measures.values())
+    assert all(0 < m["part"] < 0.2 and m["cut"] == [] for m in measures.values())
     assert "whole subjects: 0004 0009" in succeeded(run(trial, "whole_subject", "--prefix", "DEMO_"))
-    assert sorted(json.load(open(trial + "/work/entier.json")))[0] == "0001"
+    assert sorted(json.load(open(trial + "/work/whole_subject.json")))[0] == "0001"
     failed(run(trial, "whole_subject", "--prefix", "OTHER"), "no mask", "atelier matte")
 
 
@@ -360,10 +360,10 @@ def test_whole_subject_measure(tmp_path):
     mask[0:600, 0:1200] = 255
     cv2.imwrite(str(tmp_path / "top.png"), mask)
     share, cut = whole_subject.measure(str(tmp_path / "left.png"))
-    assert share == pytest.approx(0.125, abs=0.01) and cut == ["gauche"]
+    assert share == pytest.approx(0.125, abs=0.01) and cut == ["left"]
     share, cut = whole_subject.measure(str(tmp_path / "top.png"))
-    assert share == pytest.approx(0.75, abs=0.01) and cut == ["haut", "gauche", "droite"]
-    assert whole_subject.whole({"a": dict(part=0.2, coupe=[]), "b": dict(part=0.2, coupe=["bas"]), "c": dict(part=0.01, coupe=[])}) == ["a"]
+    assert share == pytest.approx(0.75, abs=0.01) and cut == ["top", "left", "right"]
+    assert whole_subject.whole({"a": dict(part=0.2, cut=[]), "b": dict(part=0.2, cut=["bottom"]), "c": dict(part=0.01, cut=[])}) == ["a"]
     with pytest.raises(SystemExit, match="unreadable mask"):
         whole_subject.measure(str(tmp_path / "nothing.png"))
 
@@ -372,7 +372,7 @@ def test_whole_subject_measure(tmp_path):
 
 
 def test_selection_needs_sharpness(trial, run):
-    failed(run(trial, "selection"), "nettete.json", "atelier sharpness")
+    failed(run(trial, "selection"), "sharpness.json", "atelier sharpness")
 
 
 def test_selection(rich, sharpness, run):
@@ -380,56 +380,56 @@ def test_selection(rich, sharpness, run):
     assert "12 photos; 1 duplicates; 1 blurred" in out and "day 1 (2024-05-01)" in out
     R = json.load(open(rich + "/work/selection.json"))
     by_name = {r["f"][:-4]: r for r in R}
-    assert len(R) == 12 and [r["note"] for r in R] == sorted((r["note"] for r in R), reverse=True)
-    assert set(R[0]) >= {"f", "auteur", "date", "ch", "cat", "note", "net", "beau", "visage", "couchee", "floue", "favorite", "doublon"}
-    assert all(0 < r["note"] < 1 and r["auteur"] == "DEMO" for r in R)
-    assert by_name["DEMO_0003"]["cat"] == "visage" and by_name["DEMO_0003"]["visage"] == 5.0
-    assert by_name["DEMO_0004"]["cat"] == "gens", "a small face: people, not a portrait"
-    assert by_name["DEMO_0007"]["cat"] == "animal" and by_name["DEMO_0008"]["cat"] == "gens" and by_name["DEMO_0001"]["cat"] == "paysage"
-    assert by_name["DEMO_0010"]["floue"] and by_name["DEMO_0012"]["favorite"] and by_name["DEMO_0011"]["favorite"]
-    assert [by_name[n]["doublon"] for n in ("DEMO_0001", "DEMO_0002")].count(True) == 1, "of two look-alike photos, one is a duplicate"
-    kept = min(("DEMO_0001", "DEMO_0002"), key=lambda n: by_name[n]["doublon"])
-    assert by_name[kept]["note"] >= by_name["DEMO_0001" if kept == "DEMO_0002" else "DEMO_0002"]["note"], "the best score is kept"
-    assert sum(r["doublon"] for r in R) == 1
-    assert by_name["DEMO_0005"]["date"] is None and by_name["DEMO_0005"]["ch_devine"] and 0 <= by_name["DEMO_0005"]["ch"] <= 2
+    assert len(R) == 12 and [r["rating"] for r in R] == sorted((r["rating"] for r in R), reverse=True)
+    assert set(R[0]) >= {"f", "author", "date", "ch", "cat", "rating", "sharpness", "beauty", "face", "sideways", "blurred", "favorite", "duplicate"}
+    assert all(0 < r["rating"] < 1 and r["author"] == "DEMO" for r in R)
+    assert by_name["DEMO_0003"]["cat"] == "face" and by_name["DEMO_0003"]["face"] == 5.0
+    assert by_name["DEMO_0004"]["cat"] == "people", "a small face: people, not a portrait"
+    assert by_name["DEMO_0007"]["cat"] == "animal" and by_name["DEMO_0008"]["cat"] == "people" and by_name["DEMO_0001"]["cat"] == "landscape"
+    assert by_name["DEMO_0010"]["blurred"] and by_name["DEMO_0012"]["favorite"] and by_name["DEMO_0011"]["favorite"]
+    assert [by_name[n]["duplicate"] for n in ("DEMO_0001", "DEMO_0002")].count(True) == 1, "of two look-alike photos, one is a duplicate"
+    kept = min(("DEMO_0001", "DEMO_0002"), key=lambda n: by_name[n]["duplicate"])
+    assert by_name[kept]["rating"] >= by_name["DEMO_0001" if kept == "DEMO_0002" else "DEMO_0002"]["rating"], "the best score is kept"
+    assert sum(r["duplicate"] for r in R) == 1
+    assert by_name["DEMO_0005"]["date"] is None and by_name["DEMO_0005"]["ch_guessed"] and 0 <= by_name["DEMO_0005"]["ch"] <= 2
     assert {r["ch"] for r in R} == {0, 1, 2}, "one chapter per shooting day"
     for n in (1, 2, 3):
         assert image(f"{rich}/work/sel_{n}.jpg").shape[1] == 2560
 
 
 def test_selection_with_chapters(rich, sharpness, run):
-    json.dump([["Arrival", "2024-05-01"], ["The pass", "2024-05-02T10:30"]], open(rich + "/work/chapitres.json", "w"))
+    json.dump([["Arrival", "2024-05-01"], ["The pass", "2024-05-02T10:30"]], open(rich + "/work/chapters.json", "w"))
     try:
         out = succeeded(run(rich, "selection"))
         assert "Arrival: " in out and "The pass: " in out
         R = {r["f"][:-4]: r for r in json.load(open(rich + "/work/selection.json"))}
         assert R["DEMO_0007"]["ch"] == 0 and R["DEMO_0008"]["ch"] == 1, "photo 7 was shot at 10:06 on the 2nd, photo 8 at 11:07"
-        json.dump({"Arrival": "soon"}, open(rich + "/work/chapitres.json", "w"))
-        failed(run(rich, "selection"), "chapitres.json", "YYYY-MM-DD")
+        json.dump({"Arrival": "soon"}, open(rich + "/work/chapters.json", "w"))
+        failed(run(rich, "selection"), "chapters.json", "YYYY-MM-DD")
     finally:
-        os.remove(rich + "/work/chapitres.json")
+        os.remove(rich + "/work/chapters.json")
     failed(run(rich, "selection", "--counter", "onlyone"), "--counter")
 
 
 def test_selection_without_feature_prints(trial, run, tmp_path):
     """The demo index has no feature print: duplicates cannot be looked for, the tool says so and goes on."""
     film = copy_of(trial, tmp_path)
-    json.dump({n + ".jpg": 5.0 for n in PHOTOS}, open(film + "/work/nettete.json", "w"))
+    json.dump({n + ".jpg": 5.0 for n in PHOTOS}, open(film + "/work/sharpness.json", "w"))
     r = run(film, "selection")
     assert "12 photos; 0 duplicates; 0 blurred" in succeeded(r) and "feature print" in r.stderr
     assert len(json.load(open(film + "/work/selection.json"))) == 12 and os.path.isfile(film + "/work/sel_3.jpg")
 
 
 def test_selection_rate():
-    landscape = {"f": "a.jpg", "beau": 0.5}
-    cat, note, face = selection.rate(landscape, 8.0, 1.0, False, False)
-    assert cat == "paysage" and face == 0 and note == pytest.approx(0.34 + 0.15 + 0.14 + 0.12)
-    assert selection.rate(landscape, 8.0, 1.0, True, False)[1] == pytest.approx(note - 0.06)
-    assert selection.rate(landscape, 8.0, 1.0, False, True)[1] == pytest.approx(note + 0.04)
-    assert selection.rate(landscape, 0.0, 1.0, False, False)[1] == pytest.approx(note - 0.34 * 0.45), "a soft landscape keeps 55 % of the sharpness share"
-    assert selection.rate({"f": "p.jpg", "visages": [[0, 0, 0.2, 0.25]]}, 10, 1, False, False)[0] == "visage"
-    assert selection.rate({"f": "b.jpg", "mots": [["sea_bird", 0.8]]}, 10, 1, False, False)[0] == "animal"
-    assert selection.rate({"f": "g.jpg", "gens": [[0, 0, 0.1, 0.5]]}, 10, 1, False, False)[0] == "gens"
+    landscape = {"f": "a.jpg", "beauty": 0.5}
+    cat, rating, face = selection.rate(landscape, 8.0, 1.0, False, False)
+    assert cat == "landscape" and face == 0 and rating == pytest.approx(0.34 + 0.15 + 0.14 + 0.12)
+    assert selection.rate(landscape, 8.0, 1.0, True, False)[1] == pytest.approx(rating - 0.06)
+    assert selection.rate(landscape, 8.0, 1.0, False, True)[1] == pytest.approx(rating + 0.04)
+    assert selection.rate(landscape, 0.0, 1.0, False, False)[1] == pytest.approx(rating - 0.34 * 0.45), "a soft landscape keeps 55 % of the sharpness share"
+    assert selection.rate({"f": "p.jpg", "faces": [[0, 0, 0.2, 0.25]]}, 10, 1, False, False)[0] == "face"
+    assert selection.rate({"f": "b.jpg", "words": [["sea_bird", 0.8]]}, 10, 1, False, False)[0] == "animal"
+    assert selection.rate({"f": "g.jpg", "people": [[0, 0, 0.1, 0.5]]}, 10, 1, False, False)[0] == "people"
 
 
 def test_selection_chapters():
@@ -454,7 +454,7 @@ def test_selection_exposure(film):
 
 
 def test_review_music(trial, run):
-    out = succeeded(run(trial, "review", "musique"))
+    out = succeeded(run(trial, "review", "music"))
     assert "DEMO: used " in out and "energy per 4 bars" in out
     lines = [line for line in out.splitlines() if " bar " in line]
     assert len(lines) == 12 and "bar   0" in lines[0] and "dB" in lines[0] and "DEMO_0001" in lines[0]
@@ -465,8 +465,8 @@ def test_review_music(trial, run):
 
 @pytest.mark.slow
 def test_review_shots(trial, run):
-    assert "12 shots -> work/revue_0.jpg" in succeeded(run(trial, "review", "plans"))
-    sheet = image(trial + "/work/revue_0.jpg")
+    assert "12 shots -> work/review_0.jpg" in succeeded(run(trial, "review", "shots"))
+    sheet = image(trial + "/work/review_0.jpg")
     assert sheet.shape == (4 * 225, 3 * 800, 3)
     assert sheet[30:225, :800].std() > 10, "the first shot is drawn"
 
@@ -477,19 +477,19 @@ def test_review_shots(trial, run):
 def test_cutout_list(trial, run, tmp_path):
     failed(run(trial, "matte", "no_list.txt"), "list not found", "<tab>")
     todo = tmp_path / "list.txt"
-    todo.write_text(f"originaux/DEMO_0001.jpg\t{trial}/work/masques/DEMO_0001.png\n\n")
+    todo.write_text(f"originals/DEMO_0001.jpg\t{trial}/work/masks/DEMO_0001.png\n\n")
     assert "0 images" in succeeded(run(trial, "birefnet", str(todo))), "every mask exists already: nothing to do, the model is not loaded"
-    todo.write_text("originaux/DEMO_0001.jpg work/new.png\n")
+    todo.write_text("originals/DEMO_0001.jpg work/new.png\n")
     failed(run(trial, "matte", str(todo)), "line 1", "<tab>")
-    todo.write_text("originaux/NOWHERE.jpg\twork/new.png\n")
+    todo.write_text("originals/NOWHERE.jpg\twork/new.png\n")
     failed(run(trial, "matte", str(todo)), "image not found", "NOWHERE")
-    assert birefnet.read_list(str(todo)) == [("originaux/NOWHERE.jpg", "work/new.png")]
+    assert birefnet.read_list(str(todo)) == [("originals/NOWHERE.jpg", "work/new.png")]
 
 
 def test_cutout_unknown_photo(trial, run):
     failed(run(trial, "cutout_fine", "NOWHERE"), "unknown photo: NOWHERE")
     failed(run(trial, "cutout_fine"), "usage: atelier cutout_fine")
-    assert cutout_fine.photo_path("DEMO_0002").endswith("/originaux/DEMO_0002.jpg")
+    assert cutout_fine.photo_path("DEMO_0002").endswith("/originals/DEMO_0002.jpg")
 
 
 def test_cutout_without_torch(env, bare):

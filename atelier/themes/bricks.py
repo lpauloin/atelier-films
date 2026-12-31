@@ -1,16 +1,16 @@
 """brique_b.py: style "all in bricks": every key object is first built in bricks exactly at its place in the photo, then becomes real. Dominant colours: bright blue, sky blue, white.
 Views (class names are kept in French):
-  Plein        full-frame photo, very slow move
+  FullFrame        full-frame photo, very slow move
   Vive         living photo: registered poses of the same scene shown one after the other, the set does not move
-  Suite        frames rendered by Blender (visuels/<nom>/), which can hand over to a Plein view
-  Mur          vertical prints laid on a studded plate
+  Suite        frames rendered by Blender (visuals/<name>/), which can hand over to a FullFrame view
+  Wall          vertical prints laid on a studded plate
   Arche        fixed set (Decor), groups placed like figurines
-  Mosaique     pull-back: one photo among a thousand
-  Video        full-frame video excerpt; Coupes: several views in straight cuts over one continuous sound
-  Alignement   the people of a group photo drop one by one to their exact place
+  Mosaic     pull-back: one photo among a thousand
+  Video        full-frame video excerpt; Cuts: several views in straight cuts over one continuous sound
+  LineUp   the people of a group photo drop one by one to their exact place
   Duel         two-player game: two towers of photos rise on either side of a brick wall, which then falls
-Transitions: "briques" (wave of studded pieces), "fondu_b" (crossfade), "remorque" (a brick car tows the next photo).
-Preparation for Blender (scripts of blender/bricks/ at the root of the repository): mosaique(), mot(), pieces(), silhouette(), and rendre()."""
+Transitions: "bricks" (wave of studded pieces), "fondu_b" (crossfade), "tow" (a brick car tows the next photo).
+Preparation for Blender (scripts of blender/bricks/ at the root of the repository): mosaic(), word(), pieces(), silhouette(), and render()."""
 
 from atelier import paths
 import cv2, numpy as np, functools, json, math, os, subprocess, sys
@@ -20,43 +20,43 @@ from atelier.core import engine
 from atelier.core import photos
 from atelier.core.engine import smooth, ease_out, D
 from atelier.text import glyphs
-from atelier.core.photos import photo, framing, paste, FICH, IDX
+from atelier.core.photos import photo, framing, paste, FILES, IDX
 from atelier.views import clip_view, figurine_stage, full_frame, group_lineup, photo_mosaic, sequence, settled_prints, slow_push, speech
 
 # names from before the translation, for montages that star-import this module
 
-IPS = 30  # frames per second of the film and of the scenes (those of montage.py)
+FPS = 30  # frames per second of the film and of the scenes (those of montage.py)
 A = paths.A
 BL = paths.BLENDER
-ROND = "/System/Library/Fonts/SFNSRounded.ttf"
-BLEU, CIEL, PALE, BLANC, NUIT, ROUGE, JAUNE = "#1467D8", "#5DB4F2", "#CFE8FA", "#F5F8FB", "#0B2A6B", "#C8141E", "#F7B80F"
-VIGN = D + "/work/vignettes"  # a film may point elsewhere
+ROUNDED = "/System/Library/Fonts/SFNSRounded.ttf"
+BLUE, SKY, PALE, WHITE, NIGHT, RED, YELLOW = "#1467D8", "#5DB4F2", "#CFE8FA", "#F5F8FB", "#0B2A6B", "#C8141E", "#F7B80F"
+THUMBNAILS = D + "/work/thumbnails"  # a film may point elsewhere
 bgr = lambda h: tuple(int(h[i : i + 2], 16) for i in (5, 3, 1))
 
 
-def police(t, gras=800):
-    return glyphs.variable_font(ROND, t, gras)
+def font(t, boldness=800):
+    return glyphs.variable_font(ROUNDED, t, boldness)
 
 
 # ---------- framing of a photo
-fenetre = slow_push.cover_window  # fenetre(n, ap, z, c): rectangle (x, y, w, h) as a fraction of the photo
+view_window = slow_push.cover_window  # view_window(n, ap, z, c): rectangle (x, y, w, h) as a fraction of the photo
 
 
-decoupe = slow_push.cut  # decoupe(n, W, H, z, c): the photo cropped to W x H around its subject
+cut_to_size = slow_push.cut  # cut_to_size(n, W, H, z, c): the photo cropped to W x H around its subject
 
 
-class Plein(slow_push.CentredPush):
+class FullFrame(slow_push.CentredPush):
     """full-frame photo, very slow move. z = zoom at start -> at end, c = centre, lieu = (Vietnamese, French)"""
 
     def label(s, o, t, d):
-        return etiquette(o, s.lieu, t - 0.25, s.coin)
+        return place_label(o, s.place, t - 0.25, s.corner)
 
 
 # ---------- place plate: a blue plate with studs, white text
 @functools.lru_cache(16)
-def _plaque(tx, W):
+def _plate(tx, W):
     e = round(W * 0.0195)
-    f1, f2 = police(round(W * 0.025)), police(round(W * 0.019), 600)
+    f1, f2 = font(round(W * 0.025)), font(round(W * 0.019), 600)
     w = max(f1.getlength(tx[0]), f2.getlength(tx[1]))
     nx = math.ceil((w + e * 1.6) / e)
     L, HH, r = nx * e, e * 5, 3
@@ -78,16 +78,16 @@ def _plaque(tx, W):
     return cv2.cvtColor(q[..., :3], cv2.COLOR_RGB2BGR), np.ascontiguousarray(q[..., 3])
 
 
-def etiquette(o, tx, t, coin="bg", tenue=3.1):
+def place_label(o, tx, t, corner="bg", hold=3.1):
     """the plate comes down, settles, stays, then fades out"""
     H, W = o.shape[:2]
-    p, m = _plaque(tuple(tx), W)
+    p, m = _plate(tuple(tx), W)
     k = ease_out((t - 0.35) / 0.45) if t > 0.35 else 0
-    f = 1 - smooth((t - tenue) / 0.4)
+    f = 1 - smooth((t - hold) / 0.4)
     if k <= 0 or f <= 0:
         return o
-    x = round(W * 0.045) if "g" in coin else W - round(W * 0.045) - p.shape[1]
-    y = round(H * 0.93) - p.shape[0] if "b" in coin else round(H * 0.06)
+    x = round(W * 0.045) if "g" in corner else W - round(W * 0.045) - p.shape[1]
+    y = round(H * 0.93) - p.shape[0] if "b" in corner else round(H * 0.06)
     o = o.copy()
     a = min(1.0, k * 1.6) * f
     mm = (m * a).astype(np.uint8)
@@ -97,78 +97,78 @@ def etiquette(o, tx, t, coin="bg", tenue=3.1):
     return paste(o, p, mm, x, y1)
 
 
-# ---------- transition "briques" (bricks)
+# ---------- transition "bricks" (bricks)
 from atelier.wipes import crossing, mosaic_flip, through
 
 _relief = mosaic_flip.stud_relief
-briques = mosaic_flip.studs  # wave of studded pieces: A builds itself in bricks of its own colour, which turn to those of B and then become B
+bricks = mosaic_flip.studs  # wave of studded pieces: A builds itself in bricks of its own colour, which turn to those of B and then become B
 
 
-engine.EXTRA["briques"] = briques
-engine.EXTRA["fondu_b"] = through.crossfade
+engine.EXTRA["bricks"] = bricks
+engine.EXTRA["crossfade_b"] = through.crossfade
 
 
 # ---------- Blender sequences
-class Suite(sequence.CarriedSequence):
-    """frames of visuels/<nom>/ ; fin = the Plein view it joins (as soon as the camera has stopped, 35 frames before the end, we slide towards its exact sharpness: no more visible joints), which then carries on alone"""
+class Sequence(sequence.CarriedSequence):
+    """frames of visuals/<name>/ ; fin = the FullFrame view it joins (as soon as the camera has stopped, 35 frames before the end, we slide towards its exact sharpness: no more visible joints), which then carries on alone"""
 
     large, reduce, enlarge = "optional", cv2.INTER_CUBIC, cv2.INTER_CUBIC
 
-    def __init__(s, nom, fin=None, lieu=None, coin="bg"):
-        s.nom, s.fin, s.lieu, s.coin = nom, fin, lieu, coin
-        s.forme = "suite " + nom
+    def __init__(s, name, end=None, place=None, corner="bg"):
+        s.name, s.end, s.place, s.corner = name, end, place, corner
+        s.form = "sequence " + name
 
     def fps(s):
-        return IPS
+        return FPS
 
     def label(s, o, u):
-        return etiquette(o, s.lieu, u, s.coin)
+        return place_label(o, s.place, u, s.corner)
 
 
-def grand(nom, W):
-    return nom + sequence.large_suffix(f"{D}/visuels/{nom}", W, "optional")  # sequence recomputed at large size for the final film, if it exists
+def enlarged(name, W):
+    return name + sequence.large_suffix(f"{D}/visuals/{name}", W, "optional")  # sequence recomputed at large size for the final film, if it exists
 
 
-def nb(nom):
-    return len(sequence.frame_files(f"{D}/visuels/{nom}"))
+def nb(name):
+    return len(sequence.frame_files(f"{D}/visuals/{name}"))
 
 
-def rendre(nom, script, S, W, H, spp=12, images=None, tranche=110):
-    """scenario -> Blender, in slices that wait for their turn; images = isolated trial frames in work/bl/essai_<nom>"""
-    S = dict(S, fps=IPS)
+def render(name, script, S, W, H, spp=12, images=None, chunk=110):
+    """scenario -> Blender, in slices that wait for their turn; images = isolated trial frames in work/bl/trial_<name>"""
+    S = dict(S, fps=FPS)
     os.makedirs(D + "/work/bl", exist_ok=True)
-    f = f"{D}/work/bl/{nom}.json"
+    f = f"{D}/work/bl/{name}.json"
     json.dump(S, open(f, "w"))
-    N = math.ceil(S["duree"] * IPS - 1e-6)
-    out = f"{D}/visuels/{nom}" if images is None else f"{D}/work/bl/essai_{nom}"
-    T = [(i, min(N, i + tranche)) for i in range(0, N, tranche)] if images is None else [(i, i + 1) for i in images]
+    N = math.ceil(S["duration"] * FPS - 1e-6)
+    out = f"{D}/visuals/{name}" if images is None else f"{D}/work/bl/trial_{name}"
+    T = [(i, min(N, i + chunk)) for i in range(0, N, chunk)] if images is None else [(i, i + 1) for i in images]
     cmd = [
         ["blender", "-b", "-P", f"{BL}/{script}", "--", f, out, str(a), str(b), str(W), str(H), str(spp)] + (["--refaire"] if images else [])
         for a, b in T
         if images is not None or not all(os.path.exists(f"{out}/{i:04d}.jpg") for i in range(a, b))
     ]
-    lots = [cmd] if images is not None else [[c] for c in cmd]
-    for l in lots:
+    batches = [cmd] if images is not None else [[c] for c in cmd]
+    for l in batches:
         r = subprocess.run([*paths.QUEUE, "zsh", "-c", " ; ".join(" ".join(f"'{x}'" for x in c) for c in l)], capture_output=True, text=True)
         e = [x for x in (r.stdout + r.stderr).splitlines() if "Error" in x or x.startswith("  File")]
         if r.returncode == 75:
-            print(nom, "GARDE-FOU, on ne relance pas :", r.stdout[-300:], flush=True)
+            print(name, "GARDE-FOU, on ne relance pas :", r.stdout[-300:], flush=True)
             sys.exit(75)
         if e or r.returncode:
-            print(nom, r.returncode, "\n".join(e[:12]), flush=True)
+            print(name, r.returncode, "\n".join(e[:12]), flush=True)
             sys.exit(1)
-    print(nom, len(os.listdir(out)), "/", N, flush=True)
+    print(name, len(os.listdir(out)), "/", N, flush=True)
 
 
 # ---------- scenarios
-def _tramer(tx, h, gras=800, seuil=0.46):
+def _dot_grid(tx, h, boldness=800, threshold=0.46):
     """text -> grid of studs (True = brick)"""
-    return glyphs.dot_grid(tx, h, lambda t: police(t, gras), seuil)
+    return glyphs.dot_grid(tx, h, lambda t: font(t, boldness), threshold)
 
 
-def pieces(G, x0, y0, coul, etages=1, maxi=4):
+def pieces(G, x0, y0, colour, tiers=1, longest=4):
     P = []
-    for e in range(etages):
+    for e in range(tiers):
         for j in range(G.shape[0]):
             i = 0
             while i < G.shape[1]:
@@ -176,30 +176,30 @@ def pieces(G, x0, y0, coul, etages=1, maxi=4):
                     i += 1
                     continue
                 w = 1
-                lim = maxi - (j + e) % 2
+                lim = longest - (j + e) % 2
                 while i + w < G.shape[1] and G[j, i + w] and w < lim:
                     w += 1
-                P.append([x0 + i + w / 2, y0 - j - 0.5, w, coul, e, 0])
+                P.append([x0 + i + w / 2, y0 - j - 0.5, w, colour, e, 0])
                 i += w
     return P
 
 
-def ecrire(f, a):
+def write(f, a):
     """writes an image in one go: several parallel computations can read it without ever hitting a half-written file"""
     q = f"{f[:-4]}_{os.getpid()}.png"
     cv2.imwrite(q, a)
     os.replace(q, f)
 
 
-def mosaique(n, nx=96, z=1.0, c=None, **k):
+def mosaic(n, nx=96, z=1.0, c=None, **k):
     W, H = 1920, 1080
-    a = decoupe(n, W, H, z, c)
+    a = cut_to_size(n, W, H, z, c)
     os.makedirs(D + "/work/bl", exist_ok=True)
     f = f"{D}/work/bl/mos_{n[:40]}.png"
-    ecrire(f, a)
+    write(f, a)
     ny = nx * 9 // 16
     p = cv2.resize(a, (nx, ny), interpolation=cv2.INTER_AREA)
-    return dict(photo=f, nx=nx, ny=ny, couleurs=[["#%02x%02x%02x" % tuple(int(v) for v in q[::-1]) for q in r] for r in p], **k)
+    return dict(photo=f, nx=nx, ny=ny, colours=[["#%02x%02x%02x" % tuple(int(v) for v in q[::-1]) for q in r] for r in p], **k)
 
 
 # ---------- brick alphabet (strokes 2 studs thick, capitals 11 high, lower case 8, descender 3): baseline = row 13 (0 at the top)
@@ -238,7 +238,7 @@ _G = {
 }
 
 
-def mot(tx):
+def word(tx):
     """word -> grid of studs, 16 rows"""
     C = []
     for l in tx:
@@ -256,8 +256,8 @@ def silhouette(f, eps=1.2):
     m = (cv2.GaussianBlur(a[..., 3], (0, 0), 1.2) > 140).astype(np.uint8)
     c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)
     c = cv2.approxPolyDP(c, eps, True)[:, 0]
-    bas = c[:, 1].max() / h
-    g = f"{D}/work/bl/{os.path.basename(f)[:-4]}_plein.png"
+    bottom = c[:, 1].max() / h
+    g = f"{D}/work/bl/{os.path.basename(f)[:-4]}_full.png"
     os.makedirs(D + "/work/bl", exist_ok=True)
     cv2.imwrite(g, a[..., :3])
     return dict(img=g, contour=[[float(x / w - 0.5) * w / h, float(1 - y / h)] for x, y in c], ap=w / h)
@@ -265,18 +265,18 @@ def silhouette(f, eps=1.2):
 
 # ---------- arch: fixed set, groups placed like figurines
 class Decor(figurine_stage.FixedSet):
-    """registered photos of one same set, given as three callables (photos_(n) -> image, masques(n) -> silhouettes, vide() -> the empty set); bande = (top, bottom) rows kept; sides completed by two uprights of blue bricks"""
+    """registered photos of one same set, given as three callables (photos_(n) -> image, masks(n) -> silhouettes, empty() -> the empty set); bande = (top, bottom) rows kept; sides completed by two uprights of blue bricks"""
 
-    def __init__(s, photos_, masques, vide, bande, coul=(BLEU, CIEL)):
-        super().__init__(photos_, masques, vide, bande, coul)
+    def __init__(s, photos_, masks, empty, band, colour=(BLUE, SKY)):
+        super().__init__(photos_, masks, empty, band, colour)
 
     @functools.lru_cache(4)
-    def cotes(s, W, H, w):
+    def sides(s, W, H, w):
         """brick uprights, width m on each side"""
         m = (W - w) // 2
         e = H / 27
         o = np.zeros((H, m, 3), np.float32)
-        c1, c2, c3 = (np.array(bgr(c), np.float32) for c in (BLEU, "#2C86E8", CIEL))
+        c1, c2, c3 = (np.array(bgr(c), np.float32) for c in (BLUE, "#2C86E8", SKY))
         r = np.random.default_rng(2)
         for j in range(27):
             y0, y1 = round(j * e), round((j + 1) * e)
@@ -294,14 +294,14 @@ class Decor(figurine_stage.FixedSet):
         return g.astype(np.uint8), np.ascontiguousarray(g[:, ::-1]).astype(np.uint8)
 
 
-class Arche(figurine_stage.HoppingGroups):
-    """groupes = [(n1, n2…)]; each group arrives in small hops, as if moved by hand, settles (real photo), changes pose, leaves while the next one arrives.
-    pas = how long a pose is held, va = duration of an arrival; a group can also be ((n1, n2…), pas, va) to vary the tempo; the first group is already in place"""
+class Arch(figurine_stage.HoppingGroups):
+    """groups = [(n1, n2…)]; each group arrives in small hops, as if moved by hand, settles (real photo), changes pose, leaves while the next one arrives.
+    step = how long a pose is held, va = duration of an arrival; a group can also be ((n1, n2…), step, va) to vary the tempo; the first group is already in place"""
 
 
 # ---------- wall: prints laid on a studded plate
 @functools.lru_cache(4)
-def plaque_fond(W, H, coul=BLEU, nx=40):
+def baseplate(W, H, colour=BLUE, nx=40):
     e = W / nx
     c = math.ceil(e)
     t = cv2.resize(_relief(64), (c, c), interpolation=cv2.INTER_AREA)[..., None]
@@ -314,18 +314,18 @@ def plaque_fond(W, H, coul=BLEU, nx=40):
     q[d < 0.31] = 1.06
     q = np.where((d < 0.31) & (d > 0.265), 1.04 - 0.75 * (x + y), q)
     q = cv2.resize(q, (c, c), interpolation=cv2.INTER_AREA)[..., None]
-    o = np.tile(q, (math.ceil(H / c), math.ceil(W / c), 1))[:H, :W] * np.array(bgr(coul), np.float32)
+    o = np.tile(q, (math.ceil(H / c), math.ceil(W / c), 1))[:H, :W] * np.array(bgr(colour), np.float32)
     Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
     l = 1.12 - 0.30 * np.hypot(X / W - 0.3, Y / H - 0.2)
     return np.clip(o * l[..., None], 0, 255).astype(np.uint8)
 
 
 @functools.lru_cache(24)
-def _tirage(n, w, h, z, c, coul):
-    return _serti(lambda a, b: decoupe(n, a, b, z, c), w, h, coul)
+def _print(n, w, h, z, c, colour):
+    return _set_in_bricks(lambda a, b: cut_to_size(n, a, b, z, c), w, h, colour)
 
 
-def _serti(f, w, h, coul):
+def _set_in_bricks(f, w, h, colour):
     """photo set in a frame of bricks: the frame has studs on its top edge"""
     b = max(6, round(min(w, h) * 0.035))
     im = f(w - 2 * b, h - 2 * b)
@@ -333,7 +333,7 @@ def _serti(f, w, h, coul):
     assert max(abs(y), abs(x)) < 3, (im.shape, w, h)
     im = cv2.copyMakeBorder(im, 0, max(0, y), 0, max(0, x), cv2.BORDER_REPLICATE)[: h - 2 * b, : w - 2 * b]
     o = np.zeros((h, w, 3), np.float32)
-    o[:] = bgr(coul)
+    o[:] = bgr(colour)
     o[: max(1, b // 6)] *= 1.1
     o[-max(1, b // 4) :] *= 0.7
     o[:, -max(1, b // 5) :] *= 0.8
@@ -350,44 +350,44 @@ def _serti(f, w, h, coul):
     return o
 
 
-class Mur(settled_prints.SettledPrints):
-    """tirages = [(photo, x, y, w, h, arrival in s, zoom, centre)] as a fraction of the screen; each print comes down, settles on the studs and no longer moves"""
+class Wall(settled_prints.SettledPrints):
+    """prints = [(photo, x, y, w, h, arrival in s, zoom, centre)] as a fraction of the screen; each print comes down, settles on the studs and no longer moves"""
 
-    def __init__(s, tirages, lieu=None, coin="bg", coul=BLEU, cadre=BLANC):
-        super().__init__(tirages, lieu, coin, coul, cadre)
+    def __init__(s, prints, place=None, corner="bg", colour=BLUE, frame=WHITE):
+        super().__init__(prints, place, corner, colour, frame)
 
     def ground(s, W, H):
-        return plaque_fond(W, H, s.c).copy()
+        return baseplate(W, H, s.c).copy()
 
     def print_of(s, n, w, h, z, c):
-        return _tirage(n, w, h, z, c, s.cd)
+        return _print(n, w, h, z, c, s.cd)
 
     def framed(s, make, w, h):
-        return _serti(make, w, h, s.cd)
+        return _set_in_bricks(make, w, h, s.cd)
 
     def label(s, o, t):
-        return etiquette(o, s.lieu, t, s.coin)
+        return place_label(o, s.place, t, s.corner)
 
 
 # ---------- living photos (registered poses, motionless set)
-class Vive(slow_push.PosedStill):
+class Alive(slow_push.PosedStill):
     """living photo: registered poses of the same scene shown one after the other, the set does not move"""
 
     def aligned(s):
         from atelier.themes import painted_poster
 
-        return painted_poster.aligner(s.ns, 2400, **s.k)
+        return painted_poster.align(s.ns, 2400, **s.k)
 
     def label(s, o, t):
-        return etiquette(o, s.lieu, t, s.coin)
+        return place_label(o, s.place, t, s.corner)
 
 
-_vive = slow_push.file_window
+_file_window = slow_push.file_window
 
 
 # ---------- final mosaic: we pull back, the photo was only one brick among a thousand
-class Mosaique(photo_mosaic.PhotoMosaic):
-    """depart = full-frame photo at the start (exactly the same view as Plein(depart)); cible = photo formed by all the others; proches = photos chosen around the starting one; noms = pool of photos; n = bricks per side; recul = seconds of the pull-back"""
+class Mosaic(photo_mosaic.PhotoMosaic):
+    """departure = full-frame photo at the start (exactly the same view as FullFrame(departure)); target = photo formed by all the others; nearby = photos chosen around the starting one; names = pool of photos; n = bricks per side; pullback = seconds of the pull-back"""
 
     def thumb(s, n, w):
         return _vignette(n, w)
@@ -399,54 +399,54 @@ hash_ = clip_view.crc
 self_red = photo_mosaic.reduced_centre
 
 
-def _petite(n):
-    return photo_mosaic.small(n, VIGN)
+def _small(n):
+    return photo_mosaic.small(n, THUMBNAILS)
 
 
 def _vignette(n, w):
-    return photo_mosaic.thumbnail(n, w, VIGN)
+    return photo_mosaic.thumbnail(n, w, THUMBNAILS)
 
 
 # ---------- video excerpts
-def extraire(nom, fichier, debut, duree, W, H, **k):
+def extract(name, file_name, start, duration, W, H, **k):
     """only one process extracts at a time (lock): the others wait, none reads a half-filled folder"""
-    return clip_view.extract_filled_once(nom, fichier, debut, duree, W, H, IPS, **k)
+    return clip_view.extract_filled_once(name, file_name, start, duration, W, H, FPS, **k)
 
 
-def _extraire(nom, fichier, debut, duree, W, H, rogne=None, hlg=False, tourne="", vitesse=1.0):
-    """excerpt -> work/video/<nom>_<W>x<H>/0000.jpg at IPS frames per second, full frame; rogne = (x, y, w, h) as a fraction of the upright image; hlg: converted to bt709"""
-    return clip_view.extract_filled(nom, fichier, debut, duree, W, H, IPS, rogne, hlg, tourne, vitesse)
+def _extract(name, file_name, start, duration, W, H, crop=None, hlg=False, turn="", speed=1.0):
+    """excerpt -> work/video/<name>_<W>x<H>/0000.jpg at FPS frames per second, full frame; crop = (x, y, w, h) as a fraction of the upright image; hlg: converted to bt709"""
+    return clip_view.extract_filled(name, file_name, start, duration, W, H, FPS, crop, hlg, turn, speed)
 
 
 _hlg = clip_view.hlg_to_bt709
 
 
 class Video(clip_view.FilledClip):
-    """full-frame excerpt (see extraire): at the instant of the cut one sees exactly "debut" (the sound can follow); decal = seconds already elapsed in the excerpt"""
+    """full-frame excerpt (see extract): at the instant of the cut one sees exactly "debut" (the sound can follow); decal = seconds already elapsed in the excerpt"""
 
     def fps(s):
-        return IPS
+        return FPS
 
     def label(s, o, u):
-        return etiquette(o, s.lieu, u, s.coin)
+        return place_label(o, s.place, u, s.corner)
 
 
-class Coupes(speech.CutAlong):
+class Cuts(speech.CutAlong):
     """several views in straight cuts along one continuous thread (a voice, a piece being played): [(instant, view, seconds already elapsed in the view)]"""
 
 
-_nbv = clip_view.cached_frame_count
+_cached_frame_count = clip_view.cached_frame_count
 
 
-def notes(wav, debut, duree, bas=48, n=36):
-    """notes played, frame by frame (IPS frames per second): strength 0..1 of each semitone starting from the midi note "bas", from spectral peaks (harmonics removed), sharp rise and gentle fall"""
-    return speech.played_notes(wav, debut, duree, IPS, bas, n)
+def notes(wav, start, duration, lowest=48, n=36):
+    """notes played, frame by frame (FPS frames per second): strength 0..1 of each semitone starting from the midi note "bas", from spectral peaks (harmonics removed), sharp rise and gentle fall"""
+    return speech.played_notes(wav, start, duration, FPS, lowest, n)
 
 
 # ---------- trailer: the brick car crosses the screen and tows the next photo behind it
 @functools.lru_cache(2)
-def _voit(W):
-    a = cv2.imread(f"{D}/visuels/remorque/0000.png", cv2.IMREAD_UNCHANGED)
+def _car(W):
+    a = cv2.imread(f"{D}/visuals/trailer/0000.png", cv2.IMREAD_UNCHANGED)
     y, x = np.where(a[..., 3] > 40)
     a = a[y.min() : y.max() + 1, x.min() : x.max() + 1]
     w = round(W * 0.40)
@@ -454,50 +454,50 @@ def _voit(W):
     return a[..., :3].copy(), a[..., 3].copy()
 
 
-def remorque(Aa, B, e):
+def tow(Aa, B, e):
     """the brick car crosses the screen and tows the new image behind it"""
-    return crossing.towed(Aa, B, e, _voit, bgr(BLANC), (bgr(JAUNE), bgr(BLEU)))
+    return crossing.towed(Aa, B, e, _car, bgr(WHITE), (bgr(YELLOW), bgr(BLUE)))
 
 
-engine.EXTRA["remorque"] = remorque
+engine.EXTRA["tow"] = tow
 
 
 # ---------- line-up: the people of a group photo drop one by one to their exact place, then the brick set becomes the photo again
-class Alignement(group_lineup.StudLineUp):
-    """n = photo; masque() -> matte 0..1 of the whole group; traits = broken lines (as a fraction of the photo) that separate neighbours, from left to right; ordre = order of arrival; pas = seconds between two arrivals"""
+class LineUp(group_lineup.StudLineUp):
+    """n = photo; mask() -> matte 0..1 of the whole group; strokes = broken lines (as a fraction of the photo) that separate neighbours, from left to right; order = order of arrival; step = seconds between two arrivals"""
 
 
 def glob_(n):
     import glob
 
-    return glob.glob(f"{D}/originaux/{n}*")[0]
+    return glob.glob(f"{D}/originals/{n}*")[0]
 
 
 # ---------- two-player game: two towers of photos rise side by side, separated by a brick wall; at the end the wall falls and the two halves become one
 class Duel:
-    """gauche, droite = [(photo, zoom, centre)] of the same length, laid in turn every `pas` seconds; fin = Plein, cut in the middle then reunited; dates = (left plate, right plate)"""
+    """gauche, right = [(photo, zoom, centre)] of the same length, laid in turn every `step` seconds; fin = FullFrame, cut in the middle then reunited; dates = (left plate, right plate)"""
 
     LP, HP = 0.468, 0.925  # one piece, as a fraction of the screen
 
-    def __init__(s, gauche, droite, fin, pas=1.65, dates=None, tenue=2.6):
-        s.g, s.fin, s.pas, s.da, s.te = (gauche, droite), fin, pas, dates, tenue
-        s.forme = "duel"
-        n = len(gauche)
-        s.a = ([0.1 + 2 * i * pas for i in range(n)], [0.1 + (0.8 if i == 0 else (2 * i + 1) * pas) for i in range(n)])
-        s.e = 0.1 + 2 * n * pas
+    def __init__(s, left, right, end, step=1.65, dates=None, hold=2.6):
+        s.g, s.end, s.step, s.da, s.te = (left, right), end, step, dates, hold
+        s.form = "duel"
+        n = len(left)
+        s.a = ([0.1 + 2 * i * step for i in range(n)], [0.1 + (0.8 if i == 0 else (2 * i + 1) * step) for i in range(n)])
+        s.e = 0.1 + 2 * n * step
 
-    def duree(s):
+    def duration(s):
         return s.e + 2.5 + s.te
 
     @staticmethod
     @functools.lru_cache(48)
-    def _piece(n, w, h, z, c, coul):
+    def _piece(n, w, h, z, c, colour):
         """photo set in its frame, with its row of studs on top; returns the image and its mask"""
-        i = _serti(lambda a, b: decoupe(n, a, b, z, c), w, h, coul)
-        return Duel._tenons(i, coul)
+        i = _set_in_bricks(lambda a, b: cut_to_size(n, a, b, z, c), w, h, colour)
+        return Duel._studs(i, colour)
 
     @staticmethod
-    def _tenons(i, coul):
+    def _studs(i, colour):
         h, w = i.shape[:2]
         e = w / 14
         k = max(3, round(e * 0.28))
@@ -505,7 +505,7 @@ class Duel:
         m = np.zeros((h + k, w), np.uint8)
         o[k:] = i
         m[k:] = 255
-        q = np.array(bgr(coul), np.float32)
+        q = np.array(bgr(colour), np.float32)
         for a in range(14):
             x0, x1 = round((a + 0.2) * e), round((a + 0.8) * e)
             l = np.linspace(1.12, 0.66, x1 - x0)[None, :, None]
@@ -514,7 +514,7 @@ class Duel:
             m[:k, x0:x1] = 255
         return o, m
 
-    def _mur(s, W, H, t):
+    def _wall(s, W, H, t):
         """bricks of the wall: (x, y, w, h, colour); t = time since the collapse"""
         n = 20
         hb = H / n
@@ -530,7 +530,7 @@ class Duel:
                         (j + 0.5) * hb,
                         (x1 - x0) * lw,
                         hb,
-                        (BLEU, "#2B7BE4", CIEL, BLANC)[(j * 3 + (x0 > -0.2)) % 4],
+                        (BLUE, "#2B7BE4", SKY, WHITE)[(j * 3 + (x0 > -0.2)) % 4],
                         t - 0.25 * j / n - 0.25 * u,
                         (v - 0.5) * 2,
                         q,
@@ -538,15 +538,15 @@ class Duel:
                 )
         return L
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t = max(0.0, t - 0.25)
-        o = plaque_fond(W, H, "#0F57BD").copy()
+        o = baseplate(W, H, "#0F57BD").copy()
         w, h = round(s.LP * W), round(s.HP * H)
-        fente = 1.0 * H
+        crack = 1.0 * H
         j = s.e + 1.5
         f = smooth((t - j) / 0.75)
         if t >= j + 0.75:
-            return s.fin.nu((t - j - 0.75) / max(0.1, d - 0.5 - j - 0.75), W, H)
+            return s.end.nu((t - j - 0.75) / max(0.1, d - 0.5 - j - 0.75), W, H)
         for c in (0, 1):
             A_ = s.a[c] + [s.e + 0.12 * c]
             n = sum(t >= a for a in A_)
@@ -555,18 +555,18 @@ class Duel:
                 continue
             u = min(1.0, (t - A_[n - 1]) / 0.5)
             q = 1 - (1 - u) ** 3
-            tass = 0.010 * H * math.sin(math.pi * min(1.0, max(0.0, (t - A_[n - 1] - 0.42) / 0.22)))
+            squash = 0.010 * H * math.sin(math.pi * min(1.0, max(0.0, (t - A_[n - 1] - 0.42) / 0.22)))
             y0 = round(H * 0.052)
             for i in (n - 2, n - 1):
                 if i < 0:
                     continue
-                y = y0 + (0 if i == n - 1 else fente) - (1 - q) * fente * (1.35 if i == n - 1 else 1.0) + tass
-                col = ((BLANC, CIEL), (CIEL, BLANC))[c][i % 2]
+                y = y0 + (0 if i == n - 1 else crack) - (1 - q) * crack * (1.35 if i == n - 1 else 1.0) + squash
+                col = ((WHITE, SKY), (SKY, WHITE))[c][i % 2]
                 if i < len(s.g[c]):
                     p, m = s._piece(s.g[c][i][0], w, h, s.g[c][i][1], s.g[c][i][2], col)
                     X = x
                 else:
-                    F = s.fin.nu(0, W, H)[:, : W // 2] if c == 0 else s.fin.nu(0, W, H)[:, W // 2 :]
+                    F = s.end.nu(0, W, H)[:, : W // 2] if c == 0 else s.end.nu(0, W, H)[:, W // 2 :]
                     W2 = F.shape[1]
                     w2, h2 = round(w + (W2 - w) * f), round(h + (H - h) * f)
                     p = cv2.resize(F, (w2, h2), interpolation=cv2.INTER_AREA)
@@ -574,16 +574,16 @@ class Duel:
                     X = round(x + ((0 if c == 0 else W // 2) - x) * f)
                     y = y + (0 - y) * f
                     if b > 0:
-                        p[:b] = p[-b:] = bgr(BLANC)
-                        p[:, :b] = p[:, -b:] = bgr(BLANC)
+                        p[:b] = p[-b:] = bgr(WHITE)
+                        p[:, :b] = p[:, -b:] = bgr(WHITE)
                     m = np.full(p.shape[:2], 255, np.uint8)
                     if f == 0:
-                        p, m = s._tenons(p, BLANC)
+                        p, m = s._studs(p, WHITE)
                 yy = round(y) - (p.shape[0] - h if f == 0 else 0)
                 if yy < H and yy + p.shape[0] > 0:
                     paste(o, p, m, X, yy)
         k = t - s.e - 0.75
-        for x, y, bw, bh, co, a, vx, r in s._mur(W, H, k):
+        for x, y, bw, bh, co, a, vx, r in s._wall(W, H, k):
             z = max(0.0, a)
             X, Y = x + vx * W * 0.16 * z, y - H * 0.10 * z + 1.9 * H * z * z
             an = vx * 260 * z
@@ -606,5 +606,5 @@ class Duel:
                 m = cv2.warpAffine(m, M, (D_, D_))
             paste(o, q, m, round(X - q.shape[1] / 2), round(Y - q.shape[0] / 2))
         if s.da:
-            o = etiquette(etiquette(o, s.da[0], t, "bg"), s.da[1], t - 0.8, "bd", 3.3)
+            o = place_label(place_label(o, s.da[0], t, "bg"), s.da[1], t - 0.8, "bd", 3.3)
         return o

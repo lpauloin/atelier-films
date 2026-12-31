@@ -4,7 +4,7 @@
     RakingLightTitle    the raking light turns during the shot, the shadows of the letters slide; a painted frieze of
                         triangles runs along the top and the bottom of the plate
 
-Both hold mot (the word), n (the photo), fr (a second line, smaller), ancre, taille, y. A look gives its fonts, its
+Both hold mot (the word), n (the photo), fr (a second line, smaller), anchor, taille, y. A look gives its fonts, its
 stone, its paint, and `finish(o)`, its grade.
 """
 
@@ -20,9 +20,9 @@ from atelier.text import glyphs
 from atelier.textures import engraving, noise
 
 
-def fitted_size(word, font, T, inter, W, H, room):
+def fitted_size(word, font, T, spacing, W, H, room):
     """The size T (fraction of the height) reduced by steps of 5 % until `word` fits in `room` (fraction of the width)."""
-    while text_width(word, font, T, inter) * H > W * room:
+    while text_width(word, font, T, spacing) * H > W * room:
         T *= 0.95
     return T
 
@@ -48,9 +48,9 @@ def left_to_right(W, u, start, span):
 
 
 class _Title:
-    def fit(s, n, W, H, z=1.0, ancre=None):
+    def fit(s, n, W, H, z=1.0, anchor=None):
         """the photo filling the frame"""
-        return window.fitted(n, W, H, z, ancre)
+        return window.fitted(n, W, H, z, anchor)
 
     def finish(s, o):
         return o
@@ -65,31 +65,33 @@ class FixedLightTitle(_Title):
     fonts = ("lum", "ital")
     stone = (158, 190, 212)  # BGR, light tuff: the plate is always made of stone, even in front of the sky
 
-    def __init__(s, mot, n, fr="", ancre=None, taille=0.21, y=0.50):
-        s.mot, s.n, s.fr, s.ancre, s.taille, s.y = mot, n, fr, ancre, taille, y
+    def __init__(s, word, n, fr="", anchor=None, size=0.21, y=0.50):
+        s.word, s.n, s.fr, s.anchor, s.size, s.y = word, n, fr, anchor, size, y
         s._c = {}
 
     def _prep(s, W, H):
         if (W, H) not in s._c:
-            T = fitted_size(s.mot, s.fonts[0], s.taille, 0.06, W, H, 0.78)
-            noir = np.zeros((H, W, 3), np.uint8)
-            c1 = write_text(noir.copy(), s.mot, 0.5, s.y, T, s.fonts[0], inter=0.06)[..., 0].astype(np.float32) / 255
-            c2 = write_text(noir.copy(), s.fr, 0.5, s.y + T * 0.66, T * 0.46, s.fonts[1])[..., 0].astype(np.float32) / 255 if s.fr else c1 * 0
+            T = fitted_size(s.word, s.fonts[0], s.size, 0.06, W, H, 0.78)
+            black = np.zeros((H, W, 3), np.uint8)
+            c1 = write_text(black.copy(), s.word, 0.5, s.y, T, s.fonts[0], spacing=0.06)[..., 0].astype(np.float32) / 255
+            c2 = write_text(black.copy(), s.fr, 0.5, s.y + T * 0.66, T * 0.46, s.fonts[1])[..., 0].astype(np.float32) / 255 if s.fr else c1 * 0
             mg = int(H * 0.055)
             x0, x1, y0, y1 = plate_box(c1 + c2, mg * 2, mg, 4, W, H)
             pl = soft_plate((x0, x1, y0, y1), W, H, H / 400)
-            base = s.fit(s.n, W, H, 1.0, s.ancre).astype(np.float32)
-            doux = cv2.GaussianBlur(base, (0, 0), H / 55)
-            moy = doux[int(y0) : int(y1), int(x0) : int(x1)].mean((0, 1))
-            tuf_ = np.array(s.stone, np.float32)
+            base = s.fit(s.n, W, H, 1.0, s.anchor).astype(np.float32)
+            soft = cv2.GaussianBlur(base, (0, 0), H / 55)
+            average = soft[int(y0) : int(y1), int(x0) : int(x1)].mean((0, 1))
+            stone_colour = np.array(s.stone, np.float32)
             g = np.random.default_rng(5)
             grain = (
                 cv2.resize(g.random((H // 2, W // 2), dtype=np.float32), (W, H))
                 - 0.5
                 + (cv2.resize(g.random((H // 24, W // 24), dtype=np.float32), (W, H), interpolation=cv2.INTER_CUBIC) - 0.5) * 1.5
             )
-            pierre = (tuf_ * 0.72 + doux * 0.14 + moy * 0.14) * (1 + grain[..., None] * 0.09) + (base - cv2.GaussianBlur(base, (0, 0), H / 300)) * 0.25
-            base = base * (1 - pl[..., None]) + pierre * pl[..., None]
+            stone = (stone_colour * 0.72 + soft * 0.14 + average * 0.14) * (1 + grain[..., None] * 0.09) + (
+                base - cv2.GaussianBlur(base, (0, 0), H / 300)
+            ) * 0.25
+            base = base * (1 - pl[..., None]) + stone * pl[..., None]
             d = max(2, int(H * 0.006))
             bo = np.clip(pl - cv2.warpAffine(pl, np.float32([[1, 0, d], [0, 1, d]]), (W, H)), 0, 1)[..., None]
             bl = np.clip(pl - cv2.warpAffine(pl, np.float32([[1, 0, -d], [0, 1, -d]]), (W, H)), 0, 1)[..., None]
@@ -97,7 +99,7 @@ class FixedLightTitle(_Title):
             s._c = {(W, H): (c1, c2, base)}
         return s._c[(W, H)]
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         c1, c2, base = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
         f1 = left_to_right(W, u, 0, 0.34)
@@ -116,8 +118,8 @@ class RakingLightTitle(_Title):
     fonts = ("lum", "ital")
     paint = (44, 52, 150)  # BGR, the frieze
 
-    def __init__(s, mot, n, fr="", ancre=None, taille=0.20, y=0.47):
-        s.mot, s.n, s.fr, s.ancre, s.taille, s.y = mot, n, fr, ancre, taille, y
+    def __init__(s, word, n, fr="", anchor=None, size=0.20, y=0.47):
+        s.word, s.n, s.fr, s.anchor, s.size, s.y = word, n, fr, anchor, size, y
         s._c = {}
 
     def rock(s, H, W, seed, q):
@@ -126,45 +128,45 @@ class RakingLightTitle(_Title):
 
     def _prep(s, W, H):
         if (W, H) not in s._c:
-            T = fitted_size(s.mot, s.fonts[0], s.taille, 0.06, W, H, 0.74)
-            c1 = glyphs.written_mask(W, H, s.mot, 0.5, s.y, T, s.fonts[0], 0.06)
+            T = fitted_size(s.word, s.fonts[0], s.size, 0.06, W, H, 0.74)
+            c1 = glyphs.written_mask(W, H, s.word, 0.5, s.y, T, s.fonts[0], 0.06)
             T2 = max(0.062, T * 0.44)
             c2 = glyphs.written_mask(W, H, s.fr, 0.5, s.y + T * 0.40 + T2 * 0.85, T2, s.fonts[1]) if s.fr else c1 * 0
             mg = int(H * 0.075)
             x0, x1, y0, y1 = plate_box(c1 + c2, int(mg * 1.5), mg, 8, W, H)
             pl = soft_plate((x0, x1, y0, y1), W, H, H / 500)
-            base = s.fit(s.n, W, H, 1.0, s.ancre).astype(np.float32)
-            doux = cv2.GaussianBlur(base, (0, 0), H / 55)
-            moy = doux[int(y0) : int(y1), int(x0) : int(x1)].mean((0, 1))
-            pi = s.rock(H, W, 5, H / 720) * 0.93 * 0.80 + (doux * 0.10 + moy * 0.10)
-            fr_ = np.zeros((H, W), np.float32)  # frieze: a row of triangles at the top and at the bottom of the plate
-            pas = H * 0.030
-            nb = int((x1 - x0 - mg) / pas)
-            for yy, sens in ((y0 + mg * 0.42, 1), (y1 - mg * 0.42, -1)):
+            base = s.fit(s.n, W, H, 1.0, s.anchor).astype(np.float32)
+            soft = cv2.GaussianBlur(base, (0, 0), H / 55)
+            average = soft[int(y0) : int(y1), int(x0) : int(x1)].mean((0, 1))
+            pi = s.rock(H, W, 5, H / 720) * 0.93 * 0.80 + (soft * 0.10 + average * 0.10)
+            frieze_mask = np.zeros((H, W), np.float32)  # frieze: a row of triangles at the top and at the bottom of the plate
+            step = H * 0.030
+            nb = int((x1 - x0 - mg) / step)
+            for yy, direction in ((y0 + mg * 0.42, 1), (y1 - mg * 0.42, -1)):
                 for i in range(nb):
-                    xc = (x0 + x1) / 2 + (i - (nb - 1) / 2) * pas
+                    xc = (x0 + x1) / 2 + (i - (nb - 1) / 2) * step
                     tri = [
-                        [(xc - pas * 0.30) * 16, (yy + sens * pas * 0.22) * 16],
-                        [(xc + pas * 0.30) * 16, (yy + sens * pas * 0.22) * 16],
-                        [xc * 16, (yy - sens * pas * 0.22) * 16],
+                        [(xc - step * 0.30) * 16, (yy + direction * step * 0.22) * 16],
+                        [(xc + step * 0.30) * 16, (yy + direction * step * 0.22) * 16],
+                        [xc * 16, (yy - direction * step * 0.22) * 16],
                     ]
-                    cv2.fillPoly(fr_, [np.int32(tri)], 1.0, cv2.LINE_AA, 4)
-            fr_ *= np.clip(0.75 + 1.6 * noise.cells(W, H, max(2, H // 240), 21), 0.25, 1.0)  # worn paint
+                    cv2.fillPoly(frieze_mask, [np.int32(tri)], 1.0, cv2.LINE_AA, 4)
+            frieze_mask *= np.clip(0.75 + 1.6 * noise.cells(W, H, max(2, H // 240), 21), 0.25, 1.0)  # worn paint
             paint = np.array(s.paint, np.float32)
-            pi = pi * (1 - 0.72 * fr_[..., None]) + paint * 0.72 * fr_[..., None]
+            pi = pi * (1 - 0.72 * frieze_mask[..., None]) + paint * 0.72 * frieze_mask[..., None]
             s._c = {(W, H): (c1, c2, base, pi, pl)}
         return s._c[(W, H)]
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         c1, c2, base, pi, pl = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
         ang = math.radians(-155 + 130 * smooth(u * 1.05))  # the light goes from left to right over the top
         f1 = left_to_right(W, u, 0, 0.26)
         f2 = left_to_right(W, u, 0.20, 0.20)
         P = max(2.0, H * 0.011)
-        p = engraving.carve(pi, c1 * f1, ang, P, fond=0.40, omb=0.9, lum=0.42)
-        p = engraving.carve(p, c2 * f2, ang, P * 0.6, fond=0.30, omb=0.85, lum=0.40)
-        o = engraving.emboss(base, 1 - pl, ang, P * 0.9, omb=0.5, lum=0.0)  # the plate is sunk into the rock: the rock around it casts its shadow on it
+        p = engraving.carve(pi, c1 * f1, ang, P, background=0.40, shade=0.9, lum=0.42)
+        p = engraving.carve(p, c2 * f2, ang, P * 0.6, background=0.30, shade=0.85, lum=0.40)
+        o = engraving.emboss(base, 1 - pl, ang, P * 0.9, shade=0.5, lum=0.0)  # the plate is sunk into the rock: the rock around it casts its shadow on it
         o = o * (1 - pl[..., None]) + p * pl[..., None]
         k = 1 + 0.05 * math.cos(ang + math.pi / 2)
         return s.finish(engine.zoomed(np.clip(o * k, 0, 255).astype(np.uint8), 1.0 + 0.035 * u))

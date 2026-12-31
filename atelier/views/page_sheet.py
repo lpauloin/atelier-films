@@ -35,19 +35,19 @@ class Look:
 
     page: Callable  # page(W, H, g) -> a fresh page (BGR), g = seed of its texture
     title: Callable  # title(o, text, x, y, T, t, rest) -> o: the big line of a caption
-    word: Callable  # word(o, text, x, y, T, font, t, rest, inter=, pas=) -> o: any other line
+    word: Callable  # word(o, text, x, y, T, font, t, rest, spacing=, step=) -> o: any other line
     rule: Callable  # rule(o, x, y, length, t) -> o: the rule under the title
     cutout: Callable  # cutout(o, n, h, x, y, mirror) -> o: a cut-out subject, h pixels high, standing at (x, y) pixels
     indent: float  # the small lines start this far right of the title
     sub_font: str  # subtitle: font, spacing between letters, delay between letters
-    sub_inter: float
-    sub_pas: float
+    sub_spacing: float
+    sub_delay: float
     rule_dx: float  # where the rule starts, from the left of the caption, and its length
     rule_len: float
     line_font: str  # last lines: font, size, spacing, delay between letters
     line_T: float
-    line_inter: float
-    line_pas: float
+    line_spacing: float
+    line_delay: float
     line_step: float = 0.058  # from one line to the next
     line_wait: float = 0.25  # seconds between two lines
     split: str | None = None  # the character that separates the lines in the text; None: one single line
@@ -76,12 +76,12 @@ def caption(o, look, x, texts, T, rows, t, rest):
     title, sub, lines = texts
     o = look.title(o, title, x, rows.title_y, T, t - rows.title_t, rest)
     if sub:
-        o = look.word(o, sub, x + look.indent, rows.sub_y, rows.sub_T, look.sub_font, t - rows.sub_t, rest, inter=look.sub_inter, pas=look.sub_pas)
+        o = look.word(o, sub, x + look.indent, rows.sub_y, rows.sub_T, look.sub_font, t - rows.sub_t, rest, spacing=look.sub_spacing, step=look.sub_delay)
     o = look.rule(o, x + look.rule_dx, rows.rule_y, look.rule_len, t - rows.rule_t)
     if lines:
         for i, line in enumerate(lines.split(look.split) if look.split else [lines]):
             y, ti = rows.line_y + i * look.line_step, t - rows.line_t - i * look.line_wait
-            o = look.word(o, line, x + look.indent, y, look.line_T, look.line_font, ti, rest, inter=look.line_inter, pas=look.line_pas)
+            o = look.word(o, line, x + look.indent, y, look.line_T, look.line_font, ti, rest, spacing=look.line_spacing, step=look.line_delay)
     return o
 
 
@@ -103,7 +103,7 @@ class PhotoPage:
     """A large photo on one side of the page, title, subtitle and line on the other.
 
     The style gives `look`, `rows`, `text_x` = left edge of the caption when the photo is on the right, on the left,
-    and writes `plate(o, t, u, W, H) -> o` that lays the photo. The instance holds n, titre, sous, ligne, cote ("d":
+    and writes `plate(o, t, u, W, H) -> o` that lays the photo. The instance holds n, titre, subtitle, ligne, cote ("d":
     photo on the right), g (seed of the page), T (size of the title).
     """
 
@@ -114,12 +114,12 @@ class PhotoPage:
     def plate(s, o, t, u, W, H):
         raise NotImplementedError
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.look.page(W, H, s.g)
         u = min(1.0, t / max(d, 0.1))
         o = s.plate(o, t, u, W, H)
-        x = s.text_x[0] if s.cote == "d" else s.text_x[1]
-        return caption(o, s.look, x, (s.titre, s.sous, s.ligne), s.T, s.rows, t, d - t - 0.1)
+        x = s.text_x[0] if s.side == "d" else s.text_x[1]
+        return caption(o, s.look, x, (s.title, s.subtitle, s.line), s.T, s.rows, t, d - t - 0.1)
 
 
 class CutoutPage:
@@ -128,7 +128,7 @@ class CutoutPage:
     The style gives `look`, `rows`, `T` (size of the title), `text_x`, and the move: `entry` = seconds of the entrance,
     `stand` = where the subject stops (from the centre, fraction of the width), `drift` = how far it keeps sliding
     during the shot, `ground` = height of its feet. `ornament(o, t, sg, W, H) -> o` draws what goes behind it.
-    The instance holds n, titre, sous, ligne, h (height of the subject), cote ("d": subject on the right), g, miroir.
+    The instance holds n, titre, subtitle, ligne, h (height of the subject), cote ("d": subject on the right), g, mirror.
     """
 
     look = None
@@ -140,16 +140,16 @@ class CutoutPage:
     def ornament(s, o, t, sg, W, H):
         return o
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.look.page(W, H, s.g)
         e = ease_out(t / s.entry, 3)
         u = t / max(d, 0.1)
-        sg = 1 if s.cote == "d" else -1
+        sg = 1 if s.side == "d" else -1
         xc = 0.5 + sg * (s.stand + 0.34 * (1 - e) - s.drift * u)
         o = s.ornament(o, t, sg, W, H)
-        x = s.text_x[0] if s.cote == "d" else s.text_x[1]
-        o = caption(o, s.look, x, (s.titre, s.sous, s.ligne), s.T, s.rows, t, d - t - 0.1)
-        return s.look.cutout(o, s.n, s.h * H, xc * W, H * s.ground, s.miroir)
+        x = s.text_x[0] if s.side == "d" else s.text_x[1]
+        o = caption(o, s.look, x, (s.title, s.subtitle, s.line), s.T, s.rows, t, d - t - 0.1)
+        return s.look.cutout(o, s.n, s.h * H, xc * W, H * s.ground, s.mirror)
 
 
 class TitlePage:
@@ -168,7 +168,7 @@ class TitlePage:
     def heading(s, o, t, re, W, H):
         raise NotImplementedError
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.look.page(W, H, s.g)
         o = s.heading(o, t, d - t, W, H)
         if s.animal:
@@ -181,7 +181,7 @@ class Shards:
     """Two to four photos as slanted shards on the page; they drop into place one after the other, alternately from above and from below.
 
     The style writes `page(W, H, g)`, a fresh page. The instance holds ns (the photos), g (seed of the page) and
-    anc = {photo: (cx, cy)} for the photos whose centre is forced.
+    anchors = {photo: (cx, cy)} for the photos whose centre is forced.
     """
 
     margins = (0.036, 0.066)  # left/right (fraction of the width) and top/bottom (fraction of the height)
@@ -189,8 +189,8 @@ class Shards:
     slant = 0.066  # how far the top of a cut leans from its bottom, fraction of the width
     stagger = 0.13  # seconds between two shards
 
-    def __init__(s, ns, g=8, ancres=None):
-        s.ns, s.g, s.anc = ns, g, ancres or {}
+    def __init__(s, ns, g=8, anchors=None):
+        s.ns, s.g, s.anchors = ns, g, anchors or {}
 
     def page(s, W, H, g):
         raise NotImplementedError
@@ -198,7 +198,7 @@ class Shards:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.page(W, H, s.g)
         n = len(s.ns)
         mx, my, gp, sl = s.margins[0] * W, s.margins[1] * H, s.gap * W, s.slant * W
@@ -213,7 +213,7 @@ class Shards:
             e = ease_out((t - s.stagger * i) / 0.65, 4)
             if e <= 0:
                 continue
-            cx, cy = s.anc.get(nm) or center(nm)
+            cx, cy = s.anchors.get(nm) or center(nm)
             p = view(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.03 + 0.05 * u)
             m = mask(bw, bh, [(lt - x0, 0), (rt - x0, 0), (rb - x0, bh), (lb - x0, bh)])
             dy = int((1 - e) * H * (1 if i % 2 else -1))
@@ -226,7 +226,7 @@ class PlateRow:
 
     The style writes `page(W, H, g)` (a fresh page), `finish(p)` (the grade of a photo), `lay(o, p, x0, y0, e, i, H) -> o`
     (plate i laid at (x0, y0) pixels; e grows from 0, the plate is complete at 1: the style reveals and frames it its
-    own way) and `legend(o, t, d) -> o`. The instance holds ns, g, anc (forced centres), leg (the legend or None).
+    own way) and `legend(o, t, d) -> o`. The instance holds ns, g, anchors (forced centres), leg (the legend or None).
     """
 
     margin, gap = 0.055, 0.034  # at both ends and between two plates, fractions of the width
@@ -234,8 +234,8 @@ class PlateRow:
     heights = (0.79, 0.70)  # of the plates, without and with a legend
     stagger, reveal = 0.22, 1.0  # seconds between two plates; seconds a plate takes to appear
 
-    def __init__(s, ns, g=1, ancres=None, legende=None):
-        s.ns, s.g, s.anc, s.leg = ns, g, ancres or {}, legende
+    def __init__(s, ns, g=1, anchors=None, legend=None):
+        s.ns, s.g, s.anchors, s.leg = ns, g, anchors or {}, legend
 
     def page(s, W, H, g):
         raise NotImplementedError
@@ -253,7 +253,7 @@ class PlateRow:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.page(W, H, s.g)
         n = len(s.ns)
         u = min(1.0, t / max(d, 0.1))
@@ -265,7 +265,7 @@ class PlateRow:
             e = (t - s.stagger * i) / s.reveal
             if e <= 0:
                 continue
-            cx, cy = s.anc.get(nm) or center(nm)
+            cx, cy = s.anchors.get(nm) or center(nm)
             p = s.finish(view(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.02 + 0.05 * u))
             o = s.lay(o, p, int(mx + i * (bw + gp)), y0, e, i, H)
         return s.legend(o, t, d) if s.leg else o

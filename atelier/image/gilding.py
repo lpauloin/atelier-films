@@ -15,7 +15,7 @@ Blender's AgX rendering whitens metal: the colour of the gold is therefore made 
 - blue: place in the word, from 0 to 1 (the glint crosses it in that direction).
 
 Every size (shadow, glow) follows the size of the image: same look in 720p and in 4K.
-The old names `dorer` and `OR` still work.
+The old names `gild` and `OR` still work.
 """
 
 import cv2

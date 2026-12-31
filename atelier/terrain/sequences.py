@@ -2,16 +2,14 @@
 
     atelier sequences NAME FOLDER[:START[:END]] [FPS]
 
-  NAME     name of the image sequence: visuels/suites/NAME/ in the film folder
+  NAME     name of the image sequence: visuals/sequences/NAME/ in the film folder
   FOLDER   folder of the rendered frames, named iNNNN.jpg; START and END keep the frames START <= NNNN < END
   FPS      rate of the rendered frames: 15 (default) = every other frame was rendered, the missing ones are made
            up by motion interpolation; 12 = slower; 30 = every frame was rendered, nothing is made up — required
            when the camera moves more than 60 pixels between two rendered frames
 
-Writes visuels/suites/NAME/00001.jpg … at 30 frames per second, 1920 x 1080, with the film finish of
+Writes visuals/sequences/NAME/00001.jpg … at 30 frames per second, 1920 x 1080, with the film finish of
 `atelier film_look`. An existing sequence of the same name is replaced. Needs ffmpeg.
-
-French names (`fabriquer`, `lire`) are kept as aliases for existing montages.
 """
 
 import argparse
@@ -25,20 +23,20 @@ from concurrent.futures import ThreadPoolExecutor
 import cv2
 
 from atelier import project
-from atelier.image.film_look import pellicule
+from atelier.image.film_look import film_look
 
 FILM_FPS = 30
 # ffmpeg filter that makes up the missing frames by following the motion (rather than blending neighbours)
 INTERPOLATION = f"minterpolate=fps={FILM_FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,"
 
 
-def build(nom, ims, ips=15, L=1920, H=1080, folder=None):
-    """Write the image sequence `nom` from the images `ims` rendered at `ips` frames per second; return its folder.
+def build(name, ims, fps=15, L=1920, H=1080, folder=None):
+    """Write the image sequence `name` from the images `ims` rendered at `fps` frames per second; return its folder.
 
     L, H: size of the sequence; folder: the film folder (default: the current film)."""
     if not len(ims):
-        raise SystemExit(f"image sequence {nom}: no frame to start from")
-    d = os.path.join(folder or project.D, "visuels/suites", nom)
+        raise SystemExit(f"image sequence {name}: no frame to start from")
+    d = os.path.join(folder or project.D, "visuals/sequences", name)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     h, w = ims[0].shape[:2]
@@ -55,11 +53,11 @@ def build(nom, ims, ips=15, L=1920, H=1080, folder=None):
                 "-s",
                 f"{w}x{h}",
                 "-r",
-                str(ips),
+                str(fps),
                 "-i",
                 "-",
                 "-vf",
-                ("" if ips >= FILM_FPS else INTERPOLATION) + f"scale={L}:{H}:flags=lanczos",
+                ("" if fps >= FILM_FPS else INTERPOLATION) + f"scale={L}:{H}:flags=lanczos",
                 "-q:v",
                 "1",
                 d + "/%05d.jpg",
@@ -75,26 +73,26 @@ def build(nom, ims, ips=15, L=1920, H=1080, folder=None):
     except BrokenPipeError:
         pass
     if p.wait() != 0:
-        raise SystemExit(f"image sequence {nom}: ffmpeg failed (its message is above)")
+        raise SystemExit(f"image sequence {name}: ffmpeg failed (its message is above)")
 
     def finish(q):
         a = cv2.imread(q)
-        cv2.imwrite(q, pellicule(a), [cv2.IMWRITE_JPEG_QUALITY, 94])
+        cv2.imwrite(q, film_look(a), [cv2.IMWRITE_JPEG_QUALITY, 94])
 
     with ThreadPoolExecutor(6) as ex:
         list(ex.map(finish, sorted(glob.glob(d + "/*.jpg"))))
-    print(f"{nom}: {len(os.listdir(d)) / FILM_FPS:.2f} s of film in {d}", flush=True)
+    print(f"{name}: {len(os.listdir(d)) / FILM_FPS:.2f} s of film in {d}", flush=True)
     return d
 
 
-def read_frames(dos, a=0, b=10**9):
-    """Return the rendered frames iNNNN.jpg of the folder `dos` with a <= NNNN < b, in order."""
-    return [cv2.imread(f) for f in sorted(glob.glob(dos + "/i*.jpg")) if a <= int(f[-8:-4]) < b]
+def read_frames(folder, a=0, b=10**9):
+    """Return the rendered frames iNNNN.jpg of the folder `folder` with a <= NNNN < b, in order."""
+    return [cv2.imread(f) for f in sorted(glob.glob(folder + "/i*.jpg")) if a <= int(f[-8:-4]) < b]
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier sequences", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("name", metavar="NAME", help="name of the image sequence (visuels/suites/NAME)")
+    p.add_argument("name", metavar="NAME", help="name of the image sequence (visuals/sequences/NAME)")
     p.add_argument("frames", metavar="FOLDER[:START[:END]]", help="folder of the rendered frames iNNNN.jpg, and the range to keep")
     p.add_argument("fps", metavar="FPS", nargs="?", type=float, default=15, help="rate of the rendered frames (15 by default; 30: nothing is made up)")
     a = p.parse_args(argv)

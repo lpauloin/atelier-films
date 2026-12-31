@@ -3,29 +3,29 @@
     atelier sound_analysis
 
 Helps to choose the clips whose original sound will be kept (a clear voice, an ambience, a song). The tool
-reads files to prepare in `work/son/`:
+reads files to prepare in `work/sound/`:
 
 - the sound of each video, as a 16-bit mono WAV:
 
-      ffmpeg -i originaux/X.mp4 -vn -ac 1 -ar 16000 -c:a pcm_s16le work/son/X.wav
+      ffmpeg -i originals/X.mp4 -vn -ac 1 -ar 16000 -c:a pcm_s16le work/sound/X.wav
 
 - optional, on a Mac: `classes.tsv`, what Apple recognizes in each sound (speech, music, water, laughter…),
-  written by swift/ecouter2.swift, one line "X.wav <tab> second <tab> class:confidence,class:confidence":
+  written by swift/listen_timeline.swift, one line "X.wav <tab> second <tab> class:confidence,class:confidence":
 
-      xcrun swiftc -O swift/ecouter2.swift -o ecouter2 && ./ecouter2 work/son/*.wav > work/son/classes.tsv
+      xcrun swiftc -O swift/listen_timeline.swift -o listen_timeline && ./listen_timeline work/sound/*.wav > work/sound/classes.tsv
 
-Writes `work/son/analyse.json` and prints a summary per video:
+Writes `work/sound/analyse.json` and prints a summary per video:
 
-    {"X": {"duree": 12,                             whole seconds
+    {"X": {"duration": 12,                             whole seconds
            "moyen": -13.7,                          mean level, in dB (0 = full scale)
            "fort": [8, 2, 6, 4, 10],                the five loudest seconds
            "pulsation": 96,                         steady pulse per minute (40 to 200), or null
            "classes": [["music", 2.0], …],          what is heard most: class, summed confidence (six at most)
-           "tranches": [[0.0, 3.0, "music", 0.9]],  start, end, main class, best confidence
+           "slices": [[0.0, 3.0, "music", 0.9]],  start, end, main class, best confidence
            "sec": [{"db": -13.8,                    per second: level (dB),
-                    "voix": 0.41,                     share of the energy between 300 and 3400 Hz (the voice),
+                    "voice": 0.41,                     share of the energy between 300 and 3400 Hz (the voice),
                     "grave": 0.22,                    share below 200 Hz,
-                    "aigu": 0.05,                     share above 4000 Hz,
+                    "treble": 0.05,                     share above 4000 Hz,
                     "crete": -2.9}]}}                 and peak (dB)
 """
 
@@ -41,7 +41,7 @@ import numpy as np
 
 from atelier import project
 
-PREPARE = "ffmpeg -i originaux/X.mp4 -vn -ac 1 -ar 16000 -c:a pcm_s16le work/son/X.wav"
+PREPARE = "ffmpeg -i originals/X.mp4 -vn -ac 1 -ar 16000 -c:a pcm_s16le work/sound/X.wav"
 
 
 def read_classes(path):
@@ -83,10 +83,10 @@ def per_second(x, sr):
         sec.append(
             dict(
                 db=round(float(10 * np.log10((y**2).mean() + 1e-10)), 1),
-                voix=round(float(F[(fr > 300) & (fr < 3400)].sum() / tot), 2),
-                grave=round(float(F[fr < 200].sum() / tot), 2),
-                aigu=round(float(F[fr > 4000].sum() / tot), 2),
-                crete=round(float(20 * np.log10(np.abs(y).max() + 1e-6)), 1),
+                voice=round(float(F[(fr > 300) & (fr < 3400)].sum() / tot), 2),
+                bass=round(float(F[fr < 200].sum() / tot), 2),
+                treble=round(float(F[fr > 4000].sum() / tot), 2),
+                peak=round(float(20 * np.log10(np.abs(y).max() + 1e-6)), 1),
             )
         )
     return sec
@@ -128,12 +128,12 @@ def describe(path, C=()):
             tot.update({c: p})
     db = [s["db"] for s in sec]
     return dict(
-        duree=S,
-        moyen=round(float(np.mean(db)), 1) if db else None,
-        fort=[int(i) for i in np.argsort(db)[::-1][:5]] if db else [],
-        pulsation=pulse(x, sr),
+        duration=S,
+        mean=round(float(np.mean(db)), 1) if db else None,
+        loudest=[int(i) for i in np.argsort(db)[::-1][:5]] if db else [],
+        pulse=pulse(x, sr),
         classes=[(c, round(p, 1)) for c, p in tot.most_common(6)],
-        tranches=[(a, b, c, round(p, 2)) for a, b, c, p in segments(C)],
+        slices=[(a, b, c, round(p, 2)) for a, b, c, p in segments(C)],
         sec=sec,
     )
 
@@ -142,10 +142,10 @@ def summary(n, r):
     """Return the readable summary of the entry `r` of the sound `n`."""
     db = [s["db"] for s in r["sec"]]
     return (
-        f"\n{n} ({r['duree']} s) mean level {r['moyen']} dB, pulse {r['pulsation']}\n  heard: "
+        f"\n{n} ({r['duration']} s) mean level {r['mean']} dB, pulse {r['pulse']}\n  heard: "
         + ", ".join(f"{c} {p}" for c, p in r["classes"])
         + "\n  over time: "
-        + " | ".join(f"{a:.0f}-{b:.0f}s {c}" for a, b, c, p in r["tranches"][:14])
+        + " | ".join(f"{a:.0f}-{b:.0f}s {c}" for a, b, c, p in r["slices"][:14])
         + "\n  level per 4 s: "
         + " ".join(str(int(np.mean(db[i : i + 4]))) for i in range(0, len(db), 4))
     )
@@ -154,7 +154,7 @@ def summary(n, r):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier sound_analysis", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.parse_args(argv)
-    folder = project.D + "/work/son"
+    folder = project.D + "/work/sound"
     paths = sorted(glob.glob(glob.escape(folder) + "/*.wav"))
     if not paths:
         raise SystemExit(f"no sound in {folder}: put the sound of each video there first\n  {PREPARE}")
@@ -164,7 +164,7 @@ def main(argv=None):
         n = os.path.basename(f)[:-4]
         R[n] = describe(f, C.get(n, []))
         print(summary(n, R[n]))
-    with open(folder + "/analyse.json", "w") as f:
+    with open(folder + "/analysis.json", "w") as f:
         json.dump(R, f)
     return 0
 

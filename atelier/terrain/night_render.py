@@ -4,13 +4,13 @@
 
 Put `caffeinate -i` in front of the command so that the Mac does not go to sleep before the end.
 
-  LIST.json   [{"nom": "x_final", "script": "path/scene.py", "scenario": "path/scenario.json", "tranche": 80}, …]
-              the scenario must hold "duree" (seconds); "tranche" is the number of frames per Blender run
+  LIST.json   [{"name": "x_final", "script": "path/scene.py", "scenario": "path/scenario.json", "chunk": 80}, …]
+              the scenario must hold "duration" (seconds); "chunk" is the number of frames per Blender run
               (80 by default, 40 for a heavy scene)
-  --frames    a trial: render only these frames, into work/hd/essai_<nom>, and measure the time per frame.
+  --frames    a trial: render only these frames, into work/hd/trial_<name>, and measure the time per frame.
               Do it BEFORE leaving for the night.
 
-Writes visuels/<nom>_4k/0000.jpg … in the film folder (1920 x 1080, 24 samples: enough for a 4K film), and a copy
+Writes visuals/<name>_4k/0000.jpg … in the film folder (1920 x 1080, 24 samples: enough for a 4K film), and a copy
 of each scenario at 30 frames per second in work/hd/.
 
 Each Blender run goes through the queue and its watchdog (`atelier queue`): hence `--direct`, so that this tool
@@ -54,13 +54,13 @@ def render(sequences, frames=None):
     failed = []
     t0 = time.time()
     for q in sequences:
-        name, chunk = q["nom"], q.get("tranche", CHUNK)
+        name, chunk = q["name"], q.get("chunk", CHUNK)
         S = json.load(open(q["scenario"]))
         S["fps"] = FPS
-        N = math.ceil(S["duree"] * FPS - 1e-6)
+        N = math.ceil(S["duration"] * FPS - 1e-6)
         f = f"{J}/{name}.json"
         json.dump(S, open(f, "w"))
-        o = f"{project.D}/visuels/{name}_4k" if frames is None else f"{J}/essai_{name}"
+        o = f"{project.D}/visuals/{name}_4k" if frames is None else f"{J}/trial_{name}"
         t1 = time.time()
         runs = [(i, min(N, i + chunk)) for i in range(0, N, chunk)] if frames is None else [(min(i, N - 1), min(i, N - 1) + 1) for i in frames]
         ready = lambda r: all(is_complete(f"{o}/{i:04d}.jpg") for i in range(*r))
@@ -72,7 +72,7 @@ def render(sequences, frames=None):
                     [*project.QUEUE, "blender", "-b", "-P", q["script"], "--", f, o, str(r[0]), str(r[1]), str(WIDTH), str(HEIGHT), str(SAMPLES)],
                     capture_output=True,
                     text=True,
-                    env=dict(os.environ, ATELIER_FILE="carte"),
+                    env=dict(os.environ, ATELIER_QUEUE="gpu"),
                 )
                 if not ready(r):
                     print("RETRY", name, r, e.returncode, [l for l in (e.stdout + e.stderr).splitlines() if "Error" in l or "GARDE" in l][:3], flush=True)
@@ -98,12 +98,12 @@ def main(argv=None):
     except ValueError as e:
         raise SystemExit(f"unreadable list or frame numbers: {e}") from None
     for q in sequences:
-        for k in ("nom", "script", "scenario"):
+        for k in ("name", "script", "scenario"):
             if k not in q:
                 raise SystemExit(f"{a.list}: a sequence has no '{k}': {q}")
         for k in ("script", "scenario"):
             if not os.path.isfile(q[k]):
-                raise SystemExit(f"{a.list}: {k} of '{q['nom']}' not found: {os.path.abspath(q[k])}")
+                raise SystemExit(f"{a.list}: {k} of '{q['name']}' not found: {os.path.abspath(q[k])}")
     failed = render(sequences, frames)
     print("DONE" if not failed else f"DONE, WITH MISSING FRAMES {failed}", flush=True)
     return 1 if failed else 0

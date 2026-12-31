@@ -2,11 +2,11 @@
 
     atelier plain_backdrop [OUTPUT] [--width 2688] [--seed 11]
 
-- OUTPUT: name of the file written in visuels/ (depot.png by default);
+- OUTPUT: name of the file written in visuals/ (depot.png by default);
 - --width W: width of the image in pixels, in 16:9 (2688 by default); the whole drawing follows;
 - --seed S: draw of the lights (11 by default); another seed places them differently.
 
-Writes visuels/OUTPUT (in a montage: "V_depot") and a preview work/fond_sobre.jpg at 1280 x 720.
+Writes visuals/OUTPUT (in a montage: "V_depot") and a preview work/plain_backdrop.jpg at 1280 x 720.
 """
 
 import argparse
@@ -66,23 +66,23 @@ def background(width=WIDTH, seed=11):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier plain_backdrop", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("output", nargs="?", default="depot.png", metavar="OUTPUT", help="name of the file written in visuels/ (depot.png)")
+    p.add_argument("output", nargs="?", default="depot.png", metavar="OUTPUT", help="name of the file written in visuals/ (depot.png)")
     p.add_argument("--width", type=int, default=WIDTH, help="width in pixels, 16:9 (2688)")
     p.add_argument("--seed", type=int, default=11, help="draw of the lights (11)")
     a = p.parse_args(argv)
     if a.width < 320:
         raise SystemExit("--width is too small: 320 pixels at least")
     image = background(a.width, a.seed)
-    for d in ("visuels", "work"):
+    for d in ("visuals", "work"):
         os.makedirs(f"{project.D}/{d}", exist_ok=True)
     try:
-        written = cv2.imwrite(f"{project.D}/visuels/{a.output}", image)
+        written = cv2.imwrite(f"{project.D}/visuals/{a.output}", image)
     except cv2.error:
         written = False
     if not written:
-        raise SystemExit(f"cannot write visuels/{a.output}: the name must end with .png or .jpg")
-    cv2.imwrite(project.D + "/work/fond_sobre.jpg", cv2.resize(image, (1280, 720)))
-    print(f"visuels/{a.output}", image.shape[1], "x", image.shape[0], "; preview: work/fond_sobre.jpg")
+        raise SystemExit(f"cannot write visuals/{a.output}: the name must end with .png or .jpg")
+    cv2.imwrite(project.D + "/work/plain_backdrop.jpg", cv2.resize(image, (1280, 720)))
+    print(f"visuals/{a.output}", image.shape[1], "x", image.shape[0], "; preview: work/plain_backdrop.jpg")
     return 0
 
 

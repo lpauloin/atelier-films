@@ -1,7 +1,7 @@
 """The video tools: analysis of the videos, stabilization and shake, the clips of a film, backdrops, sound of the videos.
 
 The videos are made here with ffmpeg (a test pattern, still or held by a shaking hand, with a tone), put in
-the originaux/ folder of the demo film for the time of this file, then removed.
+the originals/ folder of the demo film for the time of this file, then removed.
 """
 
 import glob
@@ -73,10 +73,10 @@ def green_backdrop(w=1200, h=675):
 
 @pytest.fixture(scope="module")
 def originals(film, tmp_path_factory):
-    """three videos in originaux/: a still pattern with a 440 Hz tone, the same held by a shaking hand with a 220 Hz tone, a moving pattern without sound"""
+    """three videos in originals/: a still pattern with a 440 Hz tone, the same held by a shaking hand with a 220 Hz tone, a moving pattern without sound"""
     d = tmp_path_factory.mktemp("videos")
     still = str(d / "still.png")
-    o = film + "/originaux/"
+    o = film + "/originals/"
     ffmpeg("-f", "lavfi", "-i", "testsrc2=size=800x520:rate=30", "-frames:v", "1", still)
     ffmpeg(
         "-loop",
@@ -99,12 +99,12 @@ def originals(film, tmp_path_factory):
     ffmpeg("-loop", "1", "-framerate", "30", "-i", still, "-f", "lavfi", "-i", "sine=frequency=220:duration=4", "-vf", SHAKE, "-t", "4", *ENCODE, o + SHAKY)
     ffmpeg("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=3", "-c:v", "mpeg4", "-q:v", "3", o + MUTE)
     yield {"calm": o + CALM, "shaky": o + SHAKY, "mute": o + MUTE}
-    for f in (o + CALM, o + SHAKY, o + MUTE, film + "/apercu/analyse.json"):
+    for f in (o + CALM, o + SHAKY, o + MUTE, film + "/preview/analysis.json"):
         if os.path.exists(f):
             os.remove(f)
     shutil.rmtree(film + "/work/video", ignore_errors=True)
-    if os.path.isdir(film + "/apercu") and not os.listdir(film + "/apercu"):
-        os.rmdir(film + "/apercu")
+    if os.path.isdir(film + "/preview") and not os.listdir(film + "/preview"):
+        os.rmdir(film + "/preview")
 
 
 def test_nothing_runs_at_import(tmp_path, env):
@@ -138,23 +138,23 @@ def test_nothing_runs_at_import(tmp_path, env):
 
 
 def test_analysis_of_the_videos(film, originals, run):
-    """`atelier analyze`: apercu/analyse.json has, per video and per second, sound level, motion and sharpness"""
+    """`atelier analyze`: preview/analyse.json has, per video and per second, sound level, motion and sharpness"""
     r = run("analyze")
     assert r.returncode == 0, r.stderr
-    with open(film + "/apercu/analyse.json") as f:
+    with open(film + "/preview/analysis.json") as f:
         R = json.load(f)
     assert {"101010", "111111", "121212"} <= set(R), "the key is the time in the phone file name"
-    assert all(set(v) == {"son", "mouv", "net"} for v in R.values())
+    assert all(set(v) == {"sound", "motion", "sharpness"} for v in R.values())
     calm, shaky, mute = R["101010"], R["111111"], R["121212"]
-    assert calm["son"] == [-21] * 4 and shaky["son"] == [-21] * 4, "a tone at -18 dB peak, for each of the 4 seconds"
-    assert mute["son"] == [], "a video without sound has no sound level"
-    assert len(calm["mouv"]) == 3 and len(calm["net"]) == 4 and len(mute["mouv"]) == 2
-    assert max(calm["mouv"]) < 0.5 < min(shaky["mouv"]), "a still image does not move, a shaking one does"
-    assert min(calm["net"]) > 2, "a test pattern is sharp"
+    assert calm["sound"] == [-21] * 4 and shaky["sound"] == [-21] * 4, "a tone at -18 dB peak, for each of the 4 seconds"
+    assert mute["sound"] == [], "a video without sound has no sound level"
+    assert len(calm["motion"]) == 3 and len(calm["sharpness"]) == 4 and len(mute["motion"]) == 2
+    assert max(calm["motion"]) < 0.5 < min(shaky["motion"]), "a still image does not move, a shaking one does"
+    assert min(calm["sharpness"]) > 2, "a test pattern is sharp"
     assert "101010 \n sound  -21 -21 -21 -21 \n motion" in r.stdout
     one = run("analyze", originals["mute"])
     assert one.returncode == 0
-    with open(film + "/apercu/analyse.json") as f:
+    with open(film + "/preview/analysis.json") as f:
         assert json.load(f) == {"121212": mute}, "with file names, only these files are measured"
 
 
@@ -167,23 +167,23 @@ def test_analysis_key_and_clashes(originals, tmp_path, capsys):
     assert list(R) == ["101010"]
     assert "same key" in capsys.readouterr().err
     key, measures = analyze.measure(originals["shaky"])
-    assert key == "111111" and len(measures["son"]) == 4
+    assert key == "111111" and len(measures["sound"]) == 4
 
 
 def test_analysis_user_errors(tmp_path, run):
     """a missing file, a file that is not a video, a film without videos"""
     assert "video not found" in clean(run("analyze", "nothing.mp4"))
     assert "unreadable video" in clean(run("analyze", "story.py"))
-    (tmp_path / "originaux").mkdir()
+    (tmp_path / "originals").mkdir()
     assert "no .mp4 video" in clean(run("--folder", str(tmp_path), "analyze"))
-    assert not os.path.exists(tmp_path / "apercu")
+    assert not os.path.exists(tmp_path / "preview")
 
 
 # ---------------------------------------------------------------- stabilization and shake
 
 
 def test_trajectory_of_a_shaky_video(originals):
-    """one correction matrix per image, a zoom that hides the edges, both modes, French mode names still accepted"""
+    """one correction matrix per image, a zoom that hides the edges, both modes"""
     R, zoom, largest = stabilize.trajectory(originals["shaky"], 0.5, 2)
     assert len(R) == 60 and all(M.shape == (2, 3) and M.dtype == np.float32 for M in R)
     assert 1.03 < zoom <= 1 + stabilize.MAX_ZOOM and largest > 15, "a hand that shakes by 20 pixels of a 640 image needs a real correction"
@@ -191,11 +191,9 @@ def test_trajectory_of_a_shaky_video(originals):
     assert still[1] == pytest.approx(1.01, abs=0.005) and still[2] < 1, "a still video needs none"
     tripod = stabilize.trajectory(originals["shaky"], 0.5, 2, "tripod")
     assert len(tripod[0]) == 60 and tripod[2] > 15 and not np.array_equal(tripod[0], R), "bringing every image to one place is another correction"
-    for french, english in (("fluide", "smooth"), ("trepied", "tripod")):
-        a, b = stabilize.trajectory(originals["shaky"], 0.5, 1, french), stabilize.trajectory(originals["shaky"], 0.5, 1, english)
-        assert np.array_equal(a[0], b[0]) and a[1:] == b[1:]
-    with pytest.raises(ValueError, match="unknown stabilization mode"):
-        stabilize.trajectory(originals["shaky"], 0.5, 1, "wobbly")
+    for unknown in ("wobbly", "still"):
+        with pytest.raises(ValueError, match="unknown stabilization mode"):
+            stabilize.trajectory(originals["shaky"], 0.5, 1, unknown)
     assert stabilize.duration_of(originals["shaky"]) == pytest.approx(4, abs=0.1)
 
 
@@ -212,7 +210,7 @@ def test_stabilization_removes_the_shake(originals, run, tmp_path):
     assert m.returncode == 0, m.stderr
     px = [float(line.split(" px")[0]) for line in m.stdout.strip().splitlines()]
     assert len(px) == 3 and px[1] == pytest.approx(after, abs=0.06) and px[2] < 0.5 < px[1] < px[0]
-    info = run("stabilize", originals["shaky"], "--mode", "trepied")
+    info = run("stabilize", originals["shaky"], "--mode", "tripod")
     assert info.returncode == 0 and "tripod zoom" in info.stdout and "(120 images)" in info.stdout, "without times: the whole video; nothing written"
 
 
@@ -260,9 +258,9 @@ def test_stabilization_user_errors(originals, run, tmp_path):
 # ---------------------------------------------------------------- the clips of a film (atelier videos)
 
 CLIP_LIST = [
-    {"name": "shaky", "source": "originaux/" + SHAKY, "start": 0.5, "duration": 2.0},
-    {"name": "mute", "source": "originaux/" + MUTE, "start": 0, "duration": 1.5, "mode": "tripod"},
-    {"name": "gone", "source": "originaux/TEST_absent.mp4", "start": 0, "duration": 2, "sound": False},
+    {"name": "shaky", "source": "originals/" + SHAKY, "start": 0.5, "duration": 2.0},
+    {"name": "mute", "source": "originals/" + MUTE, "start": 0, "duration": 1.5, "mode": "tripod"},
+    {"name": "gone", "source": "originals/TEST_absent.mp4", "start": 0, "duration": 2, "sound": False},
 ]
 
 
@@ -276,7 +274,7 @@ def made_clips(film, originals, run):
     yield r.stdout
     os.remove(film + "/clips.json")
     shutil.rmtree(film + "/work/clips", ignore_errors=True)
-    for f in glob.glob(film + "/work/clips_planche_*.jpg"):
+    for f in glob.glob(film + "/work/clips_sheet_*.jpg"):
         os.remove(f)
 
 
@@ -288,14 +286,14 @@ def test_clips_are_made(film, made_clips, run):
     with wave.open(C + "shaky.wav") as w:
         assert (w.getframerate(), w.getnchannels()) == (48000, 2) and w.getnframes() / 48000 == pytest.approx(2, abs=0.05)
     assert not os.path.exists(C + "mute.wav") and not os.path.exists(C + "gone.mp4")
-    for image in ("shaky_avant.jpg", "shaky_apres.jpg", "mute_avant.jpg", "mute_apres.jpg"):
+    for image in ("shaky_before.jpg", "shaky_after.jpg", "mute_before.jpg", "mute_after.jpg"):
         assert cv2.imread(C + image).shape == (270, 480, 3), image
     with open(C + "catalogue.json") as f:
         catalogue = json.load(f)
     assert catalogue == [
-        {"nom": "shaky", "source": "originaux/" + SHAKY, "debut": 0.5, "duree": 2.0, "son": True},
-        {"nom": "mute", "source": "originaux/" + MUTE, "debut": 0, "duree": 1.5, "son": True},
-        {"nom": "gone", "source": "originaux/TEST_absent.mp4", "debut": 0, "duree": 2, "son": False},
+        {"name": "shaky", "source": "originals/" + SHAKY, "start": 0.5, "duration": 2.0, "sound": True},
+        {"name": "mute", "source": "originals/" + MUTE, "start": 0, "duration": 1.5, "sound": True},
+        {"name": "gone", "source": "originals/TEST_absent.mp4", "start": 0, "duration": 2, "sound": False},
     ], "the catalogue keeps its keys: montages and `atelier shake` read it"
     made = os.path.getmtime(C + "shaky.mp4")
     again = run("videos", "shaky")
@@ -303,19 +301,19 @@ def test_clips_are_made(film, made_clips, run):
 
 
 def test_shake_of_the_clips(film, made_clips, run):
-    """`atelier shake`: before and after for each clip made; a clip listed in brut.json is then made without stabilization"""
+    """`atelier shake`: before and after for each clip made; a clip listed in raw.json is then made without stabilization"""
     C = film + "/work/clips/"
     r = run("shake")
     assert r.returncode == 0, r.stderr
     assert re.match(r"mean shake before \d+\.\d px -> after \d+\.\d px\nshakiest after: \[", r.stdout), r.stdout
-    with open(C + "tremblement.json") as f:
+    with open(C + "shake.json") as f:
         T = json.load(f)
     assert set(T) == {"shaky", "mute"} and T["shaky"][0] > 15 and T["shaky"][1] < T["shaky"][0] / 4
     assert run("shake", "shaky").returncode == 0
-    with open(C + "tremblement.json") as f:
+    with open(C + "shake.json") as f:
         assert json.load(f) == {"shaky": T["shaky"]}, "with names, only these clips"
     assert "not in the catalogue" in clean(run("shake", "unknown"))
-    with open(C + "brut.json", "w") as f:
+    with open(C + "raw.json", "w") as f:
         json.dump(["shaky"], f)
     os.remove(C + "shaky.mp4")
     assert videos.is_raw("shaky") and not videos.is_raw("mute")
@@ -325,7 +323,7 @@ def test_shake_of_the_clips(film, made_clips, run):
 
 def test_contact_sheet_of_the_clips(film, made_clips, run):
     """`--contact-sheet`: before and after side by side, three clips per row"""
-    sheet = film + "/work/clips_planche_0.jpg"
+    sheet = film + "/work/clips_sheet_0.jpg"
     if os.path.exists(sheet):
         os.remove(sheet)
     r = run("videos", "--contact-sheet")
@@ -355,7 +353,7 @@ def test_clip_list_user_errors(film, made_clips, run, tmp_path):
 
 def test_grading_lut(film):
     """the color grading of a clip: one rising curve per color, learned on one image"""
-    a = cv2.imread(film + "/originaux/DEMO_0002.jpg")
+    a = cv2.imread(film + "/originals/DEMO_0002.jpg")
     lut = videos.grading_lut(cv2.resize(a, (480, 320)))
     assert lut.shape == (256, 1, 3) and lut.dtype == np.uint8
     assert (np.diff(lut[:, 0].astype(int), axis=0) >= 0).all(), "a darker value never becomes lighter than a lighter one"
@@ -377,17 +375,16 @@ def film():
 
 def test_passage(film, originals):
     """a clip finds its video by name, and its folders depend on its settings only (their names must not change: films are on disk)"""
-    assert clips.Passage(111111, 0.5, 3.004).duree == 3.0, "lengths are rounded to the hundredth"
+    assert clips.Passage(111111, 0.5, 3.004).duration == 3.0, "lengths are rounded to the hundredth"
     p = clips.Passage(111111, 0.5, 3)
-    assert (p.n, p.mode) == ("111111", "fluide")
+    assert (p.n, p.mode) == ("111111", "smooth")
     assert p.src() == originals["shaky"]
     assert clips.Passage(SHAKY, 0, 1).src() == originals["shaky"] and clips.Passage("101010123", 0, 1).src() == originals["calm"]
     with pytest.raises(SystemExit, match="no video"):
         clips.Passage("DEMO_0001", 0, 1).src()  # a photo is not a video
-    assert p.base() == film + "/work/video/111111_b1fbfc7c" and p.folder() == p.base() + "/71291db6" == p.dossier()
-    tripod = clips.Passage("111111", 1.0, 2, mode="trepied", lissage=1.0)
-    assert tripod.base() == film + "/work/video/111111_0a932b7f"
-    assert clips.Passage("111111", 1.0, 2, mode="tripod", lissage=1.0).base() == tripod.base(), "English and French mode names give the same folder"
+    assert p.base() == film + "/work/video/111111_145e642b" and p.folder() == p.base() + "/71291db6" == p.folder()
+    tripod = clips.Passage("111111", 1.0, 2, mode="tripod", smoothing=1.0)
+    assert tripod.base() == film + "/work/video/111111_8b6d3242"
     assert clips.Passage("111111", 0.5, 3, decor="alps").base() == p.base() and clips.Passage("111111", 0.5, 3, decor="alps").folder() != p.folder()
 
 
@@ -415,12 +412,12 @@ def test_clips_of_a_montage_are_prepared(film, originals, run):
 
 @pytest.fixture(scope="module")
 def layout(film, tmp_path_factory):
-    """a hand-held video of the test layout in originaux/, and a green backdrop in visuels/; removed afterwards"""
+    """a hand-held video of the test layout in originals/, and a green backdrop in visuals/; removed afterwards"""
     d = tmp_path_factory.mktemp("layout")
     a, _ = layout_scene(1200, 900)
     cv2.imwrite(str(d / "layout.png"), a)
-    video, backdrop = f"{film}/originaux/{LAYOUT}", film + "/visuels/test_backdrop.png"
-    os.makedirs(film + "/visuels", exist_ok=True)
+    video, backdrop = f"{film}/originals/{LAYOUT}", film + "/visuals/test_backdrop.png"
+    os.makedirs(film + "/visuals", exist_ok=True)
     ffmpeg(
         "-loop",
         "1",
@@ -451,8 +448,8 @@ def layout(film, tmp_path_factory):
 
 def test_clip_with_a_backdrop(film, layout, monkeypatch):
     """the three steps of a clip with a backdrop: stabilized images, cutout (here by hand), wall replaced by the backdrop"""
-    p = clips.Passage(layout, 0.2, 0.5, decor="test_backdrop", nuit=0.3)
-    assert p.src() == f"{film}/originaux/{LAYOUT}", "a video is also found by its plain name"
+    p = clips.Passage(layout, 0.2, 0.5, decor="test_backdrop", night=0.3)
+    assert p.src() == f"{film}/originals/{LAYOUT}", "a video is also found by its plain name"
     clips.stabilize_clip(p)
     stabilized = sorted(glob.glob(p.base() + "/s/*.jpg"))
     assert len(stabilized) == 15
@@ -542,9 +539,9 @@ def test_backdrop_functions():
 def test_backdrop_photos(film, run):
     """backdrop_photos still writes the layers of a photo of the train film, and says which photo is missing"""
     a, m = layout_scene()
-    made = [film + "/originaux/PXL_20261223_135222000.jpg", film + "/work/masques/PXL_20261223_135222000.png", film + "/visuels/depot.png"]
-    os.makedirs(film + "/visuels", exist_ok=True)
-    os.makedirs(film + "/work/decor", exist_ok=True)
+    made = [film + "/originals/PXL_20261223_135222000.jpg", film + "/work/masks/PXL_20261223_135222000.png", film + "/visuals/depot.png"]
+    os.makedirs(film + "/visuals", exist_ok=True)
+    os.makedirs(film + "/work/backdrop", exist_ok=True)
     try:
         with pytest.raises(SystemExit, match="photo not found"):
             backdrop_photos.files_of(backdrop_photos.PHOTOS[0])
@@ -556,18 +553,18 @@ def test_backdrop_photos(film, run):
         assert backdrop_photos.files_of(backdrop_photos.PHOTOS[0]) == tuple(made)
         small = backdrop_photos.composite_photo(backdrop_photos.PHOTOS[0])
         assert small.shape == (480, 640, 3) and small[:100, :, 1].mean() - small[:100, :, 2].mean() > 50, "the backdrop is behind the train"
-        assert sorted(f for f in os.listdir(film + "/work/decor") if f.startswith("135222_")) == [  # other tests keep their own layers there
-            "135222_brut.jpg",
+        assert sorted(f for f in os.listdir(film + "/work/backdrop") if f.startswith("135222_")) == [  # other tests keep their own layers there
             "135222_depot_bg.jpg",
             "135222_depot_fg.jpg",
             "135222_depot_k.png",
             "135222_m.png",
+            "135222_raw.jpg",
         ]
-        assert cv2.imread(film + "/work/decor/135222_depot_fg.jpg").shape == a.shape
+        assert cv2.imread(film + "/work/backdrop/135222_depot_fg.jpg").shape == a.shape
         error = clean(run("backdrop_photos"))
         assert "photo not found" in error and "135253" in error, "the tool checks every photo of its list before working"
     finally:
-        for f in made + glob.glob(film + "/work/decor/135222_*"):
+        for f in made + glob.glob(film + "/work/backdrop/135222_*"):
             if os.path.exists(f):
                 os.remove(f)
 
@@ -579,10 +576,10 @@ def test_sound_measures():
     """per second: where the energy is; the pulse of a regular beat; classes grouped over time"""
     sr = 16000
     t = np.arange(2 * sr) / sr
-    for hz, band in ((100, "grave"), (1000, "voix"), (6000, "aigu")):
+    for hz, band in ((100, "bass"), (1000, "voice"), (6000, "treble")):
         seconds = video_sound.per_second(0.5 * np.sin(2 * np.pi * hz * t).astype(np.float32), sr)
-        assert len(seconds) == 2 and set(seconds[0]) == {"db", "voix", "grave", "aigu", "crete"}
-        assert seconds[0][band] > 0.99 and seconds[0]["db"] == pytest.approx(-9.0, abs=0.1) and seconds[0]["crete"] == pytest.approx(-6.0, abs=0.1), hz
+        assert len(seconds) == 2 and set(seconds[0]) == {"db", "voice", "bass", "treble", "peak"}
+        assert seconds[0][band] > 0.99 and seconds[0]["db"] == pytest.approx(-9.0, abs=0.1) and seconds[0]["peak"] == pytest.approx(-6.0, abs=0.1), hz
     beat = np.zeros(10 * sr, np.float32)
     for start in range(0, 10 * sr, sr // 2):  # a click every half second: 120 per minute
         beat[start : start + 400] = 0.8
@@ -593,23 +590,23 @@ def test_sound_measures():
 
 
 def test_sound_of_the_videos(film, run, tmp_path):
-    """`atelier sound_analysis`: work/son/analyse.json describes each WAV of work/son/, with what classes.tsv says is heard"""
-    folder = film + "/work/son"
+    """`atelier sound_analysis`: work/sound/analysis.json describes each WAV of work/sound/, with what classes.tsv says is heard"""
+    folder = film + "/work/sound"
     try:
         error = clean(run("sound_analysis"))
-        assert "no sound in" in error and "ffmpeg -i originaux/X.mp4" in error, "the message gives the command that prepares the sounds"
+        assert "no sound in" in error and "ffmpeg -i originals/X.mp4" in error, "the message gives the command that prepares the sounds"
         os.makedirs(folder)
-        ffmpeg("-i", film + "/musique/DEMO.wav", "-t", "12", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", folder + "/beat.wav")
+        ffmpeg("-i", film + "/music/DEMO.wav", "-t", "12", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", folder + "/beat.wav")
         ffmpeg("-f", "lavfi", "-i", "sine=frequency=1000:duration=4", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", folder + "/tone.wav")
         r = run("sound_analysis")
         assert r.returncode == 0, r.stderr
-        with open(folder + "/analyse.json") as f:
+        with open(folder + "/analysis.json") as f:
             R = json.load(f)
-        assert list(R) == ["beat", "tone"] and all(set(v) == {"duree", "moyen", "fort", "pulsation", "classes", "tranches", "sec"} for v in R.values())
-        assert R["beat"]["duree"] == 12 and len(R["beat"]["sec"]) == 12 and len(R["beat"]["fort"]) == 5
-        assert R["beat"]["pulsation"] in (60, 120), "the 120 bpm kick, or one beat out of two"
-        assert R["tone"]["moyen"] == pytest.approx(-21, abs=0.5) and R["tone"]["sec"][0]["voix"] > 0.99 and R["tone"]["pulsation"] is None
-        assert R["tone"]["classes"] == [] and R["tone"]["tranches"] == [], "without classes.tsv, nothing is said about what is heard"
+        assert list(R) == ["beat", "tone"] and all(set(v) == {"duration", "mean", "loudest", "pulse", "classes", "slices", "sec"} for v in R.values())
+        assert R["beat"]["duration"] == 12 and len(R["beat"]["sec"]) == 12 and len(R["beat"]["loudest"]) == 5
+        assert R["beat"]["pulse"] in (60, 120), "the 120 bpm kick, or one beat out of two"
+        assert R["tone"]["mean"] == pytest.approx(-21, abs=0.5) and R["tone"]["sec"][0]["voice"] > 0.99 and R["tone"]["pulse"] is None
+        assert R["tone"]["classes"] == [] and R["tone"]["slices"] == [], "without classes.tsv, nothing is said about what is heard"
         assert "\nbeat (12 s) mean level" in r.stdout and "level per 4 s: " in r.stdout
 
         with open(folder + "/classes.tsv", "w") as f:
@@ -618,9 +615,9 @@ def test_sound_of_the_videos(film, run, tmp_path):
             )
         r = run("sound_analysis")
         assert r.returncode == 0, r.stderr
-        with open(folder + "/analyse.json") as f:
+        with open(folder + "/analysis.json") as f:
             R = json.load(f)
-        assert R["beat"]["classes"] == [["music", 2.0], ["drum", 1.0]] and R["beat"]["tranches"] == [[0.0, 3.0, "music", 0.9], [2.0, 4.0, "drum", 0.55]]
+        assert R["beat"]["classes"] == [["music", 2.0], ["drum", 1.0]] and R["beat"]["slices"] == [[0.0, 3.0, "music", 0.9], [2.0, 4.0, "drum", 0.55]]
         assert R["tone"]["classes"] == [["sine_wave", 0.9]] or R["tone"]["classes"] == [["sine_wave", 1.0]]
         assert "heard: music 2.0, drum 1.0" in r.stdout and "over time: 0-3s music | 2-4s drum" in r.stdout
 

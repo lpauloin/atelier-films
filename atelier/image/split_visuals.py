@@ -2,14 +2,14 @@
 
     atelier split_visuals [SHEET.png ...]
 
-SHEET.png: files of visuels/ to cut; without argument, every .png of visuels/.
+SHEET.png: files of visuals/ to cut; without argument, every .png of visuals/.
 
 The background is the colour of the edges of the sheet. Every drawing that stands out from it becomes an
 element, enlarged twice; elements smaller than 1.2 % of the sheet are skipped, and so is a small mark in
 the bottom right corner (the signature of an image generator). Elements are numbered row by row, from left
 to right. The working sizes are fixed in pixels: a very small or very large sheet is cut less well.
 
-Writes visuels/el/<sheet>_<i>.png (colour + transparency) and the check sheet work/elements.jpg: every
+Writes visuals/el/<sheet>_<i>.png (colour + transparency) and the check sheet work/elements.jpg: every
 element on a blue background, with its name.
 """
 
@@ -56,13 +56,13 @@ def elements(a):
 
 
 def cut(path):
-    """Write the elements of the sheet `path` to visuels/el/; return the files written."""
+    """Write the elements of the sheet `path` to visuals/el/; return the files written."""
     a = cv2.imread(path)
     if a is None:
         raise SystemExit(f"unreadable sheet: {path}")
     written = []
     for k, (color, alpha) in enumerate(elements(a)):
-        o = f"{D}/visuels/el/{os.path.basename(path)[:-4]}_{k}.png"
+        o = f"{D}/visuals/el/{os.path.basename(path)[:-4]}_{k}.png"
         cv2.imwrite(o, np.dstack([color, alpha]))
         written.append(o)
     return written
@@ -88,20 +88,20 @@ def check_sheet(files):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier split_visuals", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("sheets", nargs="*", metavar="SHEET.png", help="files of visuels/ (default: every .png)")
+    p.add_argument("sheets", nargs="*", metavar="SHEET.png", help="files of visuals/ (default: every .png)")
     a = p.parse_args(argv)
-    sheets = [f"{D}/visuels/{os.path.basename(f)}" for f in a.sheets] or sorted(glob.glob(glob.escape(D) + "/visuels/*.png"))
+    sheets = [f"{D}/visuals/{os.path.basename(f)}" for f in a.sheets] or sorted(glob.glob(glob.escape(D) + "/visuals/*.png"))
     if not sheets:
-        raise SystemExit(f"no .png sheet in {D}/visuels")
+        raise SystemExit(f"no .png sheet in {D}/visuals")
     for f in sheets:
         if not os.path.isfile(f):
             raise SystemExit(f"sheet not found: {f}")
-    os.makedirs(D + "/visuels/el", exist_ok=True)
+    os.makedirs(D + "/visuals/el", exist_ok=True)
     V = [o for f in sheets for o in cut(f)]
     if not V:
         raise SystemExit("no element found: the drawings must stand out from a plain background that reaches the edges of the sheet")
     check_sheet(V)
-    print(len(V), "elements -> visuels/el/ ; check sheet: work/elements.jpg")
+    print(len(V), "elements -> visuals/el/ ; check sheet: work/elements.jpg")
     return 0
 
 

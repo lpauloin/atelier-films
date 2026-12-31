@@ -1,18 +1,16 @@
 """Funny moments, always with whole photo prints, never with cut-out people.
 
-Jumps(photos, sommet, bas, haut)   prints of people jumping bounce higher and higher in the landscape of the previous
+Jumps(photos, summit, bas, top)   prints of people jumping bounce higher and higher in the landscape of the previous
                                    photo, burst through the mist, catch sight of the summit, fall back and land askew.
                                    Timed on six and a half seconds: a gag is short.
 Bridge(fond, dossier)              a suspension bridge computed in Blender (blender/architecture/suspension_bridge.py) in front of a
                                    real photo of a valley; the photos jump onto it and make it sway.
-
-Former French names, still valid: Sauts (Jumps), Pont (Bridge), tirage (photo_print), pose (place_print), nuees (mist).
 """
 
 import functools, math, cv2, numpy as np
 from atelier.compose import paste
 from atelier.core import photos
-from atelier.text.glyphs import shadowed as poser  # sharp text with a soft shadow (its name in the montages)
+from atelier.text.glyphs import shadowed as lay  # sharp text with a soft shadow (its name in the montages)
 
 # two easing curves from 0 to 1 (x is clamped): e is the smoother one (zero speed and zero acceleration at both ends), lin the plain smooth step
 e = lambda x: (lambda u: u * u * u * (u * (6 * u - 15) + 10))(min(1.0, max(0.0, x)))
@@ -30,9 +28,9 @@ def photo_print(n, h):
     return paste.with_border(cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA), max(3, round(h * 0.022)), (236, 241, 244))
 
 
-def place_print(o, I, cx, cy, ang, z=1.0, ombre=0.45, flou=0.0):
-    """Print I centered on (cx, cy), in pixels, turned by ang degrees; z: scale; ombre: strength of its shadow; flou: vertical motion blur, in pixels."""
-    return paste.place_print(o, I, cx, cy, ang, z, ombre, flou)
+def place_print(o, I, cx, cy, ang, z=1.0, shadow=0.45, blur=0.0):
+    """Print I centered on (cx, cy), in pixels, turned by ang degrees; z: scale; shadow: strength of its shadow; blur: vertical motion blur, in pixels."""
+    return paste.place_print(o, I, cx, cy, ang, z, shadow, blur)
 
 
 @functools.lru_cache(4)
@@ -56,34 +54,32 @@ def mist(k, W, H):
 class Jumps:
     """The jumping prints (see the module documentation).
 
-    ns: the photos, three prints; sommet: the photo of the summit; bas, haut: the altitudes, in meters, that the altimeter counts from and to.
+    ns: the photos, three prints; summit: the photo of the summit; bas, top: the altitudes, in meters, that the altimeter counts from and to.
     """
 
-    nom_cle = "Sauts"
-
-    def __init__(s, ns, sommet, bas=4130, haut=8091):
-        s.ns, s.sommet, s.b, s.h = ns, sommet, bas, haut
+    def __init__(s, ns, summit, bottom=4130, top=8091):
+        s.ns, s.summit, s.b, s.h = ns, summit, bottom, top
 
     def base(s, W, H):
         return None
 
-    def lier(s, a, m, b):
+    def link_shots(s, a, m, b):
         """Called by the montage: a = the shot before, m = this one, b = the shot after."""
         s.av, s.ap = a, b
 
-    def temps(s, t, d):
+    def clock(s, t, d):
         return max(0.0, min(1.0, (t - 0.25) / (d - 0.5))) * 6.5  # everything is timed on six and a half seconds: a gag is short
 
     def camera(s, x):
         return e((x - 1.72) / 1.35) - e((x - 3.98) / 0.82)
 
-    def image(s, t, d, W, H, dessous=None):
-        from atelier.terrain.flight import _figee
+    def image(s, t, d, W, H, under=None):
+        from atelier.terrain.flight import _frozen
 
-        x = s.temps(t, d)
+        x = s.clock(t, d)
         c = s.camera(x)
         v = abs(s.camera(x + 0.03) - s.camera(x - 0.03)) / 0.06
-        G = _figee(s.av, True, W, H)
+        G = _frozen(s.av, True, W, H)
         shake = math.exp(-max(0, x - 4.72) * 7) * math.sin((x - 4.72) * 46) * 0.012 if x > 4.72 else 0.0
         haze = G[: max(4, H // 40)].reshape(-1, 3).mean(0).astype(np.float32)
         haze = haze * 0.7 + np.float32((226, 220, 214)) * 0.3
@@ -101,7 +97,7 @@ class Jumps:
             o = o * k + haze * (1 - k)
         m = lin((c - 0.30) / 0.64)  # the mist opens: the real summit
         if m > 0:
-            a = photos.photo(s.sommet, int(W * 1.3))
+            a = photos.photo(s.summit, int(W * 1.3))
             S = W / a.shape[1] * (1.06 + 0.03 * (x - 3) / 1.5)
             dy = -(1 - c) * 0.55 * H - 0.06 * H
             A = cv2.warpAffine(
@@ -179,15 +175,15 @@ class Jumps:
                     -1,
                 )
                 o = (o * (1 - cv2.resize(cv2.GaussianBlur(a_, (0, 0), W / 700), (W, H))[..., None])).astype(np.uint8)
-            o = place_print(o, I, cx, cy + shake * H, ang, 1.0, flou=v * H * 0.012 if r > 0 or f < 1 else 0)
+            o = place_print(o, I, cx, cy + shake * H, ang, 1.0, blur=v * H * 0.012 if r > 0 or f < 1 else 0)
         if 1.68 < x < 5.1:  # the altimeter
             al = e((x - 1.70) / 0.2) * (1 - e((x - 4.85) / 0.2))
             N = int(round(s.b + (s.h - s.b) * c))
             at_top = e((c - 0.985) / 0.012)
             tx = f"{N // 1000} {N % 1000:03d} m"
-            o = poser(o, tx, 0.5, 0.055, 0.15, tuple(float(p * (1 - at_top) + q * at_top) for p, q in zip((255, 255, 255), (96, 208, 255))), al, "c")
+            o = lay(o, tx, 0.5, 0.055, 0.15, tuple(float(p * (1 - at_top) + q * at_top) for p, q in zip((255, 255, 255), (96, 208, 255))), al, "c")
         if x > 5.34:  # the watch (the next shot) falls straight onto the lens
-            B = _figee(s.ap, False, W, H)
+            B = _frozen(s.ap, False, W, H)
             q = e((x - 5.34) / 0.95)
             z = 0.05 + 0.95 * q
             b = int(H * 0.014)
@@ -202,42 +198,40 @@ class Bridge:
     The photo we leave jumps onto it, the last one of the line jumps onto the screen. fond: the photo of the valley; dossier: the folder of the frames.
     """
 
-    nom_cle = "Pont"
-
-    def __init__(s, fond, dossier="work/3d/P_pont"):
-        s.fond, s.do = fond, dossier
+    def __init__(s, background, folder="work/3d/P_pont"):
+        s.background, s.do = background, folder
 
     def base(s, W, H):
         return None
 
-    def lier(s, a, m, b):
+    def link_shots(s, a, m, b):
         """Called by the montage: a = the shot before, m = this one, b = the shot after."""
         s.av, s.ap = a, b
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         from atelier import project
-        from atelier.terrain.flight import _figee, _scene
+        from atelier.terrain.flight import _frozen, _scene
         from atelier.core.transitions import place_quad as quad
 
         S = _scene(project.D + "/work/scenes/P_pont.json")
         n = max(0.0, min(1.0, (t - 0.25) / (d - 0.5))) * S["N"]
-        a = photos.photo(s.fond, int(W * 1.5))
+        a = photos.photo(s.background, int(W * 1.5))
         u = n / S["N"]
         z = W / a.shape[1] * 1.13
         bx, by = z * a.shape[1] - W, z * a.shape[0] - H
         o = cv2.warpAffine(a, np.float32([[z, 0, -bx * (0.15 + 0.7 * u)], [0, z, -by * 0.62]]), (W, H), flags=cv2.INTER_AREA)
         o = cv2.GaussianBlur(o, (0, 0), W / 1100).astype(np.float32)  # the valley, a touch blurrier than the bridge
         i = min(S["N"], int(n // 2) * 2)
-        lit = lambda k: cv2.imread(f"{project.D}/{s.do}/i{min(S['N'], k):04d}.png", -1)
-        P = lit(i).astype(np.float32)
+        read_frame = lambda k: cv2.imread(f"{project.D}/{s.do}/i{min(S['N'], k):04d}.png", -1)
+        P = read_frame(i).astype(np.float32)
         w = (n - i) / 2
         if w > 0.05 and i + 2 <= S["N"] and not s.do.startswith("work/t"):
-            P = s.entre(i, w, lit)
+            P = s.between(i, w, read_frame)
         P = P if P.shape[1] == W else cv2.resize(P, (W, H), interpolation=cv2.INTER_AREA if P.shape[1] > W else cv2.INTER_CUBIC)
         A = np.clip(P[..., 3:] / 255, 0, 1)
         o = np.clip(o * (1 - A) + P[..., :3] * A, 0, 255).astype(np.uint8)
         pl = np.float32([[0, 0], [W, 0], [W, H], [0, H]])
-        nA, nB = S["entree"], S["sortie"]
+        nA, nB = S["entry"], S["exit"]
         c = lambda k: np.float32(S[k]) * (W, H)
 
         def shrunk(I, C):  # shrunk before it is laid down: no aliasing when it is small
@@ -248,22 +242,22 @@ class Bridge:
 
         if n <= nA:
             q = e(n / nA)
-            C = pl * (1 - q) + c("coinsA") * q
+            C = pl * (1 - q) + c("cornersA") * q
             C[:, 1] -= math.sin(math.pi * q) * H * 0.10
-            o = quad(o, shrunk(_figee(s.av, True, W, H), C), C.astype(np.float32), ombre=0.35 * min(1, q * 4))
+            o = quad(o, shrunk(_frozen(s.av, True, W, H), C), C.astype(np.float32), shadow=0.35 * min(1, q * 4))
         if n > nB:
             q = e((n - nB) / (S["N"] - nB - 4))
             th = -14 * math.sin(math.pi * q) * math.pi / 180
-            C = c("coinsB") * (1 - q) + pl * q
+            C = c("cornersB") * (1 - q) + pl * q
             m = C.mean(0)
             C = (C - m) @ np.float32([[math.cos(th), math.sin(th)], [-math.sin(th), math.cos(th)]]) + m
-            o = quad(o, shrunk(_figee(s.ap, False, W, H), C), C.astype(np.float32), ombre=0.35 * min(1, (1 - q) * 4))
+            o = quad(o, shrunk(_frozen(s.ap, False, W, H), C), C.astype(np.float32), shadow=0.35 * min(1, (1 - q) * 4))
         return o
 
-    def entre(s, i, w, lit):
-        """In-between frame: motion computed between two rendered frames (i and i + 2), w of the way; lit(k) reads frame k."""
+    def between(s, i, w, read_frame):
+        """In-between frame: motion computed between two rendered frames (i and i + 2), w of the way; read_frame(k) reads frame k."""
         if getattr(s, "_k", None) != i:
-            a, b = lit(i), lit(i + 2)
+            a, b = read_frame(i), read_frame(i + 2)
             g = lambda x: cv2.cvtColor((x[..., :3] * (x[..., 3:] / 255.0) + 128 * (1 - x[..., 3:] / 255.0)).astype(np.uint8), cv2.COLOR_BGR2GRAY)
             D = cv2.DISOpticalFlow_create(1)
             s._k, s._a, s._b, s._f, s._g = i, a.astype(np.float32), b.astype(np.float32), D.calc(g(a), g(b), None), D.calc(g(b), g(a), None)

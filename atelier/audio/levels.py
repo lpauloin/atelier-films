@@ -45,13 +45,13 @@ def report(x, S, T):
     """Return the lines of the report for the sound `x` of a film of length T whose blocks of music are S (see `montage.layout`)."""
     lines = []
     av = None
-    for m, d0, t0, dur, *_ in S:
-        if dur < 3:
+    for m, d0, t0, duration, *_ in S:
+        if duration < 3:
             continue
-        n = level(x, t0 + 1, t0 + dur - 1)
+        n = level(x, t0 + 1, t0 + duration - 1)
         cr = min(level(x, t0 + k * 0.25 - 0.75, t0 + k * 0.25 - 0.5) for k in range(8)) if t0 > 1 else 0.0
         lines.append(
-            f"{m:10s} {t0:6.1f} -> {t0 + dur:6.1f} s  {n:6.1f} dB"
+            f"{m:10s} {t0:6.1f} -> {t0 + duration:6.1f} s  {n:6.1f} dB"
             + (f"  gap {n - av:+.1f}  dip at the join {cr:.0f} dB" if av is not None else "")
             + ("  !!" if av is not None and abs(n - av) > 1.5 else "")
         )

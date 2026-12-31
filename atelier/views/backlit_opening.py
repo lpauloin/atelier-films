@@ -6,10 +6,10 @@
                             (the mask comes from `opening_mask`, with per-photo settings)
     BacklitDive             the same idea with no setting: the largest bright area of the frame is the opening
 
-Per-photo settings `c` (all optional): mode "clair" (bright area, the default), "sombre" (dark area: a shaft) or "poly"
-(outline given by hand, refined by GrabCut); graine = (x, y) a point inside the opening; seuil = threshold (Otsu when
-absent); vert = True when dark green trees outside must count as outside; ouvre, ferme, rogne, flou = sizes of the
-cleaning steps (pixels of a photo 1600 wide); plein = False keeps the holes of the mask; poly = [(x, y)…]; and for the
+Per-photo settings `c` (all optional): mode "bright" (bright area, the default), "sombre" (dark area: a shaft) or "poly"
+(outline given by hand, refined by GrabCut); seed = (x, y) a point inside the opening; threshold = threshold (Otsu when
+absent); vert = True when dark green trees outside must count as outside; opening, ferme, crop, blur = sizes of the
+cleaning steps (pixels of a photo 1600 wide); filled = False keeps the holes of the mask; poly = [(x, y)…]; and for the
 view: tenir = True (upright photo shown whole), centre = (x, y) of the framing, vise = (x, y) where the camera dives.
 """
 
@@ -32,7 +32,7 @@ def settings_of(region):
 def opening_mask(a, c, q=1.0):
     """Mask (float 0..1, size of `a`) of the opening of the photo `a` with the settings `c`; q = width of `a` / 1600."""
     h, w = a.shape[:2]
-    mode = c.get("mode", "clair")
+    mode = c.get("mode", "bright")
     if mode == "poly":
         pts = np.int32([[x * w, y * h] for x, y in c["poly"]])
         m0 = np.zeros((h, w), np.uint8)
@@ -49,30 +49,30 @@ def opening_mask(a, c, q=1.0):
         m = (cv2.GaussianBlur(m, (0, 0), 3 * q) > 127).astype(np.uint8) * 255
     else:
         g = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY), (0, 0), 5 * q)
-        se = c.get("seuil")
+        se = c.get("threshold")
         if se is None:
             se, _ = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        m = ((g > se) if mode == "clair" else (g < se)).astype(np.uint8) * 255
-        if c.get("vert"):  # the dark trees outside are green, the rock is brown
+        m = ((g > se) if mode == "bright" else (g < se)).astype(np.uint8) * 255
+        if c.get("green"):  # the dark trees outside are green, the rock is brown
             f = cv2.GaussianBlur(a, (0, 0), 4 * q).astype(np.float32)
             m |= ((f[..., 1] > f[..., 2] * 1.06) & (f[..., 1] > f[..., 0] * 1.02) & (g > 12)).astype(np.uint8) * 255
-        k = int(c.get("ouvre", 21) * q) | 1
+        k = int(c.get("opening", 21) * q) | 1
         m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
     nb, lab, st, _ = cv2.connectedComponentsWithStats(m)
     if nb < 2:
         return np.zeros((h, w), np.float32)
-    gx, gy = c.get("graine", (None, None))
+    gx, gy = c.get("seed", (None, None))
     i = lab[int(gy * h), int(gx * w)] if gx is not None else 0
     if i == 0:
         i = 1 + int(np.argmax(st[1:, 4]))
     m = (lab == i).astype(np.uint8) * 255
-    if c.get("plein", True):
-        k = int(c.get("ferme", 31) * q) | 1
+    if c.get("filled", True):
+        k = int(c.get("closing", 31) * q) | 1
         m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
         m = fill_holes(m)
-    k = int(c.get("rogne", 5) * q) | 1
+    k = int(c.get("crop", 5) * q) | 1
     m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
-    return cv2.GaussianBlur(m, (0, 0), c.get("flou", 2.2) * q).astype(np.float32) / 255
+    return cv2.GaussianBlur(m, (0, 0), c.get("blur", 2.2) * q).astype(np.float32) / 255
 
 
 def fill_holes(m):
@@ -104,9 +104,9 @@ def control_sheet(ns, f, mask_of, read=None):
 
 
 class _Dive:
-    def fit(s, n, W, H, z=1.0, ancre=None):
+    def fit(s, n, W, H, z=1.0, anchor=None):
         """the photo filling the frame"""
-        return window.fitted(n, W, H, z, ancre)
+        return window.fitted(n, W, H, z, anchor)
 
     def finish(s, o):
         return o
@@ -127,8 +127,8 @@ class DiveThrough(_Dive):
     mask of the opening of nr (any size: it is brought to the size of the photo).
     """
 
-    def __init__(s, nr, nd, ancre=None, depart=0.16, tr=None, fr=None):
-        s.nr, s.nd, s.ancre, s.depart, s.tr, s.fr = nr, nd, ancre, depart, tr, fr
+    def __init__(s, nr, nd, anchor=None, departure=0.16, tr=None, fr=None):
+        s.nr, s.nd, s.anchor, s.departure, s.tr, s.fr = nr, nd, anchor, departure, tr, fr
         s._c = {}
 
     def settings(s, n):
@@ -148,7 +148,7 @@ class DiveThrough(_Dive):
             m = s.opening(s.nr)
             h, w = a.shape[:2]
             m = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)
-            if c.get("tenir"):  # vertical photo: shown whole, the cave fades into black on the sides
+            if c.get("held"):  # vertical photo: shown whole, the cave fades into black on the sides
                 S = H / h
                 tx, ty = (W - S * w) / 2, 0.0
                 bx = int(w * 0.9)
@@ -169,21 +169,21 @@ class DiveThrough(_Dive):
             dist[: int(H * 0.06)] = 0
             dist[int(H * 0.94) :] = 0
             _, rmax, _, ctr = cv2.minMaxLoc(dist)
-            if c.get("vise"):
-                ctr = (c["vise"][0] * W, c["vise"][1] * H)
+            if c.get("aim"):
+                ctr = (c["aim"][0] * W, c["aim"][1] * H)
                 rmax = dist[int(ctr[1]), int(ctr[0])]
             Zf = math.hypot(W, H) / 2 / max(rmax, 6.0) * 1.35
             s._c = {(W, H): (a, m, M0, np.array(ctr, np.float32), Zf)}
         return s._c[(W, H)]
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a, m, M0, c, Zf = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
-        al = smooth((u - s.depart) / 0.14)
-        e = min(1.0, max(0.0, (u - s.depart - 0.06) / (0.93 - s.depart - 0.06)))
+        al = smooth((u - s.departure) / 0.14)
+        e = min(1.0, max(0.0, (u - s.departure - 0.06) / (0.93 - s.departure - 0.06)))
         e = e**2.2 * (3 - 2 * e) if e < 1 else 1.0  # starts gently, rushes, settles
         e = min(1.0, e)
-        z = math.exp(math.log(Zf) * e) * (1 + 0.05 * min(1.0, u / max(0.01, s.depart + 0.06)) * (1 - e))
+        z = math.exp(math.log(Zf) * e) * (1 + 0.05 * min(1.0, u / max(0.01, s.departure + 0.06)) * (1 - e))
         ctr = np.array([W / 2, H / 2], np.float32)
 
         def M(zz):
@@ -201,12 +201,12 @@ class DiveThrough(_Dive):
             rw /= 3
         if e >= 1:
             mw[:] = 1.0
-        dd = s.fit(s.nd, W, H, 1.0 + 0.20 * (1 - e) ** 1.5, s.ancre)
+        dd = s.fit(s.nd, W, H, 1.0 + 0.20 * (1 - e) ** 1.5, s.anchor)
         zd = 1.0 + 0.20 * (1 - e) ** 1.5
-        dec = (c - ctr) * 0.45 * (1 - e) ** 1.5
-        dec = np.clip(dec, [-(zd - 1) / 2 * W, -(zd - 1) / 2 * H], [(zd - 1) / 2 * W, (zd - 1) / 2 * H])
-        if abs(dec[0]) + abs(dec[1]) > 0.5:
-            dd = cv2.warpAffine(dd, np.float32([[1, 0, dec[0]], [0, 1, dec[1]]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
+        offset = (c - ctr) * 0.45 * (1 - e) ** 1.5
+        offset = np.clip(offset, [-(zd - 1) / 2 * W, -(zd - 1) / 2 * H], [(zd - 1) / 2 * W, (zd - 1) / 2 * H])
+        if abs(offset[0]) + abs(offset[1]) > 0.5:
+            dd = cv2.warpAffine(dd, np.float32([[1, 0, offset[0]], [0, 1, offset[1]]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
         dd = dd.astype(np.float32)
         k = (mw * al)[..., None]
         hal = cv2.GaussianBlur(mw, (0, 0), H / 30) * (1 - mw) * al  # the light from outside spills a little over the edge of the opening
@@ -217,17 +217,17 @@ class DiveThrough(_Dive):
 
 class BacklitDive(_Dive):
     """Change of place through a real opening: the photo nr is taken from inside, against the light; its opening (the largest area
-    brighter than `seuil`) first shows its own landscape, then that of nd, and the camera rushes into it."""
+    brighter than `threshold`) first shows its own landscape, then that of nd, and the camera rushes into it."""
 
-    def __init__(s, nr, nd, seuil=62, ancre=None):
-        s.nr, s.nd, s.seuil, s.ancre = nr, nd, seuil, ancre
+    def __init__(s, nr, nd, threshold=62, anchor=None):
+        s.nr, s.nd, s.threshold, s.anchor = nr, nd, threshold, anchor
         s._c = {}
 
     def _prep(s, W, H):
         if (W, H) not in s._c:
             r = s.fit(s.nr, W, H)
             g = cv2.GaussianBlur(cv2.cvtColor(r, cv2.COLOR_BGR2GRAY), (0, 0), 6 * H / 720)
-            m = (g > s.seuil).astype(np.uint8) * 255
+            m = (g > s.threshold).astype(np.uint8) * 255
             k = int(31 * H / 720) | 1
             m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
             n, lab, st, _ = cv2.connectedComponentsWithStats(m)
@@ -241,7 +241,7 @@ class BacklitDive(_Dive):
             s._c = {(W, H): (r, m, np.array(c, np.float32), math.hypot(W, H) / 2 / max(rmax, 8.0) * 1.6)}
         return s._c[(W, H)]
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         r, m, c, Zf = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
         a = smooth((u - 0.04) / 0.14)
@@ -252,6 +252,6 @@ class BacklitDive(_Dive):
         M = np.float32([[z, 0, tx], [0, z, ty]])
         rw = cv2.warpAffine(r, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         mw = cv2.warpAffine(m, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., None] * a
-        dd = s.fit(s.nd, W, H, 1.22 - 0.22 * e, s.ancre)
-        sombre = 1.0 - 0.35 * e
-        return s.finish((rw * (1 - mw) * sombre + dd * mw).astype(np.uint8))
+        dd = s.fit(s.nd, W, H, 1.22 - 0.22 * e, s.anchor)
+        dark = 1.0 - 0.35 * e
+        return s.finish((rw * (1 - mw) * dark + dd * mw).astype(np.uint8))

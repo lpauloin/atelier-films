@@ -23,7 +23,7 @@ for `atelier final`.
   `--segments work/seg --segment-frames 300`, the layout used before `atelier final` existed.
 
 Writes the new segments in `work/seg4k`, then `NAME - 4K.mp4` and `NAME - 1080p.mp4` in the film folder. The sound
-is not mixed again: it is `son.m4a`, kept next to the segments. The fingerprint of the montage (see `atelier final`)
+is not mixed again: it is `sound.m4a`, kept next to the segments. The fingerprint of the montage (see `atelier final`)
 is updated: after a patch, `atelier final` keeps every segment instead of rendering everything again. So it is up
 to you to know that the correction only touches the segments rendered again.
 
@@ -83,16 +83,16 @@ def patch(a, b, name, module, w=final.WIDTH, h=final.HEIGHT, folder=None, segmen
             raise SystemExit(f"segment {s[0]} ({s[8]}): {n} frames written instead of {s[2] - s[1]}")
         print(f"segment {s[0]} rendered again: {s[8]}", flush=True)
 
-    sound = folder + "/son.m4a"
+    sound = folder + "/sound.m4a"
     if not os.path.exists(sound):
         sound = None
-        print(f"no son.m4a in {folder}: silent film")
+        print(f"no sound.m4a in {folder}: silent film")
     film = final.assemble([s[8] for s in plan], folder, final.film_file(name, w, h), sound)
     written = [film]
     if copy_1080p and h > 1080:
         written.append(final.downscale(film, final.film_file(name, 1920, 1080)))
-    if os.path.exists(folder + "/empreinte.txt"):
-        with open(folder + "/empreinte.txt", "w") as f:
+    if os.path.exists(folder + "/fingerprint.txt"):
+        with open(folder + "/fingerprint.txt", "w") as f:
             f.write(final.fingerprint(module))
         print("fingerprint updated: `atelier final` will keep these segments")
     return final.report(frames, written)

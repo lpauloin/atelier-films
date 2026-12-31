@@ -29,10 +29,10 @@ class Flat:
 
 @pytest.fixture(scope="module")
 def scene(film):
-    """visuels/unit_seq (20 frames of level 0, 10, 20… 190), its _4k twin, and a shorter unit_short"""
+    """visuals/unit_seq (20 frames of level 0, 10, 20… 190), its _4k twin, and a shorter unit_short"""
     made = []
     for name, n, w in (("unit_seq", 20, 64), ("unit_seq_4k", 20, 128), ("unit_short", 8, 64), ("unit_short_4k", 5, 128)):
-        d = f"{film}/visuels/{name}"
+        d = f"{film}/visuals/{name}"
         os.makedirs(d)
         made.append(d)
         for i in range(n):
@@ -47,19 +47,19 @@ def scene(film):
 def test_join_ends_blends_into_the_neighbours():
     a = np.full((H, W, 3), 100, np.uint8)
     assert sequence.join_ends(a, 5, 20, 4, W, H) is a
-    assert level(sequence.join_ends(a, 0, 20, 4, W, H, debut=Flat())) == 25, "frame 0 is the view before, at its end"
-    assert level(sequence.join_ends(a, 2, 20, 4, W, H, debut=Flat())) == round((100 + 250) / 20)
-    assert sequence.join_ends(a, 4, 20, 4, W, H, debut=Flat()) is a and sequence.join_ends(a, 15, 20, 4, W, H, fin=Flat()) is a
-    assert level(sequence.join_ends(a, 19, 20, 4, W, H, fin=Flat())) == 20, "the last frame is the view after, at its start"
-    assert level(sequence.join_ends(a, 17, 20, 4, W, H, fin=Flat())) == 15
+    assert level(sequence.join_ends(a, 0, 20, 4, W, H, start=Flat())) == 25, "frame 0 is the view before, at its end"
+    assert level(sequence.join_ends(a, 2, 20, 4, W, H, start=Flat())) == round((100 + 250) / 20)
+    assert sequence.join_ends(a, 4, 20, 4, W, H, start=Flat()) is a and sequence.join_ends(a, 15, 20, 4, W, H, end=Flat()) is a
+    assert level(sequence.join_ends(a, 19, 20, 4, W, H, end=Flat())) == 20, "the last frame is the view after, at its start"
+    assert level(sequence.join_ends(a, 17, 20, 4, W, H, end=Flat())) == 15
 
 
 def test_joined_sequence(scene):
     class Joined(sequence.JoinedSequence):
         join = 4
 
-        def __init__(s, nom, **k):
-            s.nom = nom
+        def __init__(s, name, **k):
+            s.name = name
             vars(s).update(k)
 
         def fps(s):
@@ -70,9 +70,9 @@ def test_joined_sequence(scene):
 
     at = lambda v, i: v.image(0.25 + i / 10, 9, W, H)  # noqa: E731
     assert level(at(Joined(scene), 5)) == 5 and level(at(Joined(scene), 19)) == 19
-    assert level(at(Joined(scene, fin=Flat()), 19)) == 20 and level(at(Joined(scene, debut=Flat()), 0)) == 25
-    assert level(at(Joined(scene, fin=Flat(), k=40), 9)) == round((90 * 0.25 + 200 * 0.75) / 10), "the instance may give its own number of frames"
-    assert int(at(Joined(scene, lieu="here"), 5)[0, 0, 0]) == 51, "the label of the theme is laid when there is a place name"
+    assert level(at(Joined(scene, end=Flat()), 19)) == 20 and level(at(Joined(scene, start=Flat()), 0)) == 25
+    assert level(at(Joined(scene, end=Flat(), k=40), 9)) == round((90 * 0.25 + 200 * 0.75) / 10), "the instance may give its own number of frames"
+    assert int(at(Joined(scene, place="here"), 5)[0, 0, 0]) == 51, "the label of the theme is laid when there is a place name"
     with pytest.raises(FileNotFoundError):
         Joined("unit_nowhere").image(1.0, 9, W, H)
 
@@ -81,8 +81,8 @@ def test_joined_sequence_not_rendered_yet(scene):
     class Tolerant(sequence.JoinedSequence):
         large, missing = "required", (60, 25, 8)
 
-        def __init__(s, nom):
-            s.nom = nom
+        def __init__(s, name):
+            s.name = name
 
     assert Tolerant("unit_nowhere").image(1.0, 9, W, H)[0, 0].tolist() == [60, 25, 8], "in the preview: a plain colour"
     with pytest.raises(AssertionError):
@@ -96,8 +96,8 @@ def test_carried_sequence_hands_over_to_the_next_view(scene):
     class Carried(sequence.CarriedSequence):
         settle, over = 6, 4
 
-        def __init__(s, nom, fin=None, lieu=None):
-            s.nom, s.fin, s.lieu = nom, fin, lieu
+        def __init__(s, name, end=None, place=None):
+            s.name, s.end, s.place = name, end, place
 
         def fps(s):
             return 10
@@ -121,11 +121,11 @@ def test_paced_sequence(scene):
 
 def test_stretched_sequence_fills_the_shot(scene):
     v = sequence.StretchedSequence(scene)
-    assert v.forme == "suite unit_seq" and v.n == scene
+    assert v.form == "sequence unit_seq" and v.n == scene
     assert level(v.image(0.25, 4.5, W, H)) == 0 and level(v.image(4.25, 4.5, W, H)) == 19 and level(v.image(2.25, 4.5, W, H)) in (9, 10)
     part = sequence.StretchedSequence(scene, 5, 10)
     assert level(part.image(0.0, 4.5, W, H)) == 5 and level(part.image(4.4, 4.5, W, H)) == 9
-    joined = sequence.StretchedSequence(scene, debut=Flat(), fin=Flat(), k=5)
+    joined = sequence.StretchedSequence(scene, start=Flat(), end=Flat(), k=5)
     assert level(joined.image(0.25, 4.5, W, H)) == 25 and level(joined.image(4.25, 4.5, W, H)) == 20
     with pytest.raises(AssertionError):
         sequence.StretchedSequence("unit_nowhere").image(1.0, 4.5, W, H)
@@ -133,7 +133,7 @@ def test_stretched_sequence_fills_the_shot(scene):
 
 def test_locked_sequence_follows_the_source(scene):
     v = sequence.LockedSequence(scene, 10.0, 10.2)
-    assert v.forme == "suite unit_seq"
+    assert v.form == "sequence unit_seq"
     assert level(v.image(0.25, 3, W, H)) == 6 and level(v.image(0.35, 3, W, H)) == 9 and level(v.image(9.0, 3, W, H)) == 19
     assert level(sequence.LockedSequence(scene, 10.0, 9.0).image(0.25, 3, W, H)) == 0, "before the scene starts: its first frame"
     assert v.image(0.25, 3, 2048, 1152).shape == (1152, 2048, 3)
@@ -141,7 +141,7 @@ def test_locked_sequence_follows_the_source(scene):
 
 def test_cut_in_sequence(scene):
     class Clip:
-        def tuile(s, seconds, W, H):
+        def clip_tile(s, seconds, W, H):
             return np.full((H, W, 3), 250, np.uint8)
 
     v = sequence.CutInSequence(scene, [(0.2, 0.8, Flat()), (0.8, 1.4, Clip())], fo=0.2)

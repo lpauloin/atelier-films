@@ -2,7 +2,7 @@
 
     atelier extend NAME AI_IMAGE [--keep 0.83]
 
-- NAME: short name of the original photo, in originaux/ (DSCF1234);
+- NAME: short name of the original photo, in originals/ (DSCF1234);
 - AI_IMAGE: the same photo enlarged by an image generator ("extend this photo on the sides");
 - --keep K: share of the height that is kept, from the top (0.83 by default: the mark some generators put
   in the bottom right corner is cut off; 1 to keep everything).
@@ -12,7 +12,7 @@ matching points), the AI image is enlarged to the scale of the original, its sur
 of the real photo (passed through `enhance.improve`) and the real pixels are pasted back on top, with
 blended edges.
 
-Writes visuels/<NAME>_long.png; in a montage the photo is called "V_<NAME>_long".
+Writes visuals/<NAME>_long.png; in a montage the photo is called "V_<NAME>_long".
 """
 
 import argparse
@@ -51,15 +51,15 @@ def locate(o, g):
 
 
 def extend(n, ai_image, keep=0.83):
-    """Write visuels/<n>_long.png and return the image (BGR)."""
-    if n not in photos.FICH:
-        raise SystemExit(f"unknown photo: {n} (no {n}.* in {project.D}/originaux)")
+    """Write visuals/<n>_long.png and return the image (BGR)."""
+    if n not in photos.FILES:
+        raise SystemExit(f"unknown photo: {n} (no {n}.* in {project.D}/originals)")
     g = cv2.imread(ai_image) if os.path.isfile(ai_image) else None
     if g is None:
         raise SystemExit(f"AI image not found or unreadable: {ai_image}")
-    raw = cv2.imread(f"{project.D}/originaux/{photos.FICH[n]}")
+    raw = cv2.imread(f"{project.D}/originals/{photos.FILES[n]}")
     if raw is None:
-        raise SystemExit(f"unreadable photo: originaux/{photos.FICH[n]}")
+        raise SystemExit(f"unreadable photo: originals/{photos.FILES[n]}")
     o = enhance.improve(raw, n)
     M, matching, kept = locate(o, g)
     scale = float(np.hypot(M[0, 0], M[1, 0]))
@@ -81,8 +81,8 @@ def extend(n, ai_image, keep=0.83):
     gain = np.clip(ref[z].mean(0) / np.maximum(G[z].astype(np.float32).mean(0), 1.0), 0.7, 1.4)  # the AI surround takes the colour of the real photo
     out = np.clip(G.astype(np.float32) * gain * (1 - m) + ow * m, 0, 255).astype(np.uint8)
     out = out[: int(out.shape[0] * keep)]  # the bottom, where some generators put their mark, is cut off
-    os.makedirs(project.D + "/visuels", exist_ok=True)
-    cv2.imwrite(f"{project.D}/visuels/{n}_long.png", out)
+    os.makedirs(project.D + "/visuals", exist_ok=True)
+    cv2.imwrite(f"{project.D}/visuals/{n}_long.png", out)
     return out
 
 
@@ -95,7 +95,7 @@ def main(argv=None):
     if not 0 < a.keep <= 1:
         raise SystemExit("--keep is a share of the height: between 0 and 1")
     out = extend(a.name, a.ai_image, a.keep)
-    print(f"visuels/{a.name}_long.png", out.shape[1], "x", out.shape[0], "(surround made by AI)")
+    print(f"visuals/{a.name}_long.png", out.shape[1], "x", out.shape[0], "(surround made by AI)")
     return 0
 
 

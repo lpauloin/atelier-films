@@ -9,7 +9,7 @@
 
 Photos are sorted by date; those that follow each other by less than 30 seconds form a burst.
 
-Reads work/index.jsonl and work/vignettes/ (made by `atelier index`) and work/lieux.json, which you write
+Reads work/index.jsonl and work/thumbnails/ (made by `atelier index`) and work/places.json, which you write
 yourself: {"DSCF1234.JPG": "name of the place or of the source", ...}.
 Writes work/<PREFIX>_N.jpg: 60 photos per sheet, with the end of the name, the day and the time.
 
@@ -31,13 +31,13 @@ WIDTH, IMAGE_HEIGHT, HEIGHT = 256, 171, 190  # one cell: the thumbnail fits in 2
 
 def summarize(place, prefix, limit=999):
     """Write the summary sheets of the place; return (number of photos, number of bursts, number of photos shown, files written)."""
-    places = contact.read_json("lieux.json", hint='write this file yourself: {"file.jpg": "place or source", ...}')
+    places = contact.read_json("places.json", hint='write this file yourself: {"file.jpg": "place or source", ...}')
     records = [x for x in contact.read_index() if place in places.get(x["f"], "") and contact.is_jpeg(x["f"])]
     records.sort(key=lambda x: (contact.timestamp(x), x["f"]))
     groups = contact.bursts(records, contact.timestamp, GAP, need_date=True)
     chosen = [best(g) for g in groups]
     if len(chosen) > limit:
-        kept = {id(x) for x in sorted(chosen, key=lambda x: -x.get("beau", 0))[:limit]}
+        kept = {id(x) for x in sorted(chosen, key=lambda x: -x.get("beauty", 0))[:limit]}
         chosen = [x for x in chosen if id(x) in kept]
 
     def draw(x):
@@ -51,7 +51,7 @@ def summarize(place, prefix, limit=999):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier summary2", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("filter", metavar="FILTER", help="text looked for in the place of each photo (work/lieux.json)")
+    p.add_argument("filter", metavar="FILTER", help="text looked for in the place of each photo (work/places.json)")
     p.add_argument("prefix", metavar="PREFIX", help="start of the sheet names: work/<prefix>_N.jpg")
     p.add_argument("max", nargs="?", type=int, default=999, metavar="MAX", help="largest number of photos shown (999)")
     a = p.parse_args(argv)
@@ -60,7 +60,7 @@ def main(argv=None):
     photos, groups, shown, written = summarize(a.filter, a.prefix, a.max)
     print(f"{photos} photos, {groups} bursts, {shown} shown" + (f" -> work/{a.prefix}_N.jpg" if written else ""))
     if not written:
-        print(f'no photo whose place contains "{a.filter}" in work/lieux.json', file=sys.stderr)
+        print(f'no photo whose place contains "{a.filter}" in work/places.json', file=sys.stderr)
         return 1
     return 0
 

@@ -62,7 +62,7 @@ def make(work):
     # standing title: the mesh of the "letters" (a plain slab), as atelier.image.lettering writes it
     v = np.array([(x, y, z) for z in (0.0, 0.2) for x, y in ((-1.5, 0), (1.5, 0), (1.5, 1), (-1.5, 1))], np.float32)
     q = np.array([(4, 5, 6, 7), (3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], np.int32)
-    np.savez_compressed(f"{d}/title_mesh.npz", v=v, f=q, nf=2, large=3.0)
+    np.savez_compressed(f"{d}/title_mesh.npz", v=v, f=q, nf=2, width=3.0)
     # depth maps of the photos in relief (metres) and of the layer inside a glass bubble
     y, x = np.mgrid[0:60, 0:80].astype(np.float32)
     bump = np.exp(-((x - 40) ** 2 + (y - 33) ** 2) / 300)
@@ -77,22 +77,22 @@ def make(work):
         cv2.imwrite(f"{work}/prints/{i:02d}.jpg", photo(i))
     # niche gallery: what styles/roc_galerie prepares (rock face 12 m x 4 m, three niches, the last one is the final)
     g = work + "/gallery"
-    PPM, HM, LM, PROF = 20, 4, 12, 0.5
+    PPM, HM, LM, DEPTH = 20, 4, 12, 0.5
     relief = np.zeros((HM * PPM, LM * PPM), np.float32)
     N = [dict(x=2.0 + 3.0 * i, w=1.6, z0=1.2, z1=2.4, f=f"n{i}.jpg") for i in range(3)]
     for i, n in enumerate(N):
-        relief[int((HM - n["z1"]) * PPM) : int((HM - n["z0"]) * PPM), int((n["x"] - n["w"] / 2) * PPM) : int((n["x"] + n["w"] / 2) * PPM)] = PROF
+        relief[int((HM - n["z1"]) * PPM) : int((HM - n["z0"]) * PPM), int((n["x"] - n["w"] / 2) * PPM) : int((n["x"] + n["w"] / 2) * PPM)] = DEPTH
         cv2.imwrite(f"{g}/n{i}.jpg", photo(i + 1))
     np.save(f"{g}/relief.npy", relief)
-    cv2.imwrite(f"{g}/paroi.jpg", np.full((80, 240, 3), (150, 170, 190), np.uint8))
+    cv2.imwrite(f"{g}/rock_face.jpg", np.full((80, 240, 3), (150, 170, 190), np.uint8))
     cv2.imwrite(f"{g}/grain.png", (np.random.default_rng(1).random((64, 64)) * 255).astype(np.uint8))
-    json.dump(dict(niches=N[:2], fin=N[2], PROF=PROF, ZC=1.8, PPM=PPM, HM=HM, LM=LM), open(f"{g}/scene.json", "w"))
+    json.dump(dict(niches=N[:2], end=N[2], DEPTH=DEPTH, ZC=1.8, PPM=PPM, HM=HM, LM=LM), open(f"{g}/scene.json", "w"))
 
 
 def textures(folder):
     """The textures that nature/savanna.py and nature/railway_track.py read in tex/ next to the script (a film brings its own)."""
     os.makedirs(folder, exist_ok=True)
-    for n in ("mere_petit", "girafe", "elephant", "girafe2"):
+    for n in ("mere_petit", "giraffe", "elephant", "giraffe2"):
         cv2.imwrite(f"{folder}/{n}.png", cutout(1))
     r = np.random.default_rng(2)
     for n in ("gravel_floor_02", "gravel_stones"):

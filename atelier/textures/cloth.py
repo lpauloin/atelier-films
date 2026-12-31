@@ -29,8 +29,8 @@ def grain_over(o, g=7):
 
 
 @functools.lru_cache(4)
-def damask(w, h, H, fond, motif, g=5):
-    """Damask silk w x h (float32 BGR): stylised clouds and diamonds woven tone on tone in the colour `motif` over `fond`, fine weave.
+def damask(w, h, H, background, motif, g=5):
+    """Damask silk w x h (float32 BGR): stylised clouds and diamonds woven tone on tone in the colour `motif` over `background`, fine weave.
 
     H = height of the frame the piece belongs to: the pattern keeps its size on screen whatever the size of the piece.
     """
@@ -47,7 +47,7 @@ def damask(w, h, H, fond, motif, g=5):
     )
     tr = 0.5 * np.sin(Y * 2 * math.pi / (2.6 * k)) + 0.5 * np.sin(X * 2 * math.pi / (3.1 * k))
     return (
-        np.array(fond, np.float32)
+        np.array(background, np.float32)
         * (0.95 + 0.07 * noise.cells01(w, h, max(3, int(3 * k)), g) + 0.018 * tr)[..., None]
         * (1 - np.clip(m, 0, 1)[..., None] * 0.55)
         + np.array(motif, np.float32) * np.clip(m, 0, 1)[..., None] * 0.55

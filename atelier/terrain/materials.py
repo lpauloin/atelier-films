@@ -3,11 +3,11 @@
     atelier materials NAME[:2k|4k] … sky:NAME[:4k] …
 
   NAME        a material of polyhaven.com (for example rocky_trail), at 2k by default
-  sky:NAME    a sky (HDRI), at 4k by default; `ciel:NAME` is the former spelling
+  sky:NAME    a sky (HDRI), at 4k by default
 
 Writes in the data folder (data/, or ATELIER_DATA):
-  matieres/NAME/couleur.jpg, relief.jpg (OpenGL normals), rugosite.jpg (roughness), hauteur.jpg (displacement)
-  ciels/NAME.hdr
+  materials/NAME/colour.jpg, normal.jpg (OpenGL normals), roughness.jpg, height.jpg (displacement)
+  skies/NAME.hdr
 A file already there with the right size is not downloaded again. Needs a network connection.
 
 Data source: polyhaven.com, licence CC0 (public domain).
@@ -29,7 +29,7 @@ API = "https://api.polyhaven.com/files/"
 HEADERS = {"User-Agent": "texture-client/1.0"}
 H = HEADERS  # former name
 # Poly Haven map -> our file name
-MAPS = (("Diffuse", "couleur"), ("nor_gl", "relief"), ("Rough", "rugosite"), ("Displacement", "hauteur"))
+MAPS = (("Diffuse", "colour"), ("nor_gl", "normal"), ("Rough", "roughness"), ("Displacement", "height"))
 
 
 def download(url):
@@ -42,7 +42,7 @@ def download(url):
 
 def parse(arg):
     """Split one argument: 'rock:4k' -> (False, 'rock', '4k'); 'sky:dawn' -> (True, 'dawn', '4k'). Return (is a sky, name, resolution)."""
-    sky = arg.startswith(("sky:", "ciel:"))
+    sky = arg.startswith("sky:")
     q = (arg.split(":", 1)[1] if sky else arg).split(":")
     if not q[0] or len(q) > 2:
         raise SystemExit(f"unreadable name: '{arg}' (expected NAME, NAME:4k, sky:NAME or sky:NAME:4k)")
@@ -53,13 +53,13 @@ def wanted_files(listing, sky, name, resolution):
     """Pick the files to fetch in the Poly Haven listing of an asset -> [({"url", "size", "md5"}, path under the data folder)]."""
     try:
         if sky:
-            return [(listing["hdri"][resolution]["hdr"], f"ciels/{name}.hdr")]
+            return [(listing["hdri"][resolution]["hdr"], f"skies/{name}.hdr")]
         out = []
         for k, o in MAPS:
             # the colour map is called Diffuse, diff_… or col_… depending on the asset
             c = listing.get(k) or next((listing[x] for x in listing if k == "Diffuse" and x.lower().startswith(("diff", "col"))), None)
             if c:
-                out.append((c[resolution]["jpg"], f"matieres/{name}/{o}.jpg"))
+                out.append((c[resolution]["jpg"], f"materials/{name}/{o}.jpg"))
         return out
     except (KeyError, TypeError):
         raise SystemExit(

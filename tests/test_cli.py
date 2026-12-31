@@ -52,7 +52,7 @@ def test_new_film(tmp_path, run):
     r = run("new", "My film", cwd=str(tmp_path))
     assert r.returncode == 0, r.stderr
     film = tmp_path / "My film"
-    for d in ("originaux", "musique", "visuels", "work"):
+    for d in ("originals", "music", "visuals", "work"):
         assert (film / d).is_dir()
     assert (film / "story.py").is_file() and os.access(film / "film", os.X_OK)
     again = run("new", "My film", cwd=str(tmp_path))
@@ -79,7 +79,7 @@ def test_demo_then_whole_chain(tmp_path, env):
     for step in (["rhythm"], ["verify"], ["sheet"]):
         r = atelier(*step, cwd=film)
         assert r.returncode == 0, f"{step}: {r.stderr[-600:]}"
-    assert os.path.getsize(film + "/work/film_planche.jpg") > 20000
+    assert os.path.getsize(film + "/work/film_sheet.jpg") > 20000
 
 
 def test_folder_option(film, env):
@@ -91,8 +91,8 @@ def test_folder_option(film, env):
 
 
 def test_montage_option(run):
-    assert "8 shots" in run("--montage", "tour_saga", "inspect").stdout
-    assert "8 shots" in run("--montage", "tour_saga.py", "inspect").stdout, "the .py extension is tolerated"
+    assert "8 shots" in run("--montage", "tour_dark_epic", "inspect").stdout
+    assert "8 shots" in run("--montage", "tour_dark_epic.py", "inspect").stdout, "the .py extension is tolerated"
 
 
 def test_film_shortcut(film, env):
@@ -106,4 +106,4 @@ def test_film_shortcut(film, env):
 
 def test_names():
     assert paths.full_name("verify") == "atelier.checks.verify"
-    assert os.path.isfile(paths.SWIFT + "/indexer.swift") and os.path.isfile(paths.SWIFT + "/sonde.swift")
+    assert os.path.isfile(paths.SWIFT + "/indexer.swift") and os.path.isfile(paths.SWIFT + "/probe.swift")

@@ -1,6 +1,6 @@
 """Light added over a frame: a layer that brightens without ever burning, a glowing point, a soft shade to write on.
 
-add_light(o, x0, y0, g, coul)        the layer g (0..1) of colour `coul` added to the frame, in place (screen blend)
+add_light(o, x0, y0, g, coul)        the layer g (0..1) of colour `colour` added to the frame, in place (screen blend)
 glow_point(r)                        a point of light with its three halos, as a layer for add_light
 soft_shade(o, x0, y0, x1, y1, f)     the frame darkened towards `colour` around a rectangle, edges melted
 """
@@ -11,8 +11,8 @@ import cv2
 import numpy as np
 
 
-def add_light(o, x0, y0, g, coul):
-    """Adds the layer of light g (float 0..1) of colour `coul` (BGR) at position (x0, y0) of the frame `o`, in place.
+def add_light(o, x0, y0, g, colour):
+    """Adds the layer of light g (float 0..1) of colour `colour` (BGR) at position (x0, y0) of the frame `o`, in place.
 
     Screen blend: light adds up and never goes beyond white. The part of the layer outside the frame is ignored.
     """
@@ -22,7 +22,7 @@ def add_light(o, x0, y0, g, coul):
     if a1 <= a0 or b1 <= b0:
         return
     r = o[b0:b1, a0:a1].astype(np.float32)
-    q = g[b0 - y0 : b1 - y0, a0 - x0 : a1 - x0, None] * coul
+    q = g[b0 - y0 : b1 - y0, a0 - x0 : a1 - x0, None] * colour
     o[b0:b1, a0:a1] = np.clip(255 - (255 - r) * (1 - np.clip(q / 255, 0, 1)), 0, 255).astype(np.uint8)
 
 

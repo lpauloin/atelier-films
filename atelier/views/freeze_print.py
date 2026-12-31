@@ -2,7 +2,7 @@
 
 HeldFrame       the first frame of a view, held
 FreezeBurst     a short run-up through the photos of a burst, then the peak arrives in a streak and freezes dead;
-                grains of light stay suspended on the edges
+                specks of light stay suspended on the edges
 FreezePrint     (mixin over a clip view) the video plays, then FREEZE FRAME: a burst of flash, the frame becomes a
                 print that lands askew on a backdrop, with an optional caption; the look draws backdrop, border,
                 caption and finish
@@ -24,35 +24,35 @@ class HeldFrame:
         s.v = v
         s.n = v.n
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return s.v.nu(0.0, W, H)
 
 
 class FreezeBurst:
-    """Burst of laughter: a short run-up (avant), then the peak arrives in a streak and freezes dead, for a second or more.
+    """Burst of laughter: a short run-up (before), then the peak arrives in a streak and freezes dead, for a second or more.
 
-    sommet = the photo of the peak; avant = photos just before it, in the same burst (optional); lance = seconds of
-    run-up; c = centre of the framing; graine = seed of the grains of light, which stay suspended on the edges.
+    summit = the photo of the peak; before = photos just before it, in the same burst (optional); lance = seconds of
+    run-up; c = centre of the framing; seed = seed of the specks of light, which stay suspended on the edges.
     The theme writes `still(n, c)`: the view (with `nu(u, W, H)`) that shows photo n without moving.
     """
 
     lead = 0.25
-    grains = 16
-    glow = (255, 205, 130)  # BGR: colour of the grains of light
+    specks = 16
+    glow = (255, 205, 130)  # BGR: colour of the specks of light
 
     def still(s, n, c):
         raise NotImplementedError
 
-    def __init__(s, sommet, avant=(), lance=0.55, c=None, graine=1):
-        s.v = s.still(sommet, c)
-        s.a = [s.still(n, c) for n in avant]
-        s.la, s.g = lance, graine
-        s.n = sommet
+    def __init__(s, summit, before=(), run_up=0.55, c=None, seed=1):
+        s.v = s.still(summit, c)
+        s.a = [s.still(n, c) for n in before]
+        s.la, s.g = run_up, seed
+        s.n = summit
 
     def nu(s, u, W, H):
         return s.v.nu(u, W, H)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         u = max(0.0, t - s.lead)
         q = s.v.nu(0.0, W, H)
 
@@ -72,7 +72,7 @@ class FreezeBurst:
         f = smootherstep((u - (s.la if s.a else 0.15)) / 0.4)
         r = np.random.default_rng(s.g)
         o = o.astype(np.float32)  # specks of light, stopped in mid-air, on the edges only
-        for _ in range(s.grains):
+        for _ in range(s.specks):
             x = r.choice([r.uniform(0.01, 0.13), r.uniform(0.87, 0.99)]) * W
             y = r.uniform(0.03, 0.97) * H
             R = r.uniform(0.005, 0.016) * H
@@ -85,7 +85,7 @@ class FreezeBurst:
 
 
 class FreezePrint:
-    """Mixin for a clip view: the video plays until `gel` (seconds), then FREEZE FRAME: flash, the frame becomes a print that lands askew.
+    """Mixin for a clip view: the video plays until `freeze` (seconds), then FREEZE FRAME: flash, the frame becomes a print that lands askew.
 
     The instance holds gel, an (final angle of the print, degrees) and leg (caption, optional). The look writes:
     play(t, d, W, H)   the clip itself
@@ -114,11 +114,11 @@ class FreezePrint:
     def finish(s, o):
         return o
 
-    def image(s, t, d, W, H, dessous=None):
-        if t < s.gel:
+    def image(s, t, d, W, H, under=None):
+        if t < s.freeze:
             return s.play(t, d, W, H)
-        a = s.play(s.gel, d, W, H)
-        u = t - s.gel
+        a = s.play(s.freeze, d, W, H)
+        u = t - s.freeze
         e = ease_out(u / 0.4, 3)
         tq = math.floor(u * 12) / 12  # the print trembles on twelve steps a second while it lands
         o = s.backdrop(W, H)

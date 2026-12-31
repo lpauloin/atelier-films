@@ -110,7 +110,7 @@ def test_raster_frame():
         and y[1] == pytest.approx(F.size[1], abs=1)
     )
     small = RasterFrame(0.0, 1.0, 0.0, 0.5, 100.0)  # 10 x 5 pixels of 100 m over an elevation grid of 50 m
-    columns, rows = small.elevation_samples({"PAS": 50.0, "X0": -100.0, "Y1": 600.0})
+    columns, rows = small.elevation_samples({"STEP": 50.0, "X0": -100.0, "Y1": 600.0})
     assert columns.shape == rows.shape == (5, 10) and columns.dtype == np.float32
     assert columns[0, 0] == pytest.approx(3.0) and rows[0, 0] == pytest.approx(3.0), "the centre of the first pixel is 150 m east and south of the grid corner"
     assert columns[0, 1] - columns[0, 0] == pytest.approx(2.0) and rows[1, 0] - rows[0, 0] == pytest.approx(2.0)

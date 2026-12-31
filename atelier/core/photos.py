@@ -1,11 +1,11 @@
 """The photos of a film: reading, gentle grading, framing on the subject, pasting, cut-outs.
 
 On import, reads the index of the film (work/index.jsonl, written by `atelier index`):
-    FICH   short name -> file of originaux/; a visual visuels/x.png is named "V_x"
-    IDX    short name -> record (date; visages, gens, att, obj: boxes x, y, w, h as fractions of the image, for the
+    FILES   short name -> file of originals/; a visual visuals/x.png is named "V_x"
+    IDX    short name -> record (date; faces, gens, attention, obj: boxes x, y, w, h as fractions of the image, for the
            faces, the people, the attention areas and the objects; beau: beauty score)
     ROT    work/rotations.json: photos lying on their side, to be set upright, {name: quarter turns}
-    MIEUX  a hook for a film: MIEUX(image, name) -> image, used instead of the gentle grading `soft_grade`
+    IMPROVE  a hook for a film: IMPROVE(image, name) -> image, used instead of the gentle grading `soft_grade`
            (`import atelier.image.grade` sets it)
 
     photo(n, L)                    the graded photo, long side L pixels (kept in memory)
@@ -14,11 +14,10 @@ On import, reads the index of the film (work/index.jsonl, written by `atelier in
     view(a, W, H, cx, cy, z, my)   fills a W x H frame, centered on (cx, cy), zoom z
     paste(o, img, mask, x, y)      pastes an image through its mask, clipped at the edges
     mask(w, h, points)             smoothed polygon mask
-    cutout(n, h)                   the cut-out subject (work/masques/n.png), its mask and its shadow
+    cutout(n, h)                   the cut-out subject (work/masks/n.png), its mask and its shadow
     ink_mask(W, H, e)              mask of spreading ink, for transitions
 
-Former French names, still valid: etalon (soft_grade), sujet (subject), centre (center), cadre (framing), vue (view),
-coller (paste), masque (mask), detoure (cutout), tache (ink_mask). `D` is the folder of the film.
+`D` is the folder of the film.
 """
 
 from atelier import project  # noqa: F401  (imported first: it sets the film of this process)
@@ -32,8 +31,8 @@ def _listdir(d):
     return sorted(os.listdir(d)) if os.path.isdir(d) else []
 
 
-FICH = {f.rsplit(".", 1)[0]: f for f in _listdir(D + "/originaux") if not f.startswith(".")}  # short name -> file in originaux/
-FICH.update({"V_" + f[:-4]: "../visuels/" + f for f in _listdir(D + "/visuels") if f.endswith(".png")})  # made visuals: named "V_xxx", no automatic levels
+FILES = {f.rsplit(".", 1)[0]: f for f in _listdir(D + "/originals") if not f.startswith(".")}  # short name -> file in originals/
+FILES.update({"V_" + f[:-4]: "../visuals/" + f for f in _listdir(D + "/visuals") if f.endswith(".png")})  # made visuals: named "V_xxx", no automatic levels
 IDX = {}
 if os.path.exists(D + "/work/index.jsonl"):
     for l in open(D + "/work/index.jsonl"):
@@ -53,13 +52,13 @@ def _rotate_box(b, k):
 for _n, _k in ROT.items():
     if _n in IDX:
         _r = IDX[_n]
-        for _c in ("visages", "gens", "att", "obj"):
+        for _c in ("faces", "people", "attention", "obj"):
             _r[_c] = [_rotate_box(b, _k) for b in (_r.get(_c) or [])]
         if _k % 2 and "w" in _r:
             _r["w"], _r["h"] = _r["h"], _r["w"]
         if _k % 2 and "W" in _r:
             _r["W"], _r["H"] = _r["H"], _r["W"]
-MIEUX = None  # a film can plug an enhancement in here: MIEUX(image, name) -> image
+IMPROVE = None  # a film can plug an enhancement in here: IMPROVE(image, name) -> image
 
 
 def soft_grade(a):
@@ -81,16 +80,16 @@ def soft_grade(a):
 
 @functools.lru_cache(10)
 def photo(n, L):
-    """The graded photo n, upright, long side L pixels (kept in memory). A visual "V_x" is not graded; `MIEUX`, when set, replaces the grading."""
-    im = ImageOps.exif_transpose(Image.open(f"{D}/originaux/{FICH[n]}")).convert("RGB")
+    """The graded photo n, upright, long side L pixels (kept in memory). A visual "V_x" is not graded; `IMPROVE`, when set, replaces the grading."""
+    im = ImageOps.exif_transpose(Image.open(f"{D}/originals/{FILES[n]}")).convert("RGB")
     k = L / max(im.size)
     if k < 1 or n.startswith("V_"):
         im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     a = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
     if ROT.get(n):
         a = np.ascontiguousarray(np.rot90(a, ROT[n]))
-    if MIEUX and not n.startswith("V_"):
-        return MIEUX(a, n)
+    if IMPROVE and not n.startswith("V_"):
+        return IMPROVE(a, n)
     if n.startswith("V_"):
         return (
             cv2.addWeighted(a, 1.35, cv2.GaussianBlur(a, (0, 0), max(1.0, k * 0.9)), -0.35, 0) if k > 1.2 else a
@@ -101,14 +100,14 @@ def photo(n, L):
 def subject(n):
     """Box (x, y, w, h) of the subject, origin at the top left: the faces, otherwise the object, otherwise the attention area."""
     r = IDX.get(n, {})
-    v = r.get("visages") or []
+    v = r.get("faces") or []
     if v:
         x0 = min(b[0] for b in v)
         y0 = min(b[1] for b in v)
         x1 = max(b[0] + b[2] for b in v)
         y1 = max(b[1] + b[3] for b in v)
         return (x0, y0, x1 - x0, y1 - y0)
-    b = (r.get("obj") or r.get("att") or [[0.3, 0.3, 0.4, 0.4]])[0]
+    b = (r.get("obj") or r.get("attention") or [[0.3, 0.3, 0.4, 0.4]])[0]
     return tuple(b)
 
 
@@ -155,9 +154,9 @@ def mask(w, h, pts):
 
 @functools.lru_cache(8)
 def cutout(n, h):
-    """The cut-out subject of photo n (work/masques/n.png) at height h: (image, mask, soft shadow to lay under it)."""
+    """The cut-out subject of photo n (work/masks/n.png) at height h: (image, mask, soft shadow to lay under it)."""
     a = photo(n, 3000)
-    m = cv2.imread(f"{D}/work/masques/{n}.png", 0)
+    m = cv2.imread(f"{D}/work/masks/{n}.png", 0)
     m = cv2.resize(m, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_LINEAR)
     x, y, w, hh = cv2.boundingRect((m > 40).astype(np.uint8))
     a, m = a[y : y + hh, x : x + w], m[y : y + hh, x : x + w]
@@ -171,10 +170,10 @@ def cutout(n, h):
     return a, m, o
 
 
-def _noise(W, H, g, ech):
-    """A smooth random field (0-1) of W x H, seed g, grain size `ech` pixels."""
+def _noise(W, H, g, scale):
+    """A smooth random field (0-1) of W x H, seed g, grain size `scale` pixels."""
     r = np.random.default_rng(g)
-    return cv2.resize(r.random((max(2, H // ech), max(2, W // ech))).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+    return cv2.resize(r.random((max(2, H // scale), max(2, W // scale))).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
 
 
 @functools.lru_cache(6)
@@ -195,8 +194,8 @@ def ink_mask(W, H, e, g=11):
 def framing(n, ap):
     """-> (cx, cy, zmax): center of the subject and largest zoom that keeps the faces (hair included) or the animal (box of its mask) whole
     inside the visible band; ap = aspect ratio of the frame."""
-    v = IDX.get(n, {}).get("visages") or []
-    p = f"{D}/work/masques/{n}.png"
+    v = IDX.get(n, {}).get("faces") or []
+    p = f"{D}/work/masks/{n}.png"
     if v:
         hm = max(b[3] for b in v)
         wm = max(b[2] for b in v)
@@ -215,5 +214,5 @@ def framing(n, ap):
         x, y, w, h = subject(n)
         x0, y0, x1, y1 = x, y, x + w, y + h
     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(1, x1), min(1, y1)
-    band = min(1.0, ap / (engine.BANDES or 1.778))
+    band = min(1.0, ap / (engine.BANDS or 1.778))
     return (x0 + x1) / 2, (y0 + y1) / 2, max(1.0, min(band / max(0.05, y1 - y0), 1 / max(0.05, x1 - x0)))

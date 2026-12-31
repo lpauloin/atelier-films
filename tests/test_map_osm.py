@@ -33,21 +33,21 @@ def empty_data(tmp_path, monkeypatch):
 
 def test_layers_of_a_topographic_map():
     layer = osm_raster.layer_of
-    assert layer({"building": "yes"}) == "mais" and layer({"building": "hut", "highway": "path"}) == "mais", "a building first"
-    assert [layer({"waterway": v}) for v in ("river", "stream", "canal")] == ["riv", "ruis", None]
-    assert [layer({"natural": v}) for v in ("wood", "glacier", "water", "peak")] == ["bois", "glace", "eau", None]
-    assert [layer({"landuse": v}) for v in ("forest", "farmland", "residential", "meadow")] == ["bois", "champ", "bati", None]
+    assert layer({"building": "yes"}) == "house" and layer({"building": "hut", "highway": "path"}) == "house", "a building first"
+    assert [layer({"waterway": v}) for v in ("river", "stream", "canal")] == ["river", "stream", None]
+    assert [layer({"natural": v}) for v in ("wood", "glacier", "water", "peak")] == ["wood", "ice", "water", None]
+    assert [layer({"landuse": v}) for v in ("forest", "farmland", "residential", "meadow")] == ["wood", "field", "built", None]
     assert [layer({"highway": v}) for v in ("path", "footway", "steps", "track", "primary", "residential")] == [
-        "sent",
-        "sent",
-        "sent",
-        "piste",
-        "route",
-        "route",
+        "trail",
+        "trail",
+        "trail",
+        "track",
+        "road",
+        "road",
     ]
     assert layer({}) is None and layer({"name": "x"}) is None
-    assert layer({"natural": "wood", "highway": "track"}) == "bois", "the ground before the way that crosses it"
-    assert layer({"waterway": "ditch", "highway": "path"}) == "sent"
+    assert layer({"natural": "wood", "highway": "track"}) == "wood", "the ground before the way that crosses it"
+    assert layer({"waterway": "ditch", "highway": "path"}) == "trail"
 
 
 def test_category_of_a_road_map():
@@ -82,7 +82,7 @@ def test_outlines_and_shapes():
     assert S["primary"][0].dtype == np.int32 and S["primary"][0].reshape(-1, 2).tolist() == [[160, 80], [200, 120], [160, 160]], "(x, y) in eighths of a pixel"
     assert "path" not in osm_raster.shapes([way, dot], osm_raster.main_tag, to_pixels, min_points=2), "a line needs two points"
     topo = osm_raster.shapes([way, lake, unknown], osm_raster.layer_of, to_pixels)
-    assert sorted(topo) == ["eau", "route"]
+    assert sorted(topo) == ["road", "water"]
 
     image = np.zeros((40, 40, 3), np.uint8)
     osm_raster.fill(image, S["water"], (200, 100, 0))
@@ -165,8 +165,8 @@ def ring(cx, cy, r, origin, n=24):
 def write_elevation(folder, x0, x1, y0, y1, step, summit):
     x, y = np.meshgrid(np.arange(x0, x1 + 1, step), np.arange(y1, y0 - 1, -step))
     h = 1500 + 2000 * np.exp(-((x - summit[0]) ** 2 + (y - summit[1]) ** 2) / 900.0**2)
-    np.save(f"{folder}/haut.npy", h.astype(np.float32))
-    json.dump({"PAS": step, "X0": x0, "X1": x1, "Y0": y0, "Y1": y1}, open(f"{folder}/cadre.json", "w"))
+    np.save(f"{folder}/elevation.npy", h.astype(np.float32))
+    json.dump({"STEP": step, "X0": x0, "X1": x1, "Y0": y0, "Y1": y1}, open(f"{folder}/frame.json", "w"))
 
 
 @pytest.mark.skipif(not os.path.exists(FONT), reason="needs the macOS font DIN Condensed Bold")
@@ -201,7 +201,7 @@ def test_topographic_map_of_a_new_region(empty_data, film, capsys):
         {"type": "node", **at(-900, -300), "tags": {"place": "village", "name": "Altagracia"}},
         {"type": "node", **at(900, 300), "tags": {"place": "village", "name": "Port of the island"}},  # a stage: not named
     ]
-    json.dump({"elements": names}, open(d / "noms.json", "w"))
+    json.dump({"elements": names}, open(d / "names.json", "w"))
 
     assert topo_map.main(["--region", "island"]) == 0
     o = cv2.imread(str(d / "topo.jpg"))
@@ -253,8 +253,8 @@ def test_road_map_with_its_own_settings(empty_data, film, capsys):
         {"type": "node", "lat": BASE_CAMP[0] + 0.0005, "lon": BASE_CAMP[1], "tags": {"place": "town", "name": "Too close"}},
         {"type": "node", "lat": BASE_CAMP[0], "lon": BASE_CAMP[1] + 0.01, "tags": {"place": "village", "name": "Hamlet"}},
     ]
-    json.dump({"elements": towns}, open(d / "noms.json", "w"))
-    json.dump([{"l": 0.03, "pts": [[1.5, -1.9], [1.5, 1.9]]}], open(d / "rivieres.json", "w"))
+    json.dump({"elements": towns}, open(d / "names.json", "w"))
+    json.dump([{"l": 0.03, "pts": [[1.5, -1.9], [1.5, 1.9]]}], open(d / "rivers.json", "w"))
 
     assert road_map.frame().size == (1200, 800) and road_map.M == 5 and road_map.BIG_TOWNS == ("LE CAMP",), "the settings of the data folder win"
     assert road_map.main([]) == 0

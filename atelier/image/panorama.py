@@ -2,15 +2,15 @@
 
     atelier panorama OUTPUT PHOTO1 PHOTO2 [PHOTO3 ...]
 
-- OUTPUT: name of the file written in visuels/ (pano_bay.jpg);
-- PHOTO...: files of originaux/, with their extension (DSCF1234.JPG), in any order. Two neighbouring
+- OUTPUT: name of the file written in visuals/ (pano_bay.jpg);
+- PHOTO...: files of originals/, with their extension (DSCF1234.JPG), in any order. Two neighbouring
   photos must overlap by a quarter at least.
 
 Stitching (OpenCV Stitcher) shifts the colours a little: the panorama is then given back the colour
 distribution of the original photos, channel by channel.
 
-Writes visuels/OUTPUT (JPEG of quality 95) and prints its size. In a montage: the view `Pano("pano_bay.jpg")`
-of the tropique style travels across it from one end to the other.
+Writes visuals/OUTPUT (JPEG of quality 95) and prints its size. In a montage: the view `Pano("pano_bay.jpg")`
+of the bright style travels across it from one end to the other.
 """
 
 import argparse
@@ -83,19 +83,19 @@ def stitch(photos):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier panorama", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("output", metavar="OUTPUT", help="name of the file written in visuels/")
-    p.add_argument("photos", nargs="+", metavar="PHOTO", help="files of originaux/, with their extension")
+    p.add_argument("output", metavar="OUTPUT", help="name of the file written in visuals/")
+    p.add_argument("photos", nargs="+", metavar="PHOTO", help="files of originals/, with their extension")
     a = p.parse_args(argv)
     if len(a.photos) < 2:
         raise SystemExit("at least two overlapping photos are needed")
-    o = stitch([read(f"{project.D}/originaux/{f}") for f in a.photos])
-    os.makedirs(project.D + "/visuels", exist_ok=True)
+    o = stitch([read(f"{project.D}/originals/{f}") for f in a.photos])
+    os.makedirs(project.D + "/visuals", exist_ok=True)
     try:
-        written = cv2.imwrite(f"{project.D}/visuels/{a.output}", o, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        written = cv2.imwrite(f"{project.D}/visuals/{a.output}", o, [cv2.IMWRITE_JPEG_QUALITY, 95])
     except cv2.error:
         written = False
     if not written:
-        raise SystemExit(f"cannot write visuels/{a.output}: the name must end with .jpg or .png")
+        raise SystemExit(f"cannot write visuals/{a.output}: the name must end with .jpg or .png")
     print(a.output, o.shape[1], "x", o.shape[0])
     return 0
 

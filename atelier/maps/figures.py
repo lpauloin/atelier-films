@@ -40,12 +40,12 @@ HEIGHT = 900  # height of the silhouette turned into polygons, in pixels (withou
 FRAMES = 36  # length of the loop: three seconds at 12 poses per second
 
 
-def bone(n, a, b, parent=None, sig=0.04, amp=0.0, per=9, ph=0.0, tx=0.0, ty=0.0, pt=36, plie=0.0):
+def bone(n, a, b, parent=None, sig=0.04, amp=0.0, per=9, ph=0.0, tx=0.0, ty=0.0, pt=36, bend=0.0):
     """a bone named n from point a to point b, which holds the matter closer than `sig` to it (the arguments are the keys of the JSON file)
 
     It swings by `amp` degrees every `per` frames (phase `ph`, in radians) and slides by (tx, ty) every `pt` frames.
     """
-    return dict(n=n, a=a, b=b, parent=parent, sig=sig, amp=amp, per=per, ph=ph, tx=tx, ty=ty, pt=pt, plie=plie)
+    return dict(n=n, a=a, b=b, parent=parent, sig=sig, amp=amp, per=per, ph=ph, tx=tx, ty=ty, pt=pt, bend=bend)
 
 
 def leg(name, hip, knee, foot, phase, step=0.07, lift=0.045, period=12, sig=0.026, stance=0.62):
@@ -56,32 +56,34 @@ def leg(name, hip, knee, foot, phase, step=0.07, lift=0.045, period=12, sig=0.02
     """
     return [
         bone(name + "_h", hip, knee, sig=sig),
-        dict(bone(name + "_b", knee, foot, parent=name + "_h", sig=sig * 0.9), ik=dict(phase=phase, pas=step, leve=lift, per=period, appui=stance, x0=hip[0])),
+        dict(
+            bone(name + "_b", knee, foot, parent=name + "_h", sig=sig * 0.9), ik=dict(phase=phase, step=step, lift=lift, per=period, stance=stance, x0=hip[0])
+        ),
     ]
 
 
 SKELETONS = {
-    "charrette": dict(  # the cart
-        roue=(0.805, 0.635, 0.236),  # centre (x, y) and radius of the wheel, as fractions of the width, the height, the height
-        sol=0.868,  # the ground
-        os=leg("jambe_av", (0.128, 0.62), (0.106, 0.74), (0.095, 0.87), 0.0, step=0.050, lift=0.035, sig=0.028)
-        + leg("jambe_ar", (0.150, 0.62), (0.168, 0.74), (0.205, 0.86), 0.5, step=0.050, lift=0.035, sig=0.028)  # the man: two steps per cycle
+    "cart": dict(  # the cart
+        wheel=(0.805, 0.635, 0.236),  # centre (x, y) and radius of the wheel, as fractions of the width, the height, the height
+        ground=0.868,  # the ground
+        bones=leg("front_leg", (0.128, 0.62), (0.106, 0.74), (0.095, 0.87), 0.0, step=0.050, lift=0.035, sig=0.028)
+        + leg("back_leg", (0.150, 0.62), (0.168, 0.74), (0.205, 0.86), 0.5, step=0.050, lift=0.035, sig=0.028)  # the man: two steps per cycle
         + [
-            bone("baton", (0.105, 0.50), (0.135, 0.84), sig=0.014, amp=5, per=12, ph=PI),
-            bone("buste", (0.14, 0.58), (0.14, 0.22), sig=0.060, amp=1.4, per=6, ph=0.5, ty=0.004, pt=6),
+            bone("stick", (0.105, 0.50), (0.135, 0.84), sig=0.014, amp=5, per=12, ph=PI),
+            bone("torso", (0.14, 0.58), (0.14, 0.22), sig=0.060, amp=1.4, per=6, ph=0.5, ty=0.004, pt=6),
         ]
         + leg("post1", (0.525, 0.60), (0.524, 0.74), (0.500, 0.86), 0.0, step=0.070, lift=0.040)
         + leg("ant1", (0.350, 0.58), (0.345, 0.70), (0.365, 0.83), 0.25, step=0.070, lift=0.050)  # the horse at a walk: hind leg, fore leg of the same side,
         + leg("post2", (0.600, 0.58), (0.622, 0.73), (0.620, 0.86), 0.5, step=0.070, lift=0.040)
         + leg("ant2", (0.392, 0.60), (0.388, 0.73), (0.400, 0.87), 0.75, step=0.070, lift=0.050)  # then the other side, a quarter of a cycle apart
         + [
-            bone("encolure", (0.330, 0.34), (0.250, 0.38), sig=0.070, amp=2.4, per=6, ph=1.0),
+            bone("neck", (0.330, 0.34), (0.250, 0.38), sig=0.070, amp=2.4, per=6, ph=1.0),
             bone("queue", (0.618, 0.52), (0.635, 0.72), sig=0.026, amp=7, per=18),
         ],
     ),
-    "luge": dict(  # the sledge
-        sol=0.875,
-        os=leg("p1", (0.150, 0.62), (0.124, 0.74), (0.115, 0.85), 0.0, step=0.050, lift=0.040, period=9, stance=0.5)
+    "sled": dict(  # the sledge
+        ground=0.875,
+        bones=leg("p1", (0.150, 0.62), (0.124, 0.74), (0.115, 0.85), 0.0, step=0.050, lift=0.040, period=9, stance=0.5)
         + leg(
             "p2", (0.205, 0.64), (0.202, 0.76), (0.215, 0.88), 0.5, step=0.050, lift=0.040, period=9, stance=0.5
         )  # the reindeer at a trot: diagonal legs land together
@@ -90,30 +92,30 @@ SKELETONS = {
         + leg("p5", (0.420, 0.64), (0.402, 0.75), (0.400, 0.85), 0.25, step=0.050, lift=0.040, period=9, stance=0.5)
         + leg("p6", (0.470, 0.62), (0.492, 0.75), (0.490, 0.86), 0.75, step=0.050, lift=0.032, period=9, stance=0.5)
         + [
-            bone("tete1", (0.180, 0.46), (0.080, 0.50), sig=0.085, amp=2.2, per=9, ph=0.0),
-            bone("tete2", (0.290, 0.47), (0.170, 0.52), sig=0.075, amp=2.2, per=9, ph=1.5),
-            bone("traineau", (0.70, 0.86), (0.70, 0.60), sig=0.16, tx=0.006, pt=18),
-            bone("conducteur", (0.835, 0.70), (0.815, 0.12), parent="traineau", sig=0.060, amp=3.2, per=36),
-            bone("genoux", (0.850, 0.70), (0.850, 0.86), parent="traineau", sig=0.030, amp=2.5, per=18, ph=1.0),
-            bone("cape", (0.865, 0.33), (0.910, 0.54), parent="conducteur", sig=0.035, amp=9, per=9),
+            bone("head1", (0.180, 0.46), (0.080, 0.50), sig=0.085, amp=2.2, per=9, ph=0.0),
+            bone("head2", (0.290, 0.47), (0.170, 0.52), sig=0.075, amp=2.2, per=9, ph=1.5),
+            bone("sled", (0.70, 0.86), (0.70, 0.60), sig=0.16, tx=0.006, pt=18),
+            bone("driver", (0.835, 0.70), (0.815, 0.12), parent="sled", sig=0.060, amp=3.2, per=36),
+            bone("knees", (0.850, 0.70), (0.850, 0.86), parent="sled", sig=0.030, amp=2.5, per=18, ph=1.0),
+            bone("cape", (0.865, 0.33), (0.910, 0.54), parent="driver", sig=0.035, amp=9, per=9),
             bone("renes", (0.78, 0.33), (0.50, 0.50), sig=0.020, amp=0.8, per=9),
         ],
     ),
-    "drakkar_noir": dict(  # the longship
-        coque=True,  # whatever no bone holds follows the hull
-        os=[
-            bone("coque", (0.50, 0.86), (0.50, 0.66), sig=9.0, amp=2.4, per=36, ty=0.010, pt=36),
-            bone("voile1", (0.50, 0.24), (0.50, 0.38), parent="coque", sig=0.16, amp=1.5, per=18),
-            bone("voile2", (0.50, 0.38), (0.50, 0.52), parent="voile1", sig=0.16, amp=3.0, per=18, ph=-0.9),
-            bone("voile3", (0.50, 0.52), (0.50, 0.64), parent="voile2", sig=0.16, amp=4.0, per=18, ph=-1.8),
+    "black_longship": dict(  # the longship
+        hull=True,  # whatever no bone holds follows the hull
+        bones=[
+            bone("hull", (0.50, 0.86), (0.50, 0.66), sig=9.0, amp=2.4, per=36, ty=0.010, pt=36),
+            bone("sail1", (0.50, 0.24), (0.50, 0.38), parent="hull", sig=0.16, amp=1.5, per=18),
+            bone("sail2", (0.50, 0.38), (0.50, 0.52), parent="sail1", sig=0.16, amp=3.0, per=18, ph=-0.9),
+            bone("sail3", (0.50, 0.52), (0.50, 0.64), parent="sail2", sig=0.16, amp=4.0, per=18, ph=-1.8),
         ]
         + [
-            bone(f"rame{i}", (x, 0.815), (x + 0.030, 0.900), parent="coque", sig=0.020, amp=16, per=18)
+            bone(f"rame{i}", (x, 0.815), (x + 0.030, 0.900), parent="hull", sig=0.020, amp=16, per=18)
             for i, x in enumerate(np.linspace(0.365, 0.785, 10).round(3).tolist())
         ],
     ),
 }
-SMALLEST_HOLE = {"luge": 2600}  # area, in pixels, under which a hole of the silhouette is filled (900 otherwise)
+SMALLEST_HOLE = {"sled": 2600}  # area, in pixels, under which a hole of the silhouette is filled (900 otherwise)
 
 
 def silhouette(name, h):
@@ -186,22 +188,22 @@ def prepare(name, output):
         raise SystemExit(f"silhouette missing: {FIGURES_DIR}/{name}.png (a black image on a white background)")
     m = read[1]
     h, w = m.shape
-    os.makedirs(output + "/vecteurs", exist_ok=True)
+    os.makedirs(output + "/vectors", exist_ok=True)
 
     def write_svg(n, shapes, width, height):
-        with open(f"{output}/vecteurs/{n}.svg", "w") as f:
+        with open(f"{output}/vectors/{n}.svg", "w") as f:
             f.write(svg(shapes, width, height))
         return shapes
 
     f = dict(SKELETONS[name])
-    f.update(w=w, h=h, sortie=f"{output}/{name}/", images=FRAMES)
-    if "roue" in f:  # the original wheel is erased (under the body of the cart); a new wheel, in polygons, will turn in its place
-        cx, cy, r = f["roue"][0] * w, f["roue"][1] * h, f["roue"][2] * h
+    f.update(w=w, h=h, output=f"{output}/{name}/", images=FRAMES)
+    if "wheel" in f:  # the original wheel is erased (under the body of the cart); a new wheel, in polygons, will turn in its place
+        cx, cy, r = f["wheel"][0] * w, f["wheel"][1] * h, f["wheel"][2] * h
         yy, xx = np.mgrid[0:h, 0:w]
         m = m.copy()
         m[(np.hypot(xx - cx, yy - cy) < r * 1.04) & (yy > cy - 0.40 * r)] = 0
         R = new_wheel(r)
-        f["roue"] = dict(cx=cx / w, cy=cy / h, taille=R.shape[0] / h, polys=write_svg(name + "_roue", vectorize(R), *R.shape[::-1]), tours=0.75)
+        f["wheel"] = dict(cx=cx / w, cy=cy / h, size=R.shape[0] / h, polys=write_svg(name + "_wheel", vectorize(R), *R.shape[::-1]), turns=0.75)
     f["polys"] = write_svg(name, vectorize(m, SMALLEST_HOLE.get(name, 900)), w, h)
     with open(f"{output}/{name}.json", "w") as file:
         json.dump(f, file)
@@ -219,7 +221,7 @@ def main(argv=None):
     output = os.path.abspath(a.output) if a.output else FIGURES_DIR
     for name in a.figures or SKELETONS:
         f = prepare(name, output)
-        print(name, f["w"], f["h"], len(f["os"]), "bones,", len(f["polys"]), "shapes,", sum(len(p) for g in f["polys"] for p in g), "points")
+        print(name, f["w"], f["h"], len(f["bones"]), "bones,", len(f["polys"]), "shapes,", sum(len(p) for g in f["polys"] for p in g), "points")
     print(f"written in {output}\nnext, for each figure:\n  atelier queue blender -b -P {paths.BLENDER}/maps/figures.py -- {output}/NAME.json")
     return 0
 

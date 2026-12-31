@@ -9,11 +9,11 @@ Completes `atelier verify`. Reads the montage, writes no file. Prints:
 
 - the number of shots and the duration of the film;
 - the photos, and those shown more than once (with the seconds where they appear): a reminder, not a fault;
-- `!! more than three "shape" shots in a row`: the shape of a shot is the `forme` attribute of its view, else its class;
+- `!! more than three "shape" shots in a row`: the shape of a shot is the `form` attribute of its view, else its class;
 - `!! N s shot`: a shot shorter than 0.7 s or longer than 9 s;
 - for each chapter, where its music starts and ends, in the film and in the track.
 
-With the kapa style, each shot is also computed at three moments to collect the faces cut off during the
+With the ivory_cartouche style, each shot is also computed at three moments to collect the faces cut off during the
 movement, and the labels shown too briefly or too close to a face. A group photo split into niches reports
 the neighbours of each portrait as "cut off": this is expected, look at the image.
 
@@ -28,20 +28,20 @@ from atelier.media import timeline
 MAX_SAME_SHAPE = 3  # beyond this many same-shape shots in a row, the film repeats itself
 SHORTEST_SHOT, LONGEST_SHOT = 0.7, 9  # seconds
 PHOTO_ATTRIBUTES = ("n", "ns", "nd", "nr")  # where views keep the names of their photos
-TRIAL_MOMENTS = (0.02, 0.5, 0.99)  # fractions of the shot where the kapa style is computed to collect its alerts
+TRIAL_MOMENTS = (0.02, 0.5, 0.99)  # fractions of the shot where the ivory_cartouche style is computed to collect its alerts
 TRIAL_SIZE = (640, 360)
 
 
-def kapa_style():
-    """Return the module of the kapa style if the montage uses it, else None."""
+def ivory_cartouche_style():
+    """Return the module of the ivory_cartouche style if the montage uses it, else None."""
     return sys.modules.get("atelier.themes.ivory_cartouche")
 
 
 def photo_names(view):
     """Return the names of the photos a view shows."""
-    kapa = kapa_style()
-    if kapa:
-        return list(kapa.noms(view))
+    ivory_cartouche = ivory_cartouche_style()
+    if ivory_cartouche:
+        return list(ivory_cartouche.names(view))
     found = []
     for attribute in PHOTO_ATTRIBUTES:
         value = getattr(view, attribute, None)
@@ -56,15 +56,15 @@ def photo_names(view):
 
 
 def shape(shot):
-    """Return the shape of a shot: the `forme` attribute of its view, else the name of its class."""
-    return getattr(shot.vue, "forme", _common.class_name(shot.vue))
+    """Return the shape of a shot: the `form` attribute of its view, else the name of its class."""
+    return getattr(shot.view, "form", _common.class_name(shot.view))
 
 
 def photo_appearances(shots):
     """Return {photo: [seconds where it appears]}, in the order the photos first appear."""
     appearances = {}
     for shot in shots:
-        for name in dict.fromkeys(photo_names(shot.vue)):
+        for name in dict.fromkeys(photo_names(shot.view)):
             appearances.setdefault(name, []).append(round(shot.t0))
     return appearances
 
@@ -82,20 +82,20 @@ def pacing_faults(shots):
     return faults
 
 
-def kapa_alerts(shots, kapa):
-    """Return (cut faces, faulty labels) collected by the kapa style, after computing each shot at a small size."""
+def ivory_cartouche_alerts(shots, ivory_cartouche):
+    """Return (cut faces, faulty labels) collected by the ivory_cartouche style, after computing each shot at a small size."""
     for shot in shots:
         duration = shot.t1 - shot.t0 + 0.5
         for fraction in TRIAL_MOMENTS:
-            shot.vue.image(fraction * duration, duration, *TRIAL_SIZE)
-    faces = sorted(kapa.ALERTES | getattr(sys.modules.get("atelier.themes.colour_plates"), "ALERTES", set()))
-    return faces, kapa.etiquettes(shots)
+            shot.view.image(fraction * duration, duration, *TRIAL_SIZE)
+    faces = sorted(ivory_cartouche.ALERTS | getattr(sys.modules.get("atelier.themes.colour_plates"), "ALERTS", set()))
+    return faces, ivory_cartouche.labels(shots)
 
 
 def shot_line(shot):
     """Return one line of the list of shots: start, duration, chapter, shape, transition, photos."""
     transition = _common.transition_name(shot.tr)
-    return f"{shot.t0:6.1f} {shot.t1 - shot.t0:4.1f} s {shot.chap:12s} {shape(shot):10s} {transition:7s} {' '.join(photo_names(shot.vue))[:80]}"
+    return f"{shot.t0:6.1f} {shot.t1 - shot.t0:4.1f} s {shot.chapter:12s} {shape(shot):10s} {transition:7s} {' '.join(photo_names(shot.view))[:80]}"
 
 
 def main(argv=None):
@@ -115,9 +115,9 @@ def main(argv=None):
         print(f"  !! {fault}")
     problems += len(faults)
 
-    kapa = kapa_style()
-    if kapa:
-        faces, labels = kapa_alerts(shots, kapa)
+    ivory_cartouche = ivory_cartouche_style()
+    if ivory_cartouche:
+        faces, labels = ivory_cartouche_alerts(shots, ivory_cartouche)
         print(len(faces), "faces cut off", *[f"\n  !! {alert}" for alert in faces])
         print(len(labels), "faulty labels", *[f"\n  !! {alert}" for alert in labels])
         problems += len(faces) + len(labels)

@@ -21,32 +21,32 @@ def track(m):
     return m
 
 
-def full(n, beats, tr="coupe", dt=0.5, **k):
-    """Full-frame photo for a number of beats; tr = coupe, fondu, luma, brise, aile, noir, zoom, glisse."""
-    return P(Plein(n, pas=BEAT[0], **k), beats, tr, dt)
+def full(n, beats, tr="cut", dt=0.5, **k):
+    """Full-frame photo for a number of beats; tr = coupe, fondu, luma, shattering, aile, noir, zoom, glisse."""
+    return P(FullFrame(n, step=BEAT[0], **k), beats, tr, dt)
 
 
-def hero(n, beats, tr="coupe", dt=0.5, **k):
-    """Cut-out subject standing out from its background (needs work/masques/<n>.png)."""
-    return P(Heros(n, pas=BEAT[0], **k), beats, tr, dt)
+def hero(n, beats, tr="cut", dt=0.5, **k):
+    """Cut-out subject standing out from its background (needs work/masks/<n>.png)."""
+    return P(Hero(n, step=BEAT[0], **k), beats, tr, dt)
 
 
-def video(n, start, beats, tr="coupe", dt=0.5, speed=1.0, **k):
+def video(n, start, beats, tr="cut", dt=0.5, speed=1.0, **k):
     """Video excerpt starting at `start` seconds."""
     return P(Film(n, start, round(beats * BEAT[0] * speed + 1.2, 1), speed, **k), beats, tr, dt)
 
 
 def first_draft(how_many=24):
     """The best photos (aesthetic score of the index), back in date order."""
-    best = sorted((r for n, r in photos.IDX.items() if not n.startswith("V_")), key=lambda r: -r.get("beau", 0))[:how_many]
+    best = sorted((r for n, r in photos.IDX.items() if not n.startswith("V_")), key=lambda r: -r.get("beauty", 0))[:how_many]
     return [r["f"].rsplit(".", 1)[0] for r in sorted(best, key=lambda r: (r.get("date") or "9", r["f"]))]
 
 
 def film():
     names = first_draft()
     if not names:
-        raise SystemExit("no photo in the index: put the photos in originaux/ then run `atelier index`")
+        raise SystemExit("no photo in the index: put the photos in originals/ then run `atelier index`")
     m = track(sorted(R)[0])
-    tr = ["luma", "coupe", "fondu", "coupe", "brise", "coupe", "aile", "coupe"]
-    shots = [P(Titre(names[0], project.NAME, "a film to write"), 12)] + [full(n, 4, tr[i % len(tr)], 0.8) for i, n in enumerate(names[1:])]
-    return [Chapter("First draft", m, 0, shots, fin=2.0)]
+    tr = ["luma", "cut", "crossfade", "cut", "shattering", "cut", "wing", "cut"]
+    shots = [P(Title(names[0], project.NAME, "a film to write"), 12)] + [full(n, 4, tr[i % len(tr)], 0.8) for i, n in enumerate(names[1:])]
+    return [Chapter("First draft", m, 0, shots, end=2.0)]

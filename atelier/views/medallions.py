@@ -59,12 +59,12 @@ def row(P, W, H, ground, ring, portrait, rim):
 class MedallionRow:
     """Round portraits in a row, each in its ornament; they open one by one, in time with the music.
 
-    P = [(photo, cx, cy, share of the height), …]; pas = seconds between two openings. A look gives `built(W, H)`
+    P = [(photo, cx, cy, share of the height), …]; step = seconds between two openings. A look gives `built(W, H)`
     (see `row`; kept in memory by the look) and `plate(o, t, d, W, H)`, its place name.
     """
 
-    def __init__(s, P, tr=None, fr=None, pas=0.6, g=0):
-        s.P, s.tr, s.fr, s.pas, s.g = tuple(P), tr, fr, pas, g
+    def __init__(s, P, tr=None, fr=None, step=0.6, g=0):
+        s.P, s.tr, s.fr, s.step, s.g = tuple(P), tr, fr, step, g
         s.ns = [p[0] for p in P]
 
     def built(s, W, H):
@@ -76,12 +76,12 @@ class MedallionRow:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o, L, r = s.built(W, H)
         o = o.copy()
         y, x = np.mgrid[0:H, 0:W].astype(np.float32)
         for i, (ov, cx, cy, zone) in enumerate(L):
-            e = ease_out((t - 0.15 - i * s.pas) / 0.40, 3)
+            e = ease_out((t - 0.15 - i * s.step) / 0.40, 3)
             if e <= 0:
                 continue
             k = (np.clip((r * 1.5 * e - np.hypot(x - cx, y - cy)) / (r * 0.04) + (40 if e >= 1 else 0), 0, 1) * zone)[..., None]

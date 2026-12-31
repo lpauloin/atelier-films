@@ -1,11 +1,11 @@
 """Erase a subject by copying real pieces of the surrounding scenery.
 
-    inpaint(image, hole, graine=1) -> image
+    inpaint(image, hole, seed=1) -> image
 
 `hole` is a mask (255 = to be filled). Similar patches are searched from coarse to fine: nothing is invented,
 everything comes from the photo. `layers.prepare` uses it for the background behind a cut-out subject.
 
-`remplir` is the former French name of `inpaint`; `graine` is the random seed.
+`seed` is the random seed.
 """
 
 import cv2, numpy as np
@@ -82,10 +82,10 @@ def _level(a, T, off, it, g, R=3):
     return a, o
 
 
-def inpaint(img, T, graine=1):
-    """Fill the hole T (boolean, H x W) of img (uint8, H x W x 3) with patches taken from the rest of img; graine = random seed."""
+def inpaint(img, T, seed=1):
+    """Fill the hole T (boolean, H x W) of img (uint8, H x W x 3) with patches taken from the rest of img; seed = random seed."""
     H, W = T.shape
-    g = np.random.default_rng(graine)
+    g = np.random.default_rng(seed)
     q = 8
     sizes = [(H // (q * f), W // (q * f)) for f in (4, 2, 1)]
     off = None

@@ -51,8 +51,8 @@ def test_extract_keeps_the_conventions_of_each_view(clip, tmp_path):
     d = str(tmp_path / "b")
     os.makedirs(d)
     open(d + "/stale.jpg", "w").close()
-    clip_view.extract(clip, d, "fps=10", 0, 0.3, "%04d.jpg", "fait_42", options=("-start_number", "0"), fresh=True)
-    assert jpgs(d) == ["0000.jpg", "0001.jpg", "0002.jpg"] and clip_view.ready(d, "fait_42") and not clip_view.ready(d), "numbered from 0, emptied first"
+    clip_view.extract(clip, d, "fps=10", 0, 0.3, "%04d.jpg", "done_42", options=("-start_number", "0"), fresh=True)
+    assert jpgs(d) == ["0000.jpg", "0001.jpg", "0002.jpg"] and clip_view.ready(d, "done_42") and not clip_view.ready(d), "numbered from 0, emptied first"
     e = clip_view.extract(clip, str(tmp_path / "c"), None, stamp="1")
     assert len(jpgs(e)) == 30 and open(e + "/ok").read() == "1", "no filter, no cut: every frame"
     with pytest.raises(SystemExit, match="ffmpeg failed"):
@@ -77,7 +77,7 @@ def test_extract_through_converts_each_frame(clip, tmp_path):
 def test_exclusive_makes_the_parent_folder_and_the_lock(tmp_path):
     d = str(tmp_path / "work" / "video" / "x")
     with clip_view.exclusive(d):
-        assert os.path.exists(d + ".verrou") and not os.path.exists(d)
+        assert os.path.exists(d + ".lock") and not os.path.exists(d)
 
 
 def test_filter_chains():
@@ -149,12 +149,12 @@ def test_hlg_conversions(tmp_path):
 # ---------------------------------------------------------------- views
 @pytest.fixture
 def original(film):
-    """a video in originaux/, named in the index (in memory) as CLIP; removed afterwards"""
-    f = make_clip(f"{film}/originaux/ZZTEST_clip.MOV", seconds=1.0, sound=True)
-    photos.FICH["CLIP"] = "ZZTEST_clip.MOV"
+    """a video in originals/, named in the index (in memory) as CLIP; removed afterwards"""
+    f = make_clip(f"{film}/originals/ZZTEST_clip.MOV", seconds=1.0, sound=True)
+    photos.FILES["CLIP"] = "ZZTEST_clip.MOV"
     yield "ZZTEST_clip.MOV"
     os.remove(f)
-    del photos.FICH["CLIP"]
+    del photos.FILES["CLIP"]
     for d in ("work/video", "work/film"):
         for x in os.listdir(f"{film}/{d}") if os.path.isdir(f"{film}/{d}") else ():
             if "CLIP" in x or "ZZTEST" in x or x.startswith("unit_"):
@@ -163,15 +163,15 @@ def original(film):
 
 def test_stabilised_clip(film, original):
     class Clip(clip_view.StabilisedClip):
-        def __init__(s, n, debut, duree, vitesse=1.0):
-            s.n, s.debut, s.duree, s.vitesse = n, debut, duree, vitesse
+        def __init__(s, n, start, duration, speed=1.0):
+            s.n, s.start, s.duration, s.speed = n, start, duration, speed
 
     v = Clip("CLIP", 0.2, 0.3)
-    assert v.dossier() == f"{film}/work/video/CLIP_0.2_0.3" and v.source() == original
+    assert v.folder() == f"{film}/work/video/CLIP_0.2_0.3" and v.source() == original
     v.prep()
-    n = len(jpgs(v.dossier()))
-    assert clip_view.ready(v.dossier()) and 18 <= n <= 22, "0.3 s and the margin of 0.4 s, at the rate of the film"
-    assert v.raw(0.0).shape[1] == 1920 and np.array_equal(v.raw(99.0), cv2.imread(f"{v.dossier()}/{n:05d}.jpg")), "it holds on its last frame"
+    n = len(jpgs(v.folder()))
+    assert clip_view.ready(v.folder()) and 18 <= n <= 22, "0.3 s and the margin of 0.4 s, at the rate of the film"
+    assert v.raw(0.0).shape[1] == 1920 and np.array_equal(v.raw(99.0), cv2.imread(f"{v.folder()}/{n:05d}.jpg")), "it holds on its last frame"
     from atelier.core import engine
 
     assert isinstance(v, engine.Video), "the montage prepares it before rendering"
@@ -180,12 +180,12 @@ def test_stabilised_clip(film, original):
 def test_prepared_clip(film):
     make_clip(f"{film}/work/clips/unit_clip.mp4.mov", seconds=0.5)
     os.replace(f"{film}/work/clips/unit_clip.mp4.mov", f"{film}/work/clips/unit_clip.mp4")
-    v = clip_view.PreparedClip("unit_clip", debut=0.1)
+    v = clip_view.PreparedClip("unit_clip", start=0.1)
     v.prep()
-    assert v.dossier() == f"{film}/work/clips/img/unit_clip" and len(jpgs(v.dossier())) == 15
+    assert v.folder() == f"{film}/work/clips/img/unit_clip" and len(jpgs(v.folder())) == 15
     o = v.image(0.0, 2.0, 320, 180)
     assert o.shape == (180, 320, 3)
-    assert np.array_equal(v.image(0.0, 2.0, 320, 180, dessous=lambda a, m: 255 - a), 255 - o)
+    assert np.array_equal(v.image(0.0, 2.0, 320, 180, under=lambda a, m: 255 - a), 255 - o)
     shutil.rmtree(f"{film}/work/clips")
 
 
@@ -195,59 +195,59 @@ def test_cropped_clip_paces_and_labels(film, original):
             o[:] = 7
             return o
 
-    v = Clip(original, 0.2, 0.4, cadre=(0, 0, 0.5, 1), large=80, avant=0.1)
-    assert v.dossier().endswith("work/film/ZZTEST_clip_0.20_0.40_0.000_0.000_0.500_1.000_80_m") and v.motif() == v.dossier() + "/%05d.jpg"
+    v = Clip(original, 0.2, 0.4, frame=(0, 0, 0.5, 1), width=80, before=0.1)
+    assert v.folder().endswith("work/film/ZZTEST_clip_0.20_0.40_0.000_0.000_0.500_1.000_80_m") and v.motif() == v.folder() + "/%05d.jpg"
     v.prep()
-    assert v.nombre() == 15 and v.brute(0.0).shape == (90, 80, 3), "0.4 s and 0.1 s before, 30 frames a second, the left half"
-    assert np.array_equal(v.brute(9.0), cv2.imread(v.motif() % 15))
+    assert v.number_of_frames() == 15 and v.raw_frame(0.0).shape == (90, 80, 3), "0.4 s and 0.1 s before, 30 frames a second, the left half"
+    assert np.array_equal(v.raw_frame(9.0), cv2.imread(v.motif() % 15))
     assert v.image(1.0, 2.0, 160, 90).shape == (90, 160, 3) and v.image(1.0, 2.0, 160, 90).max() > 7, "no place name: no label"
-    v.lieu = ("here", "there")
+    v.place = ("here", "there")
     assert (v.image(1.0, 2.0, 160, 90) == 7).all()
 
 
 def test_filled_clip_cuts_at_the_size_asked(film, original):
     d = clip_view.extract_filled_once("unit_fill", original, 0.1, 0.3, 64, 64, 10)
     assert d == f"{film}/work/video/unit_fill_64x64" and jpgs(d)[0] == "0000.jpg" and cv2.imread(d + "/0000.jpg").shape == (64, 64, 3)
-    marker = [f for f in os.listdir(d) if f.startswith("fait_")]
-    assert len(marker) == 1 and os.path.exists(d + ".verrou")
+    marker = [f for f in os.listdir(d) if f.startswith("done_")]
+    assert len(marker) == 1 and os.path.exists(d + ".lock")
     stamp = os.path.getmtime(d + "/0000.jpg")
     assert clip_view.extract_filled_once("unit_fill", original, 0.1, 0.3, 64, 64, 10) == d and os.path.getmtime(d + "/0000.jpg") == stamp
-    clip_view.extract_filled_once("unit_fill", original, 0.1, 0.3, 64, 64, 10, vitesse=2.0)
-    assert [f for f in os.listdir(d) if f.startswith("fait_")] != marker, "other settings: cut again, under another marker"
-    os.remove(d + ".verrou")
+    clip_view.extract_filled_once("unit_fill", original, 0.1, 0.3, 64, 64, 10, speed=2.0)
+    assert [f for f in os.listdir(d) if f.startswith("done_")] != marker, "other settings: cut again, under another marker"
+    os.remove(d + ".lock")
 
     class Clip(clip_view.FilledClip):
         def fps(s):
             return 10
 
-    v = Clip("unit_fill2", original, 0.1, 0.3, decal=0.1)
-    assert v.forme == "video unit_fill2" and v.image(0.25, 2.0, 64, 64).shape == (64, 64, 3)
+    v = Clip("unit_fill2", original, 0.1, 0.3, shift=0.1)
+    assert v.form == "video unit_fill2" and v.image(0.25, 2.0, 64, 64).shape == (64, 64, 3)
     assert np.array_equal(v.image(0.25, 2.0, 64, 64), v.nu(0.1, 64, 64)) and np.array_equal(v.nu(9.0, 64, 64), v.nu(5.0, 64, 64))
-    os.remove(f"{film}/work/video/unit_fill2_64x64.verrou")
+    os.remove(f"{film}/work/video/unit_fill2_64x64.lock")
 
 
 def test_windowed_clip(film, original):
-    v = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, fige=0.2, larg=80)
-    assert v.f == original and v.dos() == f"{film}/work/video/ZZTEST_clip_0.1_0.4_0_80"
+    v = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, hold=0.2, width=80)
+    assert v.f == original and v.folder() == f"{film}/work/video/ZZTEST_clip_0.1_0.4_0_80"
     d = v.prep()
     assert open(d + "/ok").read() == "1" and len(jpgs(d)) == 15 and cv2.imread(d + "/00001.jpg").shape[1] == 80
-    assert np.array_equal(v.brute(0.0), v.brute(0.2)) and not np.array_equal(v.brute(0.2), v.brute(0.3)), "the first frame stays frozen"
-    assert v.tuile(0.3, 40, 40).shape == (40, 40, 3) and v.nu(0.5, 64, 36).shape == (36, 64, 3)
-    cropped = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, cadre=(0.5, 0.0, 0.5), larg=80)
-    assert not np.array_equal(cropped.tuile(0.3, 40, 40), v.tuile(0.3, 40, 40))
-    brighter = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, lum=1.5, larg=80)
-    assert brighter.image(0.5, 2.0, 64, 36).mean() > clip_view.WindowedClip("ZZTEST", 0.1, 0.4, larg=80).image(0.5, 2.0, 64, 36).mean()
+    assert np.array_equal(v.raw_frame(0.0), v.raw_frame(0.2)) and not np.array_equal(v.raw_frame(0.2), v.raw_frame(0.3)), "the first frame stays frozen"
+    assert v.clip_tile(0.3, 40, 40).shape == (40, 40, 3) and v.nu(0.5, 64, 36).shape == (36, 64, 3)
+    cropped = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, frame=(0.5, 0.0, 0.5), width=80)
+    assert not np.array_equal(cropped.clip_tile(0.3, 40, 40), v.clip_tile(0.3, 40, 40))
+    brighter = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, lum=1.5, width=80)
+    assert brighter.image(0.5, 2.0, 64, 36).mean() > clip_view.WindowedClip("ZZTEST", 0.1, 0.4, width=80).image(0.5, 2.0, 64, 36).mean()
 
 
 def test_inset_clip_shows_the_video_inside_the_last_frame(film, tmp_path):
-    os.makedirs(f"{film}/visuels/unit_scene")
+    os.makedirs(f"{film}/visuals/unit_scene")
     for i in range(3):
-        cv2.imwrite(f"{film}/visuels/unit_scene/{i:04d}.jpg", np.full((90, 160, 3), 40 * i, np.uint8))
+        cv2.imwrite(f"{film}/visuals/unit_scene/{i:04d}.jpg", np.full((90, 160, 3), 40 * i, np.uint8))
 
     class Film:
-        def brute(s, seconds):
+        def raw_frame(s, seconds):
             return np.full((90, 160, 3), 250, np.uint8)
 
     o = clip_view.InsetClip("unit_scene", Film(), 0.0, 2.0).image(1.0, 3.0, 160, 90)
     assert abs(int(o[45, 80, 0]) - 250) <= 1 and abs(int(o[5, 5, 0]) - 80) <= 2, "the video in the middle, the last frame of the scene around"
-    shutil.rmtree(f"{film}/visuels/unit_scene")
+    shutil.rmtree(f"{film}/visuals/unit_scene")

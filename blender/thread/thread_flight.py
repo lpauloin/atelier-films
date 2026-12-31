@@ -1,6 +1,6 @@
 """thread_flight.py: the flight of the thread. The red thread races through a sky of cut-out clouds, loops and catches the photos as it passes; the camera flies behind it, stops dead in front of each one, sets off again; it ends full frame on the last one.
-Usage: blender -b -P thread_flight.py -- scenario.json out_dir i0 i1 W H [samples] [--refaire]   (arguments read by paper_studio)
-Scenario: photos = [{img, w, h, tenue (seconds in front of the photo)}], the last one in 16:9; vol (seconds between two photos), ciel (sky), nuages (clouds) = [png], nuit (small lights), graine (random seed)"""
+Usage: blender -b -P thread_flight.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
+Scenario: photos = [{img, w, h, hold (seconds in front of the photo)}], the last one in 16:9; vol (seconds between two photos), sky (sky), clouds (clouds) = [png], night (small lights), seed (random seed)"""
 
 import sys, os
 
@@ -17,35 +17,35 @@ def quat(R):
 
 class Scene:
     def __init__(s):
-        g = np.random.default_rng(S.get("graine", 3))
-        monde(S.get("ciel", "#8EC0F0"), S.get("ambiance", 1.0))
-        aire((-6, -9, 9), (6, 0, 0), S.get("cle", 900), 5, (1, 0.95, 0.88))
+        g = np.random.default_rng(S.get("seed", 3))
+        world(S.get("sky", "#8EC0F0"), S.get("ambience", 1.0))
+        area((-6, -9, 9), (6, 0, 0), S.get("key_light", 900), 5, (1, 0.95, 0.88))
         s.n = len(S["photos"])
         s.ph = []
         x = 0.0
-        t = S.get("depart", 0.7)
+        t = S.get("departure", 0.7)
         s.T = []
         for i, d in enumerate(S["photos"]):
-            der = i == s.n - 1
+            last = i == s.n - 1
             w, h = d["w"], d["h"]
             z = (0.75, -0.65, 0.35, -0.9)[i % 4] * 1.0
             y = (0, 0.9, -0.5, 0.6)[i % 4]
-            a = math.radians((9, -12, 14, -8)[i % 4] * (0 if der else 1))
-            r = math.radians((-3, 2.5, 2, -2.5)[i % 4] * (0 if der else 1))
+            a = math.radians((9, -12, 14, -8)[i % 4] * (0 if last else 1))
+            r = math.radians((-3, 2.5, 2, -2.5)[i % 4] * (0 if last else 1))
             e = bpy.data.objects.new("p", None)
             sc.collection.objects.link(e)
             m, lu = image_mat(d["img"], 0.62)
-            b = 0.0 if der else 0.035
+            b = 0.0 if last else 0.035
             if b:
-                maille(
-                    "carton",
+                mesh(
+                    "cardboard",
                     [(k * (w / 2 + b), 0.006, q * (h / 2 + b)) for k, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
                     + [(k * (w / 2 + b), 0.020, q * (h / 2 + b)) for k, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
                     [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)],
                     [0] * 6,
-                    [papier("#F7F6F2")],
+                    [paper_stock("#F7F6F2")],
                 ).parent = e
-            maille(
+            mesh(
                 "photo",
                 [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)],
                 [(0, 1, 2, 3)],
@@ -53,7 +53,7 @@ class Scene:
                 [m],
                 uv=[(0, 0), (1, 0), (1, 1), (0, 1)],
             ).parent = e
-            D = w * 0.9965 / 2 / TA if der else max(h / 0.84 / (2 * TA * 9 / 16), w / 0.84 / (2 * TA))
+            D = w * 0.9965 / 2 / TA if last else max(h / 0.84 / (2 * TA * 9 / 16), w / 0.84 / (2 * TA))
             X = np.array([math.cos(a), math.sin(a), 0])
             N = np.array([math.sin(a), -math.cos(a), 0])
             Z = np.array([0, 0, 1.0])
@@ -61,8 +61,8 @@ class Scene:
             s.ph.append(
                 dict(e=e, p=np.array([x, y, z]), a=a, r=r, w=w, h=h, N=N, X=X2, Z=Z2, lu=lu, c=np.array([x, y, z]) + N * D, q=quat((X, Z, N)), D=D, t=t)
             )
-            s.T.append((t, t + d["tenue"]))
-            t += d["tenue"] + S["vol"]
+            s.T.append((t, t + d["hold"]))
+            t += d["hold"] + S["flight"]
             x += 3.9 + 0.3 * (i % 2)
         P = [np.array([-6.0, -1.5, 2.2]), np.array([-3.4, -1.0, -0.6])]
         s.at = []  # the thread: left corner, right corner of each photo, then a loop in the air
@@ -87,30 +87,30 @@ class Scene:
         C = np.concatenate(C)
         L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
         s.lat = [L[(k) * 60] / L[-1] for k in s.at]
-        s.C = reechantillonne(C, 7000)
-        s.f = Fil(s.C, 0.021, haut=(0, 1, 0), cotes=12)
+        s.C = resample(C, 7000)
+        s.f = Thread(s.C, 0.021, up=(0, 1, 0), sides=12)
         s.tf = [s.T[0][0] - 0.7] + [q["t"] - 0.18 for q in s.ph] + [s.T[-1][1]]
         s.kf = [0.0] + s.lat + [1.0]
-        long = x
+        length = x
         for i in range(S.get("nb", 34)):
-            d = S["nuages"][i % len(S["nuages"])]
+            d = S["clouds"][i % len(S["clouds"])]
             av = i % 6 == 0
             w = g.uniform(1.4, 2.6) if av else g.uniform(2.6, 6.0)
             y = g.uniform(-2.1, -1.5) if av else g.uniform(1.8, 9)
             zc = g.choice([-1, 1]) * g.uniform(1.5, 2.1) if av else g.uniform(-3.2, 3.6)
-            o = decoupe(d, w, w * 0.475, 0, 2, 0.012, lueur=0.10)
-            xx = g.uniform(-4, long + 2)
+            o = paper_cutout(d, w, w * 0.475, 0, 2, 0.012, glow=0.10)
+            xx = g.uniform(-4, length + 2)
             if av and min(abs(xx - q["p"][0]) for q in s.ph) < 2.0:
                 xx = s.ph[int(g.integers(0, s.n - 1))]["p"][0] + 2.05
             o.location = (xx, y, zc)
             o.scale.x = g.choice([-1, 1])
-        if S.get("nuit"):
+        if S.get("night"):
             for i in range(60):
                 bpy.ops.mesh.primitive_uv_sphere_add(
                     segments=12,
                     ring_count=8,
                     radius=float(g.uniform(0.03, 0.09)),
-                    location=(float(g.uniform(-4, long + 3)), float(g.uniform(1.5, 9)), float(g.uniform(-4, 4))),
+                    location=(float(g.uniform(-4, length + 3)), float(g.uniform(1.5, 9)), float(g.uniform(-4, 4))),
                 )
                 bpy.context.object.data.materials.append(principled("l", ["#FFE2A8", "#9CD0FF", "#FFFFFF"][i % 3], em=6.0))
 
@@ -122,39 +122,39 @@ class Scene:
         s.f.pose(s.C, 0.0, max(0.002, min(1.0, k)))
         for i, q in enumerate(s.ph):
             v = t - (q["t"] - 0.42)
-            der = i == s.n - 1
+            last = i == s.n - 1
             e = 0.0 if v <= 0 else 1 - math.exp(-6.5 * v) * (math.cos(8.5 * v) + 0.75 * math.sin(8.5 * v))
             e = e if v < 1.6 else 1.0
-            b = (0 if der else 0.5) * math.sin(1.5 * t + i)
+            b = (0 if last else 0.5) * math.sin(1.5 * t + i)
             q["e"].location = q["p"] + np.array([0, 0.5 * (1 - e), 0.55 * (1 - e)])
             q["e"].rotation_euler = (math.radians(-38 * (1 - e)), -q["r"] + math.radians(b), q["a"] + math.radians(75 * (1 - e)) * (1 if i % 2 else -1))
             q["e"].scale = (max(0.02, min(1.0, 0.25 + 0.75 * e)),) * 3
-            if der:
-                q["lu"].default_value = 0.62 + 0.38 * lisse((t - q["t"] + 0.1) / 0.5)
+            if last:
+                q["lu"].default_value = 0.62 + 0.38 * smooth((t - q["t"] + 0.1) / 0.5)
 
     def cam(s, t):
         """stops in front of the photos (barely moving forward), flights between them: brisk start, backward arc, banking in the turn, clean arrival"""
 
-        def poste(i, t):
+        def station(i, t):
             q = s.ph[i]
             t0, t1 = s.T[i]
-            der = i == s.n - 1
+            last = i == s.n - 1
             u = min(1.2, max(-0.2, (t - t0) / (t1 - t0)))
-            return q["c"] - (0 if der else 1) * q["N"] * q["D"] * 0.055 * u, q["q"].copy(), q["D"]
+            return q["c"] - (0 if last else 1) * q["N"] * q["D"] * 0.055 * u, q["q"].copy(), q["D"]
 
         if t < s.T[0][0]:
             q = s.ph[0]
-            a = (np.array([-4.2, -4.6, 1.6]), regard((-4.2, -4.6, 1.6), (0, 0.5, 0.2)), 4.0)
-            b = poste(0, t)
+            a = (np.array([-4.2, -4.6, 1.6]), look_at((-4.2, -4.6, 1.6), (0, 0.5, 0.2)), 4.0)
+            b = station(0, t)
             u = t / s.T[0][0]
         else:
             i = max(j for j in range(s.n) if s.T[j][0] <= t)
             if t <= s.T[i][1] or i == s.n - 1:
-                a = b = poste(i, t)
+                a = b = station(i, t)
                 u = 0.0
             else:
-                a, b = poste(i, t), poste(i + 1, t)
-                u = (t - s.T[i][1]) / S["vol"]
+                a, b = station(i, t), station(i + 1, t)
+                u = (t - s.T[i][1]) / S["flight"]
         u = min(1.0, max(0.0, u))
         e = u**2 * (3 - 2 * u)
         e = 0.35 * e + 0.65 * (1 - (1 - e) ** 1.8)
@@ -175,4 +175,4 @@ class Scene:
 
 X = Scene()
 X.mobiles = [q["e"] for q in X.ph]
-rendre_flou(X, X.cam)
+render_blurred(X, X.cam)

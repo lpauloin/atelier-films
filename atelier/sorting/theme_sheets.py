@@ -1,17 +1,17 @@
 """Make contact sheets by theme: the animals, the photos of each day, or any words of the index.
 
-    atelier theme_sheets                              the two original themes: animaux (animals) and jours (days)
-    atelier theme_sheets animaux                      only one of the known themes (animaux, jours)
+    atelier theme_sheets                              the two original themes: animals and days
+    atelier theme_sheets animals                      only one of the known themes (animals, days)
     atelier theme_sheets birds --words bird gull      a theme of your own: the photos where the index saw these words
     atelier theme_sheets lake --prefix LAKE_          or the photos whose name starts that way
 
 - THEME: name of the theme, used in the names of the files written;
 - --words WORD...: words of the index (the labels of Apple Vision: `mountain`, `bird`...);
 - --threshold T: lowest confidence accepted for a word, from 0 to 1 (0.25 by default);
-- --prefix P: start of the file names. The theme "jours" is `--prefix J`: photos renamed J01_..., J02_...
+- --prefix P: start of the file names. The theme "days" is `--prefix J`: photos renamed J01_..., J02_...
   for each day of the trip, sorted by name.
 
-Reads work/index.jsonl, work/vignettes/ and work/net.json (made by `atelier index`).
+Reads work/index.jsonl, work/thumbnails/ and work/subject_sharpness.json (made by `atelier index`).
 Writes work/f_<theme>_N.jpg: 35 photos per sheet, with the name, the beauty (b) and the sharpness (n).
 """
 
@@ -27,12 +27,12 @@ BAND, BASELINE = 20, 14  # height of the caption band; baseline of the text belo
 QUALITY = 85
 THRESHOLD = 0.25
 ANIMALS = ("animal", "mammal", "deer", "ungulates", "bird", "gull", "fox", "seal", "bear", "canine", "reindeer", "marine_mammal", "whale", "walrus")
-THEMES = {"animaux": dict(words=ANIMALS), "jours": dict(prefix="J")}  # the theme names are part of the file names written
+THEMES = {"animals": dict(words=ANIMALS), "days": dict(prefix="J")}  # the theme names are part of the file names written
 
 
 def has_word(record, *words, threshold=THRESHOLD):
     """Return True if the index saw one of these words in the photo with a confidence above `threshold`."""
-    return any(m in words and p > threshold for m, p in record.get("mots", []))
+    return any(m in words and p > threshold for m, p in record.get("words", []))
 
 
 def choose(records, words=(), prefix=None, threshold=THRESHOLD):
@@ -46,7 +46,7 @@ def choose(records, words=(), prefix=None, threshold=THRESHOLD):
 
 def write_theme(records, name, scores):
     """Write the sheets work/f_<name>_N.jpg of these records; return the files written (none if the list is empty)."""
-    caption = lambda r: f"{contact.stem(r['f'])[:22]} b{r.get('beau', 0):.1f} n{scores.get(r['f'], 0):.0f}"
+    caption = lambda r: f"{contact.stem(r['f'])[:22]} b{r.get('beauty', 0):.1f} n{scores.get(r['f'], 0):.0f}"
     written = contact.write_sheets(records, caption, lambda p: f"{project.D}/work/f_{name}_{p}.jpg", COLUMNS, ROWS, WIDTH, HEIGHT, BAND, BASELINE, QUALITY)
     print(f"{name}: {len(records)} photos, {len(written)} contact sheet(s) -> work/f_{name}_N.jpg" if written else f"{name}: no photo for this theme")
     return written
@@ -54,7 +54,7 @@ def write_theme(records, name, scores):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier theme_sheets", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("theme", nargs="?", metavar="THEME", help="name of the theme (default: animaux then jours)")
+    p.add_argument("theme", nargs="?", metavar="THEME", help="name of the theme (default: animals then days)")
     p.add_argument("--words", nargs="+", default=[], metavar="WORD", help="words of the index that define the theme")
     p.add_argument("--prefix", help="start of the file names of the theme")
     p.add_argument("--threshold", type=float, default=THRESHOLD, help="lowest confidence accepted for a word (0.25)")
@@ -64,7 +64,7 @@ def main(argv=None):
     if a.theme and not (a.words or a.prefix) and a.theme not in THEMES:
         raise SystemExit(f"unknown theme: {a.theme}. Known themes: {', '.join(THEMES)}; or define your own with --words or --prefix")
     records = contact.read_index()
-    scores = contact.read_json("net.json", hint="run `atelier contact_sheets` (or `atelier index`), which measures the sharpness")
+    scores = contact.read_json("subject_sharpness.json", hint="run `atelier contact_sheets` (or `atelier index`), which measures the sharpness")
     if a.words or a.prefix:
         themes = {a.theme: dict(words=a.words, prefix=a.prefix)}
     else:

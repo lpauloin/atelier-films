@@ -1,1 +1,1 @@
-{"duree":5.4,"monte":4.6,"roule":5.3,"fin":{"roue_av":[0.199,0.744],"roue_ar":[0.79,0.742]},"fps":30}
+{"duration":5.4,"rise":4.6,"drives":5.3,"end":{"front_wheel":[0.199,0.744],"rear_wheel":[0.79,0.742]},"fps":30}

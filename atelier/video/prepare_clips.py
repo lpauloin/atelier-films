@@ -19,7 +19,7 @@ def clips_of(shots):
     """Return the clips (clips.Passage) of the shots whose view is a Clip."""
     from atelier.core.engine import Clip
 
-    return [p.vue.p for p in shots if isinstance(p.vue, Clip)]
+    return [p.view.p for p in shots if isinstance(p.view, Clip)]
 
 
 def main(argv=None):

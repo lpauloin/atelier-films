@@ -35,7 +35,7 @@ def test_visible_window_is_what_view_shows(film):
 
 
 def test_aspect_and_fitted(film):
-    n = sorted(photos.FICH)[0]
+    n = sorted(photos.FILES)[0]
     a = photos.photo(n, 640)
     assert window.aspect(n) == pytest.approx(a.shape[1] / a.shape[0])
     assert window.fitted(n, 160, 90).shape == (90, 160, 3)
@@ -46,7 +46,7 @@ def test_aspect_and_fitted(film):
 @pytest.fixture
 def portrait(monkeypatch):
     """a photo of the index with one large face in the middle and one tiny face in a corner"""
-    monkeypatch.setitem(face_guard.IDX, "GUARD", {"visages": [[0.4, 0.4, 0.2, 0.2, 0.99], [0.01, 0.01, 0.02, 0.02, 0.9]]})
+    monkeypatch.setitem(face_guard.IDX, "GUARD", {"faces": [[0.4, 0.4, 0.2, 0.2, 0.99], [0.01, 0.01, 0.02, 0.02, 0.9]]})
     return "GUARD"
 
 
@@ -58,7 +58,7 @@ def test_faces_are_enlarged_and_small_ones_ignored(portrait, monkeypatch):
     assert b[:4] == [0.4, 0.4, 0.2, 0.2] and box == pytest.approx((0.38, 0.3, 0.62, 0.62)), "hair above, a little air around"
     assert len(face_guard.faces(portrait, face_guard.Profile(min_area=0.0001))) == 2
     assert face_guard.faces("UNKNOWN", HAIR) == []
-    monkeypatch.setitem(face_guard.IDX, "QUARTER", {"visages": [[0.5, 0.5, 0.25, 0.25]]})  # 0.0625 of the photo, exactly
+    monkeypatch.setitem(face_guard.IDX, "QUARTER", {"faces": [[0.5, 0.5, 0.25, 0.25]]})  # 0.0625 of the photo, exactly
     assert len(face_guard.faces("QUARTER", face_guard.Profile(min_area=0.0625))) == 1, "at least the smallest area"
     assert face_guard.faces("QUARTER", face_guard.Profile(min_area=0.0625, strict_area=True)) == [], "or strictly above it"
 
@@ -106,16 +106,16 @@ def test_styles_keep_their_guards(film, env):
     code = (
         "from atelier import project\n"
         "import _assets\n"
-        "_assets.visages('DEMO_0012', [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11)])\n"
+        "_assets.faces('DEMO_0012', [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11)])\n"
         "from atelier.framing import face_guard as g\n"
         "from atelier.themes import ivory_cartouche, colour_plates, lacquer_silk, painted_poster, carved_stone, popup_paper\n"
-        "assert ivory_cartouche.ALERTES is g.registry('kapa') and colour_plates.ALERTES is g.registry('pote') and ivory_cartouche.ALERTES is not colour_plates.ALERTES\n"
-        "assert lacquer_silk.ALERTES is g.registry('viet_a') and painted_poster.ALERTES is g.registry('viet_b')\n"
-        "assert (ivory_cartouche.GARDE.left, ivory_cartouche.GARDE.top, colour_plates.GARDE.left, colour_plates.GARDE.top) == (0.12, 0.32, 0.10, 0.30)\n"
-        "assert len(ivory_cartouche.boites('DEMO_0012')) == 2\n"
-        "ivory_cartouche.garde('DEMO_0012', (0.25, 0.0, 1.0, 1.0), 'here'); colour_plates.garde('DEMO_0012', (0.0, 0.45, 1.0, 1.0), 'there')\n"
-        "assert len(ivory_cartouche.ALERTES) == 1 and len(colour_plates.ALERTES) == 2 and all(a.startswith('visage coupé DEMO_0012') for a in ivory_cartouche.ALERTES | colour_plates.ALERTES)\n"
-        "assert carved_stone.visages_coupes('DEMO_0012', 0.25, 0.0, 1.0, 1.0) == [[0.22, 0.42, 0.07, 0.11]]\n"
+        "assert ivory_cartouche.ALERTS is g.registry('ivory_cartouche') and colour_plates.ALERTS is g.registry('colour_plates') and ivory_cartouche.ALERTS is not colour_plates.ALERTS\n"
+        "assert lacquer_silk.ALERTS is g.registry('lacquer_silk') and painted_poster.ALERTS is g.registry('painted_poster')\n"
+        "assert (ivory_cartouche.GUARD.left, ivory_cartouche.GUARD.top, colour_plates.GUARD.left, colour_plates.GUARD.top) == (0.12, 0.32, 0.10, 0.30)\n"
+        "assert len(ivory_cartouche.boxes('DEMO_0012')) == 2\n"
+        "ivory_cartouche.guard('DEMO_0012', (0.25, 0.0, 1.0, 1.0), 'here'); colour_plates.guard('DEMO_0012', (0.0, 0.45, 1.0, 1.0), 'there')\n"
+        "assert len(ivory_cartouche.ALERTS) == 1 and len(colour_plates.ALERTS) == 2 and all(a.startswith('visage coupé DEMO_0012') for a in ivory_cartouche.ALERTS | colour_plates.ALERTS)\n"
+        "assert carved_stone.cut_faces('DEMO_0012', 0.25, 0.0, 1.0, 1.0) == [[0.22, 0.42, 0.07, 0.11]]\n"
         "print(len(g.all_alerts()))\n"
     )
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True, timeout=300)

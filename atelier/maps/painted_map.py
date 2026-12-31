@@ -124,9 +124,9 @@ def kept(folder, stem, paint):
 
 # ---------------------------------------------------------------- the camera glides, a stage gets painted
 class PaintedMap:
-    """The painted map: the camera slowly glides from the framing `de` to the framing `a` (keys of `framings`); the stage `etape` gets painted during the shot (route, drawings, names); stages 1..vu are already there.
+    """The painted map: the camera slowly glides from the framing `de` to the framing `a` (keys of `framings`); the stage `stage` gets painted during the shot (route, drawings, names); stages 1..seen are already there.
 
-    arrive = fraction of the shot at which the camera arrives; quand = (start, duration) of the painting, fractions of the shot.
+    arrive = fraction of the shot at which the camera arrives; when = (start, duration) of the painting, fractions of the shot.
     A look subclasses it and gives `framings` and `painting(S)`.
     """
 
@@ -134,8 +134,8 @@ class PaintedMap:
     drift = 0.03  # the camera keeps moving in by this much over the shot
     tallest = 4320  # the map is painted three times the height of the frame, up to this
 
-    def __init__(s, de, a, etape=None, vu=None, arrive=0.55, quand=(0.18, 0.42)):
-        s.de, s.a, s.etape, s.vu, s.arrive, s.quand = de, a, etape, (vu if vu is not None else ((etape or 1) - 1)), arrive, quand
+    def __init__(s, de, a, stage=None, seen=None, arrival=0.55, when=(0.18, 0.42)):
+        s.de, s.a, s.stage, s.seen, s.arrival, s.when = de, a, stage, (seen if seen is not None else ((stage or 1) - 1)), arrival, when
 
     def painting(s, S):
         """-> (background, complete, stage of each pixel, soak): the map S pixels high; soak = a noise field 0..1, the order in which the paint appears"""
@@ -147,7 +147,7 @@ class PaintedMap:
         A, Cc, E, N = s.painting(S)
         Wm, Hm = A.shape[1], A.shape[0]
         u = min(1.0, t / max(d, 0.1))
-        k = engine._va(min(1.0, u / s.arrive)) if s.arrive < 1 else engine._va(u)
+        k = engine._ease_in_out(min(1.0, u / s.arrival)) if s.arrival < 1 else engine._ease_in_out(u)
         (x0, y0, z0), (x1, y1, z1) = s.framings[s.de], s.framings[s.a]
         z = map_camera.log_zoom(z0, z1, k) * (1 + s.drift * u)
         cx, cy = map_camera.lerp(x0, x1, k), map_camera.lerp(y0, y1, k)
@@ -156,19 +156,19 @@ class PaintedMap:
         a = cv2.resize(A[Y0:Y1, X0:X1], (W, H), interpolation=it)
         c = cv2.resize(Cc[Y0:Y1, X0:X1], (W, H), interpolation=it)
         e = cv2.resize(E[Y0:Y1, X0:X1], (W, H), interpolation=cv2.INTER_NEAREST)
-        al = (e <= s.vu).astype(np.float32)
+        al = (e <= s.seen).astype(np.float32)
         al[e == 0] = 0
-        if s.etape:
+        if s.stage:
             n = cv2.resize(N[Y0:Y1, X0:X1], (W, H), interpolation=cv2.INTER_LINEAR)
-            p = smooth((u - s.quand[0]) / s.quand[1])
-            al = np.where(e == s.etape, np.clip((p * 1.5 - n) / 0.22, 0, 1), al)
+            p = smooth((u - s.when[0]) / s.when[1])
+            al = np.where(e == s.stage, np.clip((p * 1.5 - n) / 0.22, 0, 1), al)
         al = cv2.GaussianBlur(al, (0, 0), 1.2)[..., None]
         return (a * (1 - al) + c * al).astype(np.uint8)
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return s.frame(t, d, W, H)
 
 
@@ -176,11 +176,11 @@ class PaintedMap:
 class PaintedRoute:
     """FIXED view of the painted map with a continuous route: the journey advances as a dotted line behind a big dot; each day starts again from the previous day's arrival.
 
-    Past stages stay, pale; the drawings and names of the day appear when the dot passes them. etape = the number of the day, or "tout": the whole
-    journey retraced in one stroke. titre = what `title(o, titre, W, H)` lays at the top left; quand = (start, duration) of the journey, fractions of the
+    Past stages stay, pale; the drawings and names of the day appear when the dot passes them. stage = the number of the day, or "tout": the whole
+    journey retraced in one stroke. titre = what `title(o, title, W, H)` lays at the top left; when = (start, duration) of the journey, fractions of the
     shot; pale = how much of the past stages shows.
 
-    A look subclasses it and gives: `trip` (see `load`: places, route, links), `painting(S)` as for PaintedMap, `dashes(m, P, ep, pas)` that draws
+    A look subclasses it and gives: `trip` (see `load`: places, route, links), `painting(S)` as for PaintedMap, `dashes(m, P, ep, step)` that draws
     the dotted line P in the image m, `remember(key, make, size)`, and may override `still_vivid` and `title`.
     """
 
@@ -190,13 +190,13 @@ class PaintedRoute:
     tallest = 4320
     samples = 420  # points of the path of the dot
 
-    def __init__(s, etape, titre=None, quand=(0.12, 0.60), pale=0.42):
-        s.etape, s.titre, s.quand, s.pale = etape, titre, quand, pale
+    def __init__(s, stage, title=None, when=(0.12, 0.60), pale=0.42):
+        s.stage, s.title, s.when, s.pale = stage, title, when, pale
 
     def painting(s, S):
         raise NotImplementedError
 
-    def dashes(s, m, P, ep, pas):
+    def dashes(s, m, P, ep, step):
         raise NotImplementedError
 
     def remember(s, key, make, size):
@@ -206,56 +206,56 @@ class PaintedRoute:
         """mask of what was painted on an earlier day and must stay vivid today (None: nothing)"""
         return None
 
-    def title(s, o, titre, W, H):
+    def draw_title(s, o, title, W, H):
         return o
 
     def path(s, k, H):
         """-> (link with the previous day or None, route of the day), points in pixels"""
         places, stages = s.trip["places"], s.trip["route"]
         xy = lambda p: places[p][0] if isinstance(p, str) else p  # noqa: E731
-        jour = [xy(p) for p in stages[k - 1]]
-        lien = None
+        day = [xy(p) for p in stages[k - 1]]
+        link = None
         if k > 1:
             v = xy(stages[k - 2][-1])
-            if v != jour[0]:
-                lien = [v] + s.trip["links"].get(k, []) + [jour[0]]
+            if v != day[0]:
+                link = [v] + s.trip["links"].get(k, []) + [day[0]]
         f = lambda P: [(x * H, y * H) for x, y in P] if P else None  # noqa: E731
-        return f(lien), f(jour)
+        return f(link), f(day)
 
     def _prepare(s, W, H):
         A, Cc, E, _ = s.painting(min(2 * H, s.tallest))
         red = lambda m: cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32)  # noqa: E731
         a, c = red(A), red(Cc)
-        flou = lambda m: red(m.astype(np.float32))[..., None]  # noqa: E731
+        blur = lambda m: red(m.astype(np.float32))[..., None]  # noqa: E731
         RT = np.array(s.ROUTE, np.float32)
 
-        def tirets(P, ep=0.0036, pas=0.012):
+        def dash_mask(P, ep=0.0036, step=0.012):
             m = np.zeros((H * 2, W * 2, 3), np.uint8)
-            s.dashes(m, [(x * 2, y * 2) for x, y in P], H * 2 * ep, H * 2 * pas)
+            s.dashes(m, [(x * 2, y * 2) for x, y in P], H * 2 * ep, H * 2 * step)
             return red(m[..., 0])[..., None] / 255
 
-        tout = s.etape == "tout"
-        K = range(1, len(s.trip["route"]) + 1) if tout else [s.etape]
-        deja = s.still_vivid(E)
-        deja = np.zeros(E.shape, bool) if deja is None else deja
-        passe = flou((E > 0) if tout else ((E > 0) & (E < s.etape) & ~deja))
-        base = a * (1 - passe * s.pale) + c * passe * s.pale
-        base = base * (1 - flou(deja)) + c * flou(deja)
-        for k in range(2, 1 if tout else s.etape):
+        whole = s.stage == "all"
+        K = range(1, len(s.trip["route"]) + 1) if whole else [s.stage]
+        already = s.still_vivid(E)
+        already = np.zeros(E.shape, bool) if already is None else already
+        past = blur((E > 0) if whole else ((E > 0) & (E < s.stage) & ~already))
+        base = a * (1 - past * s.pale) + c * past * s.pale
+        base = base * (1 - blur(already)) + c * blur(already)
+        for k in range(2, 1 if whole else s.stage):
             l, _ = s.path(k, H)
             if l:
-                m = tirets(l) * s.pale
+                m = dash_mask(l) * s.pale
                 base = base * (1 - m) + RT * m
         # the path of the dot: pieces put end to end, at steady speed
-        mor = []
+        pieces = []
         for k in K:
             l, j = s.path(k, H)
-            mor += [(k, True, l)] if l else []
-            mor.append((k, False, j))
-        cour = [np.array(spline.catmull_rom(P, 24), np.float32) for _, _, P in mor]
-        lon = [float(np.hypot(*np.diff(q, axis=0).T).sum()) for q in cour]
+            pieces += [(k, True, l)] if l else []
+            pieces.append((k, False, j))
+        curves = [np.array(spline.catmull_rom(P, 24), np.float32) for _, _, P in pieces]
+        lon = [float(np.hypot(*np.diff(q, axis=0).T).sum()) for q in curves]
         Lt = np.r_[0, np.cumsum(lon)] / sum(lon)
-        L = np.vstack(cour)
+        L = np.vstack(curves)
         q = route.lengths(L)
         n = s.samples
         R = np.c_[np.interp(np.linspace(0, q[-1], n), q, L[:, 0]), np.interp(np.linspace(0, q[-1], n), q, L[:, 1])]
@@ -270,38 +270,38 @@ class PaintedRoute:
                 best[m], qd[m] = dd[m], i / (n - 1)
             return cv2.resize(qd, (W, H), interpolation=cv2.INTER_LINEAR)
 
-        cible, quand = base.copy(), np.full((H, W), 9.0, np.float32)
-        for (k, lien, P), u0, u1 in zip(mor, Lt[:-1], Lt[1:]):
+        target, when = base.copy(), np.full((H, W), 9.0, np.float32)
+        for (k, link, P), u0, u1 in zip(pieces, Lt[:-1], Lt[1:]):
             t_ = instant(u0, u1)
-            m = tirets(P) if lien else flou(E == k)
-            if lien:
-                cible = cible * (1 - m) + RT * m
+            m = dash_mask(P) if link else blur(E == k)
+            if link:
+                target = target * (1 - m) + RT * m
             else:
-                cible = cible * (1 - m) + c * m
-                g = flou(E > k) * tirets(P) if not tout else 0.0 * m  # where a future stage covers the route, it would be cut
-                cible = cible * (1 - g) + RT * g
+                target = target * (1 - m) + c * m
+                g = blur(E > k) * dash_mask(P) if not whole else 0.0 * m  # where a future stage covers the route, it would be cut
+                target = target * (1 - g) + RT * g
                 m = np.maximum(m, g)
             z = m[..., 0] > 0.01
-            quand[z] = np.minimum(quand[z], t_[z])
-        return base, cible, quand, R
+            when[z] = np.minimum(when[z], t_[z])
+        return base, target, when, R
 
     def base(s, W, H):
         return None
 
     def _prep(s, W, H):
-        return s.remember(("trajet", s.etape, W, H, s.pale), lambda: s._prepare(W, H), 8)  # pale is painted into the base
+        return s.remember(("journey", s.stage, W, H, s.pale), lambda: s._prepare(W, H), 8)  # pale is painted into the base
 
-    def image(s, t, d, W, H, dessous=None):
-        base, cible, quand, R = s._prep(W, H)
+    def image(s, t, d, W, H, under=None):
+        base, target, when, R = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
-        f = min(1.0, max(0.0, (u - s.quand[0]) / s.quand[1]))
-        al = np.clip((f * 1.04 - quand) / 0.03, 0, 1)[..., None]
-        o = np.clip(base * (1 - al) + cible * al, 0, 255).astype(np.uint8)
-        k = min(1.0, max(0.0, (u - 0.05) / 0.06)) * (1 - min(1.0, max(0.0, (u - sum(s.quand) - 0.04) / 0.06)))
+        f = min(1.0, max(0.0, (u - s.when[0]) / s.when[1]))
+        al = np.clip((f * 1.04 - when) / 0.03, 0, 1)[..., None]
+        o = np.clip(base * (1 - al) + target * al, 0, 255).astype(np.uint8)
+        k = min(1.0, max(0.0, (u - 0.05) / 0.06)) * (1 - min(1.0, max(0.0, (u - sum(s.when) - 0.04) / 0.06)))
         if k > 0.05:
             px, py = R[int(round(f * (len(R) - 1)))]
             r = H * 0.015 * k
             q = (int(px * 16), int(py * 16))
             cv2.circle(o, q, int(r * 1.45 * 16), s.DOT[0], -1, cv2.LINE_AA, 4)
             cv2.circle(o, q, int(r * 16), s.DOT[1], -1, cv2.LINE_AA, 4)
-        return s.title(o, s.titre, W, H) if s.titre else o
+        return s.draw_title(o, s.title, W, H) if s.title else o

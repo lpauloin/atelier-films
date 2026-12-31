@@ -23,8 +23,8 @@ class Route(painted_map.PaintedRoute):
         full[: S // 4, Wm // 2 :], stage[: S // 4, Wm // 2 :] = (0, 200, 0), 2
         return back, full, stage, None
 
-    def dashes(s, m, P, ep, pas):
-        pictograms.dashed_route(m, P, (255, 255, 255), ep, pas)
+    def dashes(s, m, P, ep, step):
+        pictograms.dashed_route(m, P, (255, 255, 255), ep, step)
 
     def remember(s, key, make, size):
         if key not in MEMO:

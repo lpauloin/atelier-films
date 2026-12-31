@@ -1,58 +1,54 @@
 """Transitions that make use of what is INSIDE the photos.
 
-    P(vue, temps, Through(), 1.8)                   transition of a shot
+    P(view, beats, Through(), 1.8)                   transition of a shot
 
 Through(force)        the far distance of the photo opens up, we move forward between its foregrounds, the next photo is
                       behind. A person keeps one single depth from head to feet: they are not distorted.
-Neighbor(sens, fond)  the camera pulls back, the photo appears standing in the landscape `fond` (visuels/fonds/<fond>.jpg),
-                      it slides to the photo next to it and goes into it. sens: "droite" (right), "gauche" (left),
-                      "haut" (up), "bas" (down).
+Neighbor(direction, fond)  the camera pulls back, the photo appears standing in the landscape `background` (visuals/backgrounds/<fond>.jpg),
+                      it slides to the photo next to it and goes into it. direction: "right" (right), "gauche" (left),
+                      "top" (up), "bas" (down).
 
-Through needs one depth map per photo (visuels/profondeur), computed once:
+Through needs one depth map per photo (visuals/depth), computed once:
 
     atelier tool transitions NAME...       or, in a program: transitions.prepare(film)
 
 Model: Depth Anything V2 Small, expected in data/profondeur (see docs/data.md); the [ia] extra is required.
 
-Former French names, still valid: Traverse (Through), Voisine (Neighbor), preparer (prepare), calculer (compute),
-cle (key), prof (depth), poser (place_quad). `ME` is the folder of the depth maps.
+`ME` is the folder of the depth maps.
 """
 
 import cv2, numpy as np, math, os, sys, functools
 from atelier import project
 from atelier.compose import paste
-from atelier.core.engine import class_key, smooth, D  # noqa: F401  (lisse: former name of smooth, still importable from here)
+from atelier.core.engine import class_key, smooth, D  # noqa: F401  (smooth: former name of smooth, still importable from here)
 
-ME = D + "/visuels/profondeur/"
+ME = D + "/visuals/depth/"
 
 
 def key(v):
-    """Name of the depth map of a view that is not a plain photo: its class, its name and its photos.
-
-    The class goes by its `class_key`: a class renamed to English keeps the files written under its former name.
-    """
-    return "-".join(str(x) for x in (class_key(v), getattr(v, "nom", ""), getattr(v, "n", ""), *(getattr(v, "ns", None) or ())))
+    """Name of the depth map of a view that is not a plain photo: its class (see `class_key`), its name and its photos."""
+    return "-".join(str(x) for x in (class_key(v), getattr(v, "name", ""), getattr(v, "n", ""), *(getattr(v, "ns", None) or ())))
 
 
 def prepare(film):
-    """All the depth maps a film asks for: the photos (the style views named "Vue"), and the last frame of the other shots; film = its chapters."""
+    """All the depth maps a film asks for: the photos (the style views named "View"), and the last frame of the other shots; film = its chapters."""
     from atelier.core.montage import layout
 
     L = layout(film)[0]
     os.makedirs(ME, exist_ok=True)
-    N = [a.vue.n for a, b in zip(L, L[1:]) if isinstance(b.tr, Through) and class_key(a.vue) == "Vue"]
+    N = [a.view.n for a, b in zip(L, L[1:]) if isinstance(b.tr, Through) and class_key(a.view) == "View"]
     compute(N)
     K = []
     for a, b in zip(L, L[1:]):
-        k = "_" + key(a.vue)
-        if isinstance(b.tr, Through) and class_key(a.vue) != "Vue":
-            cv2.imwrite(ME + k + ".jpg", a.vue.image(a.t1 - a.t0 + 0.25, a.t1 - a.t0 + 0.5, 1400, 788))
+        k = "_" + key(a.view)
+        if isinstance(b.tr, Through) and class_key(a.view) != "View":
+            cv2.imwrite(ME + k + ".jpg", a.view.image(a.t1 - a.t0 + 0.25, a.t1 - a.t0 + 0.5, 1400, 788))
             K.append(k)
     compute(K, True)
 
 
-def compute(noms, images=False):
-    """Compute and write the depth maps (<name>.png in visuels/profondeur) of the photos `noms`.
+def compute(names, images=False):
+    """Compute and write the depth maps (<name>.png in visuals/depth) of the photos `names`.
 
     With `images`, the maps of the frames saved there as <name>.jpg. Loads the depth model.
     """
@@ -61,11 +57,11 @@ def compute(noms, images=False):
     from transformers import AutoImageProcessor, AutoModelForDepthEstimation
     from PIL import Image
 
-    q = project.DATA + "/profondeur"
+    q = project.DATA + "/depth"
     pr = AutoImageProcessor.from_pretrained(q)
     m = AutoModelForDepthEstimation.from_pretrained(q).to("mps").eval()
     os.makedirs(ME, exist_ok=True)
-    for n in noms:
+    for n in names:
         if os.path.exists(ME + n + ".png") and not images:
             continue
         a = cv2.imread(ME + n + ".jpg") if images else photos.photo(n, 1400)
@@ -94,7 +90,7 @@ def _depth_map(n):
     h, w = a.shape
     f = a.astype(np.float32)
     o = f.copy()
-    V = sorted(r.get("visages") or [], key=lambda v: v[2] * v[3])
+    V = sorted(r.get("faces") or [], key=lambda v: v[2] * v[3])
     for q in V:  # a person stays whole: the same depth from head to feet, neither cut nor distorted
         x, y, l, t = q[:4]
         x0, x1 = int(max(0, x - 0.5 * l) * w), int(min(1, x + 1.5 * l) * w) + 1
@@ -113,12 +109,12 @@ def _depth_map(n):
     return cv2.GaussianBlur(o, (0, 0), 1.5).astype(np.uint8)
 
 
-def depth(vue, t, d, W, H):
+def depth(view, t, d, W, H):
     """Depth (0 far, 1 near) framed exactly like the photo, for the view at time t of a shot of duration d."""
-    n = getattr(vue, "n", None)
+    n = getattr(view, "n", None)
     g = _depth_map(n) if n else None
-    if g is None or class_key(vue) != "Vue":
-        g = _depth_map("_" + key(vue))
+    if g is None or class_key(view) != "View":
+        g = _depth_map("_" + key(view))
         return (
             np.repeat(np.linspace(0, 1, H, dtype=np.float32)[:, None], W, 1)
             if g is None
@@ -131,7 +127,7 @@ def depth(vue, t, d, W, H):
     real = photos.photo
     photos.photo = lambda k, L: cv2.resize(cv2.merge([g] * 3), (min(L, 2400), round(min(L, 2400) * g.shape[0] / g.shape[1])), interpolation=cv2.INTER_LINEAR)
     try:
-        r = vue.image(t, d, W, H)[..., 0]
+        r = view.image(t, d, W, H)[..., 0]
     finally:
         photos.photo = real
     return cv2.GaussianBlur(r, (0, 0), W / 900).astype(np.float32) / 255
@@ -146,13 +142,11 @@ def zoom(a, z, cx=0.5, cy=0.5):
 class Through:
     """Transition through the depth of the photo we leave: its far distance opens first onto the next shot. force = how far we move forward."""
 
-    nom_cle = "Traverse"
-
-    def __init__(s, force=1.0):
-        s.f = force
+    def __init__(s, strength=1.0):
+        s.f = strength
 
     def __call__(s, pa, pb, A, B, t, e, W, H):
-        d = depth(pa.vue, max(0.0, t - pa.t0 + 0.25), pa.t1 - pa.t0 + 0.5, W, H)
+        d = depth(pa.view, max(0.0, t - pa.t0 + 0.25), pa.t1 - pa.t0 + 0.5, W, H)
         x = smooth(e)
         v = x**1.3
         far = d < np.quantile(d, 0.12)
@@ -171,8 +165,8 @@ class Through:
 
 @functools.lru_cache(12)
 def _backdrop(f, W, H):
-    """The landscape visuels/fonds/<f>.jpg, larger than the frame, slightly blurred and darkened."""
-    a = cv2.imread(D + "/visuels/fonds/" + f + ".jpg")
+    """The landscape visuals/backgrounds/<f>.jpg, larger than the frame, slightly blurred and darkened."""
+    a = cv2.imread(D + "/visuals/backdrops/" + f + ".jpg")
     z = max(W * 1.35 / a.shape[1], H * 1.35 / a.shape[0])
     return cv2.convertScaleAbs(cv2.GaussianBlur(cv2.resize(a, None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC), (0, 0), W / 700), alpha=0.86)
 
@@ -180,30 +174,28 @@ def _backdrop(f, W, H):
 class Neighbor:
     """Transition where the camera pulls back and slides to the next photo, standing next to the first one in a landscape.
 
-    sens: side where the next photo stands ("droite", "gauche", "haut", "bas"); fond: name of the landscape; recul: how far the camera pulls back.
+    direction: side where the next photo stands ("right", "gauche", "top", "bas"); fond: name of the landscape; pullback: how far the camera pulls back.
     """
 
-    nom_cle = "Voisine"
-
-    def __init__(s, sens="droite", fond=None, recul=0.55):
-        s.s, s.fond, s.r = sens, fond, recul
+    def __init__(s, direction="right", background=None, pullback=0.55):
+        s.s, s.background, s.r = direction, background, pullback
 
     def __call__(s, pa, pb, A, B, t, e, W, H):
         return s._pose(A, B, min(1.0, max(0.0, e)), W, H)
 
     def _pose(s, A, B, e, W, H):
-        sx, sy = {"droite": (1, 0), "gauche": (-1, 0), "haut": (0, 1), "bas": (0, -1)}[s.s]
+        sx, sy = {"right": (1, 0), "left": (-1, 0), "up": (0, 1), "down": (0, -1)}[s.s]
         x = smooth(np.clip((e - 0.10) / 0.80, 0, 1))
         ec = 1.16 if sx else 1.22
         ht = H / W
-        b = _backdrop(s.fond, W, H)
+        b = _backdrop(s.background, W, H)
         w_ = float(smooth(np.clip(e, 0, 1)))
         z = 1 + s.r * (max(0.0, math.sin(math.pi * w_)) ** 1.25)
-        lac = 0.30 * math.sin(math.pi * e) * (1 if e < 0.5 else 1)
-        dec = math.sin(2 * math.pi * w_) * 0.10  # pull back, then the gaze runs a little ahead of the move
+        yaw = 0.30 * math.sin(math.pi * e) * (1 if e < 0.5 else 1)
+        offset = math.sin(2 * math.pi * w_) * 0.10  # pull back, then the gaze runs a little ahead of the move
         cx, cy = sx * ec * x, sy * ec * ht * x
-        ya = -sx * dec * 1.3
-        pi = sy * dec
+        ya = -sx * offset * 1.3
+        pi = sy * offset
         h2, w2 = b.shape[:2]
         mx, my = (w2 - W) / 2, (h2 - H) / 2
         o = b[int(my + sy * -(x - 0.5) * my * 0.8) :, int(mx + sx * (x - 0.5) * mx * 0.8) :][:H, :W].copy()
@@ -221,18 +213,18 @@ class Neighbor:
         return o
 
 
-def place_quad(o, I, c, ombre=0.5, bord=0.010):
-    """Photo I laid on the quadrilateral c (top-left, top-right, bottom-right, bottom-left), light edging (bord), soft shadow behind (ombre)."""
-    return paste.place_quad(o, I, c, ombre, bord)
+def place_quad(o, I, c, shadow=0.5, border=0.010):
+    """Photo I laid on the quadrilateral c (top-left, top-right, bottom-right, bottom-left), light edging (bord), soft shadow behind (shadow)."""
+    return paste.place_quad(o, I, c, shadow, border)
 
 
 def main(argv=None):
     """Command line: compute the depth maps of the photos named."""
-    noms = list(sys.argv[1:] if argv is None else argv)
-    if not noms or noms[0] in ("-h", "--help"):
+    names = list(sys.argv[1:] if argv is None else argv)
+    if not names or names[0] in ("-h", "--help"):
         print(__doc__)
-        return 0 if noms else 1
-    compute(noms)
+        return 0 if names else 1
+    compute(names)
     return 0
 
 

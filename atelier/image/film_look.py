@@ -82,11 +82,6 @@ def film_look(im, strength=1.0):
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def pellicule(im, force=1.0):
-    """Old name of `film_look`, with its old argument name; used by montages."""
-    return film_look(im, force)
-
-
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier film_look", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("input", metavar="INPUT", help="image to process")

@@ -18,10 +18,10 @@ class Kaleidoscope:
     (an object with `nu(u, W, H)`), so that the shot starts and ends exactly on its neighbours.
     """
 
-    def __init__(s, a, b, mele=None, petit=0.30):
-        s.a, s.b, s.m, s.p = s.still(a), s.still(b), mele, petit
+    def __init__(s, a, b, blended=None, smallest=0.30):
+        s.a, s.b, s.m, s.p = s.still(a), s.still(b), blended, smallest
         s.ns = [a, b]
-        s.forme = "kaleido"
+        s.form = "kaleido"
 
     def still(s, n):
         raise NotImplementedError
@@ -29,7 +29,7 @@ class Kaleidoscope:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         u = min(1.0, max(0.0, (t - 0.25) / (d - 0.5)))
         q = smootherstep(u / 0.30) * smootherstep((1 - u) / 0.30)
         G = 5.0

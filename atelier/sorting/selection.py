@@ -7,7 +7,7 @@ For each photo: a category (face, people, animal, landscape) and a score from 0 
 confidence in the animal). Inside a chapter, two photos that look very much alike are duplicates: only the
 one with the best score stays.
 
-Chapters: work/chapitres.json if it exists, [["1 The lake", "2024-10-01"], ["2 The track", "2024-10-08"],
+Chapters: work/chapters.json if it exists, [["1 The lake", "2024-10-01"], ["2 The track", "2024-10-08"],
 ["3 The forest", "2024-10-17T11:00"]] (name, start); a photo goes into the last chapter started at its
 date. Otherwise, one chapter per shooting day. A photo without a date (or from before the first chapter)
 takes the chapter of the dated photo that looks most like it.
@@ -17,14 +17,14 @@ takes the chapter of the dated photo that looks most like it.
 - --unsure-orientation PREFIX...: sources that do not record which way up the photo was taken; their
   upright photos are flagged ("couchee"), to be checked by eye.
 
-Reads work/index.jsonl and work/vignettes/ (`atelier index`), work/nettete.json (`atelier sharpness`) and,
-if they exist, lists of file names written by hand: work/floues.json (blurred: left out),
-work/un_peu_floues.json (slightly blurred: score lowered by 0.06), work/favorites.json (score raised by 0.04).
+Reads work/index.jsonl and work/thumbnails/ (`atelier index`), work/sharpness.json (`atelier sharpness`) and,
+if they exist, lists of file names written by hand: work/blurred.json (blurred: left out),
+work/slightly_blurred.json (slightly blurred: score lowered by 0.06), work/favorites.json (score raised by 0.04).
 Writes:
-- work/selection.json: one record per photo, from the best score to the worst. Keys: f (file), auteur
+- work/selection.json: one record per photo, from the best score to the worst. Keys: f (file), author
   (start of the name before "_"), date, ch (chapter number, from 0), cat ("visage" face, "gens" people,
-  "animal", "paysage" landscape), note (score), net (sharpness), beau (beauty), visage (face, in % of the
-  photo), couchee, floue (blurred), favorite, doublon (duplicate), ch_devine (chapter guessed);
+  "animal", "landscape" landscape), note (score), net (sharpness), beau (beauty), visage (face, in % of the
+  photo), couchee, blurred (blurred), favorite, doublon (duplicate), ch_devine (chapter guessed);
 - work/sel_<N>.jpg: the best photos of chapter N (from 1), by category, with their score.
 """
 
@@ -45,7 +45,7 @@ from atelier.sheets import contact_sheet
 from atelier.sorting import contact
 
 ANIMALS = ("animal", "mammal", "lemur", "primate", "reptile", "lizard", "bird", "insect", "chameleon", "cattle", "frog")  # words of the index
-PER_CATEGORY = (("visage", 22), ("gens", 22), ("animal", 16), ("paysage", 20))  # number of photos shown per chapter
+PER_CATEGORY = (("face", 22), ("people", 22), ("animal", 16), ("landscape", 20))  # number of photos shown per chapter
 LIKENESS = 0.90  # above it, two photos of the same chapter are duplicates
 COLUMNS, QUALITY = 10, 82
 WIDTH, IMAGE_HEIGHT, HEIGHT = 256, 171, 192  # one cell of a sheet
@@ -57,7 +57,7 @@ def exposure(filename):
     """Return (file, exposure from 0 to 1, width / height), read on the thumbnail; (file, 0.5, 1.5) if it is missing.
 
     Exposure drops with the share of burnt (250 and above) or blocked (below 6) points: 1 if there are none, 0 from one third."""
-    a = cv2.imread(f"{project.D}/work/vignettes/{contact.stem(filename)}.jpg", cv2.IMREAD_GRAYSCALE)
+    a = cv2.imread(f"{project.D}/work/thumbnails/{contact.stem(filename)}.jpg", cv2.IMREAD_GRAYSCALE)
     if a is None:
         return filename, 0.5, 1.5
     h = np.bincount(a.ravel(), minlength=256) / a.size
@@ -85,14 +85,14 @@ def dates_from_counter(records, dated, undated):
 
 
 def read_chapters():
-    """Return [(name, start)] from work/chapitres.json, sorted by date; None if the file does not exist."""
-    c = contact.read_json("chapitres.json", default=[])
+    """Return [(name, start)] from work/chapters.json, sorted by date; None if the file does not exist."""
+    c = contact.read_json("chapters.json", default=[])
     if not c:
         return None
     try:
         return sorted(((str(name), datetime.datetime.fromisoformat(start)) for name, start in c), key=lambda x: x[1])
     except (TypeError, ValueError):
-        raise SystemExit('work/chapitres.json: expected [["chapter name", "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM"], ...]') from None
+        raise SystemExit('work/chapters.json: expected [["chapter name", "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM"], ...]') from None
 
 
 def chapters_by_day(dates):
@@ -115,28 +115,28 @@ def feature_prints(records):
 
 def rate(x, sharpness, exposed, slightly_blurred, favorite):
     """Return (category, score, share of the largest face) of a record of the index."""
-    vis = max([b[2] * b[3] for b in x.get("visages") or []] + [0])
-    ani = max([p for m, p in x.get("mots") or [] if any(k in m for k in ANIMALS)] + [0])
-    people = len(x.get("gens") or [])
-    cat = "visage" if vis > 0.012 else "animal" if ani > 0.4 and vis < 0.004 else "gens" if (people or vis > 0) else "paysage"
-    nn = min(1.0, sharpness / 10) if cat != "paysage" else max(0.55, min(1.0, sharpness / 8))  # a slightly soft landscape can still be shown
-    subject = 0.22 * min(1.0, vis / 0.05) if cat == "visage" else 0.22 * min(1.0, ani) if cat == "animal" else 0.12
-    note = 0.34 * nn + 0.30 * (x.get("beau") or 0) + 0.14 * exposed + subject
+    face_area = max([b[2] * b[3] for b in x.get("faces") or []] + [0])
+    ani = max([p for m, p in x.get("words") or [] if any(k in m for k in ANIMALS)] + [0])
+    people = len(x.get("people") or [])
+    cat = "face" if face_area > 0.012 else "animal" if ani > 0.4 and face_area < 0.004 else "people" if (people or face_area > 0) else "landscape"
+    nn = min(1.0, sharpness / 10) if cat != "landscape" else max(0.55, min(1.0, sharpness / 8))  # a slightly soft landscape can still be shown
+    subject = 0.22 * min(1.0, face_area / 0.05) if cat == "face" else 0.22 * min(1.0, ani) if cat == "animal" else 0.12
+    rating = 0.34 * nn + 0.30 * (x.get("beauty") or 0) + 0.14 * exposed + subject
     if slightly_blurred:
-        note -= 0.06
+        rating -= 0.06
     if favorite:
-        note += 0.04
-    return cat, note, vis
+        rating += 0.04
+    return cat, rating, face_area
 
 
 def analyse(counter_prefixes=None, unsure_orientation=()):
     """Score every photo; return (scored records from the best to the worst, chapter names)."""
     I = [x for x in contact.read_index() if contact.is_jpeg(x["f"])]
     if not I:
-        raise SystemExit("the index holds no .jpg photo: put the photos in originaux/ then run `atelier index`")
-    N = contact.read_json("nettete.json", hint="run `atelier sharpness` first")
-    blurred = set(contact.read_json("floues.json", default=[]))
-    slightly_blurred = set(contact.read_json("un_peu_floues.json", default=[]))
+        raise SystemExit("the index holds no .jpg photo: put the photos in originals/ then run `atelier index`")
+    N = contact.read_json("sharpness.json", hint="run `atelier sharpness` first")
+    blurred = set(contact.read_json("blurred.json", default=[]))
+    slightly_blurred = set(contact.read_json("slightly_blurred.json", default=[]))
     favorites = {(h["f"] if isinstance(h, dict) else h) for h in contact.read_json("favorites.json", default=[])}
     with ProcessPoolExecutor(10) as ex:
         E = {f: (e, ar) for f, e, ar in ex.map(exposure, [x["f"] for x in I], chunksize=60)}
@@ -152,20 +152,20 @@ def analyse(counter_prefixes=None, unsure_orientation=()):
         f, d = x["f"], dates[x["f"]]
         n = N.get(f, 0)
         e, ar = E[f]
-        cat, note, vis = rate(x, n, e, f in slightly_blurred, f in favorites)
+        cat, rating, face_area = rate(x, n, e, f in slightly_blurred, f in favorites)
         R.append(
             dict(
                 f=f,
-                auteur=f.split("_")[0],
+                author=f.split("_")[0],
                 date=d.isoformat() if d else None,
                 ch=chapter_of(d, chapters) if d else None,
                 cat=cat,
-                note=round(float(note), 3),
-                net=round(n, 1),
-                beau=x.get("beau") or 0,
-                visage=round(vis * 100, 2),
-                couchee=bool(ar < 1 and x.get("ori") in (None, 1) and unsure_orientation and f.startswith(tuple(unsure_orientation))),
-                floue=f in blurred,
+                rating=round(float(rating), 3),
+                sharpness=round(n, 1),
+                beauty=x.get("beauty") or 0,
+                face=round(face_area * 100, 2),
+                sideways=bool(ar < 1 and x.get("ori") in (None, 1) and unsure_orientation and f.startswith(tuple(unsure_orientation))),
+                blurred=f in blurred,
                 favorite=f in favorites,
             )
         )
@@ -175,17 +175,17 @@ def analyse(counter_prefixes=None, unsure_orientation=()):
     for r in R:
         if r["ch"] is None and M is not None and r["f"] in V:
             r["ch"] = D[int(np.argmax(M @ V[r["f"]]))]["ch"]
-            r["ch_devine"] = True
+            r["ch_guessed"] = True
         elif r["ch"] is None:  # nothing to guess from: a last chapter of its own
             r["ch"] = len(chapters)
     names = [name for name, _ in chapters] + ["no chapter"] * any(r["ch"] == len(chapters) for r in R)
     # duplicates: same chapter, very much alike -> the best score is kept
-    R.sort(key=lambda r: -r["note"])
+    R.sort(key=lambda r: -r["rating"])
     G = collections.defaultdict(list)
     for r in R:
         v = V.get(r["f"])
-        r["doublon"] = v is not None and any(float(v @ V[g]) > LIKENESS for g in G[r["ch"]][:400])
-        if v is not None and not r["doublon"] and not r["floue"]:
+        r["duplicate"] = v is not None and any(float(v @ V[g]) > LIKENESS for g in G[r["ch"]][:400])
+        if v is not None and not r["duplicate"] and not r["blurred"]:
             G[r["ch"]].append(r["f"])
     return R, names
 
@@ -197,7 +197,7 @@ def sheet(L):
         top += [r for r in L if r["cat"] == cat][:k]
     cells = []
     for r in top:
-        text = f"{r['note']:.2f} {r['cat'][:3]} {contact.stem(r['f'])[-13:]}" + (FAVORITE_MARK if r["favorite"] else "")
+        text = f"{r['rating']:.2f} {r['cat'][:3]} {contact.stem(r['f'])[-13:]}" + (FAVORITE_MARK if r["favorite"] else "")
         image = contact_sheet.fitted(contact.thumbnail(r["f"]), WIDTH, IMAGE_HEIGHT, cv2.INTER_LINEAR)
         cells.append(contact_sheet.cell(image, WIDTH, HEIGHT, text, (3, 187), 0.4, GREEN if r["favorite"] else contact_sheet.CAPTION))
     return contact_sheet.grid(cells, COLUMNS) if cells else None
@@ -212,11 +212,11 @@ def main(argv=None):
         raise SystemExit('--counter expects two name prefixes separated by ":", for example  --counter A7p:A7g')
     R, names = analyse(tuple(a.counter.split(":")) if a.counter else None, a.unsure_orientation)
     contact.write_json("selection.json", R, indent=0)
-    print(f"{len(R)} photos; {sum(r['doublon'] for r in R)} duplicates; {sum(r['floue'] for r in R)} blurred")
+    print(f"{len(R)} photos; {sum(r['duplicate'] for r in R)} duplicates; {sum(r['blurred'] for r in R)} blurred")
     for c, name in enumerate(names):
-        L = [r for r in R if r["ch"] == c and not r["doublon"] and not r["floue"]]
+        L = [r for r in R if r["ch"] == c and not r["duplicate"] and not r["blurred"]]
         print(
-            f"{name}: {len(L)} unique photos;", dict(collections.Counter(r["cat"] for r in L)), "; authors", dict(collections.Counter(r["auteur"] for r in L))
+            f"{name}: {len(L)} unique photos;", dict(collections.Counter(r["cat"] for r in L)), "; authors", dict(collections.Counter(r["author"] for r in L))
         )
         image = sheet(L)
         if image is not None:

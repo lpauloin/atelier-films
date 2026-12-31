@@ -1,40 +1,37 @@
 """Prepare a photo in layers: background (subject erased), subject, mask; cropped and graded.
 
-    prepare(n, cadre=None, rapport=16/9, L=4608, lum=None, chaud=0, force=1, plat=False) -> prefix of the files
+    prepare(n, frame=None, aspect=16/9, L=4608, lum=None, warmth=0, strength=1, flat=False) -> prefix of the files
 
-`cadre` = (x, y, width) as fractions of the photo; without it, the crop is centered on the subject. If a mask
-work/masques/<n>.png exists, the subject is separated and the hole it leaves is filled in (inpaint.py): the view
-`engine.Photo` can then move the background behind it. `plat=True`: a single layer. The result is kept in work/couches
+`frame` = (x, y, width) as fractions of the photo; without it, the crop is centered on the subject. If a mask
+work/masks/<n>.png exists, the subject is separated and the hole it leaves is filled in (inpaint.py): the view
+`engine.Photo` can then move the background behind it. `flat=True`: a single layer. The result is kept in work/layers
 (created when the first photo is prepared), under a key made of the name and the settings; `read(prefix)` reads it back.
 
 Grading shared by all the photos of a film (`grade`): gentle white balance, levels, saturation evened out between
-cameras; `lum` and `chaud` correct it photo by photo.
+cameras; `lum` and `warmth` correct it photo by photo.
 
-Parameter names are the ones montages already use as keywords: `cadre` (crop), `rapport` (aspect ratio), `L` (width of
-the prepared layers in pixels), `lum` (target brightness), `chaud` (warmth), `force` (strength of the grading),
-`plat` (flat: one layer only). Module values: `D` is the folder of the film, `C` its layer cache (work/couches),
+Parameter names are the ones montages already use as keywords: `frame` (crop), `aspect` (aspect ratio), `L` (width of
+the prepared layers in pixels), `lum` (target brightness), `warmth` (warmth), `strength` (strength of the grading),
+`flat` (flat: one layer only). Module values: `D` is the folder of the film, `C` its layer cache (work/layers),
 `SAT` the saturation every photo is brought towards.
-
-Former French names, still valid: chemin_photo (photo_path), charge (load), masque (mask), mesure_sat
-(measure_saturation), etalonner (grade), cadrer (crop), lire (read).
 """
 
 import glob
 import cv2, numpy as np, os, json, hashlib
-from atelier.core.inpaint import inpaint  # noqa: F401  (remplir: former name, still importable from here)
+from atelier.core.inpaint import inpaint  # noqa: F401  (inpaint: former name, still importable from here)
 from atelier.project import D
 
-C = D + "/work/couches"  # created by the first `prepare` that writes: importing this module touches nothing
+C = D + "/work/layers"  # created by the first `prepare` that writes: importing this module touches nothing
 
 
 def photo_path(n):
-    """The file of a photo: an absolute path, a path relative to the film ("visuels/x.png"), or a name in originaux/ with or without its extension."""
+    """The file of a photo: an absolute path, a path relative to the film ("visuals/x.png"), or a name in originals/ with or without its extension."""
     n = str(n)
     if os.path.isabs(n):
         return n
     if "/" in n:
         return f"{D}/{n}"
-    f = f"{D}/originaux/{n}"
+    f = f"{D}/originals/{n}"
     if not os.path.exists(f) and "." not in n:
         for x in sorted(glob.glob(glob.escape(f) + ".*")):
             if x.rsplit(".", 1)[1].lower() in ("jpg", "jpeg", "png", "heic", "tif", "tiff"):
@@ -51,13 +48,13 @@ def load(n):
     return a
 
 
-def mask(n, forme):
-    """The cut-out mask of photo n (work/masques/<n>.png), resized to `forme` = (height, width); None if there is none."""
-    m = cv2.imread(f"{D}/work/masques/{os.path.basename(str(n)).rsplit('.', 1)[0]}.png", 0)
-    return None if m is None else (m if m.shape == forme else cv2.resize(m, forme[::-1], interpolation=cv2.INTER_LINEAR))
+def mask(n, shape):
+    """The cut-out mask of photo n (work/masks/<n>.png), resized to `shape` = (height, width); None if there is none."""
+    m = cv2.imread(f"{D}/work/masks/{os.path.basename(str(n)).rsplit('.', 1)[0]}.png", 0)
+    return None if m is None else (m if m.shape == shape else cv2.resize(m, shape[::-1], interpolation=cv2.INTER_LINEAR))
 
 
-def _expose(a, m=None, lum=None, chaud=0.0, force=1.0):
+def _expose(a, m=None, lum=None, warmth=0.0, strength=1.0):
     """Expose for the subject, open up the shadows without flattening them, lively but natural colors."""
     f = a.astype(np.float32) / 255
     p = cv2.resize(f, (480, int(480 * a.shape[0] / a.shape[1])), interpolation=cv2.INTER_AREA)
@@ -68,7 +65,7 @@ def _expose(a, m=None, lum=None, chaud=0.0, force=1.0):
     med = float(np.exp((np.log(Y + 0.02) * w).sum() / w.sum()) - 0.02)
     target = lum or 0.36
     g = np.clip(np.log(target) / np.log(np.clip(med, 0.02, 0.9)), 0.55, 1.5)
-    g = 1 + (g - 1) * (0.8 if lum is None else 1) * force
+    g = 1 + (g - 1) * (0.8 if lum is None else 1) * strength
     lo, hi = np.percentile(p.max(2), 0.3), np.percentile(p.max(2), 99.6)
     lo = min(lo, 0.10)
     hi = max(hi, 0.55)
@@ -78,16 +75,16 @@ def _expose(a, m=None, lum=None, chaud=0.0, force=1.0):
     b = cv2.resize(cv2.bilateralFilter(s, 0, 0.18, 14), Y.shape[::-1], interpolation=cv2.INTER_LINEAR)  # local lighting
     b2 = np.power(np.clip(b, 1e-3, 1), g)
     r = b2 / np.maximum(b, 1e-3)
-    det = np.clip(Y / np.maximum(b, 0.02), 0, 3) ** (0.02 * force)
+    det = np.clip(Y / np.maximum(b, 0.02), 0, 3) ** (0.02 * strength)
     f = f * (r * det)[..., None]
     x = np.clip(f, 0, 1.6)
     f = np.where(x > 0.8, 0.8 + 0.2 * np.tanh((x - 0.8) / 0.2), x)  # soft highlights
-    f = f + force * 0.10 * f * (1 - f) * (2 * f - 1) * 2  # slight S-curve contrast
+    f = f + strength * 0.10 * f * (1 - f) * (2 * f - 1) * 2  # slight S-curve contrast
     Y = (f @ np.array([0.114, 0.587, 0.299], np.float32))[..., None]
     sat = f.max(2, keepdims=True) - f.min(2, keepdims=True)
-    f = Y + (f - Y) * (1 + force * 0.20 * (1 - sat))
-    if chaud:
-        f = f * np.array([1 - 0.10 * chaud, 1, 1 + 0.07 * chaud], np.float32)
+    f = Y + (f - Y) * (1 + strength * 0.20 * (1 - sat))
+    if warmth:
+        f = f * np.array([1 - 0.10 * warmth, 1, 1 + 0.07 * warmth], np.float32)
     return np.clip(f * 255 + 0.5, 0, 255).astype(np.uint8)
 
 
@@ -100,7 +97,7 @@ def measure_saturation(o):
     return float(np.percentile((q.max(2) - q.min(2)) / (q.max(2) + 0.05), 75))
 
 
-def grade(a, m=None, lum=None, chaud=0.0, force=1.0):
+def grade(a, m=None, lum=None, warmth=0.0, strength=1.0):
     """Gentle white balance on the neutral areas (clouds, rock, mist), exposure, then saturation brought towards a common value."""
     p = cv2.resize(a, (240, max(1, int(240 * a.shape[0] / a.shape[1]))), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     mx, mn = p.max(2), p.min(2)
@@ -110,7 +107,7 @@ def grade(a, m=None, lum=None, chaud=0.0, force=1.0):
         c = p[neutral].mean(0)
         g = np.clip((c.mean() / c) ** 0.6, 0.955, 1.045)
         a = np.clip(a.astype(np.float32) * g, 0, 255).astype(np.uint8)
-    o = _expose(a, m, lum, chaud, force)
+    o = _expose(a, m, lum, warmth, strength)
     k = float(np.clip((SAT / max(measure_saturation(o), 0.05)) ** 0.5, 0.90, 1.15))
     if abs(k - 1) > 0.02:
         f = o.astype(np.float32)
@@ -119,15 +116,15 @@ def grade(a, m=None, lum=None, chaud=0.0, force=1.0):
     return o
 
 
-def crop(n, a, m, rapport, cadre):
-    """The crop (x, y, width, height in pixels) of image a at aspect ratio `rapport`: the given `cadre`, otherwise centered on the masked subject."""
+def crop(n, a, m, aspect, frame):
+    """The crop (x, y, width, height in pixels) of image a at aspect ratio `aspect`: the given `frame`, otherwise centered on the masked subject."""
     h, w = a.shape[:2]
-    if cadre:
-        x, y, l = cadre
+    if frame:
+        x, y, l = frame
         l = l * w
-        return int(x * w), int(y * h), int(l), int(l / rapport)
-    l = min(w, h * rapport)
-    H = l / rapport
+        return int(x * w), int(y * h), int(l), int(l / aspect)
+    l = min(w, h * aspect)
+    H = l / aspect
     x, y = (w - l) / 2, (h - H) / 2
     if m is not None and m.mean() > 1:
         s = cv2.resize(m, (300, 300 * h // w), interpolation=cv2.INTER_AREA) > 100
@@ -140,27 +137,27 @@ def crop(n, a, m, rapport, cadre):
     return int(x), int(y), int(l), int(H)
 
 
-def prepare(n, cadre=None, rapport=16 / 9, L=4608, lum=None, chaud=0.0, force=1.0, plat=False):
-    """Prepare the layers of photo n once and return the prefix of their files in work/couches (see the module documentation)."""
-    key = hashlib.md5(json.dumps([str(n), cadre, round(rapport, 4), L, lum, chaud, force, plat, 8]).encode()).hexdigest()[:10]
+def prepare(n, frame=None, aspect=16 / 9, L=4608, lum=None, warmth=0.0, strength=1.0, flat=False):
+    """Prepare the layers of photo n once and return the prefix of their files in work/layers (see the module documentation)."""
+    key = hashlib.md5(json.dumps([str(n), frame, round(aspect, 4), L, lum, warmth, strength, flat, 8]).encode()).hexdigest()[:10]
     b = f"{C}/{str(n).replace(chr(47), chr(95))}_{key}"
     if os.path.exists(b + "_ok"):
         return b
     a = load(n)
     os.makedirs(C, exist_ok=True)
     m = mask(n, a.shape[:2])
-    x, y, w, h = crop(n, a, m, rapport, cadre)
+    x, y, w, h = crop(n, a, m, aspect, frame)
     x, y = max(0, min(x, a.shape[1] - w)), max(0, min(y, a.shape[0] - h))
     m0 = m
     a = a[y : y + h, x : x + w]
     m = None if m is None else m[y : y + h, x : x + w]
-    H = round(L / rapport / 2) * 2
+    H = round(L / aspect / 2) * 2
     it = cv2.INTER_AREA if w > L else cv2.INTER_LANCZOS4
     a = cv2.resize(a, (L, H), interpolation=it)
     m = None if m is None else cv2.resize(m, (L, H), interpolation=cv2.INTER_AREA if w > L else cv2.INTER_LINEAR)
-    a = grade(a, m, lum, chaud, force)
+    a = grade(a, m, lum, warmth, strength)
     a = cv2.addWeighted(a, 1.18, cv2.GaussianBlur(a, (0, 0), 1.4 * max(1, L / w)), -0.18, 0)
-    if not plat and m is not None and 0.004 < (m > 128).mean() < 0.80:
+    if not flat and m is not None and 0.004 < (m > 128).mean() < 0.80:
         T = cv2.dilate(cv2.resize(m, (L // 4, H // 4), interpolation=cv2.INTER_AREA), np.ones((9, 9), np.uint8))
         T = cv2.resize(T, (L, H), interpolation=cv2.INTER_LINEAR) > 10
         i = inpaint(a, T)

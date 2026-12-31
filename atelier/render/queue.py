@@ -8,7 +8,7 @@ Shared by every film and every terminal window. Two queues:
 The queue is guessed from the command, or forced with `ATELIER_QUEUE`. Turns are fair: first a film
 that has nothing running, then the oldest arrival. Jobs run at low priority.
 
-Watchdog: every 3 s, `probe` (swift/sonde.swift) measures the response time of the screen and of the
+Watchdog: every 3 s, `probe` (swift/probe.swift) measures the response time of the screen and of the
 graphics card, and `memory_pressure` the free memory. Too slow, or memory almost full: nothing starts,
 and the most recent job is stopped cleanly (exit code 75, measurements in the log). After a code 75:
 lighten the scene before running it again.
@@ -17,11 +17,20 @@ NEVER pause (SIGSTOP) a job on the graphics card, and never run two: that is wha
 in a row.
 
 Settings (environment variables): ATELIER_QUEUE (gpu | cpu), ATELIER_FILM (name used for fair turns),
-ATELIER_SEUIL (threshold in ms, 1500; setting it also disables the wait at start), ATELIER_REGISTRE
-and ATELIER_JOURNAL (shared registry and log files, in /tmp by default).
+ATELIER_THRESHOLD (threshold in ms, 1500; setting it also disables the wait at start), ATELIER_REGISTRY
+and ATELIER_LOG (shared registry and log files, in /tmp by default).
 
-The registry file keeps its original French keys ("attente" = waiting, "cours" = running) and queue
-names ("carte" = gpu, "calcul" = cpu): an older copy of Atelier may share it on the same machine.
+Sharing the queue with another program. The registry is a JSON file, {"waiting": [job…], "running": [job…]}
+with job = [arrival time, process id, film, queue], rewritten under a file lock. A program that keeps the
+same kind of registry under other words (another copy of this tool, say) shares the slots when this file
+describes its registry: `registry_format.json` in the cache folder (~/Library/Caches/atelier), or the file
+named by ATELIER_REGISTRY_FORMAT:
+
+    {"file": "/tmp/its_registry.json", "waiting": "its word", "running": "its word",
+     "queues": {"gpu": "its word", "cpu": "its word"}, "inside": "ITS_VARIABLE"}
+
+Every key is optional. `inside` is the environment variable that program sets for the jobs it starts: it is
+set and obeyed here too, so that a job of one queue never waits for a turn inside the other.
 """
 
 import fcntl
@@ -35,21 +44,37 @@ import time
 
 from atelier import paths
 
-SLOTS = {"carte": 1, "calcul": 2}
-QUEUE_NAMES = {"gpu": "carte", "cpu": "calcul", "carte": "carte", "calcul": "calcul"}
-REGISTRY = os.environ.get("ATELIER_REGISTRE", "/tmp/atelier_seul_registre.json")
-LOG = os.environ.get("ATELIER_JOURNAL", "/tmp/atelier_garde.log")
-THRESHOLD = float(os.environ.get("ATELIER_SEUIL", 1500))
+SLOTS = {"gpu": 1, "cpu": 2}
+
+
+def registry_format(path=None):
+    """The words of the registry file: ours, or those of the program the queue is shared with (see the top of the module)."""
+    words = {"file": "/tmp/atelier_queue_registry.json", "waiting": "waiting", "running": "running", "queues": {"gpu": "gpu", "cpu": "cpu"}, "inside": None}
+    path = path or os.environ.get("ATELIER_REGISTRY_FORMAT") or paths.CACHE + "/registry_format.json"
+    if os.path.isfile(path):
+        try:
+            given = json.load(open(path, encoding="utf-8"))
+        except ValueError as e:
+            raise SystemExit(f"{path} is not a readable JSON file: {e}") from None
+        words["queues"].update(given.pop("queues", {}))
+        words.update({k: v for k, v in given.items() if k in words})
+    return words
+
+
+FORMAT = registry_format()
+REGISTRY = os.environ.get("ATELIER_REGISTRY") or FORMAT["file"]
+LOG = os.environ.get("ATELIER_LOG", "/tmp/atelier_watchdog.log")
+THRESHOLD = float(os.environ.get("ATELIER_THRESHOLD", 1500))
 STOPPED_BY_WATCHDOG = 75
-_GPU = re.compile(r"blender|scenes\.py|prepare\.py|birefnet|detourer|cutout|masques|torch|passages|transitions", re.I)
+_GPU = re.compile(r"blender|scenes\.py|prepare\.py|birefnet|cutout|matte|masks|torch|transitions", re.I)
 
 
 def queue_of(command):
-    """The queue of a command: "carte" (gpu) if it loads the graphics card, otherwise "calcul" (cpu)."""
-    forced = os.environ.get("ATELIER_QUEUE") or os.environ.get("ATELIER_FILE")
+    """The queue of a command: "gpu" if it loads the graphics card, otherwise "cpu"."""
+    forced = os.environ.get("ATELIER_QUEUE")
     if forced:
-        return QUEUE_NAMES.get(forced, "calcul")
-    return "carte" if _GPU.search(command) else "calcul"
+        return forced if forced in SLOTS else "cpu"
+    return "gpu" if _GPU.search(command) else "cpu"
 
 
 def film_of(folder, command):
@@ -77,19 +102,20 @@ def registry(action, path=None):
             r = json.loads(f.read() or "{}")
         except ValueError:
             r = {}
-        r = {k: [(x + ["carte"])[:4] for x in r.get(k, []) if alive(x[1])] for k in ("attente", "cours")}
+        ours = {word: queue for queue, word in FORMAT["queues"].items()}  # a job without a queue, or of an unknown one, counts as gpu
+        r = {k: [x[:3] + [ours.get((x + [None])[3], "gpu")] for x in r.get(FORMAT[k], []) if alive(x[1])] for k in ("waiting", "running")}
         s = action(r)
         f.seek(0)
         f.truncate()
-        f.write(json.dumps(r))
+        f.write(json.dumps({FORMAT[k]: [x[:3] + [FORMAT["queues"].get(q, q) for q in (x + ["gpu"])[3:4]] for x in r[k]] for k in ("waiting", "running")}))
         f.flush()
         return s
 
 
 def whose_turn(r, queue):
     """The process id allowed to start in this queue, or None if it is full or empty."""
-    running = [x for x in r["cours"] if x[3] == queue]
-    waiting = sorted(x for x in r["attente"] if x[3] == queue)
+    running = [x for x in r["running"] if x[3] == queue]
+    waiting = sorted(x for x in r["waiting"] if x[3] == queue)
     if len(running) >= SLOTS[queue] or not waiting:
         return None
     busy_films = {x[2] for x in running}
@@ -98,8 +124,8 @@ def whose_turn(r, queue):
 
 def probe():
     """The measuring program, compiled once into the cache; None if Swift is not available."""
-    binary = paths.CACHE + "/sonde"
-    source = paths.SWIFT + "/sonde.swift"
+    binary = paths.CACHE + "/probe"
+    source = paths.SWIFT + "/probe.swift"
     if os.path.exists(binary) and (not os.path.exists(source) or os.path.getmtime(binary) >= os.path.getmtime(source)):
         return binary
     os.makedirs(paths.CACHE, exist_ok=True)
@@ -131,7 +157,9 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         raise SystemExit(__doc__)
-    if os.environ.get("ATELIER_DEDANS"):  # already inside the queue: run directly, otherwise we would wait for ourselves
+    if os.environ.get("ATELIER_INSIDE_QUEUE") or os.environ.get(
+        FORMAT["inside"] or "ATELIER_INSIDE_QUEUE"
+    ):  # already inside the queue: run directly, otherwise we would wait for ourselves
         os.execvp(argv[0], argv)
     me = os.getpid()
     command = " ".join(argv)
@@ -139,44 +167,42 @@ def main(argv=None):
     film = film_of(os.getcwd(), command)
     binary = probe()
     if binary is None:
-        print("reduced watchdog: sonde.swift could not be compiled (Xcode missing?), only memory is watched", flush=True)
+        print("reduced watchdog: probe.swift could not be compiled (Xcode missing?), only memory is watched", flush=True)
 
     def note(screen, gpu, free, word=""):
         with open(LOG, "a") as f:
-            f.write(
-                f"{time.strftime('%H:%M:%S')} {film} {'gpu' if queue == 'carte' else 'cpu'} screen {screen:.0f} ms, graphics card {gpu:.0f} ms, free memory {free} %{word}\n"
-            )
+            f.write(f"{time.strftime('%H:%M:%S')} {film} {queue} screen {screen:.0f} ms, graphics card {gpu:.0f} ms, free memory {free} %{word}\n")
 
     def take(r):
         if whose_turn(r, queue) != me:
             return False
-        r["attente"] = [x for x in r["attente"] if x[1] != me]
-        r["cours"].append([time.time(), me, film, queue])
+        r["waiting"] = [x for x in r["waiting"] if x[1] != me]
+        r["running"].append([time.time(), me, film, queue])
         return True
 
-    registry(lambda r: r["attente"].append([time.time(), me, film, queue]))
+    registry(lambda r: r["waiting"].append([time.time(), me, film, queue]))
     said = False
     while True:
         if registry(lambda r: whose_turn(r, queue) == me):
             screen, gpu, free = measure(binary)
-            if max(screen, gpu) < THRESHOLD / 2 and free >= 25 or "ATELIER_SEUIL" in os.environ:
+            if max(screen, gpu) < THRESHOLD / 2 and free >= 25 or "ATELIER_THRESHOLD" in os.environ:
                 if registry(take):
                     break
             else:
                 note(screen, gpu, free, " WAITING")
                 time.sleep(4)
         if not said:
-            print(f"queue '{'gpu' if queue == 'carte' else 'cpu'}' is busy, waiting", flush=True)
+            print(f"queue '{queue}' is busy, waiting", flush=True)
             said = True
         time.sleep(1)
 
-    env = dict(os.environ, ATELIER_DEDANS="1")
+    env = dict(os.environ, ATELIER_INSIDE_QUEUE="1", **({FORMAT["inside"]: "1"} if FORMAT["inside"] else {}))
     for k in ("OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS"):
         env.setdefault(k, "5")
     try:
         p = subprocess.Popen(argv, env=env, start_new_session=True, preexec_fn=lambda: os.nice(15))
     except OSError as e:
-        registry(lambda r: r.update(cours=[x for x in r["cours"] if x[1] != me]))
+        registry(lambda r: r.update(running=[x for x in r["running"] if x[1] != me]))
         raise SystemExit(f"command not found: {argv[0]} ({e.strerror})") from None
     slow = 0
     stopped = ""
@@ -197,7 +223,7 @@ def main(argv=None):
             bad = max(screen, gpu) > THRESHOLD or free < 12
             slow = slow + 1 if bad else 0
             note(screen, gpu, free, " SLOW" if bad else "")
-            if slow >= 2 and not stopped and (slow >= 4 or registry(lambda r: max(r["cours"])[1] == me)):
+            if slow >= 2 and not stopped and (slow >= 4 or registry(lambda r: max(r["running"])[1] == me)):
                 stopped = f"screen {screen:.0f} ms, graphics card {gpu:.0f} ms, free memory {free} %"
                 print("WATCHDOG: job stopped,", stopped, flush=True)
                 group(signal.SIGTERM)
@@ -206,7 +232,7 @@ def main(argv=None):
                 except subprocess.TimeoutExpired:
                     group(signal.SIGKILL)
     code = p.returncode
-    registry(lambda r: r.update(cours=[x for x in r["cours"] if x[1] != me]))
+    registry(lambda r: r.update(running=[x for x in r["running"] if x[1] != me]))
     sys.exit(STOPPED_BY_WATCHDOG if stopped else code if code >= 0 else 128 - code)
 
 

@@ -23,8 +23,9 @@ ENV = dict(
     os.environ,
     ATELIER_PROJECT=FILM,
     PYTHONPATH=ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""),
-    ATELIER_REGISTRE=_TMP + "/registre.json",
-    ATELIER_JOURNAL=_TMP + "/garde.log",
+    ATELIER_REGISTRY=_TMP + "/registry.json",
+    ATELIER_REGISTRY_FORMAT=_TMP + "/no_registry_format.json",  # the plain registry, whatever this machine shares its queue with
+    ATELIER_LOG=_TMP + "/watchdog.log",
 )
 ENV.pop("ATELIER_MONTAGE", None)
 
@@ -35,7 +36,7 @@ for f in os.listdir(HERE + "/montages"):
     if f.endswith(".py"):
         shutil.copy(f"{HERE}/montages/{f}", FILM)
 subprocess.run([sys.executable, "-m", "atelier.audio.rhythm"], cwd=FILM, env=ENV, check=True, capture_output=True)
-os.environ.update(ATELIER_PROJECT=FILM, ATELIER_REGISTRE=ENV["ATELIER_REGISTRE"], ATELIER_JOURNAL=ENV["ATELIER_JOURNAL"])
+os.environ.update(ATELIER_PROJECT=FILM, **{k: ENV[k] for k in ("ATELIER_REGISTRY", "ATELIER_REGISTRY_FORMAT", "ATELIER_LOG")})
 os.environ.pop("ATELIER_MONTAGE", None)
 
 import pytest  # noqa: E402

@@ -12,7 +12,7 @@ def framing(n, w, h, W, H):
     (the chin); the centre is lowered so that the faces sit in the upper part of the frame. Without faces in the
     index: the centre of the subject (`photos.subject`), zoom 1.12 at most.
     """
-    v = IDX.get(n, {}).get("visages") or []
+    v = IDX.get(n, {}).get("faces") or []
     fw, fh = min(1, W / H / (w / h)), min(1, (w / h) / (W / H))
     if not v:
         x, y, bw, bh = photos.subject(n)

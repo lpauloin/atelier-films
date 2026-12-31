@@ -94,21 +94,21 @@ def test_turned_keeps_the_size(film):
 
 
 def test_drawing_and_sticker(film):
-    """a transparent PNG of visuels/carte, and a cut-out photo of the film with its white edge; light_map reaches both under private names"""
+    """a transparent PNG of visuals/map, and a cut-out photo of the film with its white edge; light_map reaches both under private names"""
     from atelier.maps import light_map, markers
 
-    folder = film + "/visuels/carte"
+    folder = film + "/visuals/map"
     new_folder = not os.path.isdir(folder)
     os.makedirs(folder, exist_ok=True)
     art = np.zeros((60, 120, 4), np.uint8)
     cv2.circle(art, (60, 30), 25, (0, 200, 0, 255), -1)
-    cv2.imwrite(folder + "/essai_marqueur.png", art)
+    cv2.imwrite(folder + "/trial_marker.png", art)
     try:
-        colours, alpha = markers.drawing("essai_marqueur", 30)
+        colours, alpha = markers.drawing("trial_marker", 30)
         assert colours.shape == (30, 60, 3) and alpha.shape == (30, 60) and alpha[15, 30] == 255 and alpha[1, 1] == 0
-        assert markers.drawing("essai_marqueur", 30)[0] is colours, "kept in memory"
+        assert markers.drawing("trial_marker", 30)[0] is colours, "kept in memory"
     finally:
-        os.remove(folder + "/essai_marqueur.png")
+        os.remove(folder + "/trial_marker.png")
         if new_folder:
             os.rmdir(folder)
     with pytest.raises(FileNotFoundError, match="map drawing missing"):

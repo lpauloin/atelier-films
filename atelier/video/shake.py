@@ -9,12 +9,12 @@ movement of the image and the same movement smoothed over one second. A steady p
 at both ends of the clip, where the smoothing has nothing to lean on), a trembling hand does.
 
 Without `--video`, the tool reads `work/clips/catalogue.json` (written by `atelier videos`), compares each clip
-`work/clips/<name>.mp4` with its source, and writes `work/clips/tremblement.json`:
+`work/clips/<name>.mp4` with its source, and writes `work/clips/shake.json`:
 
     {"geyser": [6.3, 0.8], "canoe": [2.1, 2.4]}      name of the clip: [before, after], in pixels
 
 A clip that stabilization does not improve ("canoe" here) can be kept raw: put its name in
-`work/clips/brut.json` (a list), delete its .mp4 and run `atelier videos` again.
+`work/clips/raw.json` (a list), delete its .mp4 and run `atelier videos` again.
 """
 
 import argparse
@@ -58,17 +58,17 @@ def measure_clips(names=()):
     catalogue = ffmpeg.require_file(D + "/work/clips/catalogue.json", "catalogue of clips", "it is written by `atelier videos`")
     with open(catalogue, encoding="utf-8") as f:
         C = json.load(f)
-    unknown = sorted(set(names) - {c["nom"] for c in C})
+    unknown = sorted(set(names) - {c["name"] for c in C})
     if unknown:
         raise SystemExit(f"clip not in the catalogue: {', '.join(unknown)}")
     R = {}
     for c in C:
-        o = f"{D}/work/clips/{c['nom']}.mp4"
-        if not os.path.exists(o) or (names and c["nom"] not in names):
+        o = f"{D}/work/clips/{c['name']}.mp4"
+        if not os.path.exists(o) or (names and c["name"] not in names):
             continue
-        a = shake(read(D + "/" + c["source"], c["debut"], c["duree"]))
+        a = shake(read(D + "/" + c["source"], c["start"], c["duration"]))
         b = shake(read(o))
-        R[c["nom"]] = (round(a, 1), round(b, 1))
+        R[c["name"]] = (round(a, 1), round(b, 1))
     return R
 
 
@@ -84,7 +84,7 @@ def main(argv=None):
     R = measure_clips(a.names)
     if not R:
         raise SystemExit("no clip to measure: work/clips/ holds none of the clips asked for yet (`atelier videos` makes them)")
-    with open(D + "/work/clips/tremblement.json", "w") as f:
+    with open(D + "/work/clips/shake.json", "w") as f:
         json.dump(R, f)
     v = np.array(list(R.values()))
     print("mean shake before", round(float(v[:, 0].mean()), 1), "px -> after", round(float(v[:, 1].mean()), 1), "px")

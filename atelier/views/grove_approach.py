@@ -19,7 +19,7 @@ def _blend(A, B, m):
 
 
 class GroveApproach(staging.Staging):
-    """the camera moves forward through a grove of tall stalks, blurred by their distance; the photo, at the far end, grows to full frame. arrivee = fraction of the shot at which the photo is full frame; nb = number of stalks; graine = seed of their places"""
+    """the camera moves forward through a grove of tall stalks, blurred by their distance; the photo, at the far end, grows to full frame. arrival = fraction of the shot at which the photo is full frame; nb = number of stalks; seed = seed of their places"""
 
     haze = (34, 74, 48)  # the light between the stalks, behind the photo (BGR)
     kinds = 6  # how many different stalks `stalk` can draw
@@ -36,17 +36,17 @@ class GroveApproach(staging.Staging):
         p[..., :3] *= dark
         return p
 
-    def __init__(s, n, ancre=None, arrivee=0.74, nb=26, graine=5):
-        s.n, s.ancre, s.arr, s.nb, s.g = n, ancre, arrivee, nb, graine
+    def __init__(s, n, anchor=None, arrival=0.74, nb=26, seed=5):
+        s.n, s.anchor, s.arrival, s.nb, s.g = n, anchor, arrival, nb, seed
 
-    def image(s, t, d, W, H, dessous=None):
-        u = min(1.0, max(0.0, (t - 0.1) / (d * s.arr)))
+    def image(s, t, d, W, H, under=None):
+        u = min(1.0, max(0.0, (t - 0.1) / (d * s.arrival)))
         v = u * u * (3 - 2 * u) * 0.75 + u * 0.25
         r = np.random.default_rng(s.g)
         zc = v * 10.9
         a = s.read(s.n, int(max(W, H) * 1.4))
         cx, cy, _ = framing(s.n, a.shape[1] / a.shape[0])
-        cx, cy = s.ancre or (cx, cy)
+        cx, cy = s.anchor or (cx, cy)
         im = view(a, W, H, cx, cy, 1.0)
         s.check(s.n, cx, cy, 1.0, W, H)
         f = cv2.GaussianBlur(cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 5)

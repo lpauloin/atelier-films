@@ -30,7 +30,7 @@ PHOTOS = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
 def photo(film, name, long_side=480):
     """Return a demo photo as it is on disk, reduced to `long_side` pixels (BGR)."""
-    a = cv2.imread(f"{film}/originaux/{name}.jpg")
+    a = cv2.imread(f"{film}/originals/{name}.jpg")
     k = long_side / max(a.shape[:2])
     return cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
 
@@ -69,19 +69,19 @@ def textured(seed=3, width=1800, height=1200):
 def trial(film, tmp_path_factory):
     """A private copy of the demo film, with what the tools of this package need: a blurred photo, two halves of a photo, a textured photo."""
     folder = shutil.copytree(film, str(tmp_path_factory.mktemp("image") / "demo"))
-    blurred = cv2.GaussianBlur(cv2.imread(folder + "/originaux/DEMO_0003.jpg"), (0, 0), 9)
-    cv2.imwrite(folder + "/originaux/DEMO_0003.jpg", blurred, [cv2.IMWRITE_JPEG_QUALITY, 92])
-    whole = cv2.imread(folder + "/originaux/DEMO_0001.jpg")
-    cv2.imwrite(folder + "/originaux/PANO_left.jpg", whole[:, :1100], [cv2.IMWRITE_JPEG_QUALITY, 95])
-    cv2.imwrite(folder + "/originaux/PANO_right.jpg", whole[:, 700:], [cv2.IMWRITE_JPEG_QUALITY, 95])
-    cv2.imwrite(folder + "/originaux/TEXTURE.jpg", textured(), [cv2.IMWRITE_JPEG_QUALITY, 93])
+    blurred = cv2.GaussianBlur(cv2.imread(folder + "/originals/DEMO_0003.jpg"), (0, 0), 9)
+    cv2.imwrite(folder + "/originals/DEMO_0003.jpg", blurred, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    whole = cv2.imread(folder + "/originals/DEMO_0001.jpg")
+    cv2.imwrite(folder + "/originals/PANO_left.jpg", whole[:, :1100], [cv2.IMWRITE_JPEG_QUALITY, 95])
+    cv2.imwrite(folder + "/originals/PANO_right.jpg", whole[:, 700:], [cv2.IMWRITE_JPEG_QUALITY, 95])
+    cv2.imwrite(folder + "/originals/TEXTURE.jpg", textured(), [cv2.IMWRITE_JPEG_QUALITY, 93])
     return folder
 
 
 @pytest.fixture(scope="module")
 def bare(tmp_path_factory):
     folder = tmp_path_factory.mktemp("image_bare") / "bare"
-    (folder / "originaux").mkdir(parents=True)
+    (folder / "originals").mkdir(parents=True)
     return str(folder)
 
 
@@ -112,15 +112,15 @@ def image(path, flags=cv2.IMREAD_COLOR):
 
 @pytest.fixture
 def grade():
-    """The grading library, with the engine put back as it was: importing it plugs it into `photos.MIEUX`."""
-    before = photos.MIEUX
+    """The grading library, with the engine put back as it was: importing it plugs it into `photos.IMPROVE`."""
+    before = photos.IMPROVE
     module = importlib.import_module("atelier.image.grade")
 
     def clean():
         for settings in (module.MANUAL, module.STRENGTH, module.HAZE):
             settings.clear()
         module.measure.cache_clear()
-        photos.MIEUX = before
+        photos.IMPROVE = before
         photos.photo.cache_clear()
 
     clean()
@@ -135,7 +135,7 @@ def extra_photo(film, tmp_path, monkeypatch):
     def add(name, picture):
         path = str(tmp_path / (name + ".png"))
         cv2.imwrite(path, picture)
-        monkeypatch.setitem(photos.FICH, name, os.path.relpath(os.path.realpath(path), os.path.realpath(film + "/originaux")))
+        monkeypatch.setitem(photos.FILES, name, os.path.relpath(os.path.realpath(path), os.path.realpath(film + "/originals")))
         return name
 
     return add
@@ -171,10 +171,10 @@ def test_grading_plugs_itself_in(film, env):
     """Importing the module is all it takes: `photos.photo` then returns graded photos. In a process of its own, since it changes the engine."""
     code = (
         "from atelier.core import photos\n"
-        "assert photos.MIEUX is None\n"
+        "assert photos.IMPROVE is None\n"
         "before = photos.photo('DEMO_0001', 320).copy()\n"
         "from atelier.image import grade\n"
-        "assert photos.MIEUX is grade.grade\n"
+        "assert photos.IMPROVE is grade.grade\n"
         "after = photos.photo('DEMO_0001', 320)\n"
         "assert after.shape == before.shape and after.dtype == before.dtype\n"
         "assert abs(after.astype(int) - before).mean() > 2\n"
@@ -184,9 +184,9 @@ def test_grading_plugs_itself_in(film, env):
 
 
 def test_grading_fixture_leaves_the_engine_as_it_was(request):
-    before = photos.MIEUX
+    before = photos.IMPROVE
     module = request.getfixturevalue("grade")
-    assert photos.MIEUX is before and callable(module.grade)
+    assert photos.IMPROVE is before and callable(module.grade)
 
 
 def test_grading_output(film, grade):
@@ -285,7 +285,7 @@ def test_improve_same_look_at_all_sizes(film):
 
 
 def test_improve_firms_up_a_soft_photo(film, monkeypatch):
-    """A photo with a low sharpness score in work/net.json goes through the deconvolution."""
+    """A photo with a low sharpness score in work/sharp.json goes through the deconvolution."""
     a = photo(film, "DEMO_0001")
     monkeypatch.setattr(enhance, "_SCORES", [{"SOFT": 2.0, "SHARP": 12.0}])
     assert detail(enhance.improve(a, "SOFT")) > 1.5 * detail(enhance.improve(a, "SHARP"))
@@ -296,15 +296,15 @@ def test_improve_reads_the_scores_of_the_film(film, monkeypatch):
     monkeypatch.setattr(enhance, "_SCORES", [])
     scores = enhance._sharpness_scores()
     assert isinstance(scores, dict) and enhance._sharpness_scores() is scores, "read once"
-    if os.path.exists(film + "/work/net.json"):
-        assert set(scores) == {k.rsplit(".", 1)[0] for k in json.load(open(film + "/work/net.json"))}
+    if os.path.exists(film + "/work/subject_sharpness.json"):
+        assert set(scores) == {k.rsplit(".", 1)[0] for k in json.load(open(film + "/work/subject_sharpness.json"))}
     assert enhance._iso("DEMO_0001") == 0 and enhance._iso(None) == 0, "the demo index has no sensitivity"
 
 
 def test_improve_calls_the_skin_function_of_the_module(film, monkeypatch):
-    """Styles replace `enhance.peau` with their own function: `improve` must call that one."""
+    """Styles replace `enhance.soften_skin` with their own function: `improve` must call that one."""
     seen = []
-    monkeypatch.setattr(enhance, "peau", lambda o: seen.append(o.shape) or o)
+    monkeypatch.setattr(enhance, "soften_skin", lambda o: seen.append(o.shape) or o)
     enhance.improve(photo(film, "DEMO_0001", 240))
     assert seen == [(160, 240, 3)]
 
@@ -330,8 +330,8 @@ def test_deconvolve(film):
 
 
 def test_enhance_tool(trial, run):
-    assert "work/ameliore_controle.jpg" in succeeded(run(trial, "enhance", "DEMO_0001", "DEMO_0002", "DEMO_0004"))
-    sheet = image(trial + "/work/ameliore_controle.jpg")
+    assert "work/enhanced_check.jpg" in succeeded(run(trial, "enhance", "DEMO_0001", "DEMO_0002", "DEMO_0004"))
+    sheet = image(trial + "/work/enhanced_check.jpg")
     assert sheet.shape == (2 * 480, 2 * 2 * 640, 3), "before | after, two photos per row"
     assert sheet[:480, :640].std() > 10 and sheet[:480, 640:1280].std() > 10 and sheet[480:, 1280:].mean() < 2, "three photos: the fourth place is black"
     failed(run(trial, "enhance", "DEMO_0001", "NOWHERE"), "unknown photo: NOWHERE")
@@ -378,16 +378,16 @@ def test_film_look_same_at_all_sizes(film):
 
 
 def test_film_look_tool(trial, run):
-    assert succeeded(run(trial, "film_look", "originaux/DEMO_0001.jpg", "work/look.jpg")) == ""
+    assert succeeded(run(trial, "film_look", "originals/DEMO_0001.jpg", "work/look.jpg")) == ""
     o = image(trial + "/work/look.jpg")
     assert o.shape == (1200, 1800, 3)
-    expected = film_look.film_look(cv2.imread(trial + "/originaux/DEMO_0001.jpg"))
+    expected = film_look.film_look(cv2.imread(trial + "/originals/DEMO_0001.jpg"))
     assert np.abs(o.astype(int) - expected).mean() < 2, "the tool writes what the library computes (within JPEG)"
-    succeeded(run(trial, "film_look", "originaux/DEMO_0001.jpg", "work/look.png", "--strength", "0.3"))
-    assert np.array_equal(image(trial + "/work/look.png"), film_look.film_look(cv2.imread(trial + "/originaux/DEMO_0001.jpg"), 0.3))
-    failed(run(trial, "film_look", "originaux/NOWHERE.jpg", "work/look.jpg"), "image not found", "NOWHERE")
-    failed(run(trial, "film_look", "originaux/DEMO_0001.jpg", "no_such_folder/look.jpg"), "cannot write")
-    failed(run(trial, "film_look", "originaux/DEMO_0001.jpg"), "usage: atelier film_look")
+    succeeded(run(trial, "film_look", "originals/DEMO_0001.jpg", "work/look.png", "--strength", "0.3"))
+    assert np.array_equal(image(trial + "/work/look.png"), film_look.film_look(cv2.imread(trial + "/originals/DEMO_0001.jpg"), 0.3))
+    failed(run(trial, "film_look", "originals/NOWHERE.jpg", "work/look.jpg"), "image not found", "NOWHERE")
+    failed(run(trial, "film_look", "originals/DEMO_0001.jpg", "no_such_folder/look.jpg"), "cannot write")
+    failed(run(trial, "film_look", "originals/DEMO_0001.jpg"), "usage: atelier film_look")
 
 
 # ---------------------------------------------------------------- gilding
@@ -447,12 +447,12 @@ def test_gild_same_at_all_sizes(film):
 def test_sharpness(trial, run):
     out = succeeded(run(trial, "sharpness"))
     assert "sharpness: median" in out and "12 photos" in out
-    scores = json.load(open(trial + "/work/nettete.json"))
-    assert sorted(scores) == [n + ".jpg" for n in PHOTOS], "the photos of the index, not every file of originaux/"
+    scores = json.load(open(trial + "/work/sharpness.json"))
+    assert sorted(scores) == [n + ".jpg" for n in PHOTOS], "the photos of the index, not every file of originals/"
     assert all(v > 0 for v in scores.values())
     assert min(scores, key=scores.get) == "DEMO_0003.jpg", "the blurred photo has the lowest score"
     assert scores["DEMO_0003.jpg"] < 0.5 * sorted(scores.values())[1]
-    sheet = image(trial + "/work/floues_controle.jpg")
+    sheet = image(trial + "/work/blurred_check.jpg")
     assert sheet.shape[1] == 10 * 256 and sheet.shape[0] % 190 == 0, "a small film used to crash here: the last row is now padded"
     assert sheet[:171, :256].std() > 5
 
@@ -478,8 +478,8 @@ def test_panorama(trial, run):
     """Two overlapping halves of a demo photo are put back together."""
     out = succeeded(run(trial, "panorama", "pano.jpg", "PANO_left.jpg", "PANO_right.jpg"))
     assert out.startswith("pano.jpg ")
-    pano = image(trial + "/visuels/pano.jpg")
-    whole = cv2.imread(trial + "/originaux/DEMO_0001.jpg")
+    pano = image(trial + "/visuals/pano.jpg")
+    whole = cv2.imread(trial + "/originals/DEMO_0001.jpg")
     assert abs(pano.shape[1] - 1800) < 60 and abs(pano.shape[0] - 1200) < 60, "the size of the whole photo, within the cropping"
     assert (pano.sum(2) < 12).mean() < 0.002, "no black border left"
     assert np.abs(reduced(pano) - reduced(whole)).mean() < 6, "it looks like the whole photo"
@@ -490,7 +490,7 @@ def test_panorama_errors(trial, run):
     failed(run(trial, "panorama", "pano.jpg", "PANO_left.jpg"), "at least two")
     failed(run(trial, "panorama", "pano.jpg", "PANO_left.jpg", "NOWHERE.jpg"), "photo not found", "NOWHERE.jpg")
     failed(run(trial, "panorama", "fail.jpg", "DEMO_0001.jpg", "DEMO_0002.jpg"), "stitching failed")
-    assert not os.path.exists(trial + "/visuels/fail.jpg")
+    assert not os.path.exists(trial + "/visuals/fail.jpg")
 
 
 def test_panorama_crop():
@@ -528,7 +528,7 @@ def test_lettering(tmp_path, capsys):
     assert (v[:half, 2] >= 0).all() and v[:half, 2].max() > 0.02, "the engraved front rises towards the middle of the strokes"
     assert (v[half:, 2] == np.float32(-0.2)).all() and np.array_equal(v[:half, :2], v[half:, :2]), "the back is flat, under the front"
     assert f[:front].max() < half, "the first faces are those of the front"
-    assert float(mesh["large"]) == pytest.approx(width) and 1.5 < width < 3
+    assert float(mesh["width"]) == pytest.approx(width) and 1.5 < width < 3
     assert v[:, 1].max() == pytest.approx(1.0, abs=0.06) and abs(v[:, 1].min()) < 0.06, "a capital is 1 high and stands on the baseline"
     assert abs(v[:, 0].min() + v[:, 0].max()) < 0.2, "the word is centred"
 
@@ -550,7 +550,7 @@ def test_lettering_weight(tmp_path):
 
 def test_lettering_tool(trial, run):
     assert "TOP points" in succeeded(run(trial, "lettering", "TOP", "work/title.npz", "700", "120"))
-    assert set(np.load(trial + "/work/title.npz").files) == {"v", "f", "nf", "large"}
+    assert set(np.load(trial + "/work/title.npz").files) == {"v", "f", "nf", "width"}
     failed(run(trial, "lettering", " ", "work/empty.npz"), "empty")
     failed(run(trial, "lettering", "TOP", "work/tiny.npz", "900", "10"), "PIXELS")
     failed(run(trial, "lettering", "TOP"), "usage: atelier lettering")
@@ -579,15 +579,15 @@ def test_background_same_at_all_sizes():
 
 
 def test_plain_backdrop_tool(trial, run):
-    assert "visuels/depot.png 640 x 360" in succeeded(run(trial, "plain_backdrop", "--width", "640"))
-    assert np.array_equal(image(trial + "/visuels/depot.png"), plain_backdrop.background(640))
-    assert image(trial + "/work/fond_sobre.jpg").shape == (720, 1280, 3)
+    assert "visuals/depot.png 640 x 360" in succeeded(run(trial, "plain_backdrop", "--width", "640"))
+    assert np.array_equal(image(trial + "/visuals/depot.png"), plain_backdrop.background(640))
+    assert image(trial + "/work/plain_backdrop.jpg").shape == (720, 1280, 3)
     succeeded(run(trial, "plain_backdrop", "night.png", "--width", "320", "--seed", "5"))
-    assert image(trial + "/visuels/night.png").shape == (180, 320, 3)
+    assert image(trial + "/visuals/night.png").shape == (180, 320, 3)
     failed(run(trial, "plain_backdrop", "--width", "100"), "--width")
     failed(run(trial, "plain_backdrop", "night.xyz", "--width", "320"), "cannot write")
-    os.remove(trial + "/visuels/depot.png")
-    os.remove(trial + "/visuels/night.png")
+    os.remove(trial + "/visuals/depot.png")
+    os.remove(trial + "/visuals/night.png")
 
 
 # ---------------------------------------------------------------- split_visuals: cutting a sheet of illustrations
@@ -602,26 +602,26 @@ def test_split_visuals(trial, run):
     cv2.ellipse(sheet, (800, 1150), (420, 220), 15, 0, 360, (150, 60, 30), -1, cv2.LINE_AA)
     cv2.circle(sheet, (2700, 1450), 40, (250, 250, 255), -1, cv2.LINE_AA)  # the mark of an image generator, bottom right
     cv2.circle(sheet, (1500, 1300), 30, (0, 0, 255), -1)  # a crumb
-    cv2.imwrite(trial + "/visuels/animals.png", sheet)
+    cv2.imwrite(trial + "/visuals/animals.png", sheet)
     try:
         assert "3 elements" in succeeded(run(trial, "split_visuals", "animals.png"))
-        files = sorted(os.listdir(trial + "/visuels/el"))
+        files = sorted(os.listdir(trial + "/visuals/el"))
         assert files == ["animals_0.png", "animals_1.png", "animals_2.png"], "the mark and the crumb are left out"
-        disc, square, oval = (image(f"{trial}/visuels/el/{f}", cv2.IMREAD_UNCHANGED) for f in files)
+        disc, square, oval = (image(f"{trial}/visuals/el/{f}", cv2.IMREAD_UNCHANGED) for f in files)
         assert disc.shape[2] == 4 and 2 * 520 < disc.shape[0] < 2 * 570 and 2 * 520 < disc.shape[1] < 2 * 570, "enlarged twice, with a small margin"
         assert disc[5, 5, 3] == 0 and disc[disc.shape[0] // 2, disc.shape[1] // 2, 3] == 255, "transparent corner, opaque light centre"
         assert tuple(disc[disc.shape[0] // 2, 150, :3]) == pytest.approx((40, 60, 200), abs=3)
         assert square.shape[1] > square.shape[0] and oval.shape[1] > 1.5 * oval.shape[0], "sorted by row, then from left to right"
         assert image(trial + "/work/elements.jpg").shape == (320, 6 * 320, 3)
-        assert "3 elements" in succeeded(run(trial, "split_visuals")), "without argument: every sheet of visuels/"
+        assert "3 elements" in succeeded(run(trial, "split_visuals")), "without argument: every sheet of visuals/"
         failed(run(trial, "split_visuals", "nothing.png"), "sheet not found")
-        cv2.imwrite(trial + "/visuels/plain.png", np.full((600, 800, 3), 128, np.uint8))
+        cv2.imwrite(trial + "/visuals/plain.png", np.full((600, 800, 3), 128, np.uint8))
         failed(run(trial, "split_visuals", "plain.png"), "no element found")
     finally:
         for f in ("animals.png", "plain.png"):
-            if os.path.exists(f"{trial}/visuels/{f}"):
-                os.remove(f"{trial}/visuels/{f}")
-        shutil.rmtree(trial + "/visuels/el", ignore_errors=True)
+            if os.path.exists(f"{trial}/visuals/{f}"):
+                os.remove(f"{trial}/visuals/{f}")
+        shutil.rmtree(trial + "/visuals/el", ignore_errors=True)
 
 
 # ---------------------------------------------------------------- extend: a photo extended by an AI
@@ -629,20 +629,20 @@ def test_split_visuals(trial, run):
 
 def test_extend(trial, run):
     """The "AI" image is the photo at half size inside a mirrored surround with a colour cast: the real pixels come back at full size."""
-    original = cv2.imread(trial + "/originaux/TEXTURE.jpg")
+    original = cv2.imread(trial + "/originals/TEXTURE.jpg")
     half = cv2.resize(original, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
     extended = cv2.copyMakeBorder(half, 120, 260, 300, 300, cv2.BORDER_REFLECT)
     cv2.imwrite(trial + "/work/ai.png", np.clip(extended.astype(np.float32) * [1.06, 1.0, 0.95], 0, 255).astype(np.uint8))
     out = succeeded(run(trial, "extend", "TEXTURE", "work/ai.png"))
     assert "matching points" in out and "60 % of the width" in out
-    long = image(trial + "/visuels/TEXTURE_long.png")
+    long = image(trial + "/visuals/TEXTURE_long.png")
     assert abs(long.shape[1] - 3000) <= 6 and abs(long.shape[0] - int(1960 * 0.83)) <= 6, "the AI image at the scale of the original, its bottom cut off"
     middle = long[240 + 100 : 240 + 1100, 600 + 100 : 600 + 1700].astype(int)
     expected = enhance.improve(original, "TEXTURE")[100:1100, 100:1700]
     assert np.abs(middle - expected).mean() < 3, "the middle is the real photo, as `enhance` shows it"
     succeeded(run(trial, "extend", "TEXTURE", "work/ai.png", "--keep", "1"))
-    assert abs(image(trial + "/visuels/TEXTURE_long.png").shape[0] - 1960) <= 6
-    os.remove(trial + "/visuels/TEXTURE_long.png")
+    assert abs(image(trial + "/visuals/TEXTURE_long.png").shape[0] - 1960) <= 6
+    os.remove(trial + "/visuals/TEXTURE_long.png")
 
 
 def test_extend_errors(trial, run):
@@ -651,4 +651,4 @@ def test_extend_errors(trial, run):
     cv2.imwrite(trial + "/work/unrelated.png", np.full((600, 900, 3), 128, np.uint8))
     failed(run(trial, "extend", "TEXTURE", "work/unrelated.png"), "located")
     failed(run(trial, "extend", "TEXTURE", "work/unrelated.png", "--keep", "2"), "--keep")
-    assert not os.path.exists(trial + "/visuels/TEXTURE_long.png")
+    assert not os.path.exists(trial + "/visuals/TEXTURE_long.png")

@@ -1,6 +1,6 @@
 """lamba.py: the style of the Madagascar film — vibrant collage inspired by the lambahoany (flat colour, patterned border, title band), cutout stickers, painted lettering.
-Main views (functions returning a BGR image): carton (A, chapter card: flat colour, two friezes, painted title, illustrations), plein (B, full frame: image edge to edge inside a thin cream border, bottom band for the place name), collage (C: flat colour, one frieze at the bottom, cutout subjects as stickers).
-Building blocks: fond (the cloth with its patterned border), frise and bande (pattern strips), autocollant and poser (make and paste a sticker), tirage (photo laid down as a paper print), peint (painted sign lettering), element (cutout illustration), finir (paper grain over the finished image)."""
+Main views (functions returning a BGR image): carton (A, chapter card: flat colour, two friezes, painted title, illustrations), full (B, full frame: image edge to edge inside a thin cream border, bottom band for the place name), collage (C: flat colour, one frieze at the bottom, cutout subjects as stickers).
+Building blocks: fond (the cloth with its patterned border), frieze and bande (pattern strips), sticker and poser (make and paste a sticker), photo_print (photo laid down as a paper print), painted (painted sign lettering), element (cutout illustration), finish (paper grain over the finished image)."""
 
 import cv2, numpy as np, functools, math, os
 from PIL import Image, ImageDraw, ImageFont
@@ -10,22 +10,22 @@ from atelier.compose import paste, stickers
 from atelier.textures import cloth
 
 # palette (BGR): laterite, mango, lagoon, indigo, leaf, paper
-LAT, MAN, LAG, IND, FEU, PAP, NOI = (46, 87, 226), (40, 190, 250), (170, 170, 30), (110, 45, 38), (80, 140, 40), (228, 240, 246), (30, 24, 22)
+LATERITE, MANGO, LAGOON, IND, LEAF_GREEN, PAP, BLK = (46, 87, 226), (40, 190, 250), (170, 170, 30), (110, 45, 38), (80, 140, 40), (228, 240, 246), (30, 24, 22)
 
 
-police = glyphs.named_font  # police(t, nom="phosphate"): the system font `nom` ("phosphate" or "din") at t pixels
+font = glyphs.named_font  # font(t, name="phosphate"): the system font `name` ("phosphate" or "din") at t pixels
 
 
-papier = cloth.weave_grain  # paper/fabric grain: slightly multiplies the image
+paper_stock = cloth.weave_grain  # paper/fabric grain: slightly multiplies the image
 
 
-def frise(W, h, c1, c2, c3, motif=0, pas=None):
+def frieze(W, h, c1, c2, c3, motif=0, step=None):
     """strip of geometric patterns (diamonds, chevrons, teeth) in the manner of lamba cloth / Zafimaniry woodcarving"""
-    pas = pas or h
+    step = step or h
     S = 3
     o = np.zeros((h * S, W * S, 3), np.uint8)
     o[:] = c1
-    hh, p = h * S, pas * S
+    hh, p = h * S, step * S
     for i in range(-1, W * S // p + 2):
         x = i * p
         if motif == 0:
@@ -43,15 +43,15 @@ def frise(W, h, c1, c2, c3, motif=0, pas=None):
 
 
 @functools.lru_cache(16)
-def fond(W, H, coul=LAT, bord=IND, acc=MAN, motif=0):
+def background(W, H, colour=LATERITE, border=IND, acc=MANGO, motif=0):
     """the cloth: flat colour + patterned border on all four sides + thin rule"""
     o = np.zeros((H, W, 3), np.uint8)
-    o[:] = coul
+    o[:] = colour
     b = int(H * 0.075)
-    f = frise(W, b, bord, acc, PAP, motif)
+    f = frieze(W, b, border, acc, PAP, motif)
     o[:b] = f
     o[H - b :] = f[::-1]
-    fv = cv2.rotate(frise(H, b, bord, acc, PAP, motif), cv2.ROTATE_90_CLOCKWISE)
+    fv = cv2.rotate(frieze(H, b, border, acc, PAP, motif), cv2.ROTATE_90_CLOCKWISE)
     o[:, :b] = fv
     o[:, W - b :] = fv[:, ::-1]
     for k in (0, 1):
@@ -59,11 +59,11 @@ def fond(W, H, coul=LAT, bord=IND, acc=MAN, motif=0):
             o,
             (b + int(H * 0.012) * (k + 1) * 0 + k * int(H * 0.016), b + k * int(H * 0.016)),
             (W - b - k * int(H * 0.016), H - b - k * int(H * 0.016)),
-            PAP if k == 0 else bord,
+            PAP if k == 0 else border,
             max(2, int(H * 0.005)),
         )
     # scattering of small tone-on-tone patterns
-    c2 = tuple(int(v * 0.88) for v in coul)
+    c2 = tuple(int(v * 0.88) for v in colour)
     p = int(H * 0.09)
     for j, y in enumerate(range(b + p, H - b - p // 2, p)):
         for x in range(b + p + (p // 2 if j % 2 else 0), W - b - p // 2, p):
@@ -71,29 +71,29 @@ def fond(W, H, coul=LAT, bord=IND, acc=MAN, motif=0):
     return o
 
 
-def autocollant(img, m, liseré=0.012, ombre=True):
+def sticker(img, m, edging=0.012, shadow=True):
     """cutout subject -> (premultiplied BGR, alpha) with a white scissor-cut border"""
-    return stickers.cut_out(img, m, liseré, PAP)
+    return stickers.cut_out(img, m, edging, PAP)
 
 
-def poser(o, st, cx, cy, haut, angle=0.0, ombre=0.45):
+def lay(o, st, cx, cy, height, angle=0.0, shadow=0.45):
     """pastes the sticker: centre (cx, cy) as fractions, height as a fraction of the image, angle in degrees"""
-    return paste.paste_sticker(o, st, cx, cy, haut, angle, ombre)
+    return paste.paste_sticker(o, st, cx, cy, height, angle, shadow)
 
 
-def tirage(o, img, x, y, w, angle=0.0, marge=0.03):
+def photo_print(o, img, x, y, w, angle=0.0, margin=0.03):
     """lays down a photo like a paper print (white margin, slight rotation, shadow); x, y = centre, w = width, as fractions"""
-    return stickers.lay_print(o, img, x, y, w, angle, marge, PAP)
+    return stickers.lay_print(o, img, x, y, w, angle, margin, PAP)
 
 
-def peint(o, txt, x, y, taille, coul=PAP, ombre=NOI, angle=0.0, nom="phosphate", contour=None):
+def painted(o, txt, x, y, size, colour=PAP, shadow=BLK, angle=0.0, name="phosphate", contour=None):
     """painted sign lettering: solid letters, hard offset shadow (no blur), optional outline"""
     H = o.shape[0]
-    st = glyphs.paint_sticker(txt, int(taille * H), coul, ombre, nom, contour)
-    return poser(o, st, x, y, st[1].shape[0] / H, angle, 0)
+    st = glyphs.paint_sticker(txt, int(size * H), colour, shadow, name, contour)
+    return lay(o, st, x, y, st[1].shape[0] / H, angle, 0)
 
 
-def finir(o):
+def finish(o):
     """the image seen through the grain of the cloth"""
     return cloth.grain_over(o)
 
@@ -103,10 +103,10 @@ PAP = (228, 240, 246)
 
 @functools.lru_cache(4)
 def _motif():
-    return cv2.imread(D + "/visuels/motifs/motif_lamba1.png")
+    return cv2.imread(D + "/visuals/motifs/motif_lamba1.png")
 
 
-def bande(W, h, k=0):
+def band(W, h, k=0):
     """a frieze taken from the generated pattern: k = 0 diamonds, 1 rosettes, 2 chevrons; repeated across the width"""
     m = _motif()
     H0 = m.shape[0]
@@ -118,85 +118,85 @@ def bande(W, h, k=0):
 
 
 @functools.lru_cache(64)
-def element(nom, lisere=0.03):
-    """cutout illustration (visuels/el/nom.png) -> sticker with a cream border"""
-    return stickers.from_cutout_image(cv2.imread(f"{D}/visuels/el/{nom}.png", cv2.IMREAD_UNCHANGED), lisere, PAP)
+def element(name, edging=0.03):
+    """cutout illustration (visuals/el/name.png) -> sticker with a cream border"""
+    return stickers.from_cutout_image(cv2.imread(f"{D}/visuals/el/{name}.png", cv2.IMREAD_UNCHANGED), edging, PAP)
 
 
-def carton(W, H, coul, titre, sous=None, els=(), k=0, ctitre=MAN):
+def title_card(W, H, colour, title, subtitle=None, elements=(), k=0, title_colour=MANGO):
     """(A) chapter card: flat colour, two friezes, painted title, illustrations; els = [(name, cx, cy, height, angle)]"""
     o = np.zeros((H, W, 3), np.uint8)
-    o[:] = coul
+    o[:] = colour
     b = int(H * 0.11)
-    f = bande(W, b, k)
+    f = band(W, b, k)
     o[:b] = f
     o[H - b :] = f[::-1]
     g = max(3, int(H * 0.008))
     o[b : b + g] = PAP
     o[H - b - g : H - b] = PAP
-    for n, cx, cy, hh, an in els:
-        o = poser(o, element(n), cx, cy, hh, an, 0.35)
-    o = peint(o, titre, 0.5 if not els else 0.36, 0.47, 0.17, ctitre, NOI)
-    if sous:
-        o = peint(o, sous, 0.5 if not els else 0.36, 0.62, 0.05, PAP, None, 0.0, "din")
+    for n, cx, cy, hh, an in elements:
+        o = lay(o, element(n), cx, cy, hh, an, 0.35)
+    o = painted(o, title, 0.5 if not elements else 0.36, 0.47, 0.17, title_colour, BLK)
+    if subtitle:
+        o = painted(o, subtitle, 0.5 if not elements else 0.36, 0.62, 0.05, PAP, None, 0.0, "din")
     return o
 
 
-def plein(img, W, H, lieu=None, coul=IND, marge=0.022):
+def full(img, W, H, place=None, colour=IND, margin=0.022):
     """(B) full frame: image edge to edge inside a thin cream border; bottom band for the place name"""
     o = np.zeros((H, W, 3), np.uint8)
     o[:] = PAP
-    m = int(marge * H)
+    m = int(margin * H)
     h, w = img.shape[:2]
     e = max((W - 2 * m) / w, (H - 2 * m) / h)
     a = cv2.resize(img, None, fx=e, fy=e, interpolation=cv2.INTER_AREA if e < 1 else cv2.INTER_LANCZOS4)
     y = (a.shape[0] - (H - 2 * m)) // 2
     x = (a.shape[1] - (W - 2 * m)) // 2
     o[m : H - m, m : W - m] = a[y : y + H - 2 * m, x : x + W - 2 * m]
-    if lieu:
+    if place:
         T = int(H * 0.052)
-        f = police(T, "din")
-        tw = int(f.getlength(lieu))
+        f = font(T, "din")
+        tw = int(f.getlength(place))
         bw, bh = tw + int(T * 1.6), int(T * 1.55)
         x0, y0 = int(W * 0.045), H - m - int(H * 0.05) - bh
-        cv2.rectangle(o, (x0 + int(T * 0.12), y0 + int(T * 0.12)), (x0 + bw + int(T * 0.12), y0 + bh + int(T * 0.12)), NOI, -1)
-        cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), coul, -1)
+        cv2.rectangle(o, (x0 + int(T * 0.12), y0 + int(T * 0.12)), (x0 + bw + int(T * 0.12), y0 + bh + int(T * 0.12)), BLK, -1)
+        cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), colour, -1)
         cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), PAP, max(2, int(T * 0.07)))
         im = Image.fromarray(o[..., ::-1])
-        ImageDraw.Draw(im).text((x0 + bw // 2, y0 + bh // 2 + int(T * 0.06)), lieu, (246, 240, 228), font=f, anchor="mm")
+        ImageDraw.Draw(im).text((x0 + bw // 2, y0 + bh // 2 + int(T * 0.06)), place, (246, 240, 228), font=f, anchor="mm")
         o = np.array(im)[..., ::-1].copy()
     return o
 
 
-def collage(W, H, coul, sujets, titre=None, k=1):
-    """(C) collage: flat colour + one frieze at the bottom + cutout subjects (stickers); sujets = [(sticker, cx, cy, height, angle)]"""
+def collage(W, H, colour, subjects, title=None, k=1):
+    """(C) collage: flat colour + one frieze at the bottom + cutout subjects (stickers); subjects = [(sticker, cx, cy, height, angle)]"""
     o = np.zeros((H, W, 3), np.uint8)
-    o[:] = coul
+    o[:] = colour
     b = int(H * 0.09)
-    o[H - b :] = bande(W, b, k)
+    o[H - b :] = band(W, b, k)
     o[H - b - max(3, int(H * 0.008)) : H - b] = PAP
-    for st, cx, cy, hh, an in sujets:
-        o = poser(o, st, cx, cy, hh, an, 0.4)
-    if titre:
-        o = peint(o, titre[0], titre[1], titre[2], titre[3], MAN if coul != MAN else IND, NOI)
+    for st, cx, cy, hh, an in subjects:
+        o = lay(o, st, cx, cy, hh, an, 0.4)
+    if title:
+        o = painted(o, title[0], title[1], title[2], title[3], MANGO if colour != MANGO else IND, BLK)
     return o
 
 
 if __name__ == "__main__":
     W, H = 1920, 1080
-    L = lambda n: cv2.imread(f"{D}/originaux/{n}.jpg")
-    Mq = lambda n: cv2.imread(f"{D}/work/masques/{n}.png", 0)
-    a = carton(W, H, LAT, "MADAGASCAR", "OCTOBRE 2012", [("planche1_0", 0.80, 0.52, 0.62, 0), ("planche1_2", 0.66, 0.68, 0.30, 0)])
-    b = plein(L("ANT_DSC_1006"), W, H, "SUR LA PISTE DE TSIROANOMANDIDY")
+    L = lambda n: cv2.imread(f"{D}/originals/{n}.jpg")
+    Mq = lambda n: cv2.imread(f"{D}/work/masks/{n}.png", 0)
+    a = title_card(W, H, LATERITE, "MADAGASCAR", "OCTOBRE 2012", [("planche1_0", 0.80, 0.52, 0.62, 0), ("planche1_2", 0.66, 0.68, 0.30, 0)])
+    b = full(L("ANT_DSC_1006"), W, H, "SUR LA PISTE DE TSIROANOMANDIDY")
     c = collage(
         W,
         H,
-        LAG,
+        LAGOON,
         [
-            (autocollant(L("ANTr_DSC_1438"), Mq("ANTr_DSC_1438")), 0.30, 0.50, 0.74, -2.0),
-            (autocollant(L("ANT_DSC_1434"), Mq("ANT_DSC_1434")), 0.72, 0.52, 0.66, 2.0),
+            (sticker(L("ANTr_DSC_1438"), Mq("ANTr_DSC_1438")), 0.30, 0.50, 0.74, -2.0),
+            (sticker(L("ANT_DSC_1434"), Mq("ANT_DSC_1434")), 0.72, 0.52, 0.66, 2.0),
         ],
         ("TERRE ROUGE", 0.72, 0.12, 0.10),
     )
-    d = carton(W, H, IND, "BAOBABS", "MORONDAVA", [("paire_baobabs_cascade_0", 0.78, 0.50, 0.64, 0)], 1)
-    cv2.imwrite(D + "/work/style2.jpg", np.vstack([np.hstack([finir(a), finir(b)]), np.hstack([finir(c), finir(d)])]), [1, 90])
+    d = title_card(W, H, IND, "BAOBABS", "MORONDAVA", [("paire_baobabs_cascade_0", 0.78, 0.50, 0.64, 0)], 1)
+    cv2.imwrite(D + "/work/style2.jpg", np.vstack([np.hstack([finish(a), finish(b)]), np.hstack([finish(c), finish(d)])]), [1, 90])

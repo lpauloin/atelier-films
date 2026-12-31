@@ -41,7 +41,7 @@ def index_boxes(index):
     if not t:
         for line in open(index):
             d = json.loads(line)
-            t[os.path.splitext(d["f"])[0]] = (d.get("visages") or [], d.get("W", 1) >= d.get("H", 1), d.get("att") or [])
+            t[os.path.splitext(d["f"])[0]] = (d.get("faces") or [], d.get("W", 1) >= d.get("H", 1), d.get("attention") or [])
     return t
 
 
@@ -50,9 +50,9 @@ def boxes(n, size, kind, index):
 
     size = (width, height) of the photo as seen: when it no longer has the orientation it was analysed in, no box is returned.
     """
-    v, landscape, att = index_boxes(index).get(n, ([], True, []))
+    v, landscape, attention = index_boxes(index).get(n, ([], True, []))
     w, h = size
-    return [] if (w >= h) != landscape else (v if kind == "v" else att)
+    return [] if (w >= h) != landscape else (v if kind == "v" else attention)
 
 
 def subject(faces, attention):

@@ -37,13 +37,11 @@ Options of `RouteMap(stages, days, day, …)`:
 - `curve=0.10`: how much the legs are bent (0 = straight);
 - `labels`, `relief`, `decor`, `rivers`, `margin` (0.16 here), `paper` (True here): as for `LightMap`. The `decor`
   drawings are all there from the start.
-The former French names still work: `quand`, `pale`, `cotes` (with "d", "g", "h", "b"), `titre_en`, `courbe`, the
-day "tout", and the class name `Itineraire`.
 
-Data: the Natural Earth coastline in `data/cotes` (see `light_map`). The background is computed once per
+Data: the Natural Earth coastline in `data/coastlines` (see `light_map`). The background is computed once per
 image size, when the first image is drawn.
 
-The same idea with drawings, in the miniature style: `styles/kapa.py`, class `Trajet`.
+The same idea with drawings, in the miniature style: `styles/kapa.py`, class `Journey`.
 """
 
 import cv2
@@ -69,7 +67,7 @@ DOT_RADIUS, DOT_HALO_RADIUS, MOVING_DOT_RADIUS = 0.008, 0.013, 0.015
 
 POINTS_PER_LEG = 90
 NEVER = 9.0  # "time of appearance" of what does not appear during the shot (the drawing goes from 0 to 1)
-WHOLE_TRIP = ("all", "tout")  # values of `day` that show the whole trip
+WHOLE_TRIP = ("all",)  # values of `day` that show the whole trip
 SIDES = {"r": "d", "l": "g", "t": "h"}  # English side letters -> the French ones used below ("b" is the same)
 
 
@@ -81,12 +79,12 @@ def _cover(o, mask, colour, opacity):
 class RouteMap(LightMap):
     """the fixed map of a trip, where a dot draws the route of the day (or the whole route) as a dotted line"""
 
-    forme = "carte"  # kind of shot, read by the checks on the variety of shots
+    form = "map"  # kind of shot, read by the checks on the variety of shots
 
     def __init__(self, stages, days, day, when=(0.12, 0.62), faded=0.45, sides=None, title_at=(0.05, 0.11), curve=0.10, **options):
         if "paper" not in options:
             options.setdefault("paper", True)
-        if "marge" not in options:
+        if "margin" not in options:
             options.setdefault("margin", 0.16)
         LightMap.__init__(self, stages, "", **options)
         whole = isinstance(day, str) and day in WHOLE_TRIP
@@ -137,8 +135,8 @@ class RouteMap(LightMap):
             paste(o, b, g, int(p[0] - b.shape[1] / 2), int(p[1] - b.shape[0] / 2))
         for txt, (la, lo), *where in self.labels:
             p = T0([la], [lo])[0]
-            colour = SEA_INK if where and where[0] in ("sea", "mer") else COUNTRY_INK
-            o = write_text(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, "ital", coul=colour, inter=0.06)
+            colour = SEA_INK if where and where[0] == "sea" else COUNTRY_INK
+            o = write_text(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, "ital", colour=colour, spacing=0.06)
         return o
 
     def _prepare(self, W, H):
@@ -194,7 +192,7 @@ class RouteMap(LightMap):
         self._prepared = {(W, H): (faded, bright, when, L, q, lt)}  # a single size is kept: these images are heavy
         return self._prepared[W, H]
 
-    def image(self, t, d, W, H, dessous=None):
+    def image(self, t, d, W, H, under=None):
         """the image of the map t seconds after the start of a shot of d seconds, W x H pixels"""
         faded, bright, when, L, q, lt = self._prepare(W, H)
         u = min(1.0, t / max(d, 0.1))
@@ -211,5 +209,5 @@ class RouteMap(LightMap):
             x, y = self.title_at
             for txt, (font, size, dy) in zip(self.days[self.day][:3], DAY_TITLE):
                 if txt:
-                    o = write_text(o, txt, x, y + dy, size, font, coul=INK, inter=0.05 if font == "lum" else 0.0, centre=False)
+                    o = write_text(o, txt, x, y + dy, size, font, colour=INK, spacing=0.05 if font == "lum" else 0.0, centre=False)
         return o

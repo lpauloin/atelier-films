@@ -1,6 +1,6 @@
 """A subject brought out of its setting: the subject stays sharp, the setting softens and darkens behind it.
 
-Both views need the cut-out mask of the photo (work/masques/<n>.png, made by the sorting tools).
+Both views need the cut-out mask of the photo (work/masks/<n>.png, made by the sorting tools).
 
     LiftedSubject   two layers: the softened setting moves forward slowly, the cut-out subject a little faster
     SharpSubject    one layer, a clean tracking move that keeps the whole subject in frame; only the sharpness and
@@ -32,7 +32,7 @@ def cover(a, W, H, px, py, cx, cy, z):
 def soft_setting(n, L):
     """Photo `n` read at long side L: -> (the photo blurred and slightly darkened, its cut-out mask with a soft edge)."""
     a = photo(n, L)
-    m = cv2.imread(f"{D}/work/masques/{n}.png", 0)
+    m = cv2.imread(f"{D}/work/masks/{n}.png", 0)
     m = cv2.resize(m, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_LINEAR)
     m = cv2.GaussianBlur(m, (0, 0), L / 2200)
     f = cv2.GaussianBlur(a, (0, 0), L / 520)
@@ -42,14 +42,14 @@ def soft_setting(n, L):
 class LiftedSubject:
     """The subject stands out from its setting: setting softened and darkened, the subject moves forward slightly faster than it.
 
-    z = (start, end) zoom, capped so that no face is cropped unless `ancre` = (cx, cy) forces the centre; pas = seconds
-    of a beat (a small punch on the first beat of each bar). nom, sous, dit, cote, bas, k are for the look:
+    z = (start, end) zoom, capped so that no face is cropped unless `anchor` = (cx, cy) forces the centre; step = seconds
+    of a beat (a small punch on the first beat of each bar). name, subtitle, dit, side, bas, k are for the look:
     `finish(o)` grades the frame, `caption(o, t, d)` writes on it.
     """
 
-    def __init__(s, n, nom=None, sous=None, dit=None, z=(1.02, 1.07), k=0.85, pas=None, cote="g", ancre=None, bas=False):
-        s.bas = bas
-        s.n, s.nom, s.sous, s.dit, s.z, s.k, s.pas, s.cote, s.ancre = n, nom, sous, dit, z, k, pas, cote, ancre
+    def __init__(s, n, name=None, subtitle=None, said=None, z=(1.02, 1.07), k=0.85, step=None, side="g", anchor=None, bottom=False):
+        s.bottom = bottom
+        s.n, s.name, s.subtitle, s.said, s.z, s.k, s.step, s.side, s.anchor = n, name, subtitle, said, z, k, step, side, anchor
 
     def finish(s, o):
         return o
@@ -58,7 +58,7 @@ class LiftedSubject:
         return o
 
     def punch(s, t):
-        return easing.beat_punch(t, s.pas)
+        return easing.beat_punch(t, s.step)
 
     def setting(s, n, L):
         return soft_setting(n, L)
@@ -66,7 +66,7 @@ class LiftedSubject:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         L = int(max(W, H) * 1.5)
         a = photo(s.n, L)
         f, m = s.setting(s.n, L)
@@ -76,8 +76,8 @@ class LiftedSubject:
         cx, cy, zm = framing(s.n, w / h)
         z0, z1 = min(s.z[0], zm / 1.03), min(s.z[1], zm / 1.03)
         z0, z1 = max(1.0, z0), max(1.0, z1)
-        if s.ancre:
-            cx, cy = s.ancre
+        if s.anchor:
+            cx, cy = s.anchor
             z0, z1 = s.z
         zb = z0 + (z1 - z0) * u * 0.55
         zf = (z0 + (z1 - z0) * u + 0.010 * b) * 1.012
@@ -97,7 +97,7 @@ class LiftedSubject:
 @functools.lru_cache(8)
 def soft_mask(n, w, h):
     """The cut-out mask of photo `n` at w x h, slightly swollen and with a soft edge; None when the photo has no mask."""
-    m = cv2.imread(f"{D}/work/masques/{n}.png", 0)
+    m = cv2.imread(f"{D}/work/masks/{n}.png", 0)
     if m is None:
         return None
     m = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA)
@@ -116,37 +116,37 @@ class SharpSubject(engine.Slide):
     No layers sliding over one another: no halo and no hole around the subject. Same arguments as `engine.Slide`.
     """
 
-    def fenetres(s, ar, R):
+    def windows(s, ar, R):
         """the WHOLE subject stays in the frame from start to finish: it starts from the widest view and moves towards the subject without ever cutting it"""
-        m = cv2.imread(f"{D}/work/masques/{_name(s.n)}.png", 0)
+        m = cv2.imread(f"{D}/work/masks/{_name(s.n)}.png", 0)
         lm = min(1.0, R / ar)
         hf = lambda l: l * ar / R  # noqa: E731, E741
         if m is None:
-            return engine.Slide.fenetres(s, ar, R)
+            return engine.Slide.windows(s, ar, R)
         ys, xs = np.where(m > 128)
         H0, W0 = m.shape
         x0, x1, y0, y1 = xs.min() / W0, xs.max() / W0, ys.min() / H0, ys.max() / H0
         mg = 0.05
         bw, bh = x1 - x0 + 2 * mg, y1 - y0 + 2 * mg
 
-        def fen(l):  # noqa: E741
+        def visible_window(l):  # noqa: E741
             x = min(max((x0 + x1) / 2 - l / 2, 0.0), 1 - l)
             y = min(max((y0 + y1) / 2 - hf(l) / 2, 0.0), 1 - hf(l))
             return (x, y, l)
 
         l1 = min(lm, max(lm * 0.80, bw, bh * R / ar))
         l0 = min(lm, l1 * 1.14)
-        A, B = fen(l0), fen(l1)
+        A, B = visible_window(l0), visible_window(l1)
         if l0 - l1 < 0.02 * lm:
-            A, B = fen(lm), fen(lm * 0.97)  # the subject already fills the image: just a slight breath
-        return (A, B) if s.sens != "arriere" else (B, A)
+            A, B = visible_window(lm), visible_window(lm * 0.97)  # the subject already fills the image: just a slight breath
+        return (A, B) if s.direction != "back" else (B, A)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a = engine._layers(s.base(W, H))[0]
         h, w = a.shape[:2]
-        A, B = s.fenetres(w / h, W / H)
+        A, B = s.windows(w / h, W / H)
         u = min(1.0, t / max(d, 0.1))
-        q = engine._va(u) if d > 3.2 else 0.72 * ease_out(u, 2.6) + 0.28 * u
+        q = engine._ease_in_out(u) if d > 3.2 else 0.72 * ease_out(u, 2.6) + 0.28 * u
         x, y, l = (A[i] + (B[i] - A[i]) * q for i in range(3))  # noqa: E741
         S = W / (l * w)
         M = np.float32([[S, 0, -x * w * S], [0, S, -y * h * S]])

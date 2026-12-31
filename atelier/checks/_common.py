@@ -28,14 +28,14 @@ def argument_parser(name, documentation):
 
 
 def class_name(thing):
-    """Return the name of the class of a view or of a transition object, as montages know it: a class renamed to English keeps its former name (see `engine.class_key`)."""
+    """Return the name of the class of a view or of a transition object, as montages know it (see `engine.class_key`)."""
     from atelier.core import engine  # only here: the engine reads the film when it is imported
 
     return engine.class_key(thing)
 
 
 def transition_name(transition):
-    """Return the name of a transition: the word used in the montage, or the class name when it is an object (`transitions.Traverse()`)."""
+    """Return the name of a transition: the word used in the montage, or the class name when it is an object (`transitions.Through()`)."""
     return transition if isinstance(transition, str) else class_name(transition)
 
 

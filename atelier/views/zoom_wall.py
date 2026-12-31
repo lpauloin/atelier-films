@@ -17,12 +17,12 @@ def tile(n, w, h):
 
 
 @functools.lru_cache(2)
-def wall(noms, col, T, h, g, colour=(28, 62, 96)):
-    """The wall: the photos `noms` (a tuple) as tiles T x h in rows of `col`, g pixels apart, on `colour` (BGR)."""
-    nl = len(noms) // col
+def wall(names, col, T, h, g, colour=(28, 62, 96)):
+    """The wall: the photos `names` (a tuple) as tiles T x h in rows of `col`, g pixels apart, on `colour` (BGR)."""
+    nl = len(names) // col
     m = np.empty((nl * (h + g) + g, col * (T + g) + g, 3), np.uint8)
     m[:] = colour
-    for i, n in enumerate(noms):
+    for i, n in enumerate(names):
         y, x = g + (i // col) * (h + g), g + (i % col) * (T + g)
         m[y : y + h, x : x + T] = tile(n, T, h)
     return m
@@ -31,30 +31,30 @@ def wall(noms, col, T, h, g, colour=(28, 62, 96)):
 class ZoomWall:
     """Giant wall of photos: it starts on one full-screen photo, the camera pulls back to the whole wall, then dives into another.
 
-    noms = list ordered by rows of `col`; de, vers = indices (from, to).
+    names = list ordered by rows of `col`; de, towards = indices (from, to).
     """
 
     tile_size = (640, 360)  # of a thumbnail on the wall, in pixels of the wall
     gap = 14
     colour = (28, 62, 96)
 
-    def __init__(s, noms, col, de, vers):
-        s.noms, s.col, s.de, s.vers = noms, col, de, vers
+    def __init__(s, names, col, de, towards):
+        s.names, s.col, s.de, s.towards = names, col, de, towards
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         T, h = s.tile_size
         g = s.gap
-        m = wall(tuple(s.noms), s.col, T, h, g, s.colour)
+        m = wall(tuple(s.names), s.col, T, h, g, s.colour)
         MW, MH = m.shape[1], m.shape[0]
         u = t / d
         c = lambda i: (g + (i % s.col) * (T + g) + T / 2, g + (i // s.col) * (h + g) + h / 2)  # noqa: E731
         z0 = W / T
         zf = max(W / MW, H / MH) * 1.0
         a, b = smooth(u / 0.46), smooth((u - 0.56) / 0.44)
-        (x0, y0), (x1, y1) = c(s.de), c(s.vers)
+        (x0, y0), (x1, y1) = c(s.de), c(s.towards)
         X, Y = MW / 2, MH / 2
         if u < 0.51:
             z = z0 * (zf / z0) ** a
@@ -72,9 +72,9 @@ class ZoomWall:
             borderMode=cv2.BORDER_REPLICATE,
         )
         if z > 1.05:  # up close: the original photo, sharp, in place of its thumbnail
-            i = s.de if u < 0.51 else s.vers
+            i = s.de if u < 0.51 else s.towards
             cx, cy = c(i)
-            p = tile(s.noms[i], min(3840, W), min(2160, W * 9 // 16))
+            p = tile(s.names[i], min(3840, W), min(2160, W * 9 // 16))
             k = z * T / p.shape[1]
             M = np.float32([[k, 0, W / 2 + (cx - T / 2 - x) * z], [0, k, H / 2 + (cy - h / 2 - y) * z]])
             f = cv2.warpAffine(p, M, (W, H), flags=cv2.INTER_AREA if k < 0.7 else cv2.INTER_LINEAR)

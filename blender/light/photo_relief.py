@@ -1,7 +1,7 @@
 """photo_relief.py: photo projected onto 3D surfaces, depth seen by a moving camera; optional frozen confetti (wedding film C).
 Usage: blender -b --factory-startup -P photo_relief.py -- scenario.json out_dir 0,1,2… width height samples   (0,1,2… = the frames to render)
-Scenario: relief {couches (layers) [{img, masque, z, ap}], f}, cam [[x, y, z, yaw, pitch, zoom, dx, dy, aperture, focus distance]] per frame (meters, radians; y = toward the photo),
-  ambiance [one list [r, g, b] per frame for each layer] (share of the photo already visible), lumieres [{taille (size), rvb (rgb), traj [[x, y, z, watts, target x, y, z]]}], confettis {n, taille, temps [τ per frame], …}"""
+Scenario: relief {layers (layers) [{img, masque, z, ap}], f}, cam [[x, y, z, yaw, pitch, zoom, dx, dy, aperture, focus distance]] per frame (meters, radians; y = toward the photo),
+  ambience [one list [r, g, b] per frame for each layer] (share of the photo already visible), lights [{taille (size), rgb (rgb), path [[x, y, z, watts, target x, y, z]]}], confetti {n, taille, beats [τ per frame], …}"""
 
 import bpy, sys, os, json, math, time, numpy as np
 from mathutils import Vector
@@ -30,15 +30,15 @@ w = bpy.data.worlds.new("w")
 sc.world = w
 w.use_nodes = True
 bg = tr(w.node_tree.nodes, "BACKGROUND")
-bg.inputs[0].default_value = (*S.get("ciel", [0.0, 0.0, 0.0]), 1)
+bg.inputs[0].default_value = (*S.get("sky", [0.0, 0.0, 0.0]), 1)
 bg.inputs[1].default_value = 1.0
 AMB = []
-FON = []
+FADES = []
 R = S["relief"]
 F = R["f"]
 
 
-def matiere(c, i):
+def material(c, i):
     m = bpy.data.materials.new("m%d" % i)
     m.use_nodes = True
     nt = m.node_tree
@@ -48,7 +48,7 @@ def matiere(c, i):
     o = N.new("ShaderNodeOutputMaterial")
     t = N.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(c["img"])
-    t.extension = "MIRROR" if c.get("deborde") else "EXTEND"
+    t.extension = "MIRROR" if c.get("bleed") else "EXTEND"
     t.interpolation = "Cubic"
     e = N.new("ShaderNodeEmission")
     mu = N.new("ShaderNodeMix")
@@ -65,17 +65,17 @@ def matiere(c, i):
         fm.data_type = "RGBA"
         L(im, fm.inputs[6])
         L(t2.outputs[0], fm.inputs[7])
-        FON.append((fm.inputs[0], c["fondu"]))
+        FADES.append((fm.inputs[0], c["crossfade"]))
         im = fm.outputs[2]
     L(im, mu.inputs[6])
     L(mu.outputs[2], e.inputs[0])
     AMB.append(mu.inputs[7])
     s = e.outputs[0]
-    if S.get("lumieres"):
+    if S.get("lights"):
         d = N.new("ShaderNodeBsdfDiffuse")
         re = N.new("ShaderNodeMix")
         re.data_type = "RGBA"
-        re.inputs[0].default_value = 1 - c.get("recoit", 1.0)
+        re.inputs[0].default_value = 1 - c.get("receives", 1.0)
         re.inputs[7].default_value = (0, 0, 0, 1)
         L(im, re.inputs[6])
         L(re.outputs[2], d.inputs[0])
@@ -83,9 +83,9 @@ def matiere(c, i):
         L(e.outputs[0], ad.inputs[0])
         L(d.outputs[0], ad.inputs[1])
         s = ad.outputs[0]
-    if c["masque"]:
+    if c["mask"]:
         q = N.new("ShaderNodeTexImage")
-        q.image = bpy.data.images.load(c["masque"])
+        q.image = bpy.data.images.load(c["mask"])
         q.image.colorspace_settings.name = "Non-Color"
         q.extension = "EXTEND"
         tp = N.new("ShaderNodeBsdfTransparent")
@@ -101,14 +101,14 @@ def matiere(c, i):
 def surface(c, i):
     z = np.load(c["z"])
     h, w = z.shape
-    u, v = np.meshgrid(np.linspace(-c.get("deborde", 0), 1 + c.get("deborde", 0), w), np.linspace(-c.get("deborde", 0), 1 + c.get("deborde", 0), h))
+    u, v = np.meshgrid(np.linspace(-c.get("bleed", 0), 1 + c.get("bleed", 0), w), np.linspace(-c.get("bleed", 0), 1 + c.get("bleed", 0), h))
     X = (u - 0.5) / F * z
     Z = -(v - 0.5) / c["ap"] / F * z
     co = np.stack([X, z, Z], -1).reshape(-1, 3).astype(np.float32)
     n = np.arange(h * w).reshape(h, w)
     q = np.stack([n[1:, :-1], n[1:, 1:], n[:-1, 1:], n[:-1, :-1]], -1).reshape(-1, 4)
-    if c["masque"]:  # keeps only the useful mesh faces
-        im = bpy.data.images.load(c["masque"], check_existing=True)
+    if c["mask"]:  # keeps only the useful mesh faces
+        im = bpy.data.images.load(c["mask"], check_existing=True)
         iw, ih = im.size
         p = np.empty(iw * ih * im.channels, np.float32)
         im.pixels.foreach_get(p)
@@ -130,34 +130,34 @@ def surface(c, i):
     me.polygons.foreach_set("use_smooth", np.ones(len(q), bool))
     uv = np.stack([u, 1 - v], -1).reshape(-1, 2)[q.ravel()]
     me.uv_layers.new().data.foreach_set("uv", uv.astype(np.float32).ravel())
-    me.materials.append(matiere(c, i))
+    me.materials.append(material(c, i))
     o = bpy.data.objects.new("s%d" % i, me)
     sc.collection.objects.link(o)
     return o
 
 
-for i, c in enumerate(R["couches"]):
+for i, c in enumerate(R["layers"]):
     surface(c, i)
 LU = []
-for l in S.get("lumieres", []):
+for l in S.get("lights", []):
     d = bpy.data.lights.new("l", "AREA")
-    d.color = l["rvb"]
-    d.size = l["taille"]
+    d.color = l["rgb"]
+    d.size = l["size"]
     o = bpy.data.objects.new("l", d)
     sc.collection.objects.link(o)
     o.visible_camera = False
     LU.append((o, d, l))
 CF = None
-if S.get("confettis"):
-    C = S["confettis"]
-    g = np.random.default_rng(C.get("graine", 5))
+if S.get("confetti"):
+    C = S["confetti"]
+    g = np.random.default_rng(C.get("seed", 5))
     n = C["n"]
-    vu = C["volume"]  # volume = [x0, x1, y0, y1, z0, z1] occupied at the frozen moment
-    y = vu[2] + (vu[3] - vu[2]) * g.random(n) ** C.get("proche", 0.8)
-    P = np.stack([g.uniform(vu[0], vu[1], n) * (0.45 + 0.55 * y / vu[3]), y, g.uniform(vu[4], vu[5], n) * (0.45 + 0.55 * y / vu[3])], 1)
+    volume = C["volume"]  # volume = [x0, x1, y0, y1, z0, z1] occupied at the frozen moment
+    y = volume[2] + (volume[3] - volume[2]) * g.random(n) ** C.get("nearness", 0.8)
+    P = np.stack([g.uniform(volume[0], volume[1], n) * (0.45 + 0.55 * y / volume[3]), y, g.uniform(volume[4], volume[5], n) * (0.45 + 0.55 * y / volume[3])], 1)
     ch = np.array(S["cam"])[::5, :3]
-    P = P[np.min(np.linalg.norm(P[:, None] - ch[None], axis=2), 1) > C.get("marge", 0.28)]
-    for x, y, z, r in C.get("visages", []):  # nor in front of the designated people's faces (x, y, z, radius in meters), seen from every camera position
+    P = P[np.min(np.linalg.norm(P[:, None] - ch[None], axis=2), 1) > C.get("margin", 0.28)]
+    for x, y, z, r in C.get("faces", []):  # nor in front of the designated people's faces (x, y, z, radius in meters), seen from every camera position
         V = np.array([x, y, z])
         for q in ch:
             d = V - q
@@ -167,25 +167,25 @@ if S.get("confettis"):
             p_ = e @ d
             P = P[~((p_ > 0) & (p_ < l) & (np.linalg.norm(e - p_[:, None] * d, axis=1) < (r + 0.02) * p_ / l + 0.02))]
     n = len(P)  # never a confetti on the lens
-    SRC = np.array(C["canons"])[g.integers(0, len(C["canons"]), n)] + g.normal(0, 0.06, (n, 3))
+    SRC = np.array(C["cannons"])[g.integers(0, len(C["cannons"]), n)] + g.normal(0, 0.06, (n, 3))
     ROT = g.uniform(0, 6.28, (n, 3))
     OM = g.normal(0, 5.0, (n, 3))
     VT = g.uniform(0.55, 1.05, n)
     DV = g.normal(0, 0.16, (n, 2))
-    TA = C["taille"] * g.uniform(0.7, 1.3, n)
+    TA = C["size"] * g.uniform(0.7, 1.3, n)
     PH = g.uniform(0, 6.28, n)
     ms = []
-    for r, v, b, met in C["palette"]:
+    for r, v, b, metallic in C["palette"]:
         m = bpy.data.materials.new("c")
         m.use_nodes = True
         q = tr(m.node_tree.nodes, "BSDF_PRINCIPLED")
         q.inputs["Base Color"].default_value = (r, v, b, 1)
-        q.inputs["Metallic"].default_value = met
-        q.inputs["Roughness"].default_value = 0.32 if met else 0.55
+        q.inputs["Metallic"].default_value = metallic
+        q.inputs["Roughness"].default_value = 0.32 if metallic else 0.55
         q.inputs["Emission Color"].default_value = (r, v, b, 1)
-        q.inputs["Emission Strength"].default_value = C.get("clair", 0.18)
+        q.inputs["Emission Strength"].default_value = C.get("bright", 0.18)
         ms.append(m)
-    formes = []
+    forms = []
     for j, m in enumerate(ms):  # small, slightly curved sheet
         k = 5
         v = []
@@ -197,42 +197,42 @@ if S.get("confettis"):
         me.from_pydata(v, [], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(k - 1)])
         me.materials.append(m)
         me.polygons.foreach_set("use_smooth", [True] * (k - 1))
-        formes.append(me)
-    CF = [bpy.data.objects.new("c", formes[int(g.integers(0, len(formes)))]) for _ in range(n)]
+        forms.append(me)
+    CF = [bpy.data.objects.new("c", forms[int(g.integers(0, len(forms)))]) for _ in range(n)]
     for o in CF:
         sc.collection.objects.link(o)
     OB = []
-    if C.get("ombres"):  # soft shadow of the confetti on the photo just behind it: a dark double laid on the surface
-        im_ = bpy.data.images.load(C["ombres"], check_existing=True)
+    if C.get("shadows"):  # soft shadow of the confetti on the photo just behind it: a dark double laid on the surface
+        im_ = bpy.data.images.load(C["shadows"], check_existing=True)
         iw, ih = im_.size
         px = np.empty(iw * ih * 4, np.float32)
         im_.pixels.foreach_get(px)
         px = px.reshape(ih, iw, 4)[::-1, :, 0]
         ap_ = iw / ih
-        mo_ = bpy.data.materials.new("ombre")
+        mo_ = bpy.data.materials.new("shadow")
         mo_.use_nodes = True
         no_ = mo_.node_tree
         no_.nodes.clear()
         tn = no_.nodes.new("ShaderNodeBsdfTransparent")
         tn.inputs[0].default_value = (0.60, 0.58, 0.66, 1)
         no_.links.new(tn.outputs[0], no_.nodes.new("ShaderNodeOutputMaterial").inputs[0])
-        OB = [bpy.data.objects.new("o", f_.copy()) for f_ in formes for _ in range(0)]
-        fo_ = [f_.copy() for f_ in formes]
+        OB = [bpy.data.objects.new("o", f_.copy()) for f_ in forms for _ in range(0)]
+        fo_ = [f_.copy() for f_ in forms]
         for f_ in fo_:
             f_.materials.clear()
             f_.materials.append(mo_)
         OB = [bpy.data.objects.new("o", fo_[i_ % len(fo_)]) for i_ in range(n)]
         for o in OB:
             sc.collection.objects.link(o)
-    so = bpy.data.lights.new("soleil", "SUN")
-    so.energy = C.get("soleil", 3.4)
+    so = bpy.data.lights.new("sun", "SUN")
+    so.energy = C.get("sun", 3.4)
     so.angle = 0.05
     so.color = (1, 0.97, 0.92)
-    oo = bpy.data.objects.new("soleil", so)
+    oo = bpy.data.objects.new("sun", so)
     oo.rotation_euler = (math.radians(28), math.radians(-18), 0)
     sc.collection.objects.link(oo)
 
-    def confettis(tau):
+    def confetti(tau):
         """0 to 1: burst slowed by the air up to the frozen position; beyond: slow spinning fall"""
         t = max(0.0, tau)
         k = (1 - math.exp(-4.2 * min(t, 1.0))) / (1 - math.exp(-4.2))
@@ -241,10 +241,10 @@ if S.get("confettis"):
         q[:, 2] += 0.35 * math.sin(math.pi * k) * (1 - k)
         q[:, 0] += DV[:, 0] * s + 0.10 * np.sin(2.4 * s + PH) - 0.10 * np.sin(PH)
         q[:, 1] += DV[:, 1] * s
-        q[:, 1] -= C.get("vers", 0.0) * s
+        q[:, 1] -= C.get("towards", 0.0) * s
         q[:, 2] -= VT * s * (1 - 0.5 * math.exp(-1.5 * s))
         r = ROT + OM * (0.55 * t)
-        e = TA * min(1.0, t * 9) * min(1.0, max(0.0, C.get("fin", 99) - tau) * 1.6)
+        e = TA * min(1.0, t * 9) * min(1.0, max(0.0, C.get("end", 99) - tau) * 1.6)
         for o, x, y, z in zip(CF, q, r, e):
             o.location = x
             o.rotation_euler = y
@@ -274,25 +274,25 @@ sc.camera = co
 co.rotation_mode = "XYZ"
 T0 = time.time()
 for f in IM:
-    x, y, z, la, ta, zo, dx, dy, ouv, mp = S["cam"][f]
+    x, y, z, la, ta, zo, dx, dy, aperture, mp = S["cam"][f]
     co.location = (x, y, z)
     co.rotation_euler = (math.pi / 2 + ta, 0, -la)
     ca.lens = 36.0 * F * zo
     ca.shift_x = dx
     ca.shift_y = dy
-    ca.dof.aperture_fstop = ouv
+    ca.dof.aperture_fstop = aperture
     ca.dof.focus_distance = mp
-    for i, A in zip(AMB, S["ambiance"]):
+    for i, A in zip(AMB, S["ambience"]):
         i.default_value = (*A[f], 1)
-    for i, v in FON:
+    for i, v in FADES:
         i.default_value = v[f]
     for o, d, l in LU:
-        q = l["traj"][f]
+        q = l["path"][f]
         o.location = q[:3]
         d.energy = q[3]
         o.rotation_euler = (Vector(q[4:7]) - Vector(q[:3])).to_track_quat("-Z", "Y").to_euler()
     if CF:
-        confettis(S["confettis"]["temps"][f])
+        confetti(S["confetti"]["times"][f])
     sc.render.filepath = f"{OUT}/{f:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-print("TEMPS", round((time.time() - T0) / len(IM), 2), "s par image")
+print("TIME", round((time.time() - T0) / len(IM), 2), "s par image")

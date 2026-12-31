@@ -1,6 +1,6 @@
 """board_game.py: the game of the goose as a real object: painted board laid on a table, pawns with conical hats, a die. Fixed view.
-Usage: blender -b -P board_game.py -- partie.json out_dir width height first last [samples]
-partie.json (made by viet_b.partie): {"plateau": prefix of the board pictures, "W","H", "n", "pions": [[[x, y, z, lean, heading, squash] per pawn] per frame], "de": [[x, y, z, w, i, j, k] or null per frame], "rang": [squares lit per frame]}; x, y in board pixels.
+Usage: blender -b -P board_game.py -- game.json out_dir width height first last [samples]
+game.json (made by painted_poster.game): {"plateau": prefix of the board pictures, "W","H", "n", "pawns": [[[x, y, z, lean, heading, squash] per pawn] per frame], "de": [[x, y, z, w, i, j, k] or null per frame], "rang": [squares lit per frame]}; x, y in board pixels.
 Writes out_dir/NNNN.jpg; frames already rendered are kept (the job can be resumed)."""
 
 import bpy, sys, json, math, os
@@ -12,10 +12,10 @@ from bl_setup import script_args, cycles_scene, every_device
 a = script_args()
 J = json.load(open(a[0]))
 OUT, W, H, F0, F1 = a[1], int(a[2]), int(a[3]), int(a[4]), int(a[5])
-ECH = int(a[6]) if len(a) > 6 else 32
+SAMPLES = int(a[6]) if len(a) > 6 else 32
 os.makedirs(OUT, exist_ok=True)
 sc, pr = cycles_scene(every_device)[:2]
-sc.cycles.samples = ECH
+sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = W, H
 sc.render.use_persistent_data = True
@@ -33,32 +33,32 @@ bg.inputs[0].default_value = (0.85, 0.8, 0.72, 1)
 bg.inputs[1].default_value = 0.22
 
 
-def mat(nom, c, rug=0.4, vernis=0.0):
-    m = bpy.data.materials.new(nom)
+def mat(name, c, roughness=0.4, varnish=0.0):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = (*c, 1)
-    b.inputs["Roughness"].default_value = rug
+    b.inputs["Roughness"].default_value = roughness
     if "Coat Weight" in b.inputs:
-        b.inputs["Coat Weight"].default_value = vernis
+        b.inputs["Coat Weight"].default_value = varnish
         b.inputs["Coat Roughness"].default_value = 0.12
     return m, b
 
 
-def tour(profil, m, n=48, lisse=True):
-    """solid of revolution: profil = [(radius, z)]"""
-    v = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in profil for i in range(n)]
-    f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(profil) - 1) for i in range(n)]
+def lathe(profile, m, n=48, smooth=True):
+    """solid of revolution: profile = [(radius, z)]"""
+    v = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in profile for i in range(n)]
+    f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(profile) - 1) for i in range(n)]
     me = bpy.data.meshes.new("t")
     me.from_pydata(v, [], f)
     me.materials.append(m)
-    me.polygons.foreach_set("use_smooth", [lisse] * len(f))
+    me.polygons.foreach_set("use_smooth", [smooth] * len(f))
     o = bpy.data.objects.new("t", me)
     sc.collection.objects.link(o)
     return o
 
 
-def boite(cx, cy, cz, dx, dy, dz, m, bi=0.0):
+def box(cx, cy, cz, dx, dy, dz, m, bi=0.0):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, cz))
     o = bpy.context.object
     o.scale = (dx, dy, dz)
@@ -74,28 +74,28 @@ def boite(cx, cy, cz, dx, dy, dz, m, bi=0.0):
 
 
 # the board: two paintings (pale squares, colored squares), blended according to the rank reached
-m, b = mat("plateau", (1, 1, 1), 0.75)
+m, b = mat("board", (1, 1, 1), 0.75)
 nt = m.node_tree
 b.inputs["Specular IOR Level"].default_value = 0.12
 
 
-def tex(f, brut=False, pres=False):
+def tex(f, raw=False, near=False):
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(f)
-    t.interpolation = "Closest" if pres else "Cubic"
+    t.interpolation = "Closest" if near else "Cubic"
     t.extension = "EXTEND"
-    t.image.colorspace_settings.name = "Non-Color" if brut else "sRGB"
+    t.image.colorspace_settings.name = "Non-Color" if raw else "sRGB"
     return t
 
 
-P = J["plateau"]
+P = J["board"]
 tv, tp, tr = tex(P + "_vif.png"), tex(P + "_pale.png"), tex(P + "_rang.png", True, True)
 mu = nt.nodes.new("ShaderNodeMath")
 mu.operation = "MULTIPLY"
 mu.inputs[1].default_value = 65535 / 900
 cp = nt.nodes.new("ShaderNodeMath")
 cp.operation = "LESS_THAN"
-SEUIL = cp.inputs[1]
+THRESHOLD = cp.inputs[1]
 mx = nt.nodes.new("ShaderNodeMix")
 mx.data_type = "RGBA"
 nt.links.new(tr.outputs[0], mu.inputs[0])
@@ -113,9 +113,9 @@ for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
 me.materials.append(m)
 o = bpy.data.objects.new("p", me)
 sc.collection.objects.link(o)
-bois, _ = mat("bois", (0.16, 0.045, 0.02), 0.35, 0.4)
+wood, _ = mat("wood", (0.16, 0.045, 0.02), 0.35, 0.4)
 for x, y, dx, dy in ((0, LY + 0.13, 2 * LX + 0.52, 0.26), (0, -LY - 0.13, 2 * LX + 0.52, 0.26), (LX + 0.13, 0, 0.26, 2 * LY), (-LX - 0.13, 0, 0.26, 2 * LY)):
-    boite(x, y, -0.08, dx, dy, 0.42, bois, 0.05)
+    box(x, y, -0.08, dx, dy, 0.42, wood, 0.05)
 tab, b = mat("table", (0.05, 0.02, 0.012), 0.45, 0.2)
 n2 = tab.node_tree
 no = n2.nodes.new("ShaderNodeTexNoise")
@@ -131,11 +131,11 @@ n2.links.new(tc.outputs["Object"], mp.inputs[0])
 n2.links.new(mp.outputs[0], no.inputs[0])
 n2.links.new(no.outputs[0], cr.inputs[0])
 n2.links.new(cr.outputs[0], b.inputs["Base Color"])
-boite(0, 0, -0.4, 60, 60, 0.3, tab)
+box(0, 0, -0.4, 60, 60, 0.3, tab)
 # the pawns: lacquered turned body, conical straw hat
 S = 0.92
-paille, pb = mat("paille", (0.80, 0.55, 0.24), 0.6)
-np_ = paille.node_tree
+straw, pb = mat("straw", (0.80, 0.55, 0.24), 0.6)
+np_ = straw.node_tree
 wv = np_.nodes.new("ShaderNodeTexWave")
 wv.bands_direction = "Z"
 wv.inputs["Scale"].default_value = 26
@@ -147,23 +147,23 @@ tcp = np_.nodes.new("ShaderNodeTexCoord")
 np_.links.new(tcp.outputs["Object"], wv.inputs[0])
 np_.links.new(wv.outputs[0], bu.inputs["Height"])
 np_.links.new(bu.outputs[0], pb.inputs["Normal"])
-PIONS = []
-for i, c in enumerate(((0.55, 0.035, 0.025), (0.02, 0.24, 0.26), (0.80, 0.32, 0.02), (0.75, 0.62, 0.42), (0.03, 0.05, 0.16))[: len(J["pions"][0])]):
+PAWNS = []
+for i, c in enumerate(((0.55, 0.035, 0.025), (0.02, 0.24, 0.26), (0.80, 0.32, 0.02), (0.75, 0.62, 0.42), (0.03, 0.05, 0.16))[: len(J["pawns"][0])]):
     e = bpy.data.objects.new("pion", None)
     sc.collection.objects.link(e)
-    laq, _ = mat(f"l{i}", c, 0.22, 1.0)
-    co = tour([(0, 0), (0.205, 0), (0.215, 0.03), (0.205, 0.07), (0.15, 0.11), (0.10, 0.20), (0.085, 0.30), (0.10, 0.36), (0.0, 0.36)], laq)
-    t = tour([(0.0, 0.335)] + [(0.125 * math.sin(k / 12 * math.pi), 0.455 - 0.125 * math.cos(k / 12 * math.pi)) for k in range(1, 12)] + [(0, 0.58)], laq)
-    ch = tour([(0, 0.80), (0.012, 0.792), (0.232, 0.50), (0.228, 0.486), (0, 0.62)], paille)
-    ba = tour([(0.205, 0.535), (0.236, 0.497), (0.234, 0.478), (0.222, 0.484)], laq)
+    lacquer, _ = mat(f"l{i}", c, 0.22, 1.0)
+    co = lathe([(0, 0), (0.205, 0), (0.215, 0.03), (0.205, 0.07), (0.15, 0.11), (0.10, 0.20), (0.085, 0.30), (0.10, 0.36), (0.0, 0.36)], lacquer)
+    t = lathe([(0.0, 0.335)] + [(0.125 * math.sin(k / 12 * math.pi), 0.455 - 0.125 * math.cos(k / 12 * math.pi)) for k in range(1, 12)] + [(0, 0.58)], lacquer)
+    ch = lathe([(0, 0.80), (0.012, 0.792), (0.232, 0.50), (0.228, 0.486), (0, 0.62)], straw)
+    ba = lathe([(0.205, 0.535), (0.236, 0.497), (0.234, 0.478), (0.222, 0.484)], lacquer)
     for q in (co, t, ch, ba):
         q.parent = e
-    PIONS.append(e)
+    PAWNS.append(e)
 # the die
-ivo, _ = mat("ivoire", (0.86, 0.78, 0.62), 0.3, 0.6)
+ivory, _ = mat("ivoire", (0.86, 0.78, 0.62), 0.3, 0.6)
 poi, _ = mat("point", (0.02, 0.015, 0.02), 0.4)
-rou, _ = mat("rouge", (0.6, 0.03, 0.02), 0.4)
-DE = boite(0, 0, 0, 0.62, 0.62, 0.62, ivo, 0.075)
+red, _ = mat("red", (0.6, 0.03, 0.02), 0.4)
+DE = box(0, 0, 0, 0.62, 0.62, 0.62, ivory, 0.075)
 DE.rotation_mode = "QUATERNION"
 r = 0.31
 e = 0.155
@@ -185,11 +185,11 @@ for k, pts in F.items():
         s = bpy.context.object
         s.scale = [0.25 if abs(c) > 0.5 else 1 for c in nrm]
         bpy.ops.object.shade_smooth()
-        s.data.materials.append(rou if k in (1, 4) else poi)
+        s.data.materials.append(red if k in (1, 4) else poi)
         s.parent = DE
 
 
-def aire(p, cible, t, e, c):
+def area(p, target, t, e, c):
     l = bpy.data.lights.new("a", "AREA")
     l.shape = "DISK"
     l.size = t
@@ -197,12 +197,12 @@ def aire(p, cible, t, e, c):
     l.color = c
     o = bpy.data.objects.new("a", l)
     o.location = p
-    o.rotation_euler = (Vector(cible) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
+    o.rotation_euler = (Vector(target) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(o)
 
 
-aire((-9, 8, 9), (0, 0, 0), 2.6, 1900, (1, 0.87, 0.70))
-aire((10, -5, 12), (1, 0, 0), 9, 380, (0.8, 0.9, 1))
+area((-9, 8, 9), (0, 0, 0), 2.6, 1900, (1, 0.87, 0.70))
+area((10, -5, 12), (1, 0, 0), 9, 380, (0.8, 0.9, 1))
 ca = bpy.data.cameras.new("c")
 ca.lens = 50
 ca.sensor_width = 36
@@ -218,10 +218,10 @@ for f in range(F0, min(F1, J["n"])):
     d = f"{OUT}/{f:04d}.jpg"
     if os.path.exists(d):
         continue
-    SEUIL.default_value = J["rang"][f] + 0.5
-    for e, (x, y, z, pe, cap, ec) in zip(PIONS, J["pions"][f]):
+    THRESHOLD.default_value = J["rank"][f] + 0.5
+    for e, (x, y, z, pe, heading, ec) in zip(PAWNS, J["pawns"][f]):
         e.location = (X(x), Y(y), z)
-        e.rotation_euler = (pe, 0, cap)
+        e.rotation_euler = (pe, 0, heading)
         e.scale = (S * (2 - ec) ** 0.5, S * (2 - ec) ** 0.5, S * ec)
     q = J["de"][f]
     DE.hide_render = q is None

@@ -16,21 +16,21 @@ def backdrop(n, W, H, light=0.38):
 class SideBySide:
     """Whole vertical photos, side by side, rising one after the other over the blurred first one.
 
-    ns = the photos, from left to right; debut = seconds already elapsed when the shot starts. `fond` is kept for the
+    ns = the photos, from left to right; debut = seconds already elapsed when the shot starts. `background` is kept for the
     montages that give it: the backdrop is always the first photo.
     """
 
     gap = 0.012  # between two photos, fraction of the width
     stagger = 0.16  # seconds between two rises
 
-    def __init__(s, *ns, fond=(18, 16, 15), debut=0.0):
-        s.ns, s.fond, s.debut = ns, fond, debut
+    def __init__(s, *ns, background=(18, 16, 15), start=0.0):
+        s.ns, s.background, s.start = ns, background, start
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
-        t += s.debut
+    def image(s, t, d, W, H, under=None):
+        t += s.start
         o = np.empty((H, W, 3), np.uint8)
         o[:] = backdrop(s.ns[0], W, H)
         k = len(s.ns)

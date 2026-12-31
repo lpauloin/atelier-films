@@ -21,7 +21,7 @@ def saturation(o):
 
 @pytest.fixture(scope="module")
 def picture(film):
-    return photos.photo(sorted(photos.FICH)[0], 320).copy()
+    return photos.photo(sorted(photos.FILES)[0], 320).copy()
 
 
 # ---------------------------------------------------------------- looks
@@ -46,7 +46,7 @@ def test_storm_darkens_desaturates_and_cools_the_shadows(picture):
 
 
 def test_night_backdrop_is_a_dim_blur_of_the_photo(film):
-    n = sorted(photos.FICH)[0]
+    n = sorted(photos.FILES)[0]
     o = looks.night_backdrop(n, W, H)
     assert o.shape == (H, W, 3) and o.mean() < 70
     assert looks.night_backdrop(n, W, H) is o, "kept in memory"
@@ -80,11 +80,11 @@ def test_blue_hour_turns_a_set_blue_and_spares_its_warm_lights():
     assert wall[0] > wall[2] + 30, "the set is blue"
     assert lamp[2] > lamp[0] + 60, "the window stays golden"
     assert np.array_equal(looks.blue_hour(o, 0.0), o)
-    assert looks.blue_hour(o, chaud=0.0)[45, 80, 0] > lamp[0], "unprotected, the window goes blue too"
+    assert looks.blue_hour(o, warmth=0.0)[45, 80, 0] > lamp[0], "unprotected, the window goes blue too"
 
 
 def test_night_blue_reads_the_photo_and_keeps_the_neutral_parts(film):
-    n = sorted(photos.FICH)[0]
+    n = sorted(photos.FILES)[0]
     o = looks.night_blue(n, 320)
     assert o.shape == photos.photo(n, 320).shape and looks.night_blue(n, 320) is o
     warm = photos.photo(n, 320)[..., 2].astype(int) - photos.photo(n, 320)[..., 0] > 60
@@ -99,7 +99,7 @@ def test_reds_to_hue_recolours_the_reds_only():
     b = looks.reds_to_hue(o)
     assert b[40, 10, 0] > b[40, 10, 2] + 40, "red became indigo"
     assert np.abs(b[40, -10].astype(int) - o[40, -10]).max() <= 3 and np.abs(b[5, 5].astype(int) - 250).max() <= 3, "gold and white did not move"
-    green = looks.reds_to_hue(o, teinte=60)[40, 10].astype(int)
+    green = looks.reds_to_hue(o, tint=60)[40, 10].astype(int)
     assert green[1] > green[0] and green[1] > green[2]
 
 
@@ -114,7 +114,7 @@ def test_soft_skin_holds_back_flesh_tones_only():
     b = skin.soft(o)
     assert saturation(b[:, : W // 2 - 20]) < saturation(o[:, : W // 2 - 20]) - 5
     assert np.abs(b[:, W // 2 + 20 :].astype(int) - o[:, W // 2 + 20 :]).max() <= 1, "the sweater is not skin"
-    assert np.abs(skin.soft(o, seuil=0.99).astype(int) - o).max() <= 1, "under the threshold nothing moves"
+    assert np.abs(skin.soft(o, threshold=0.99).astype(int) - o).max() <= 1, "under the threshold nothing moves"
 
 
 def test_evening_and_less_pink_bring_pink_skin_back():
@@ -122,7 +122,7 @@ def test_evening_and_less_pink_bring_pink_skin_back():
     for corrected in (skin.evening(o), skin.less_pink(o)):
         b, g, r = corrected[H // 2, W // 2].astype(int)
         assert b - g < PINK[0] - PINK[1], "less blue than green than before"
-    assert np.abs(skin.evening(o, 0.0).astype(int) - o).max() <= 22, "force 0: only the slight desaturation"
+    assert np.abs(skin.evening(o, 0.0).astype(int) - o).max() <= 22, "strength 0: only the slight desaturation"
     grey = flat(128, 128, 128)
     assert np.abs(skin.less_pink(grey).astype(int) - grey).max() <= 1
 

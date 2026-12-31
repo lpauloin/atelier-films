@@ -16,7 +16,7 @@ W, H = 320, 180
 
 @pytest.fixture(scope="module")
 def names(film):
-    return sorted(photos.FICH)[:8]
+    return sorted(photos.FILES)[:8]
 
 
 def grey(v=100):
@@ -40,8 +40,8 @@ def test_ornate_rule_stretches_from_its_centre_and_shrinks_back():
     early = ornaments.ornate_rule(grey(), 0.5, 0.5, 0.4, 0.2, (0, 0, 255))
     assert red(full).min() == pytest.approx(0.3 * W, abs=3) and red(full).max() == pytest.approx(0.7 * W, abs=3)
     assert red(early).min() > red(full).min() and (red(early).min() + red(early).max()) / 2 == pytest.approx(W / 2, abs=1)
-    assert (ornaments.ornate_rule(grey(), 0.5, 0.5, 0.4, 5.0, (0, 0, 255), reste=0.0) == 100).all(), "gone at the end of the shot"
-    leaving = ornaments.ornate_rule(grey(), 0.5, 0.5, 0.4, 5.0, (0, 0, 255), reste=0.15)
+    assert (ornaments.ornate_rule(grey(), 0.5, 0.5, 0.4, 5.0, (0, 0, 255), remaining=0.0) == 100).all(), "gone at the end of the shot"
+    leaving = ornaments.ornate_rule(grey(), 0.5, 0.5, 0.4, 5.0, (0, 0, 255), remaining=0.15)
     assert red(leaving).min() > red(full).min()
     thin = ornaments.ornate_rule(grey(), 0.5, 0.5, 0.4, 5.0, (0, 0, 255), thickness=(1, 0.0), sizes=(0.0, 0.0))
     assert (thin[..., 2] > 200).sum() < (full[..., 2] > 200).sum()
@@ -57,7 +57,7 @@ def test_ink_and_pen_strokes():
     assert o[m == 255].max() <= 101 and (o[m == 0] == 200).all(), "half strength: half way to the ink"
     framed = ornaments.pen_frame(grey(200), 60, 40, 260, 140, 2.0, (0, 0, 0), g=1)
     assert framed[40, 160].mean() < 120 and framed[90, 160].mean() == 200 and framed[40, 60].mean() < 60, "strokes on the sides, a lozenge on the corner"
-    assert ornaments.pen_frame(grey(200), 60, 40, 260, 140, 2.0, (0, 0, 0), g=1, coins=False)[36, 60].mean() > 150
+    assert ornaments.pen_frame(grey(200), 60, 40, 260, 140, 2.0, (0, 0, 0), g=1, corners=False)[36, 60].mean() > 150
 
 
 def test_pop_and_beat_punch():
@@ -85,17 +85,17 @@ def test_banner_frame_calls_the_look_only_with_a_banner(names):
     assert plain.z == (1.0, 1.2) and Bannered(names[0], (1.0, 1.0)).z == (1.0, 1.0)
     o = plain.image(1.0, 4.0, W, H)
     assert not seen and np.array_equal(o, 255 - full_frame.SoftCentreFrame.frame(plain, 1.0, 4.0, W, H))
-    Bannered(names[0], bandeau=("BIG", "small")).image(1.0, 4.0, W, H)
+    Bannered(names[0], banner_text=("BIG", "small")).image(1.0, 4.0, W, H)
     assert seen == [(1.0, 4.0, W, H)]
 
 
 def test_letterbox_move_fits_wide_photos_between_the_bars(names, monkeypatch):
-    monkeypatch.setattr(engine, "BANDES", 2.35)
+    monkeypatch.setattr(engine, "BANDS", 2.35)
     assert full_frame.bar_height(1920, 1080) == int((1080 - 1920 / 2.35) / 2) and full_frame.bar_height(1000, 1000) == 0
     n = names[0]
     a = photos.photo(n, 600)
     still = full_frame.letterbox_move(a, n, 5.0, 0.3, W, H, (1.0, 1.0))
-    punched = full_frame.letterbox_move(a, n, 5.0, 0.3, W, H, (1.0, 1.0), ancre=(0.5, 0.5), punch=3.0)
+    punched = full_frame.letterbox_move(a, n, 5.0, 0.3, W, H, (1.0, 1.0), anchor=(0.5, 0.5), punch=3.0)
     assert still.shape == (H, W, 3) and not np.array_equal(still, punched), "the punch pushes the zoom"
     left, right = (full_frame.letterbox_move(a, n, 1.0, u, 120, 180, (1.0, 1.0), pan=(0.2, 0.8)) for u in (0.0, 1.0))
     assert not np.array_equal(left, right), "a frame narrower than the photo: the pan crosses it"
@@ -104,7 +104,7 @@ def test_letterbox_move_fits_wide_photos_between_the_bars(names, monkeypatch):
 
 
 def test_letterbox_frame_grades_then_captions(names, monkeypatch):
-    monkeypatch.setattr(engine, "BANDES", 2.35)
+    monkeypatch.setattr(engine, "BANDS", 2.35)
     order = []
 
     class Dark(full_frame.LetterboxFrame):
@@ -116,8 +116,8 @@ def test_letterbox_frame_grades_then_captions(names, monkeypatch):
             order.append("caption")
             return o
 
-    v = Dark(names[1], pas=0.5, lieu="HERE", dit=["a line"], k=0.7)
-    assert (v.lieu, v.dit, v.k, v.haut, v.tilt) == ("HERE", ["a line"], 0.7, False, None)
+    v = Dark(names[1], step=0.5, place="HERE", said=["a line"], k=0.7)
+    assert (v.place, v.said, v.k, v.top, v.tilt) == ("HERE", ["a line"], 0.7, False, None)
     on_beat, off_beat = v.image(0.25, 4.0, W, H), v.image(1.25, 4.0, W, H)
     assert order == ["finish", "caption"] * 2 and on_beat.shape == (H, W, 3)
     assert v.punch(0.25) == pytest.approx(0.30) and full_frame.LetterboxFrame(names[1]).punch(0.25) == 0.0
@@ -167,7 +167,7 @@ def test_plate_row_lays_each_plate_through_the_look(names):
     Row(names[:3]).image(0.3, 4.0, W, H)
     assert [x[0] for x in laid] == [0, 1] and laid[0][4] == 0.3 and laid[1][4] == pytest.approx(0.08), "the third has not started"
     laid.clear()
-    o = Row(names[:2], legende="A legend").image(3.0, 4.0, W, H)
+    o = Row(names[:2], legend="A legend").image(3.0, 4.0, W, H)
     assert laid[-1] == "legend" and laid[0][3][0] == int(H * 0.70) and laid[0][2] == int(0.105 * H), "plates are lower with a legend under them"
     (_, xa, _, (bh, bw), _), (_, xb, *_) = laid[:2]
     assert xb - xa == bw + int(0.034 * W) or abs(xb - xa - bw - 0.034 * W) < 2
@@ -184,11 +184,11 @@ def test_cover_keeps_the_frame_filled():
 
 
 def test_lifted_subject_moves_faster_than_its_setting(film, names):
-    n = next(n for n in sorted(photos.FICH) if os.path.exists(f"{film}/work/masques/{n}.png"))
+    n = next(n for n in sorted(photos.FILES) if os.path.exists(f"{film}/work/masks/{n}.png"))
     f, m = cutout_hero.soft_setting(n, 480)
     assert f.shape[:2] == m.shape and f.mean() < photos.photo(n, 480).mean()
-    v = cutout_hero.LiftedSubject(n, "NAME", z=(1.0, 1.4), ancre=(0.5, 0.5))
-    assert (v.nom, v.cote, v.bas) == ("NAME", "g", False)
+    v = cutout_hero.LiftedSubject(n, "NAME", z=(1.0, 1.4), anchor=(0.5, 0.5))
+    assert (v.name, v.side, v.bottom) == ("NAME", "g", False)
     a, b = v.image(0.0, 4.0, W, H), v.image(4.0, 4.0, W, H)
     assert a.shape == (H, W, 3) and not np.array_equal(a, b)
     sharp = lambda o: cv2.Laplacian(cv2.cvtColor(o, cv2.COLOR_BGR2GRAY), cv2.CV_32F).var()  # noqa: E731
@@ -196,13 +196,13 @@ def test_lifted_subject_moves_faster_than_its_setting(film, names):
 
 
 def test_sharp_subject_keeps_the_whole_subject(film, names):
-    n = next(n for n in sorted(photos.FICH) if os.path.exists(f"{film}/work/masques/{n}.png"))
-    m = cv2.imread(f"{film}/work/masques/{n}.png", 0)
+    n = next(n for n in sorted(photos.FILES) if os.path.exists(f"{film}/work/masks/{n}.png"))
+    m = cv2.imread(f"{film}/work/masks/{n}.png", 0)
     ys, xs = np.where(m > 128)
     x0, x1, y0, y1 = xs.min() / m.shape[1], xs.max() / m.shape[1], ys.min() / m.shape[0], ys.max() / m.shape[0]
-    v = cutout_hero.SharpSubject(photos.FICH[n])
+    v = cutout_hero.SharpSubject(photos.FILES[n])
     ar, R = m.shape[1] / m.shape[0], W / H
-    for x, y, l in v.fenetres(ar, R):  # noqa: E741
+    for x, y, l in v.windows(ar, R):  # noqa: E741
         h = l * ar / R
         assert 0 <= x and x + l <= 1 + 1e-9 and 0 <= y and y + h <= 1 + 1e-9
         assert (x <= x0 + 1e-6 and x1 <= x + l + 1e-6) or l >= min(1.0, R / ar) - 1e-6, "the subject fits, or the window is the widest possible"

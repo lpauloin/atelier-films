@@ -14,14 +14,14 @@ def tile_flip(A, B, e, tiles, grout=(144, 171, 183), cols=8):
     """
     H, W = A.shape[:2]
     S = W // cols
-    rangs = int(math.ceil(H / S))
+    rows = int(math.ceil(H / S))
     o = np.empty_like(A)
     o[:] = grout
     T = tiles(S)
-    rg = np.random.default_rng(2).random((rangs, cols))
-    for j in range(rangs):
+    rg = np.random.default_rng(2).random((rows, cols))
+    for j in range(rows):
         for i in range(cols):
-            dl = i / cols * 0.66 + j / rangs * 0.26 + rg[j, i] * 0.08
+            dl = i / cols * 0.66 + j / rows * 0.26 + rg[j, i] * 0.08
             p1 = min(1.0, max(0.0, (e - dl * 0.30) / 0.20))
             p2 = min(1.0, max(0.0, (e - 0.50 - dl * 0.30) / 0.20))
             y0, x0 = j * S, i * S
@@ -61,10 +61,10 @@ def stud_relief(e):
     return cv2.resize(q, (e, e), interpolation=cv2.INTER_AREA)
 
 
-def studs(Aa, B, e, nx=48, sens=(1.0, 0.35)):
+def studs(Aa, B, e, nx=48, direction=(1.0, 0.35)):
     """Wave of studded pieces: A builds itself in bricks of its own colours, which turn to those of B and then become B.
 
-    nx = pieces across the frame; sens = direction of the wave (x, y).
+    nx = pieces across the frame; direction = direction of the wave (x, y).
     """
     H, W = Aa.shape[:2]
     c = math.ceil(W / nx)
@@ -79,7 +79,7 @@ def studs(Aa, B, e, nx=48, sens=(1.0, 0.35)):
         )[:H, :W]
 
     j, i = np.mgrid[0:ny, 0:nx].astype(np.float32)
-    v = (i / nx * sens[0] + j / ny * sens[1]) / (abs(sens[0]) + abs(sens[1]))
+    v = (i / nx * direction[0] + j / ny * direction[1]) / (abs(direction[0]) + abs(direction[1]))
     v = v - v.min()
     r = np.random.default_rng(5).random((ny, nx)).astype(np.float32) * 0.05
     k = (e * 1.62 - v - r) / 0.55

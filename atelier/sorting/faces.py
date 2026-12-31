@@ -3,12 +3,12 @@
     atelier faces
 
 The faces come from the index; those covering less than 0.12 % of the photo are skipped, and so are the
-photos listed in work/floues.json (optional: a list of file names to leave out).
+photos listed in work/blurred.json (optional: a list of file names to leave out).
 
-Reads work/index.jsonl (made by `atelier index`) and the photos in originaux/.
+Reads work/index.jsonl (made by `atelier index`) and the photos in originals/.
 Writes:
-- work/tetes.json: [[file, [x, y, width, height]], ...], the face box as fractions of the photo;
-- work/tetes/NNNNN.jpg: head number N of that list, 256 pixels wide (missing if the crop is smaller than
+- work/heads.json: [[file, [x, y, width, height]], ...], the face box as fractions of the photo;
+- work/heads/NNNNN.jpg: head number N of that list, 256 pixels wide (missing if the crop is smaller than
   60 pixels or if the photo cannot be read).
 """
 
@@ -28,9 +28,9 @@ WIDTH = 256  # width of the heads written, in pixels
 
 
 def crop_head(job):
-    """Write work/tetes/<i>.jpg for job = (i, file, face box); return i, or None if nothing was written."""
+    """Write work/heads/<i>.jpg for job = (i, file, face box); return i, or None if nothing was written."""
     i, f, box = job
-    im = cv2.imread(f"{project.D}/originaux/{f}")
+    im = cv2.imread(f"{project.D}/originals/{f}")
     if im is None:
         return None
     H, W = im.shape[:2]
@@ -47,17 +47,17 @@ def crop_head(job):
     if min(c.shape[:2]) < 60:
         return None
     head = cv2.resize(c, (WIDTH, int(WIDTH * c.shape[0] / c.shape[1])), interpolation=cv2.INTER_AREA)
-    return i if cv2.imwrite(f"{project.D}/work/tetes/{i:05d}.jpg", head, [cv2.IMWRITE_JPEG_QUALITY, 90]) else None
+    return i if cv2.imwrite(f"{project.D}/work/heads/{i:05d}.jpg", head, [cv2.IMWRITE_JPEG_QUALITY, 90]) else None
 
 
 def faces():
     """Return [(file, box)] for every face that is large enough in the sharp photos of the index."""
-    blurred = set(contact.read_json("floues.json", default=[]))
+    blurred = set(contact.read_json("blurred.json", default=[]))
     return [
         (x["f"], b)
         for x in contact.read_index()
         if x["f"] not in blurred and contact.is_jpeg(x["f"])
-        for b in x.get("visages") or []
+        for b in x.get("faces") or []
         if b[2] * b[3] > SMALLEST_FACE
     ]
 
@@ -65,14 +65,14 @@ def faces():
 def main(argv=None):
     argparse.ArgumentParser(prog="atelier faces", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
     found = faces()
-    contact.write_json("tetes.json", found)
+    contact.write_json("heads.json", found)
     if not found:
-        print("no face in the index: no head to cut out (work/tetes.json is empty)")
+        print("no face in the index: no head to cut out (work/heads.json is empty)")
         return 0
-    os.makedirs(project.D + "/work/tetes", exist_ok=True)
+    os.makedirs(project.D + "/work/heads", exist_ok=True)
     with ProcessPoolExecutor(10) as ex:
         n = sum(1 for r in ex.map(crop_head, [(i, f, b) for i, (f, b) in enumerate(found)], chunksize=30) if r is not None)
-    print(f"{len(found)} faces, {n} heads cut out -> work/tetes/")
+    print(f"{len(found)} faces, {n} heads cut out -> work/heads/")
     return 0
 
 

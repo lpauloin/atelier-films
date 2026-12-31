@@ -3,11 +3,11 @@
     atelier road_map [route]          (or route2: the map of the way back)
 
 Reads:
-  data/route/haut.npy, cadre.json     the elevation (`atelier road_wide`, `atelier rivers`)
+  data/route/top.npy, frame.json     the elevation (`atelier road_wide`, `atelier rivers`)
   data/route/osm.json                 roads, rivers and water bodies of OpenStreetMap, with "geometry"
-  data/route/noms.json                towns of OpenStreetMap (place=city, town)
-  data/<road>/rivieres.json           the rivers fitted to the road (`atelier rivers <road>`)
-  data/<road>/large.json              the widened road (`atelier road_wide`), if there is one
+  data/route/names.json                towns of OpenStreetMap (place=city, town)
+  data/<road>/rivers.json           the rivers fitted to the road (`atelier rivers <road>`)
+  data/<road>/wide.json              the widened road (`atelier road_wide`), if there is one
   data/<road>/road_map.json           what the film decides for this map (optional, see below)
 Writes in data/<road>/:
   topo.jpg     the map, M metres per pixel
@@ -22,7 +22,7 @@ road_map.json, every key optional:
    "metres_per_pixel": 14,
    "renames": {"Kathmandu": "KATMANDOU"}, names as the film writes them
    "drop": [" Bazar"],                   pieces of text removed from the names
-   "extra_towns": [["MUGLING", 27.856, 84.558, "town"]],   towns missing from noms.json: name, latitude, longitude, city or town
+   "extra_towns": [["MUGLING", 27.856, 84.558, "town"]],   towns missing from names.json: name, latitude, longitude, city or town
    "big_towns": ["KATMANDOU"],           drawn first, with a larger dot
    "check_centre": [27.80, 85.1],        latitude, longitude of the centre of the check image (default: the middle of the map)
    "same_as": "route"}                   the settings of another road
@@ -99,12 +99,12 @@ def __getattr__(name):
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def write_text(o, t, x, y, T, ang, coul=(45, 40, 38), halo=(250, 252, 253), dx=0.0, cen=False):
+def write_text(o, t, x, y, T, ang, colour=(45, 40, 38), halo=(250, 252, 253), dx=0.0, centred=False):
     """Write the text t of height T into the image o at (x, y), rotated by ang (radians, counter-clockwise), with a light halo.
 
-    The text starts to the right of the point (shifted by dx), or is centred on it with `cen`. Nothing is written
+    The text starts to the right of the point (shifted by dx), or is centred on it with `centred`. Nothing is written
     if it would go over the edge of the image. The font is `road_map.FONT`."""
-    map_labels.write_rotated(o, t, x, y, T, ang, FONT, coul, halo, dx, cen)
+    map_labels.write_rotated(o, t, x, y, T, ang, FONT, colour, halo, dx, centred)
 
 
 def place_name(t, road=DEFAULT_ROAD):
@@ -124,11 +124,11 @@ def draw_map(reg=DEFAULT_ROAD):
     """Draw the map of the road `reg` and write it in its folder (topo.jpg, topo.json)."""
     D, DS = f"{paths.DATA}/{DEFAULT_ROAD}/", f"{paths.DATA}/{reg}/"  # the road that holds the elevation and OpenStreetMap; the road the map is for
     for path, tool, what in (
-        (D + "cadre.json", "satellite", "the frame of the elevation of the road"),
-        (D + "haut.npy", "road_wide", "the elevation of the road"),
+        (D + "frame.json", "satellite", "the frame of the elevation of the road"),
+        (D + "elevation.npy", "road_wide", "the elevation of the road"),
         (D + "osm.json", None, "roads and rivers of OpenStreetMap"),
-        (D + "noms.json", None, "towns of OpenStreetMap"),
-        (DS + "rivieres.json", f"rivieres {reg}", "the rivers fitted to the road"),
+        (D + "names.json", None, "towns of OpenStreetMap"),
+        (DS + "rivers.json", f"rivieres {reg}", "the rivers fitted to the road"),
         (FONT, None, "the macOS font DIN Condensed Bold; set road_map.FONT to use another one"),
     ):
         if not os.path.exists(path):
@@ -144,7 +144,7 @@ def draw_map(reg=DEFAULT_ROAD):
         return np.stack([(pts[:, 0] - F.x0) * k / M, (F.y1 - pts[:, 1]) * k / M], 1)
 
     # the paper: tint by altitude, contour lines
-    z = cv2.remap(np.load(D + "haut.npy"), *F.elevation_samples(json.load(open(D + "cadre.json"))), 1)
+    z = cv2.remap(np.load(D + "elevation.npy"), *F.elevation_samples(json.load(open(D + "frame.json"))), 1)
     o = shading.tint(z, LEVELS, TINTS)
     a = np.clip(1.6 - shading.contour_distance(z, CONTOUR_INTERVAL, shading.slope(z)), 0, 1) * 0.28
     o = o * (1 - a[..., None]) + np.float32((110, 140, 170)) * a[..., None]
@@ -153,16 +153,16 @@ def draw_map(reg=DEFAULT_ROAD):
     # the OpenStreetMap lines, by category, in eighths of a pixel
     S = osm_raster.shapes(json.load(open(D + "osm.json"))["elements"], osm_raster.main_tag, pixels)
     osm_raster.fill(o, S.get("water", []), (222, 180, 110))
-    rivers = json.load(open(DS + "rivieres.json"))
+    rivers = json.load(open(DS + "rivers.json"))
     for c_, e_ in (((176, 128, 58), 3), ((226, 180, 104), 0)):  # the dark edge, then the water
         for r in rivers:
             osm_raster.draw_lines(o, [route.fixed(km_line(np.array(r["pts"]))).reshape(-1, 1, 2)], c_, max(3, round(r["l"] * 1000 / M)) + e_)
 
     # under the bus road (laid in 3D, road_wide), the old road of the map is erased
     PR = np.full((H // 10 + 1, W // 10 + 1), 255, np.uint8)  # a tenth of the size of the map
-    if os.path.exists(DS + "large.json"):
-        G = json.load(open(DS + "large.json"))
-        cv2.polylines(PR, [np.int32(km_line(np.array(G["pts"])[G["debut"] :, :2], 100))], False, 0, 1)
+    if os.path.exists(DS + "wide.json"):
+        G = json.load(open(DS + "wide.json"))
+        cv2.polylines(PR, [np.int32(km_line(np.array(G["pts"])[G["start"] :, :2], 100))], False, 0, 1)
     PR = cv2.distanceTransform(PR, cv2.DIST_L2, 5) * M / 100 < UNDER_THE_BUS
     for k, ca, co, e in ROADS:
         av = o.copy() if k in ("primary", "trunk") else None
@@ -177,7 +177,7 @@ def draw_map(reg=DEFAULT_ROAD):
     V = []
     N = [
         (osm_raster.place_name(e["tags"], s.get("renames"), s.get("drop", ())), e["lat"], e["lon"], e["tags"]["place"])
-        for e in json.load(open(D + "noms.json"))["elements"]
+        for e in json.load(open(D + "names.json"))["elements"]
         if e.get("tags", {}).get("place") in ("city", "town")
     ] + [tuple(t) for t in s.get("extra_towns", [])]
     N = [n for n in N if n[0]]

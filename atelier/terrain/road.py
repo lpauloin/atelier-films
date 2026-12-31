@@ -11,18 +11,18 @@ Reads in data/<region>/ (elevation tiles are also looked for in the folder of th
   s2.jpg                                            cloudless ground image
   osrm.json                                         the itinerary computed by OSRM (longitude, latitude of each point)
 Writes in the same folder:
-  haut.npy     altitudes in metres, one sample every 75 m, rows from north to south
-  cadre.json   {PAS, X0, X1, Y0, Y1} in metres
+  top.npy     altitudes in metres, one sample every 75 m, rows from north to south
+  frame.json   {STEP, X0, X1, Y0, Y1} in metres
   sat.jpg      the ground image, 50 m per pixel, low clouds removed
-  route.json   {"pts": [[x, y, z] every 100 m, in metres], "lieux": {town: [km from the start, altitude]}}
+  road.json   {"pts": [[x, y, z] every 100 m, in metres], "places": {town: [km from the start, altitude]}}
 and a check image work/t/m.jpg in the current film folder.
 
 What comes next: `atelier satellite` and `atelier satellite_tone` redo the elevation at 50 m and a sharp ground image (they
-replace haut.npy, cadre.json and sat.jpg), `atelier road_wide` widens the road, `atelier rivers` lays the water.
+replace top.npy, frame.json and sat.jpg), `atelier road_wide` widens the road, `atelier rivers` lays the water.
 
 Data sources: Copernicus DEM GLO-30 elevation; s2.jpg: Sentinel-2 cloudless by EOX (s2maps.eu, licence to check
 before any public release); osrm.json: OSRM, © OpenStreetMap contributors (ODbL). The credits to reproduce are in
-data/route/LISEZMOI.md.
+data/route/README.md.
 """
 
 import argparse
@@ -38,7 +38,7 @@ from atelier.terrain.elevation import mosaic
 from atelier.terrain.elevation import tile as read_tile
 
 D = paths.DATA + "/route/"
-PAS = 75.0  # metres between two samples of this first elevation
+STEP = 75.0  # metres between two samples of this first elevation
 X0, X1, Y0, Y1 = -45000.0, 157500.0, -102000.0, 18000.0  # the frame of the Nepal road, in metres from the base camp
 TILE_SIDE = 1800  # each elevation tile (3600 samples per degree) is halved: plenty for 75 m
 ROAD_STEP = 100.0  # one point of the road every 100 m
@@ -85,21 +85,21 @@ def remove_clouds(t, h):
 
 
 def prepare(R):
-    """Make haut.npy, cadre.json, sat.jpg and route.json of the region R."""
+    """Make top.npy, frame.json, sat.jpg and road.json of the region R."""
     X0, X1, Y0, Y1 = R.declared_frame
     d = R.folder
     massif = [region.load(R.same_frame_as).folder] if R.same_frame_as else []
-    s = cv2.imread(R.file("s2.jpg", what="Sentinel-2 cloudless ground image, see data/route/LISEZMOI.md"))
+    s = cv2.imread(R.file("s2.jpg", what="Sentinel-2 cloudless ground image, see data/route/README.md"))
     itinerary = json.load(open(R.file("osrm.json", what="OSRM itinerary of the road")))
 
     # the elevation
-    la, lo = R.geo(*R.grid(PAS))
+    la, lo = R.geo(*R.grid(STEP))
     M, north, west, n = mosaic(la, lo, [d, *massif], TILE_SIDE)
     h = cv2.remap(
         M, ((lo - west) * n - 0.5).astype(np.float32), ((north - la) * n - 0.5).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE
     ).astype(np.float32)
-    np.save(d + "haut.npy", h)
-    json.dump({"PAS": PAS, "X0": X0, "X1": X1, "Y0": Y0, "Y1": Y1}, open(d + "cadre.json", "w"))
+    np.save(d + "elevation.npy", h)
+    json.dump({"STEP": STEP, "X0": X0, "X1": X1, "Y0": Y0, "Y1": Y1}, open(d + "frame.json", "w"))
 
     # the ground image
     H, W = s.shape[:2]
@@ -121,13 +121,13 @@ def prepare(R):
     s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
     q = np.arange(0, s_[-1], ROAD_STEP)
     P = np.stack([np.interp(q, s_, P[:, i]) for i in (0, 1)], 1)
-    z = cv2.remap(h, np.float32((P[:, 0] - X0) / PAS)[None], np.float32((Y1 - P[:, 1]) / PAS)[None], 1)[0]
+    z = cv2.remap(h, np.float32((P[:, 0] - X0) / STEP)[None], np.float32((Y1 - P[:, 1]) / STEP)[None], 1)[0]
     L = {}
     for name, (a, b) in R.stages.items():  # each town: the nearest point of the road
         c = R.xy(a, b)
         i = int(np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]).argmin())
         L[name] = [float(q[i]) / 1000, float(z[i])]
-    json.dump({"pts": [[round(float(v), 1) for v in (*p, k)] for p, k in zip(P, z)], "lieux": L}, open(d + "route.json", "w"))
+    json.dump({"pts": [[round(float(v), 1) for v in (*p, k)] for p, k in zip(P, z)], "places": L}, open(d + "road.json", "w"))
     print("elevation", h.shape, h.min(), h.max(), "; road:", len(P), "points from", P[0], "to", P[-1], "; towns (km, altitude):", L)
 
     v = cv2.resize(t, (1450, 1000))

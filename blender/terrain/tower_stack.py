@@ -1,14 +1,14 @@
 """tower_stack.py: a simplified Eiffel tower (four legs, three floors, lattice), 330 m tall, in km.
 
-Not a scene on its own: tour(material, gras) -> a mesh to stack (gras = thickness factor of the bars). Used by real_terrain.py.
+Not a scene on its own: tower(material, boldness) -> a mesh to stack (boldness = thickness factor of the bars). Used by real_terrain.py.
 """
 
 import bpy, numpy as np
 from mathutils import Vector
 
 
-def tour(ma, gras=1.0):
-    prof = [
+def tower(ma, boldness=1.0):
+    profile = [
         (0, 0.0625),
         (0.03, 0.053),
         (0.0575, 0.0355),
@@ -23,8 +23,8 @@ def tour(ma, gras=1.0):
     V = []
     F = []
 
-    def barre(a, b, e):
-        e *= gras
+    def rod(a, b, e):
+        e *= boldness
         a, b = Vector(a), Vector(b)
         d = (b - a).normalized()
         u = d.orthogonal().normalized()
@@ -37,12 +37,12 @@ def tour(ma, gras=1.0):
             F.append((n + q, n + (q + 1) % 4, n + 4 + (q + 1) % 4, n + 4 + q))
         F.extend([(n, n + 1, n + 2, n + 3), (n + 4, n + 5, n + 6, n + 7)])
 
-    demi = lambda z: float(np.interp(z, [a for a, _ in prof], [b for _, b in prof]))
+    half_width = lambda z: float(np.interp(z, [a for a, _ in profile], [b for _, b in profile]))
     zs = list(np.linspace(0, 0.30, 25))
     for a, b in zip(zs, zs[1:]):
         for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
-            da, db = demi(a), demi(b)
-            barre((sx * da, sy * da, a), (sx * db, sy * db, b), max(0.0011, 0.0034 * (1 - a / 0.3)))
+            da, db = half_width(a), half_width(b)
+            rod((sx * da, sy * da, a), (sx * db, sy * db, b), max(0.0011, 0.0034 * (1 - a / 0.3)))
             ia, ib = da * (0.55 if a < 0.115 else 0), db * (0.55 if b < 0.115 else 0)
             for p1, p2 in (
                 ((sx * da, sy * ia, a), (sx * ib, sy * db, b)),
@@ -50,11 +50,11 @@ def tour(ma, gras=1.0):
                 ((sx * da, sy * ia, a), (sx * db, sy * db, b)),
                 ((sx * ia, sy * da, a), (sx * db, sy * db, b)),
             ):
-                barre(p1, p2, 0.0008)
+                rod(p1, p2, 0.0008)
     for z, d in ((0.0575, 0.0385), (0.1157, 0.0205), (0.2761, 0.0062)):
         for a, b in (((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1)), ((1, -1), (1, 1))):
-            barre((a[0] * d, a[1] * d, z), (b[0] * d, b[1] * d, z), 0.0028)
-    barre((0, 0, 0.30), (0, 0, 0.33), 0.0009)
+            rod((a[0] * d, a[1] * d, z), (b[0] * d, b[1] * d, z), 0.0028)
+    rod((0, 0, 0.30), (0, 0, 0.33), 0.0009)
     me = bpy.data.meshes.new("tour")
     me.from_pydata([tuple(a) for a in V], [], F)
     me.materials.append(ma)

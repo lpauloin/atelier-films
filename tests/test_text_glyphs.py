@@ -8,7 +8,7 @@ from atelier.core import engine
 from atelier.text import captions, casing, glyphs, strokes
 
 W, H = 320, 180
-FONT = next(iter(engine.POLICES))  # any font the engine knows
+FONT = next(iter(engine.FONTS))  # any font the engine knows
 
 
 def flat(v=60):
@@ -105,20 +105,20 @@ def test_ink_and_written_mask():
 def test_writer_carries_the_defaults_of_a_look(monkeypatch):
     calls = []
     monkeypatch.setattr(captions, "write_text", lambda o, *a, **k: calls.append((a, k)) or o)
-    mot = captions.writer("lum", 0.06, (1, 2, 3), 0.04, ombre=0.5)
-    mot("o", "txt", 0.1, 0.2, 0.05)
-    assert calls[-1] == (("txt", 0.1, 0.2, 0.05, "lum"), dict(coul=(1, 2, 3), t=9.0, sortie=9.0, inter=0.06, centre=False, pas=0.04, ombre=0.5))
-    mot("o", "txt", 0.1, 0.2, 0.05, "ital", 1.0, 2.0, centre=True, ombre=0.9, coul=(9, 9, 9))
-    assert calls[-1] == (("txt", 0.1, 0.2, 0.05, "ital"), dict(coul=(9, 9, 9), t=1.0, sortie=2.0, inter=0.06, centre=True, pas=0.04, ombre=0.9))
-    captions.writer("gros", 0.04, (0, 0, 0), 0.03, centred=False)("o", "txt", 0.1, 0.2, 0.05, centre=True)
-    assert calls[-1][1]["centre"] is False and "ombre" not in calls[-1][1], "flush left whatever the call says; the engine's own shadow"
+    word = captions.writer("lum", 0.06, (1, 2, 3), 0.04, shadow=0.5)
+    word("o", "txt", 0.1, 0.2, 0.05)
+    assert calls[-1] == (("txt", 0.1, 0.2, 0.05, "lum"), dict(colour=(1, 2, 3), t=9.0, out=9.0, spacing=0.06, centre=False, step=0.04, shadow=0.5))
+    word("o", "txt", 0.1, 0.2, 0.05, "ital", 1.0, 2.0, centre=True, shadow=0.9, colour=(9, 9, 9))
+    assert calls[-1] == (("txt", 0.1, 0.2, 0.05, "ital"), dict(colour=(9, 9, 9), t=1.0, out=2.0, spacing=0.06, centre=True, step=0.04, shadow=0.9))
+    captions.writer("big", 0.04, (0, 0, 0), 0.03, centred=False)("o", "txt", 0.1, 0.2, 0.05, centre=True)
+    assert calls[-1][1]["centre"] is False and "shadow" not in calls[-1][1], "flush left whatever the call says; the engine's own shadow"
 
 
 def test_drop_cap_enlarges_and_colours_the_first_letter():
     calls = []
 
-    def write(o, s, x, y, T, nom, t, reste, coul=None):
-        calls.append((s, x, T, t, coul))
+    def write(o, s, x, y, T, name, t, remaining, colour=None):
+        calls.append((s, x, T, t, colour))
         return o
 
     captions.drop_cap(write, flat(), "Once", 0.1, 0.5, 0.06, 2.0, 3.0, FONT, 2.0, (0, 0, 200))
@@ -129,7 +129,7 @@ def test_drop_cap_enlarges_and_colours_the_first_letter():
 
 def test_spoken_lines_stack_and_follow_each_other(monkeypatch):
     calls = []
-    monkeypatch.setattr(captions, "write_text", lambda o, s, x, y, T, nom, **k: calls.append((s, y, k["t"], k["sortie"])) or o)
+    monkeypatch.setattr(captions, "write_text", lambda o, s, x, y, T, name, **k: calls.append((s, y, k["t"], k["out"])) or o)
     captions.spoken("o", ["one", "two"], 3.0, 2.0)
     assert calls == [("one", pytest.approx(0.915 - 0.074 * 1.2), pytest.approx(2.4), 1.85), ("two", 0.915, pytest.approx(1.3), 1.85)]
     calls.clear()
@@ -141,7 +141,7 @@ def test_corner_name_and_two_languages(monkeypatch):
     calls = []
     monkeypatch.setattr(captions, "write_text", lambda o, s, *a, **k: calls.append((s, a, k)) or o)
     captions.corner_name("o", "le camp", 1.0, 2.0)
-    assert calls[-1][0] == "LE CAMP" and calls[-1][2]["t"] == 0.6 and calls[-1][2]["sortie"] == 1.9 and calls[-1][2]["centre"] is False
+    assert calls[-1][0] == "LE CAMP" and calls[-1][2]["t"] == 0.6 and calls[-1][2]["out"] == 1.9 and calls[-1][2]["centre"] is False
     calls.clear()
     captions.two_languages("o", "ilıca", "the spring", 1.0, 2.0, upper=casing.turkish_upper)
     assert [c[0] for c in calls] == ["İLICA", "the spring"] and calls[1][1][1] > calls[0][1][1], "the translation below"
@@ -187,7 +187,7 @@ def test_hand_order_starts_on_the_left_and_visits_everything():
 
 
 def test_font_strokes_follow_the_letters():
-    S = strokes.font_strokes("L.", glyphs.DIN, h=120, largeur=4.0)
+    S = strokes.font_strokes("L.", glyphs.DIN, h=120, width=4.0)
     assert len(S) == 2 and all(s.shape[1] == 3 for s in S), "the letter, then its dot as a bead"
     xs = np.concatenate([s[:, 0] for s in S])
     assert -2.3 < xs.min() < xs.max() < 2.3 and S[0][:, 0].min() < S[1][:, 0].min(), "sorted from left to right, within the width asked"

@@ -34,12 +34,12 @@ def aspect(n):
     return a.shape[1] / a.shape[0]
 
 
-def fitted(n, W, H, z=1.0, ancre=None):
-    """Photo `n` filling a W x H frame at zoom z, centred on its subject, or on `ancre` = (cx, cy) in fractions of the photo."""
+def fitted(n, W, H, z=1.0, anchor=None):
+    """Photo `n` filling a W x H frame at zoom z, centred on its subject, or on `anchor` = (cx, cy) in fractions of the photo."""
     a = photo(n, read_size(W, H))
     cx, cy, zm = framing(n, a.shape[1] / a.shape[0])
-    if ancre:
-        cx, cy = ancre
+    if anchor:
+        cx, cy = anchor
     return view(a, W, H, cx, cy, z)
 
 
@@ -52,13 +52,13 @@ def upright(n):
     return (r["H"] > r["W"] * 1.05) if "H" in r else (r.get("h", 0) > r.get("w", 1) * 1.05 if "h" in r else False)
 
 
-def fitted_window(n, W, H, z=1.0, ancre=None):
-    """The window (x0, y0, x1, y1), in fractions of the photo, that `fitted(n, W, H, z, ancre)` shows."""
+def fitted_window(n, W, H, z=1.0, anchor=None):
+    """The window (x0, y0, x1, y1), in fractions of the photo, that `fitted(n, W, H, z, anchor)` shows."""
     a = photo(n, 400)
     h, w = a.shape[:2]
     cx, cy, zm = framing(n, w / h)
-    if ancre:
-        cx, cy = ancre
+    if anchor:
+        cx, cy = anchor
     S = max(W / w, H / h) * z
     lw, lh = W / S / w, H / S / h
     x0 = min(max(cx - lw / 2, 0), 1 - lw)
@@ -68,10 +68,10 @@ def fitted_window(n, W, H, z=1.0, ancre=None):
 
 @functools.lru_cache(400)
 def file_aspect(n):
-    """Width / height of the original file of photo `n` (originaux/), turned as its EXIF orientation says."""
+    """Width / height of the original file of photo `n` (originals/), turned as its EXIF orientation says."""
     from PIL import Image, ImageOps
 
     from atelier.core import photos
 
-    im = ImageOps.exif_transpose(Image.open(f"{photos.D}/originaux/{photos.FICH[n]}"))
+    im = ImageOps.exif_transpose(Image.open(f"{photos.D}/originals/{photos.FILES[n]}"))
     return im.width / im.height

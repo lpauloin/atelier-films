@@ -50,16 +50,16 @@ def grained(W, H, g=1, colour=(196, 226, 238)):
 
 
 @functools.lru_cache(6)
-def contoured(W, H, g=3, pas=14, force=20, colour=(248, 246, 243)):
-    """A page of the given `colour` crossed by faint contour lines of an imaginary relief, like a map; pas = number of lines, force = their darkness."""
+def contoured(W, H, g=3, step=14, strength=20, colour=(248, 246, 243)):
+    """A page of the given `colour` crossed by faint contour lines of an imaginary relief, like a map; step = number of lines, force = their darkness."""
     r = np.random.default_rng(g)
     z = cv2.resize(r.random((9, 16)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     z = cv2.GaussianBlur(z, (0, 0), W / 48)
-    q = (z * pas * 3) % 1
+    q = (z * step * 3) % 1
     gx = cv2.Sobel(z, cv2.CV_32F, 1, 0, ksize=3) / 8
     gy = cv2.Sobel(z, cv2.CV_32F, 0, 1, ksize=3) / 8
-    slope = np.sqrt(gx * gx + gy * gy) * pas * 3 + 1e-6
+    slope = np.sqrt(gx * gx + gy * gy) * step * 3 + 1e-6
     dist = np.minimum(q, 1 - q) / slope
     line = np.clip(1.3 - dist / (W / 2400), 0, 1)  # line of constant thickness
-    a = np.full((H, W, 3), colour, np.float32) - line[..., None] * force * np.array([0.8, 1.0, 1.5], np.float32)
+    a = np.full((H, W, 3), colour, np.float32) - line[..., None] * strength * np.array([0.8, 1.0, 1.5], np.float32)
     return np.clip(a, 0, 255).astype(np.uint8)

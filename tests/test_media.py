@@ -339,11 +339,11 @@ def test_warnings_of_the_engine_are_kept_and_printed_once(film, env):
 
 def test_rhythm_not_computed(tmp_path, monkeypatch):
     monkeypatch.setattr(timeline.project, "D", str(tmp_path))
-    with pytest.raises(SystemExit, match="work/rythme.json is missing in .*: run `atelier rhythm` first"):
+    with pytest.raises(SystemExit, match="work/rhythm.json is missing in .*: run `atelier rhythm` first"):
         timeline.require_rhythm()
     with pytest.raises(SystemExit, match="run `atelier rhythm` first"):
         timeline.laid_out_montage(rhythm_first=True)
     os.makedirs(tmp_path / "work")
-    with open(tmp_path / "work" / "rythme.json", "w") as f:
+    with open(tmp_path / "work" / "rhythm.json", "w") as f:
         json.dump({}, f)
     timeline.require_rhythm()

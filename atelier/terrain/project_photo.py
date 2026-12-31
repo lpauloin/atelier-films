@@ -2,17 +2,17 @@
 
     atelier project_photo PHOTO [WIDTH] [--sharp] [--threshold 9] [--region NAME]
 
-  PHOTO        name of the photo, without extension: originaux/PHOTO.JPG, located in work/vues3d/PHOTO.json
+  PHOTO        name of the photo, without extension: originals/PHOTO.JPG, located in work/views3d/PHOTO.json
   WIDTH        working width in pixels (4896 by default: the whole photo)
-  --sharp      (or the NET variable) also write PHOTO_net.png: a clean cut along the ridge, to put the mountain
+  --sharp      (or the NET variable) also write PHOTO_sharp.png: a clean cut along the ridge, to put the mountain
                alone in a set
-  --threshold  (or the SEUIL variable) colour difference where the sky ends, as for viewpoint
+  --threshold  (or the THRESHOLD variable) colour difference where the sky ends, as for viewpoint
 
-Reads the elevation of the region (data/<region>/haut.npy and cadre.json, made by `atelier elevation`).
-Writes in work/vues3d/ of the film folder:
+Reads the elevation of the region (data/<region>/top.npy and frame.json, made by `atelier elevation`).
+Writes in work/views3d/ of the film folder:
   PHOTO.png        the photo warped so that its skyline falls on the computed ridge line, sky transparent
-  PHOTO_vu.npy     for each elevation sample, how much of it the camera could see (0 = hidden, 1 = seen)
-  PHOTO.json       completed with "ciel": the colours of the sky near the ridge and at the top of the photo
+  PHOTO_seen.npy     for each elevation sample, how much of it the camera could see (0 = hidden, 1 = seen)
+  PHOTO.json       completed with "sky": the colours of the sky near the ridge and at the top of the photo
 """
 
 import argparse
@@ -40,8 +40,8 @@ def straighten(im, v, threshold=None):
 
     Return (photo, row of the computed ridge line for each column)."""
     H, W = im.shape[:2]
-    az, ti, ro = v["azimut"], np.radians(v["hauteur"]), np.radians(v["roulis"])
-    F = v["focale"] / 36 * W
+    az, ti, ro = v["azimuth"], np.radians(v["elevation_angle"]), np.radians(v["roll"])
+    F = v["focal_length"] / 36 * W
     a = np.arange(-FIELD, FIELD, AZIMUTH_STEP) + az
     m, _ = V.ridge(v["x"], v["y"], v["z"], a)
     A = np.radians(a - az)  # computed ridge line -> pixels
@@ -115,8 +115,8 @@ def visibility(v):
 
 
 def prepare(n, width=WIDTH, sharp=False, threshold=None):
-    """Prepare the photo n: write PHOTO.png, PHOTO_vu.npy (and PHOTO_net.png), complete PHOTO.json."""
-    d = project.D + "/work/vues3d"
+    """Prepare the photo n: write PHOTO.png, PHOTO_seen.npy (and PHOTO_sharp.png), complete PHOTO.json."""
+    d = project.D + "/work/views3d"
     J = f"{d}/{n}.json"
     if not os.path.exists(J):
         raise SystemExit(f"photo not located yet: {J} is missing\nmake it with: atelier viewpoint {n} X Y")
@@ -127,30 +127,35 @@ def prepare(n, width=WIDTH, sharp=False, threshold=None):
     w, calc = straighten(im, v, threshold)
     cv2.imwrite(f"{d}/{n}.png", cut_out(w, calc), [cv2.IMWRITE_PNG_COMPRESSION, 3])
     if sharp:
-        cv2.imwrite(f"{d}/{n}_net.png", cut_out(w, calc, True), [cv2.IMWRITE_PNG_COMPRESSION, 3])
+        cv2.imwrite(f"{d}/{n}_sharp.png", cut_out(w, calc, True), [cv2.IMWRITE_PNG_COMPRESSION, 3])
     m = visibility(v)
-    np.save(f"{d}/{n}_vu.npy", m)
+    np.save(f"{d}/{n}_seen.npy", m)
     # the colours of the sky (linear, red green blue): at the top of the photo, and just above the ridge
     top = im[: int(calc.min() * 0.5) + 4].reshape(-1, 3).mean(0)[::-1] / 255
     k = np.arange(0, W, 20)
     low = np.mean([im[max(int(calc[i] - H * 0.03), 0), i] for i in k], 0)[::-1] / 255
     lin = lambda c: [float(((q + 0.055) / 1.055) ** 2.4 if q > 0.04045 else q / 12.92) for q in c]
-    v["ciel"] = [lin(low), lin(top)]
+    v["sky"] = [lin(low), lin(top)]
     json.dump(v, open(J, "w"))
-    print(n, "seen: %.1f %%" % (m.mean() * 100), "sky", v["ciel"])
+    print(n, "seen: %.1f %%" % (m.mean() * 100), "sky", v["sky"])
     return v
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier project_photo", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("photo", metavar="PHOTO", help="name of the photo in originaux/, without extension")
+    p.add_argument("photo", metavar="PHOTO", help="name of the photo in originals/, without extension")
     p.add_argument("width", metavar="WIDTH", nargs="?", type=int, default=WIDTH, help=f"working width in pixels ({WIDTH} by default)")
-    p.add_argument("--sharp", action="store_true", help="also write PHOTO_net.png, a clean cut along the ridge (or the NET variable)")
+    p.add_argument("--sharp", action="store_true", help="also write PHOTO_sharp.png, a clean cut along the ridge (or the NET variable)")
     p.add_argument("--threshold", type=float, help="colour difference where the sky ends (default: the SEUIL variable, else 9)")
     region.add_option(p)
     a = p.parse_args(argv)
     region.select(a.region)
-    prepare(a.photo, a.width, a.sharp or bool(os.environ.get("NET")), a.threshold if a.threshold is not None else float(os.environ.get("SEUIL", V.THRESHOLD)))
+    prepare(
+        a.photo,
+        a.width,
+        a.sharp or bool(os.environ.get("ATELIER_SHARP_CUT")),
+        a.threshold if a.threshold is not None else float(os.environ.get("ATELIER_SKYLINE_THRESHOLD", V.THRESHOLD)),
+    )
     return 0
 
 

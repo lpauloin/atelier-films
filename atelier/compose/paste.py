@@ -13,7 +13,7 @@ differs is how the shadow is computed, and that difference is visible, so each w
                                                    with an optional vertical motion blur
     place_quad(o, a, corners)                      a print laid on any quadrilateral, with an edging that fades as it
                                                    fills the frame
-    lay_card(o, a, cx, cy, ang, k, ombre)          a rectangular image centred on a point, turned, over a quarter-size shadow
+    lay_card(o, a, cx, cy, ang, k, shadow)          a rectangular image centred on a point, turned, over a quarter-size shadow
     paste_cutout(o, img, al, cx, cy, h, ang)       a cut-out drawing (image, mask) centred on a point, at a given height, turned
 
 Sizes are given by the caller as pixels computed from the frame (H * 0.012…): nothing here knows a film.
@@ -138,10 +138,10 @@ def place_print(o, a, cx, cy, angle, z=1.0, shadow=0.45, motion=0.0, offset=(0.0
     return o
 
 
-def lay_quad(o, img, Q, ombre=0.0, lum=1.0):
+def lay_quad(o, img, Q, shadow=0.0, lum=1.0):
     """The image laid into the quadrilateral Q (top-left, top-right, bottom-right, bottom-left, in pixels), edge antialiased; -> a new frame.
 
-    ombre    size of the drop shadow as a fraction of the height of the frame (0: none); it falls down and to the right
+    shadow    size of the drop shadow as a fraction of the height of the frame (0: none); it falls down and to the right
     lum      brightness of the image once laid (a fold in the shade, a sheet catching the light)
     """
     H, W = o.shape[:2]
@@ -149,8 +149,8 @@ def lay_quad(o, img, Q, ombre=0.0, lum=1.0):
     M = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), np.float32(Q))
     m = np.zeros((H, W), np.uint8)
     cv2.fillConvexPoly(m, np.int32(np.round(np.float32(Q) * 16)), 255, cv2.LINE_AA, 4)
-    if ombre > 0:
-        s = ombre * H
+    if shadow > 0:
+        s = shadow * H
         q = cv2.GaussianBlur(cv2.resize(m, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), max(0.8, s / 5))
         q = cv2.warpAffine(cv2.resize(q, (W, H)), np.float32([[1, 0, s * 0.7], [0, 1, s]]), (W, H))
         o = (o * (1 - q[..., None].astype(np.float32) / 255 * 0.55)).astype(np.uint8)
@@ -194,14 +194,14 @@ def place_quad(o, a, c, shadow=0.5, edging=0.010, colour=(238, 242, 245), offset
     return (o * (1 - ma) + r * ma).astype(np.uint8)
 
 
-def lay_card(o, a, cx, cy, ang=0.0, k=1.0, ombre=0.45):
-    """The rectangular image `a` laid on `o`, centred on (cx, cy) pixels, turned by `ang` degrees, at scale k, over a quarter-size shadow of darkness `ombre`; `o` is changed in place and returned."""
+def lay_card(o, a, cx, cy, ang=0.0, k=1.0, shadow=0.45):
+    """The rectangular image `a` laid on `o`, centred on (cx, cy) pixels, turned by `ang` degrees, at scale k, over a quarter-size shadow of darkness `shadow`; `o` is changed in place and returned."""
     h, w = a.shape[:2]
     M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, k)
     M[0, 2] += cx - w / 2
     M[1, 2] += cy - h / 2
-    if ombre:
-        quarter_shadow(o, M, w, h, ombre)
+    if shadow:
+        quarter_shadow(o, M, w, h, shadow)
     return paste_print(o, a, M, border=cv2.BORDER_REPLICATE)
 
 

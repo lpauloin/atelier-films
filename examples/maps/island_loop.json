@@ -1,6 +1,6 @@
 {
   "title": "La boucle de l'ouest (Madagascar)",
-  "island": "visuels/faits/madagascar.png",
+  "island": "visuals/made/madagascar.png",
   "height": 2160,
   "centre": [640, 1150],
   "vehicle": "paire_zebu_taxi_1",

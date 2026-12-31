@@ -24,9 +24,9 @@ def new_node(nt, t, **k):
     return n
 
 
-def emissive_principled(nom, c, ru=0.3, me=0.0, em=0.0, coat=0.0):
-    """Material `nom` of colour c (r, g, b): roughness, metal, emission strength (in the same colour), coat weight."""
-    m = bpy.data.materials.new(nom)
+def emissive_principled(name, c, ru=0.3, me=0.0, em=0.0, coat=0.0):
+    """Material `name` of colour c (r, g, b): roughness, metal, emission strength (in the same colour), coat weight."""
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     q = node_of_type(m.node_tree.nodes, "BSDF_PRINCIPLED")
     q.inputs["Base Color"].default_value = (*c, 1)

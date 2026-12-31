@@ -51,7 +51,7 @@ class Plain:
     def __init__(s, colour):
         s.colour, s.asked = colour, []
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         s.asked.append((round(t, 3), W, H))
         return np.full((H, W, 3), s.colour, np.uint8)
 
@@ -81,21 +81,21 @@ def test_curves_start_at_zero_and_end_at_one():
     assert tweens.smooth(0.5) == pytest.approx(0.5) and tweens.ease_in_out(0.5) == pytest.approx(0.5)
     assert tweens.ease_out(0.25) > 0.25 > tweens.smooth(0.25), "ease_out starts fast, smooth starts gently"
     assert tweens.ease_out(0.2, 8) > tweens.ease_out(0.2, 2), "the larger k, the faster the start"
-    assert tweens._va is tweens._ease_in_out is tweens.ease_in_out
+    assert tweens._ease_in_out is tweens.ease_in_out
 
 
 # ---------- view_keys
 
 
 def test_class_key():
-    class Renamed:
-        nom_cle = "Ancien"
-
-    class Child(Renamed):
+    class Parent:
         pass
 
-    assert view_keys.class_key(Renamed) == view_keys.class_key(Renamed()) == "Ancien"
-    assert view_keys.class_key(Child) == "Child", "the former name is not inherited"
+    class Child(Parent):
+        pass
+
+    assert view_keys.class_key(Parent) == view_keys.class_key(Parent()) == "Parent"
+    assert view_keys.class_key(Child) == "Child", "a subclass goes by its own name"
     assert view_keys.class_key(Plain) == "Plain"
 
 
@@ -103,19 +103,19 @@ def test_class_key():
 
 
 def test_font_and_glyph():
-    f = typeset.font("gros", 40)
+    f = typeset.font("big", 40)
     assert f.size == 40
-    coverage, advance = typeset.glyph("A", "gros", 40.0, None)
+    coverage, advance = typeset.glyph("A", "big", 40.0, None)
     assert coverage.dtype == np.uint8 and coverage.shape[0] == 60 and coverage.max() == 255 and advance > 5
-    assert typeset.glyph(" ", "gros", 40.0, None)[0].max() == 0, "a space draws nothing but still advances"
-    assert typeset.glyph("A", "gros", 40.0, None)[0] is coverage, "a letter is drawn once"
+    assert typeset.glyph(" ", "big", 40.0, None)[0].max() == 0, "a space draws nothing but still advances"
+    assert typeset.glyph("A", "big", 40.0, None)[0] is coverage, "a letter is drawn once"
 
 
 def test_text_width():
-    one, two = typeset.text_width("A", "gros", 0.1), typeset.text_width("AA", "gros", 0.1)
-    assert two == pytest.approx(2 * one) and typeset.text_width("AA", "gros", 0.2) == pytest.approx(2 * two)
-    assert typeset.text_width("AA", "gros", 0.1, inter=0.5) == pytest.approx(two + 0.05), "letter spacing counts between letters only"
-    assert typeset.text_width("", "gros", 0.1) == 0
+    one, two = typeset.text_width("A", "big", 0.1), typeset.text_width("AA", "big", 0.1)
+    assert two == pytest.approx(2 * one) and typeset.text_width("AA", "big", 0.2) == pytest.approx(2 * two)
+    assert typeset.text_width("AA", "big", 0.1, spacing=0.5) == pytest.approx(two + 0.05), "letter spacing counts between letters only"
+    assert typeset.text_width("", "big", 0.1) == 0
 
 
 def test_text_is_written_where_asked():
@@ -124,20 +124,20 @@ def test_text_is_written_where_asked():
     assert abs((centered.min() + centered.max()) / 2 - W / 2) < 6
     left = columns(typeset.write_text(grey(0), "ATELIER", 0.25, 0.5, 0.2, centre=False))
     assert abs(left.min() - W * 0.25) < 6 and len(left) == pytest.approx(len(centered), abs=2)
-    expected = typeset.text_width("ATELIER", "gros", 0.2) * H
+    expected = typeset.text_width("ATELIER", "big", 0.2) * H
     assert len(centered) == pytest.approx(expected, rel=0.12), "text_width measures what write_text draws"
-    red = typeset.write_text(grey(0), "ATELIER", 0.5, 0.5, 0.2, coul=(0, 0, 255))
+    red = typeset.write_text(grey(0), "ATELIER", 0.5, 0.5, 0.2, colour=(0, 0, 255))
     assert red[..., 2].max() > 200 and red[..., :2].max() == 0
 
 
 def test_letters_come_in_one_by_one_and_leave_together():
-    lit = lambda t, sortie=9.0, **k: int((typeset.write_text(grey(0), "ATELIER", 0.5, 0.5, 0.2, t=t, sortie=sortie, **k) > 60).sum())
+    lit = lambda t, out=9.0, **k: int((typeset.write_text(grey(0), "ATELIER", 0.5, 0.5, 0.2, t=t, out=out, **k) > 60).sum())
     assert lit(0.0) == 0 and 0 < lit(0.08) < lit(0.3) < lit(2.0)
-    assert lit(2.0, pas=0.0) == lit(2.0), "once all the letters are in, the delay between them no longer shows"
-    assert lit(2.0, sortie=0.0) == 0 and lit(2.0, alpha=0.0) == 0
+    assert lit(2.0, step=0.0) == lit(2.0), "once all the letters are in, the delay between them no longer shows"
+    assert lit(2.0, out=0.0) == 0 and lit(2.0, alpha=0.0) == 0
     half = typeset.write_text(grey(0), "ATELIER", 0.5, 0.5, 0.2, alpha=0.5).max()
     assert 110 < half < 140
-    shadowed = typeset.write_text(grey(200), "A", 0.5, 0.5, 0.2, coul=(200, 200, 200), ombre=0.6)
+    shadowed = typeset.write_text(grey(200), "A", 0.5, 0.5, 0.2, colour=(200, 200, 200), shadow=0.6)
     assert shadowed.min() < 150 and shadowed[:10].min() == 200, "the cushion darkens the frame behind the text only"
 
 
@@ -168,7 +168,7 @@ def test_pin():
     assert abs(plate[1].mean() - 0.5 * W) < 4
     small, full = typeset.pin(grey(40), "LE COL", 0.5, 0.6, e=0.2), o
     assert 0 < (small != 40).sum() < (full != 40).sum(), "it grows as it appears"
-    with_day = typeset.pin(grey(40), "LE COL", 0.5, 0.6, sous="JOUR 2")
+    with_day = typeset.pin(grey(40), "LE COL", 0.5, 0.6, subtitle="JOUR 2")
     red = (with_day[..., 2] > 150) & (with_day[..., 0] < 90)
     assert red.sum() > 30 and np.where(red)[0].max() < plate[0].mean(), "the small red plate is above the name"
     corner = typeset.pin(grey(40), "LE COL", 0.0, 0.0)
@@ -207,7 +207,7 @@ def test_bloom_and_rays_only_come_from_the_highlights():
     assert np.array_equal(lighting.bloom(dull.copy()), dull) and np.array_equal(lighting.rays(dull.copy()), dull)
     lit = grey(20)
     cv2.circle(lit, (W // 2, H // 2), 14, (255, 255, 255), -1)
-    for effect in (lighting.bloom(lit.copy(), 0.9), lighting.rays(lit.copy(), force=0.9), lighting.rays(lit.copy(), 0.5, 0.5, 0.9, t=3.0)):
+    for effect in (lighting.bloom(lit.copy(), 0.9), lighting.rays(lit.copy(), strength=0.9), lighting.rays(lit.copy(), 0.5, 0.5, 0.9, t=3.0)):
         assert (effect >= lit).all() and effect[H // 2, W // 2 + 17].sum() > lit[H // 2, W // 2 + 17].sum() + 50, "a halo around the light"
         assert np.array_equal(effect[4, 4], lit[4, 4]), "and nothing far from it"
     assert not np.array_equal(lighting.rays(lit.copy(), t=0.0), lighting.rays(lit.copy(), t=40.0)), "the beams turn with time"
@@ -217,7 +217,7 @@ def test_bloom_and_rays_only_come_from_the_highlights():
 
 
 def test_default_finish_is_a_light_grain(monkeypatch):
-    for name, value in (("FINIR", None), ("CINE", False), ("BANDES", None), ("FPS", 30)):
+    for name, value in (("FINISH", None), ("CINE", False), ("BANDS", None), ("FPS", 30)):
         monkeypatch.setattr(settings, name, value)
     o = finishing.finish(grey(120), 0.0)
     difference = o.astype(int) - 120
@@ -230,7 +230,7 @@ def test_default_finish_is_a_light_grain(monkeypatch):
 
 
 def test_cinema_finish(monkeypatch):
-    for name, value in (("FINIR", None), ("CINE", True), ("RATIO", 2.39), ("BANDES", None)):
+    for name, value in (("FINISH", None), ("CINE", True), ("RATIO", 2.39), ("BANDS", None)):
         monkeypatch.setattr(settings, name, value)
     o = finishing.finish(grey(150), 0.0)
     bar = round((H - W / 2.39) / 2)
@@ -260,7 +260,7 @@ def test_motion_blur_and_zoom():
     assert blends.motion_blur(o, 1) is o and blends.motion_blur(o, 0.4) is o, "below two pixels nothing is done"
     line = grey(0)
     line[:, W // 2] = 255
-    assert (blends.motion_blur(line, 21)[H // 2, :, 0] > 0).sum() == 21 and (blends.motion_blur(line, 21, vert=True)[H // 2, :, 0] > 0).sum() == 1
+    assert (blends.motion_blur(line, 21)[H // 2, :, 0] > 0).sum() == 21 and (blends.motion_blur(line, 21, vertical=True)[H // 2, :, 0] > 0).sum() == 1
     assert np.array_equal(blends.zoomed(o, 1.0), o)
     z = blends.zoomed(o, 2.0)
     assert np.array_equal(z[H // 2, W // 2], o[H // 2, W // 2]) and z.shape == o.shape, "the center holds still"
@@ -269,19 +269,19 @@ def test_motion_blur_and_zoom():
 def test_named_transitions(monkeypatch):
     monkeypatch.setattr(settings, "EXTRA", {})
     A, B = grey(40), grey(210)
-    assert blends.transition(A, B, 0.49, "coupe") is A and blends.transition(A, B, 0.5, "coupe") is B
+    assert blends.transition(A, B, 0.49, "cut") is A and blends.transition(A, B, 0.5, "cut") is B
     assert blends.transition(A, B, 0.6, "a name nobody knows") is B
-    assert blends.transition(A, B, 0.5, "fondu").mean() == pytest.approx(125, abs=1.5)
-    half = blends.transition(A, B, 0.5, "glisse")
+    assert blends.transition(A, B, 0.5, "crossfade").mean() == pytest.approx(125, abs=1.5)
+    half = blends.transition(A, B, 0.5, "slide")
     assert abs(float(half[:, : W // 2 - 20].mean()) - 40) < 3 and abs(float(half[:, W // 2 + 20 :].mean()) - 210) < 3, "the next shot pushes in from the right"
-    other = blends.transition(A, B, 0.5, "glisse-")
+    other = blends.transition(A, B, 0.5, "slide-")
     assert other[:, : W // 2 - 20].mean() > other[:, W // 2 + 20 :].mean()
-    up, down = blends.transition(A, B, 0.5, "monte"), blends.transition(A, B, 0.5, "monte-")
+    up, down = blends.transition(A, B, 0.5, "rise"), blends.transition(A, B, 0.5, "rise-")
     assert up[: H // 2 - 12].mean() < up[H // 2 + 12 :].mean() and down[: H // 2 - 12].mean() > down[H // 2 + 12 :].mean()
-    sun = blends.transition(A, B, 0.5, "soleil")
-    assert sun[int(0.25 * H), int(0.5 * W), 2] > blends.transition(A, B, 0.5, "fondu")[0, 0, 2] + 40, "a warm flare crosses the dissolve"
-    for genre in ("fondu", "glisse", "monte-", "zoom", "soleil"):
-        assert np.array_equal(blends.transition(A, B, 0.0, genre), A) and np.array_equal(blends.transition(A, B, 1.0, genre), B), genre
+    sun = blends.transition(A, B, 0.5, "sun")
+    assert sun[int(0.25 * H), int(0.5 * W), 2] > blends.transition(A, B, 0.5, "crossfade")[0, 0, 2] + 40, "a warm flare crosses the dissolve"
+    for kind in ("crossfade", "slide", "rise-", "zoom", "sun"):
+        assert np.array_equal(blends.transition(A, B, 0.0, kind), A) and np.array_equal(blends.transition(A, B, 1.0, kind), B), kind
 
 
 # ---------- screen_views
@@ -292,12 +292,12 @@ def test_black():
     assert o.shape == (18, 32, 3) and o[0, 0].tolist() == [14, 12, 10]
     under = screen_views.Black((1, 2, 3)).image(0, 1, 32, 18, lambda frame, _: frame + 1)
     assert under[0, 0].tolist() == [2, 3, 4], "the drawing under the subject is applied"
-    assert view_keys.class_key(screen_views.Black) == "Noir"
+    assert view_keys.class_key(screen_views.Black) == "Black"
 
 
 def test_split_screen():
     left, right = Plain((200, 0, 0)), Plain((0, 0, 200))
-    view = screen_views.Split([(left, 0, 0, 0.5, 1, 0.0, ""), (right, 0.5, 0, 0.5, 1, 1.0, "d")], fond=(9, 9, 9), j=0.01)
+    view = screen_views.Split([(left, 0, 0, 0.5, 1, 0.0, ""), (right, 0.5, 0, 0.5, 1, 1.0, "d")], background=(9, 9, 9), j=0.01)
     early = view.image(0.5, 4.0, 200, 100)
     assert early[50, 40].tolist() == [200, 0, 0] and early[50, 160].tolist() == [9, 9, 9], "the second panel has not come in yet"
     assert early[50, 99].tolist() == [9, 9, 9], "half of the gap is on each side of the join"
@@ -306,7 +306,7 @@ def test_split_screen():
     settled = view.image(3.0, 4.0, 200, 100)
     assert settled[50, 104].tolist() == [0, 0, 200] and settled[50, 100].tolist() == [9, 9, 9]
     assert left.asked[-1] == (3.0, 99, 100) and right.asked[-1] == (2.0, 99, 100), "each view gets its own clock and the size of its panel"
-    assert view_keys.class_key(view) == "Ecran"
+    assert view_keys.class_key(view) == "Split"
 
 
 def test_panel_box():
@@ -320,7 +320,7 @@ def test_the_montage_prepares_each_panel_at_the_size_it_is_drawn(film):
     from atelier.core import montage
     from atelier.core.montage import P
 
-    view = photo_views.Photo("DEMO_0005", plat=True, lum=0.33)  # a brightness no other test asks for: its files are this test's
+    view = photo_views.Photo("DEMO_0005", flat=True, lum=0.33)  # a brightness no other test asks for: its files are this test's
     assert montage.prepare([P(screen_views.Split([(view, 0, 0, 0.5, 1, 0.0, "")], j=0.01), 4)], 200, 100, 1) == 1
     prepared = sorted(f for f in os.listdir(layers.C) if f.startswith("DEMO_0005_"))
     X0, Y0, X1, Y1 = screen_views.panel_box(0, 0, 0.5, 1, 0.01 * 200, 200, 100)
@@ -333,7 +333,7 @@ def test_burst_changes_on_its_instants():
     seen = [int(view.image(t, 2.0, 8, 8)[0, 0, 0]) for t in (0.0, 0.49, 0.5, 0.99, 1.0, 5.0)]
     assert seen == [1, 1, 2, 2, 3, 3]
     assert int(screen_views.Burst([Plain((1, 1, 1))], [0.5]).image(0.0, 1.0, 8, 8)[0, 0, 0]) == 1, "before the first instant, the first view"
-    assert view_keys.class_key(view) == "Rafale"
+    assert view_keys.class_key(view) == "Burst"
 
 
 # ---------- photo_views (on the demo film)
@@ -342,7 +342,7 @@ def test_burst_changes_on_its_instants():
 def test_photo_in_layers(film):
     view = photo_views.Photo("DEMO_0001")
     prefix = view.base(W, H)
-    assert prefix.startswith(film + "/work/couches/") and os.path.exists(prefix + "_ok") and view.base(W, H) == prefix
+    assert prefix.startswith(film + "/work/layers/") and os.path.exists(prefix + "_ok") and view.base(W, H) == prefix
     whole, background, mask, (ax, ay) = photo_views._layers(prefix)
     assert whole.shape[1] == 384 and background is not None and mask.shape == whole.shape[:2] and 0 < ax < 1 and 0 < ay <= 1
     first, last = view.image(0.0, 4.0, W, H), view.image(4.0, 4.0, W, H)
@@ -350,36 +350,36 @@ def test_photo_in_layers(film):
     marked = view.image(1.0, 4.0, W, H, lambda frame, _: np.full_like(frame, (0, 255, 0)))
     green = (marked == (0, 255, 0)).all(2).mean()
     assert 0.5 < green < 0.999, "what is drawn under the subject covers the background, not the subject"
-    flat = photo_views.Photo("DEMO_0001", plat=True)
+    flat = photo_views.Photo("DEMO_0001", flat=True)
     assert photo_views._layers(flat.base(W, H))[1] is None and flat.image(1.0, 4.0, W, H).shape == (H, W, 3)
 
 
-@pytest.mark.parametrize("sens", ["avant", "arriere", "gauche", "droite", "haut", "bas"])
-def test_photo_directions(sens, film):
-    view = photo_views.Photo("DEMO_0002", sens=sens, plat=True)
+@pytest.mark.parametrize("direction", ["forward", "back", "left", "right", "up", "down"])
+def test_photo_directions(direction, film):
+    view = photo_views.Photo("DEMO_0002", direction=direction, flat=True)
     a, b = view.image(0.2, 4.0, W, H), view.image(3.8, 4.0, W, H)
     assert a.shape == (H, W, 3) and not np.array_equal(a, b)
 
 
 def test_slide_windows():
-    for sens in ("droite", "gauche", "haut", "bas", "avant", "arriere"):
+    for direction in ("right", "left", "up", "down", "forward", "back"):
         for ratio in (1.5, 0.667, 3.0):
-            for x, y, width in photo_views.Slide("x", sens).fenetres(ratio, 16 / 9):
+            for x, y, width in photo_views.Slide("x", direction).windows(ratio, 16 / 9):
                 height = width * ratio / (16 / 9)
-                assert -1e-9 <= x and x + width <= 1 + 1e-9 and -1e-9 <= y and y + height <= 1 + 1e-9, (sens, ratio)
-    right, left = photo_views.Slide("x", "droite").fenetres(1.5, 16 / 9), photo_views.Slide("x", "gauche").fenetres(1.5, 16 / 9)
+                assert -1e-9 <= x and x + width <= 1 + 1e-9 and -1e-9 <= y and y + height <= 1 + 1e-9, (direction, ratio)
+    right, left = photo_views.Slide("x", "right").windows(1.5, 16 / 9), photo_views.Slide("x", "left").windows(1.5, 16 / 9)
     assert right == left[::-1] and right[0][0] == 0 and right[1][0] > 0
-    push, pull = photo_views.Slide("x", "avant").fenetres(1.5, 16 / 9), photo_views.Slide("x", "arriere").fenetres(1.5, 16 / 9)
+    push, pull = photo_views.Slide("x", "forward").windows(1.5, 16 / 9), photo_views.Slide("x", "back").windows(1.5, 16 / 9)
     assert push == pull[::-1] and push[1][2] < push[0][2], "moving in ends on a narrower window"
-    assert photo_views.Slide("x", "avant", force=2).fenetres(1.5, 16 / 9)[1][2] < push[1][2]
+    assert photo_views.Slide("x", "forward", strength=2).windows(1.5, 16 / 9)[1][2] < push[1][2]
 
 
 def test_slide_dolly_and_pano_on_the_demo_film(film, tmp_path):
-    slide = photo_views.Slide("DEMO_0004.jpg", "haut")
+    slide = photo_views.Slide("DEMO_0004.jpg", "up")
     assert photo_views._photo_size("DEMO_0004.jpg") == (1200, 1800), "an upright photo, once its orientation is applied"
     top, bottom = slide.image(3.9, 4.0, W, H), slide.image(0.0, 4.0, W, H)
     assert top.shape == (H, W, 3) and not np.array_equal(top, bottom)
-    dolly = photo_views.Dolly("DEMO_0003", sens="avant", horizon=0.5)
+    dolly = photo_views.Dolly("DEMO_0003", direction="forward", horizon=0.5)
     assert dolly.image(0.0, 4.0, W, H).shape == (H, W, 3) and not np.array_equal(dolly.image(0.0, 4.0, W, H), dolly.image(3.0, 4.0, W, H))
     x0, y0, x1, y1 = photo_views._subject_box(dolly.base(W, H))
     assert 0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1
@@ -389,10 +389,10 @@ def test_slide_dolly_and_pano_on_the_demo_film(film, tmp_path):
     assert os.path.dirname(file) == layers.C and cv2.imread(file).shape[0] == round(H * 1.04)
     start, end = pano.image(0.0, 4.0, W, H), pano.image(4.0, 4.0, W, H)
     assert start.shape == (H, W, 3) and not np.array_equal(start, end)
-    back = photo_views.Pano(wide, "gauche")
+    back = photo_views.Pano(wide, "left")
     assert np.array_equal(back.image(0.0, 4.0, W, H), end) and np.array_equal(back.image(4.0, 4.0, W, H), start), "to the left: the same travel backwards"
-    for cls, former in ((photo_views.Slide, "Glisse"), (photo_views.Dolly, "Travelling"), (photo_views.Photo, "Photo"), (photo_views.Pano, "Pano")):
-        assert view_keys.class_key(cls) == former
+    for cls, name in ((photo_views.Slide, "Slide"), (photo_views.Dolly, "Dolly"), (photo_views.Photo, "Photo"), (photo_views.Pano, "Pano")):
+        assert view_keys.class_key(cls) == name
 
 
 # ---------- video_views
@@ -400,13 +400,13 @@ def test_slide_dolly_and_pano_on_the_demo_film(film, tmp_path):
 
 def test_video_path(folder):
     for name in ("clip.mov", "clip.jpg", "MVI_0259.MP4", "DSCF4825.MOV", "4825.jpg", "other/far.mov"):
-        os.makedirs(os.path.dirname(f"{folder}/originaux/{name}"), exist_ok=True)
-        open(f"{folder}/originaux/{name}", "w").close()
-    o = folder + "/originaux/"
+        os.makedirs(os.path.dirname(f"{folder}/originals/{name}"), exist_ok=True)
+        open(f"{folder}/originals/{name}", "w").close()
+    o = folder + "/originals/"
     assert video_views.video_path("clip.mov") == o + "clip.mov" and video_views.video_path("clip") == o + "clip.mov", "with or without the extension"
     assert video_views.video_path("MVI_0259") == o + "MVI_0259.MP4"
     assert video_views.video_path(4825) == video_views.video_path("4825") == o + "DSCF4825.MOV", "the number of a camera file, as in the first films"
-    assert video_views.video_path("originaux/other/far.mov") == o + "other/far.mov" and video_views.video_path("/elsewhere/x.mp4") == "/elsewhere/x.mp4"
+    assert video_views.video_path("originals/other/far.mov") == o + "other/far.mov" and video_views.video_path("/elsewhere/x.mp4") == "/elsewhere/x.mp4"
     assert video_views.video_path("nothing") == o + "DSCFnothing.MOV", "what is not found keeps the old rule, and `prep` says it is missing"
 
 
@@ -421,33 +421,33 @@ def small_video(path, seconds=1.0):
     "name,file", [("TRIP_7", "TRIP_7.mov"), ("TRIP_7.mov", "TRIP_7.mov"), (9002, "DSCF9002.MOV")], ids=["by name", "with extension", "camera number"]
 )
 def test_video_frames_are_extracted_once(name, file, folder):
-    source = small_video(f"{folder}/originaux/{file}")
+    source = small_video(f"{folder}/originals/{file}")
     view = video_views.Video(name, 0.2, 0.5)
-    assert view.dossier() == f"{folder}/work/video/{name}_0.2_0.5"
+    assert view.folder() == f"{folder}/work/video/{name}_0.2_0.5"
     view.prep()
-    frames = sorted(os.listdir(view.dossier()))
+    frames = sorted(os.listdir(view.folder()))
     assert frames[0] == "00001.jpg" and frames[-1] == "ok" and 20 <= len(frames) - 1 <= 25, "0.5 s and a margin, at 30 frames per second"
     os.remove(source)
     view.prep()  # already done: the source is not even looked for
     o = view.image(0.1, 1.0, 64, 36)
     assert o.shape == (36, 64, 3) and o.dtype == np.uint8
     assert np.array_equal(view.image(30.0, 31.0, 64, 36), view.image(60.0, 61.0, 64, 36)), "past the end, the last frame stays"
-    slow = video_views.Video(name, 0.2, 0.5, vitesse=0.5, lum=0.5, chaud=1.0)
-    assert slow.dossier() == view.dossier() and slow.image(0.4, 1.0, 64, 36).shape == (36, 64, 3)
-    assert video_views._video_lut(view.dossier(), None, 0.0).shape == (1, 256, 3)
+    slow = video_views.Video(name, 0.2, 0.5, speed=0.5, lum=0.5, warmth=1.0)
+    assert slow.folder() == view.folder() and slow.image(0.4, 1.0, 64, 36).shape == (36, 64, 3)
+    assert video_views._video_lut(view.folder(), None, 0.0).shape == (1, 256, 3)
     assert view.image(0.1, 1.0, 64, 36, lambda frame, _: frame * 0).max() == 0
 
 
 def test_missing_video_gives_a_message(folder):
     view = video_views.Video("NOT_THERE", 0, 1)
-    with pytest.raises(SystemExit, match="video NOT_THERE not found.*originaux"):
+    with pytest.raises(SystemExit, match="video NOT_THERE not found.*originals"):
         view.prep()
-    assert not os.path.exists(view.dossier()), "nothing is left behind"
+    assert not os.path.exists(view.folder()), "nothing is left behind"
 
 
 def test_clip_plays_a_prepared_passage(folder):
     class Passage:
-        def dossier(s):
+        def folder(s):
             return folder + "/work/video/passage"
 
     for i in range(1, 6):
@@ -456,8 +456,8 @@ def test_clip_plays_a_prepared_passage(folder):
     assert clip.prep() is None and isinstance(clip, video_views.Video)
     values = [int(clip.image(t, 1.0, 160, 90)[45, 80, 0]) for t in (0.0, 2 / 30 + 0.001, 9.0)]
     assert values[0] == pytest.approx(40, abs=3) and values[1] == pytest.approx(120, abs=3) and values[2] == pytest.approx(200, abs=3)
-    assert int(video_views.Clip(Passage(), dec=2 / 30 + 0.001).image(0.0, 1.0, 160, 90)[45, 80, 0]) == pytest.approx(120, abs=3), (
-        "dec starts further into the passage"
+    assert int(video_views.Clip(Passage(), offset=2 / 30 + 0.001).image(0.0, 1.0, 160, 90)[45, 80, 0]) == pytest.approx(120, abs=3), (
+        "offset starts further into the passage"
     )
     assert clip.image(0.0, 1.0, 320, 180).shape == (180, 320, 3)
 
@@ -466,16 +466,16 @@ def test_clip_plays_a_prepared_passage(folder):
 
 
 def test_visual_with_depth(folder):
-    write(f"{folder}/visuels/hills_4k.jpg", drawn(960, 540))
+    write(f"{folder}/visuals/hills_4k.jpg", drawn(960, 540))
     view = depth_views.Visual("hills")
     start, end = view.image(0.0, 4.0, W, H), view.image(4.0, 4.0, W, H)
     assert start.shape == (H, W, 3) and not np.array_equal(start, end)
-    back = depth_views.Visual("hills", sens="arriere")
+    back = depth_views.Visual("hills", direction="back")
     assert np.array_equal(back.image(0.0, 4.0, W, H), end) and np.array_equal(back.image(4.0, 4.0, W, H), start), "backwards: the same move, reversed"
-    side = depth_views.Visual("hills", horizon=0.5, sens="gauche", force=1.5)
+    side = depth_views.Visual("hills", horizon=0.5, direction="left", strength=1.5)
     assert not np.array_equal(side.image(0.0, 4.0, W, H), side.image(4.0, 4.0, W, H))
     assert view.image(1.0, 4.0, W, H, lambda frame, _: frame * 0).max() == 0
-    assert view_keys.class_key(view) == "Visuel"
+    assert view_keys.class_key(view) == "Visual"
 
 
 def diorama_files(folder, name):
@@ -484,13 +484,13 @@ def diorama_files(folder, name):
     mask = np.zeros((400, 640), np.uint8)
     cv2.rectangle(mask, (180, 250), (460, 310), 255, -1)
     photo[mask > 0] = (40, 60, 200)
-    write(f"{folder}/work/decor/{name}_brut.jpg", photo)
-    write(f"{folder}/work/decor/{name}_m.png", mask)
-    write(f"{folder}/work/decor/{name}_night_fg.jpg", photo)
+    write(f"{folder}/work/backdrop/{name}_raw.jpg", photo)
+    write(f"{folder}/work/backdrop/{name}_m.png", mask)
+    write(f"{folder}/work/backdrop/{name}_night_fg.jpg", photo)
     key = np.zeros((400, 640), np.uint8)
     key[:160] = 255
-    write(f"{folder}/work/decor/{name}_night_k.png", key)
-    write(f"{folder}/work/decor/{name}_night_bg.jpg", np.full((500, 800, 3), (120, 30, 10), np.uint8))
+    write(f"{folder}/work/backdrop/{name}_night_k.png", key)
+    write(f"{folder}/work/backdrop/{name}_night_bg.jpg", np.full((500, 800, 3), (120, 30, 10), np.uint8))
 
 
 def test_diorama(folder):
@@ -502,12 +502,12 @@ def test_diorama(folder):
     foreground, key, background, anchor, train, ground, (angle, foot, near, gauge) = depth_views._diorama("train", None, W, H, None)
     assert key is None and background is None and foreground.shape[1] == 384 and train.shape == foreground.shape[:2]
     assert ground.shape[1] == 2 * foreground.shape[1] and abs(angle) < 1.0, "a level train: a level track, and a ground doubled to scroll"
-    followed = depth_views.Diorama("train", None, "gauche", file=0.3)
+    followed = depth_views.Diorama("train", None, "left", scroll_speed=0.3)
     assert not np.array_equal(followed.image(1.0, 4.0, W, H), followed.image(1.5, 4.0, W, H)), "the ground rushes by"
-    night = depth_views.Diorama("train", "night", "arriere", cy=0.5)
+    night = depth_views.Diorama("train", "night", "back", cy=0.5)
     o = night.image(1.0, 4.0, W, H)
     assert o[5, W // 2, 0] > 90 > o[5, W // 2, 2], "the scenery shows through the key, at the top"
-    assert depth_views.Diorama("train", "night", "haut", file=-0.2).image(1.0, 4.0, W, H).shape == (H, W, 3)
+    assert depth_views.Diorama("train", "night", "up", scroll_speed=-0.2).image(1.0, 4.0, W, H).shape == (H, W, 3)
     assert night.image(1.0, 4.0, W, H, lambda frame, _: frame * 0)[5, W // 2].max() < 12, "the drawing goes on the scenery, behind the train"
 
 
@@ -518,7 +518,7 @@ def test_relief_map(folder):
     for i in range(1, 11):
         write(f"{folder}/blender/alps/{i:04d}.jpg", grey(20 + 10 * i, 160, 90))
     screen = dict(start=[[0.3, 0.6]] * 10, summit=[[0.7, 0.5]] * 10)
-    json.dump(dict(ecran=screen), open(f"{folder}/blender/alps/etapes.json", "w"))
+    json.dump(dict(screen=screen), open(f"{folder}/blender/alps/stages.json", "w"))
     view = relief_view.ReliefMap("alps", 1, 10, [("start", "START", 0.0, 0.5, None), ("summit", "SUMMIT", 0.6, 1.0, "DAY 2")])
     first, middle, last = (view.image(t, 4.0, W, H) for t in (0.0, 1.4, 4.0))
     assert first.shape == (H, W, 3) and first[4, 4, 0] == pytest.approx(30, abs=3) and last[4, 4, 0] == pytest.approx(120, abs=3), (
@@ -529,8 +529,8 @@ def test_relief_map(folder):
     assert white(middle)[:, : W // 2].sum() > 100 and white(middle)[:, W // 2 :].sum() == 0, "the first name only"
     assert white(last)[:, W // 2 :].sum() > 100 and white(last)[:, : W // 2].sum() == 0, "then the second one, which stays to the end"
     assert view.image(1.4, 4.0, W, H, lambda frame, _: frame * 0)[4, 4].max() == 0
-    assert relief_view._map_meta("alps")["ecran"] == screen
-    assert view_keys.class_key(view) == "CarteRelief"
+    assert relief_view._map_meta("alps")["screen"] == screen
+    assert view_keys.class_key(view) == "ReliefMap"
 
 
 # ---------- nothing is created by an import
@@ -538,12 +538,12 @@ def test_relief_map(folder):
 
 def test_importing_the_engine_writes_nothing(tmp_path, env):
     film = demo.create(str(tmp_path / "fresh"), photos=2, seconds=4)
-    shutil.rmtree(film + "/work/couches", ignore_errors=True)  # the demo comes with the folder
+    shutil.rmtree(film + "/work/layers", ignore_errors=True)  # the demo comes with the folder
     own = dict(env, ATELIER_PROJECT=film)
     code = "from atelier.core import engine, montage, photos, layers; import os; print(os.path.exists(layers.C)); layers.prepare('DEMO_0001', L=128); print(os.path.exists(layers.C))"
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=own, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
-    assert r.stdout.split() == ["False", "True"], "work/couches is made by the first photo prepared, not by the import"
+    assert r.stdout.split() == ["False", "True"], "work/layers is made by the first photo prepared, not by the import"
 
 
 def test_a_folder_that_is_not_a_film_is_left_untouched(tmp_path, env, run):
@@ -556,7 +556,7 @@ def test_a_folder_that_is_not_a_film_is_left_untouched(tmp_path, env, run):
     r = subprocess.run([sys.executable, "-c", code], cwd=str(tmp_path), env=dict(env, ATELIER_PROJECT=str(stranger)), capture_output=True, text=True)
     assert r.stdout.strip() == "False" and sorted(os.listdir(stranger)) == ["notes.txt"]
     started = tmp_path / "started"
-    (started / "originaux").mkdir(parents=True)
+    (started / "originals").mkdir(parents=True)
     r = subprocess.run([sys.executable, "-c", code], cwd=str(tmp_path), env=dict(env, ATELIER_PROJECT=str(started)), capture_output=True, text=True)
     assert r.stdout.strip() == "True" and (started / "work").is_dir(), "a film gets its work/ folder: the tools write straight into it"
 

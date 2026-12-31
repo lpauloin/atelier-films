@@ -9,9 +9,9 @@ manner with a small mixin placed before the view:
     class _Poster:                      # in the theme
         def read(s, n, L): return ph(n, L)
         def backdrop(s, W, H, t, *a, **k): return soleil(W, H, t, *a, **k)
-    class Debout(_Poster, staged_prints.StandingPrints): ...
+    class Standing(_Poster, staged_prints.StandingPrints): ...
 
-Views count in beats: `pas` is the duration of a beat, beat 0 falls `lead` seconds into the shot.
+Views count in beats: `step` is the duration of a beat, beat 0 falls `lead` seconds into the shot.
 
     Staging        the questions (methods) and the palette (attributes)
     PushIn         a full-frame photo pushed in slowly, framed by the look
@@ -61,7 +61,7 @@ class Staging:
 
     def beat(s, t):
         """the beat (a float) at time t of the shot"""
-        return (t - s.lead) / s.pas
+        return (t - s.lead) / s.step
 
     def read(s, n, L):
         """the photo `n` at long side L"""
@@ -71,10 +71,10 @@ class Staging:
         """the long side at which a photo is read to fill a frame W pixels wide"""
         return int(W * 1.5)
 
-    def framing(s, n, w, h, W, H, ancre=None):
-        """(cx, cy, largest zoom) of photo `n`, read at w x h, in a W x H frame; ancre = (cx, cy) forces the centre"""
-        if ancre:
-            return (*ancre, 9.0)
+    def framing(s, n, w, h, W, H, anchor=None):
+        """(cx, cy, largest zoom) of photo `n`, read at w x h, in a W x H frame; anchor = (cx, cy) forces the centre"""
+        if anchor:
+            return (*anchor, 9.0)
         return photos.framing(n, w / h)
 
     def show(s, a, W, H, cx, cy, z, n=None):
@@ -104,13 +104,13 @@ class Staging:
             a = cv2.resize(a, (max(2, round(a.shape[1] * hp / a.shape[0])), hp), interpolation=cv2.INTER_AREA)
         return paste.with_border(a, max(3, int(hp * 0.018)), s.paper)
 
-    def lay(s, o, a, cx, cy, ang=0.0, k=1.0, ombre=0.45):
+    def lay(s, o, a, cx, cy, ang=0.0, k=1.0, shadow=0.45):
         """the print `a` laid on `o`, centred on (cx, cy), turned by `ang` degrees, at scale k, with its shadow"""
-        return paste.lay_card(o, a, cx, cy, ang, k, ombre)
+        return paste.lay_card(o, a, cx, cy, ang, k, shadow)
 
     def picture(s, name, W, H):
-        """the visual `name` of the film (visuels/<name>.png) at W x H"""
-        return cv2.resize(cv2.imread(f"{D}/visuels/{name}.png"), (W, H), interpolation=cv2.INTER_CUBIC)
+        """the visual `name` of the film (visuals/<name>.png) at W x H"""
+        return cv2.resize(cv2.imread(f"{D}/visuals/{name}.png"), (W, H), interpolation=cv2.INTER_CUBIC)
 
     def cache_path(s, name):
         """where the file `name` computed by a view is kept"""
@@ -124,11 +124,11 @@ class Staging:
             burst.keep_what_moved([s.read(n, L) for n in ns], F, **options)
         return F
 
-    def push(s, n, t, d, W, H, z=(1.0, 1.05), ancre=None, pan=None):
+    def push(s, n, t, d, W, H, z=(1.0, 1.05), anchor=None, pan=None):
         """the photo `n` at full frame, pushed in from zoom z[0] to z[1] (never beyond what its faces allow), or panned between the two points of `pan`"""
         a = s.read(n, s.read_width(W))
         u = min(1.0, t / max(d, 0.1))
-        cx, cy, zm = s.framing(n, a.shape[1], a.shape[0], W, H, ancre)
+        cx, cy, zm = s.framing(n, a.shape[1], a.shape[0], W, H, anchor)
         if pan:
             cx, cy = (pan[0][i] + (pan[1][i] - pan[0][i]) * smooth(u) for i in (0, 1))
             zm = 9
@@ -136,22 +136,22 @@ class Staging:
 
 
 class PushIn(Staging):
-    """full-frame photo that moves forward slowly; z = (start, end), ancre = (cx, cy), pan = ((x0, y0), (x1, y1))"""
+    """full-frame photo that moves forward slowly; z = (start, end), anchor = (cx, cy), pan = ((x0, y0), (x1, y1))"""
 
-    def __init__(s, n, z=(1.0, 1.05), ancre=None, pan=None):
-        s.n, s.ns, s.z, s.ancre, s.pan = n, [n], z, ancre, pan
+    def __init__(s, n, z=(1.0, 1.05), anchor=None, pan=None):
+        s.n, s.ns, s.z, s.anchor, s.pan = n, [n], z, anchor, pan
 
-    def image(s, t, d, W, H, dessous=None):
-        return s.push(s.n, t, d, W, H, s.z, s.ancre, s.pan)
+    def image(s, t, d, W, H, under=None):
+        return s.push(s.n, t, d, W, H, s.z, s.anchor, s.pan)
 
 
 class ClosingBars(Staging):
     """the cinema format closes on the photo (black bands) during a slow push in. ferme = (first, last) beat of the closing; ratio = width / height that remains"""
 
-    def __init__(s, n, pas, ancre, z=(1.0, 1.08), ferme=(0, 1.5), ratio=2.35):
-        s.n, s.ns, s.pas, s.a, s.z, s.f, s.r = n, [n], pas, ancre, z, ferme, ratio
+    def __init__(s, n, step, anchor, z=(1.0, 1.08), closing=(0, 1.5), ratio=2.35):
+        s.n, s.ns, s.step, s.a, s.z, s.f, s.r = n, [n], step, anchor, z, closing, ratio
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         b = s.beat(t)
         o = s.push(s.n, t, d, W, H, s.z, s.a).copy()
         h = int((H - W / s.r) / 2 * easing.between(*s.f, b))

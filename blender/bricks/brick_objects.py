@@ -5,7 +5,7 @@ import math
 BL, CI, PA, WH, RO, JA, NU, VI = "#1467D8", "#5DB4F2", "#CFE8FA", "#F5F8FB", "#C8141E", "#F7B80F", "#0B2A6B", "#8FD8F5"
 
 
-def _pre(h, c, y0, y1, C, bord=None):
+def _pre(h, c, y0, y1, C, border=None):
     """front-view drawing: h(x, k) -> color or None, thickened from y0 to y1"""
     for x in range(-24, 25):
         for k in range(0, 64):
@@ -16,7 +16,7 @@ def _pre(h, c, y0, y1, C, bord=None):
     return C
 
 
-def avion():
+def plane():
     C = {}
     for x in range(-21, 22):
         f = (x + 21) / 42
@@ -50,10 +50,10 @@ def avion():
     return C
 
 
-def chateau():
+def castle():
     C = {}
 
-    def tour(cx, cy, r, h, t, c):
+    def tower(cx, cy, r, h, t, c):
         for x in range(cx - r - 1, cx + r + 2):
             for y in range(cy - r - 1, cy + r + 2):
                 d = math.hypot(x - cx, y - cy)
@@ -68,15 +68,15 @@ def chateau():
         for y in range(-3, 4):
             for k in range(0, 15 + (2 if x % 2 else 0)):
                 C[(x, y, k)] = NU if (abs(x) < 2 and y < -1 and k < 9) else PA
-    tour(-8, -2, 2, 23, 12, WH)
-    tour(8, -2, 2, 23, 12, WH)
-    tour(-4, 2, 2, 30, 13, PA)
-    tour(4, 2, 2, 30, 13, PA)
-    tour(0, 3, 2, 39, 16, WH)
+    tower(-8, -2, 2, 23, 12, WH)
+    tower(8, -2, 2, 23, 12, WH)
+    tower(-4, 2, 2, 30, 13, PA)
+    tower(4, 2, 2, 30, 13, PA)
+    tower(0, 3, 2, 39, 16, WH)
     return C
 
 
-def masque():
+def mask():
     def h(x, z):
         z -= 8.2
         q = lambda a, b, r: max(abs(x) - a, 0) ** 4 + max(abs(z) - b, 0) ** 4 < r**4
@@ -95,7 +95,7 @@ def masque():
     return _pre(h, 0, -2, 2, {})
 
 
-def geante():
+def giant():
     C = {}
     for x in range(-10, 10):
         for y in range(-5, 5):
@@ -107,7 +107,7 @@ def geante():
     return C
 
 
-def cadeau():
+def gift():
     C = {}
     for x in range(-7, 7):
         for y in range(-6, 6):
@@ -128,13 +128,13 @@ def cadeau():
 def tshirt():
     def h(x, z):
         a = abs(x)
-        coeur = lambda X, Z: (X * X + Z * Z - 1) ** 3 - X * X * Z**3 < 0
+        heart = lambda X, Z: (X * X + Z * Z - 1) ** 3 - X * X * Z**3 < 0
         if z > 17 or z < 0.1:
             return None
         if a < 2.6 and z > 15.6 - 0 and math.hypot(a, z - 17.4) < 2.7:
             return None
         if a < 6.6 and z < 17 - max(0, a - 3) * 0.28:
-            return RO if coeur(x / 3.1, (z - 8.8) / 3.1) else CI
+            return RO if heart(x / 3.1, (z - 8.8) / 3.1) else CI
         if 6 < a < 11.4 and 16.4 - (a - 5) * 0.95 > z > 11.4 - (a - 6) * 0.95 + 0:
             return BL if a > 10 else CI
         return None
@@ -142,4 +142,4 @@ def tshirt():
     return _pre(h, 0, -1, 2, {})
 
 
-FORMES = dict(avion=avion, chateau=chateau, masque=masque, geante=geante, cadeau=cadeau, tshirt=tshirt)
+FORMS = dict(plane=plane, castle=castle, mask=mask, giant=giant, gift=gift, tshirt=tshirt)

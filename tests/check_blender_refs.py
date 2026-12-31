@@ -51,7 +51,7 @@ def old_names(root):
         if old.endswith(".py") and (stem.endswith("_bl") or re.match(r"(brique_b|fil_a|viet_[abc]|temps_c)_", stem)):
             stems.add(stem)  # unmistakable: wrong wherever it is written
         else:
-            files.add(m.group(1))  # an ordinary word (carte.py, europe.json): wrong only with its old folder
+            files.add(m.group(1))  # an ordinary word (map_page.py, europe.json): wrong only with its old folder
     return stems, files
 
 
@@ -130,11 +130,11 @@ def inside(root):
     for f in scripts:
         rel, here, text = os.path.relpath(f, root), os.path.dirname(f), open(f, encoding="utf-8").read()
         on_path = [os.path.normpath(here + (m.group(1) or "")) for m in re.finditer(rf'path\.insert\(0, {HERE}(?: \+ "([^"]*)")?\)', text)]
-        constants = {"ICI": here}
-        for m in re.finditer(rf'^(ICI|BLA) = (?:{HERE}|ICI)(?: \+ "([^"]*)")?$', text, re.M):
-            constants[m.group(1)] = os.path.normpath((here if m.group(1) == "ICI" else constants["ICI"]) + (m.group(2) or ""))
-        if "sys.path[:0] = [ICI, BLA]" in text:
-            on_path += [constants["ICI"], constants.get("BLA", here)]
+        constants = {"HERE": here}
+        for m in re.finditer(rf'^(HERE|BLA) = (?:{HERE}|HERE)(?: \+ "([^"]*)")?$', text, re.M):
+            constants[m.group(1)] = os.path.normpath((here if m.group(1) == "HERE" else constants["HERE"]) + (m.group(2) or ""))
+        if "sys.path[:0] = [HERE, BLA]" in text:
+            on_path += [constants["HERE"], constants.get("BLA", here)]
         for d in on_path:
             if not os.path.isdir(d):
                 bad.append(f"{rel}:1: puts {os.path.relpath(d, root)}/ on sys.path, which does not exist")
@@ -148,7 +148,7 @@ def inside(root):
                     bad.append(f"{rel}:{i}: imports {name} but {os.path.relpath(target, root)}/ is not put on sys.path")
                 elif not on_path and target != here:
                     bad.append(f"{rel}:{i}: imports {name} from {os.path.relpath(target, root)}/ without putting it on sys.path")
-            for m in re.finditer(r'open\((ICI|BLA) \+ "(/[^"]+)"\)', line):
+            for m in re.finditer(r'open\((HERE|BLA) \+ "(/[^"]+)"\)', line):
                 if not os.path.isfile(constants.get(m.group(1), here) + m.group(2)):
                     bad.append(f"{rel}:{i}: reads {m.group(2)[1:]}, which does not exist next to it")
             for m in re.finditer(rf'{HERE} \+ "(/[^"]*\.(?:json|py))"', line):

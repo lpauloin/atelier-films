@@ -39,7 +39,7 @@ SEPIA = bgr("#5b4130")
 EARTHS = [bgr("#dcb7a4"), bgr("#bfa9bb"), bgr("#dcc48f"), bgr("#adb98f"), bgr("#aebac2"), bgr("#e4d4ae"), bgr("#d3a488")]
 
 
-def hill(o, x, y, w, h, coul, g=0, ep=1.0):
+def hill(o, x, y, w, h, colour, g=0, ep=1.0):
     """a rock hump as in the miniatures: rounded tongue, light highlight at the top left, sepia outline"""
     r = np.random.default_rng(g)
     j = lambda a: (r.random() - 0.5) * a
@@ -55,22 +55,22 @@ def hill(o, x, y, w, h, coul, g=0, ep=1.0):
         8,
         False,
     )
-    fill(o, c, coul)
+    fill(o, c, colour)
     c2 = (c - (x, y)) * (0.62, 0.66) + (x - w * 0.10, y - h * 0.22)
-    fill(o, c2, shade(coul, 0.30))
-    stroke(o, c, shade(coul, -0.42), ep)
+    fill(o, c2, shade(colour, 0.30))
+    stroke(o, c, shade(colour, -0.42), ep)
 
 
-def hills(o, x, y, w, h, n, g=0, teintes=None, ep=1.0):
+def hills(o, x, y, w, h, n, g=0, tints=None, ep=1.0):
     """a cluster of humps, those at the back first"""
     r = np.random.default_rng(g)
-    T = teintes or EARTHS
+    T = tints or EARTHS
     L = sorted([(r.uniform(-0.5, 0.5), r.uniform(0, 1), r.uniform(0.6, 1.0), int(r.integers(0, len(T)))) for _ in range(n)], key=lambda a: a[1])
     for i, (dx, dy, k, t) in enumerate(L):
         hill(o, x + dx * w, y - (1 - dy) * h * 0.55, w * 0.34 * k, h * 0.62 * k, T[t], g * 31 + i, ep)
 
 
-def volcano(o, x, y, w, h, coul, g=0, ep=1.0):
+def volcano(o, x, y, w, h, colour, g=0, ep=1.0):
     """large volcano: furrowed slopes, snow-capped summit with a jagged edge, lava ridges"""
     r = np.random.default_rng(g)
     G = np.vstack(
@@ -79,11 +79,11 @@ def volcano(o, x, y, w, h, coul, g=0, ep=1.0):
             quadratic((x + w * 0.04, y - h * 0.985), (x + w * 0.15, y - h * 0.34), (x + w / 2, y)),
         ]
     )
-    fill(o, G, coul)
+    fill(o, G, colour)
     fill(
         o,
         np.vstack([quadratic((x + w * 0.04, y - h * 0.985), (x + w * 0.15, y - h * 0.34), (x + w / 2, y)), [(x + w * 0.10, y), (x + w * 0.02, y - h * 0.5)]]),
-        shade(coul, -0.16),
+        shade(colour, -0.16),
     )
     hn = h * 0.36
     N = [(x - w * 0.035, y - h), (x + w * 0.04, y - h * 0.985)]
@@ -95,14 +95,14 @@ def volcano(o, x, y, w, h, coul, g=0, ep=1.0):
     fill(o, N + b, bgr("#f6f3ea"))
     for k in range(5):
         x0 = x + w * (-0.30 + 0.15 * k)
-        stroke(o, quadratic((x + w * (-0.02 + 0.012 * k), y - h * 0.58), (x0 * 0.5 + x * 0.5, y - h * 0.25), (x0, y)), shade(coul, -0.30), ep)
-    stroke(o, G, shade(coul, -0.5), ep * 1.3)
+        stroke(o, quadratic((x + w * (-0.02 + 0.012 * k), y - h * 0.58), (x0 * 0.5 + x * 0.5, y - h * 0.25), (x0, y)), shade(colour, -0.30), ep)
+    stroke(o, G, shade(colour, -0.5), ep * 1.3)
 
 
-def chimney(o, x, y, h, corps=None, chapeau=None, ep=1.0, porte=True):
+def chimney(o, x, y, h, body=None, hat=None, ep=1.0, door=True):
     """fairy chimney: light cone, darker rock cap, a black door"""
-    corps = corps or bgr("#e6d3b0")
-    chapeau = chapeau or bgr("#8f7663")
+    body = body or bgr("#e6d3b0")
+    hat = hat or bgr("#8f7663")
     c = [
         (x - h * 0.22, y),
         (x - h * 0.13, y - h * 0.40),
@@ -111,29 +111,29 @@ def chimney(o, x, y, h, corps=None, chapeau=None, ep=1.0, porte=True):
         (x + h * 0.13, y - h * 0.40),
         (x + h * 0.22, y),
     ]
-    fill(o, c, corps)
+    fill(o, c, body)
     fill(
         o,
         [(x + h * 0.02, y - h * 0.64), (x + h * 0.085, y - h * 0.64), (x + h * 0.13, y - h * 0.40), (x + h * 0.22, y), (x + h * 0.08, y)],
-        shade(corps, -0.13),
+        shade(body, -0.13),
     )
     stroke(o, c, SEPIA, ep)
     k = _curve([(x - h * 0.15, y - h * 0.60), (x - h * 0.10, y - h * 0.78), (x, y - h), (x + h * 0.10, y - h * 0.78), (x + h * 0.15, y - h * 0.60)], 6, False)
-    fill(o, k, chapeau)
+    fill(o, k, hat)
     stroke(o, k, SEPIA, ep, True)
-    if porte:
+    if door:
         ellipse(o, x - h * 0.01, y - h * 0.16, h * 0.045, h * 0.075, bgr("#2b1f18"))
         disc(o, x + h * 0.03, y - h * 0.42, h * 0.028, bgr("#2b1f18"))
 
 
-def house(o, x, y, s, coul=None, ep=1.0, toit=None):
+def house(o, x, y, s, colour=None, ep=1.0, roof=None):
     """cubic house in three-quarter view: front, side in shadow, flat roof"""
-    coul = coul or bgr("#ecdcb8")
+    colour = colour or bgr("#ecdcb8")
     dx, dy = s * 0.38, -s * 0.22
     h = s * 0.72
-    fill(o, [(x, y), (x + s, y), (x + s, y - h), (x, y - h)], coul)
-    fill(o, [(x + s, y), (x + s + dx, y + dy), (x + s + dx, y + dy - h), (x + s, y - h)], shade(coul, -0.22))
-    fill(o, [(x, y - h), (x + s, y - h), (x + s + dx, y - h + dy), (x + dx, y - h + dy)], toit or shade(coul, 0.35))
+    fill(o, [(x, y), (x + s, y), (x + s, y - h), (x, y - h)], colour)
+    fill(o, [(x + s, y), (x + s + dx, y + dy), (x + s + dx, y + dy - h), (x + s, y - h)], shade(colour, -0.22))
+    fill(o, [(x, y - h), (x + s, y - h), (x + s + dx, y - h + dy), (x + dx, y - h + dy)], roof or shade(colour, 0.35))
     for p in (
         [(x, y), (x + s, y), (x + s, y - h), (x, y - h)],
         [(x + s, y), (x + s + dx, y + dy), (x + s + dx, y + dy - h), (x + s, y - h)],
@@ -160,35 +160,35 @@ def minaret(o, x, y, h, ep=1.0):
     stroke(o, [(x - w * 1.1, y - h * 0.78), (x, y - h), (x + w * 1.1, y - h * 0.78)], SEPIA, ep, True)
 
 
-def dome(o, x, y, r, coul=None, ep=1.0):
+def dome(o, x, y, r, colour=None, ep=1.0):
     """dome on a drum (mosque, church)"""
-    coul = coul or bgr("#9fb3bd")
+    colour = colour or bgr("#9fb3bd")
     fill(o, [(x - r, y), (x + r, y), (x + r, y - r * 0.5), (x - r, y - r * 0.5)], bgr("#ecdcb8"))
     stroke(o, [(x - r, y), (x + r, y), (x + r, y - r * 0.5), (x - r, y - r * 0.5)], SEPIA, ep, True)
     t = np.linspace(math.pi, 2 * math.pi, 24)
     c = np.stack([x + r * 1.08 * np.cos(t), y - r * 0.5 + r * 1.0 * np.sin(t)], 1)
-    fill(o, c, coul)
-    fill(o, np.stack([x - r * 0.25 + r * 0.55 * np.cos(t), y - r * 0.62 + r * 0.62 * np.sin(t)], 1), shade(coul, 0.30))
+    fill(o, c, colour)
+    fill(o, np.stack([x - r * 0.25 + r * 0.55 * np.cos(t), y - r * 0.62 + r * 0.62 * np.sin(t)], 1), shade(colour, 0.30))
     stroke(o, c, SEPIA, ep, True)
     stroke(o, [(x, y - r * 1.5), (x, y - r * 1.78)], SEPIA, ep)
 
 
-def tree(o, x, y, h, genre="cypres", ep=1.0):
+def tree(o, x, y, h, kind="cypress", ep=1.0):
     """a tree h high, its foot at (x, y); genre: "cypres" (cypress), "peuplier" (poplar) or "rond" (round crown)"""
-    if genre == "cypres":
-        p = placed(blade((0, 0.12), (0, 0.5), (0, 1.0), 0.13, pointe=0.55), x, y, h)
+    if kind == "cypress":
+        p = placed(blade((0, 0.12), (0, 0.5), (0, 1.0), 0.13, tip=0.55), x, y, h)
         fill(o, p, bgr("#3f6a4a"))
-        fill(o, placed(blade((-0.03, 0.2), (-0.04, 0.5), (-0.01, 0.9), 0.05, pointe=0.6), x, y, h), bgr("#5b8a5e"))
+        fill(o, placed(blade((-0.03, 0.2), (-0.04, 0.5), (-0.01, 0.9), 0.05, tip=0.6), x, y, h), bgr("#5b8a5e"))
         stroke(o, p, bgr("#27402e"), ep, True)
-    elif genre == "peuplier":
-        p = placed(blade((0, 0.15), (0, 0.5), (0, 1.0), 0.09, pointe=0.7), x, y, h)
+    elif kind == "poplar":
+        p = placed(blade((0, 0.15), (0, 0.5), (0, 1.0), 0.09, tip=0.7), x, y, h)
         fill(o, p, bgr("#8aa35c"))
         stroke(o, p, bgr("#4f6638"), ep, True)
     else:
         disc(o, x, y - h * 0.62, h * 0.34, bgr("#6f9a5a"))
         disc(o, x - h * 0.08, y - h * 0.70, h * 0.17, bgr("#93b874"))
         disc(o, x, y - h * 0.62, h * 0.34, bgr("#3f5d36"), ep)
-    stroke(o, [(x, y), (x, y - h * (0.16 if genre != "rond" else 0.30))], bgr("#5a3d28"), max(1.0, ep * 1.4))
+    stroke(o, [(x, y), (x, y - h * (0.16 if kind != "rounded" else 0.30))], bgr("#5a3d28"), max(1.0, ep * 1.4))
 
 
 def balloon(o, x, y, r, c1=TOMATO, c2=OCHRE, ep=1.0):
@@ -348,9 +348,9 @@ def sheep(o, x, y, s, ep=1.0):
         stroke(o, [(x + dx * s, y - s * 0.12), (x + dx * s, y)], bgr("#2b1f18"), max(1.0, ep * 1.3))
 
 
-def jar(o, x, y, s, coul=None, ep=1.0):
+def jar(o, x, y, s, colour=None, ep=1.0):
     """red clay jar from Avanos"""
-    coul = coul or bgr("#b8603f")
+    colour = colour or bgr("#b8603f")
     c = _curve(
         [
             (x - s * 0.12, y),
@@ -366,10 +366,10 @@ def jar(o, x, y, s, coul=None, ep=1.0):
         ],
         6,
     )
-    fill(o, c, coul)
-    fill(o, placed(blade((-0.14, 0.25), (-0.20, 0.45), (-0.12, 0.68), 0.035, pointe=1.0), x, y, s), shade(coul, 0.35))
+    fill(o, c, colour)
+    fill(o, placed(blade((-0.14, 0.25), (-0.20, 0.45), (-0.12, 0.68), 0.035, tip=1.0), x, y, s), shade(colour, 0.35))
     stroke(o, c, SEPIA, ep, True)
-    stroke(o, [(x - s * 0.25, y - s * 0.52), (x + s * 0.25, y - s * 0.52)], shade(coul, -0.3), ep)
+    stroke(o, [(x - s * 0.25, y - s * 0.52), (x + s * 0.25, y - s * 0.52)], shade(colour, -0.3), ep)
 
 
 def dovecote(o, x, y, s, ep=1.0):
@@ -422,32 +422,32 @@ def underground_city(o, x, y, s, ep=1.0):
     house(o, x + s * 0.10, y - s * 0.15, s * 0.26, ep=ep)
 
 
-def river(o, pts, larg, coul=None, ep=1.0, g=0):
+def river(o, pts, width, colour=None, ep=1.0, g=0):
     """painted river: muted blue ribbon, inked banks, small white scale-like waves"""
-    coul = coul or bgr("#6f9fb8")
+    colour = colour or bgr("#6f9fb8")
     c = _curve(pts, 14, False)
-    cv2.polylines(o, [np.int32(c)], False, shade(coul, -0.35), int(larg + 2 * max(1, ep)), cv2.LINE_AA)
-    cv2.polylines(o, [np.int32(c)], False, coul, int(larg), cv2.LINE_AA)
-    cv2.polylines(o, [np.int32(c)], False, shade(coul, 0.25), max(1, int(larg * 0.35)), cv2.LINE_AA)
+    cv2.polylines(o, [np.int32(c)], False, shade(colour, -0.35), int(width + 2 * max(1, ep)), cv2.LINE_AA)
+    cv2.polylines(o, [np.int32(c)], False, colour, int(width), cv2.LINE_AA)
+    cv2.polylines(o, [np.int32(c)], False, shade(colour, 0.25), max(1, int(width * 0.35)), cv2.LINE_AA)
     r = np.random.default_rng(g)
     for i in range(4, len(c) - 4, max(3, int(len(c) / 60))):
         d = c[i + 1] - c[i - 1]
         d /= max(1e-6, np.linalg.norm(d))
         nn = np.array([-d[1], d[0]])
-        p = c[i] + nn * larg * r.uniform(-0.25, 0.25)
-        stroke(o, quadratic(p - d * larg * 0.28, p + nn * larg * 0.16, p + d * larg * 0.28, 6), bgr("#eef2ee"), ep)
+        p = c[i] + nn * width * r.uniform(-0.25, 0.25)
+        stroke(o, quadratic(p - d * width * 0.28, p + nn * width * 0.16, p + d * width * 0.28, 6), bgr("#eef2ee"), ep)
 
 
-def dashed_route(o, pts, coul, ep, pas):
+def dashed_route(o, pts, colour, ep, step):
     """route: small spaced red dashes, along a smooth curve"""
     c = _curve(pts, 16, False)
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
     d = 0.0
     while d < L[-1]:
         a = np.array([np.interp(d, L, c[:, 0]), np.interp(d, L, c[:, 1])])
-        b = np.array([np.interp(min(L[-1], d + pas * 0.55), L, c[:, 0]), np.interp(min(L[-1], d + pas * 0.55), L, c[:, 1])])
-        cv2.line(o, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), coul, int(max(2, ep)), cv2.LINE_AA)
-        d += pas
+        b = np.array([np.interp(min(L[-1], d + step * 0.55), L, c[:, 0]), np.interp(min(L[-1], d + step * 0.55), L, c[:, 1])])
+        cv2.line(o, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), colour, int(max(2, ep)), cv2.LINE_AA)
+        d += step
 
 
 def compass_rose(o, x, y, r, ep=1.0):

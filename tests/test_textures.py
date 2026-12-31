@@ -1,4 +1,4 @@
-"""The procedural textures: noise, vignettes, papers, cloths, stone, relief, lacquer, pigment, night lights."""
+"""The procedural textures: noise, thumbnails, papers, cloths, stone, relief, lacquer, pigment, night lights."""
 
 import math
 
@@ -25,7 +25,7 @@ def test_cells01_is_another_generator():
     assert not np.allclose(b - 0.5, noise.cells(W, H, 8, 3), atol=0.01), "not the same draws: the two are not interchangeable"
 
 
-# ---------------------------------------------------------------- vignettes
+# ---------------------------------------------------------------- thumbnails
 def test_oval_vignette():
     v = vignette.oval(W, H, 0.5)
     assert v.shape == (H, W, 1) and v.dtype == np.float32
@@ -60,7 +60,7 @@ def test_aged_paper_browns_at_the_edges_and_contours_draw_lines():
     assert a[:3].mean() < a[H // 2 - 5 : H // 2 + 5, W // 2 - 5 : W // 2 + 5].mean() - 30
     g = paper.grained(W, H, 1)
     assert g[:3].mean() < g[H // 2 - 5 : H // 2 + 5].mean(), "slightly darker edges"
-    plain, lined = paper.contoured(640, 360, 3, force=0), paper.contoured(640, 360, 3, force=40)
+    plain, lined = paper.contoured(640, 360, 3, strength=0), paper.contoured(640, 360, 3, strength=40)
     assert (plain == (248, 246, 243)).all()
     dark = (lined.astype(int).sum(2) < plain.astype(int).sum(2) - 30).mean()
     assert 0.002 < dark < 0.4, "thin lines on a white page"
@@ -144,7 +144,7 @@ def test_gild_fills_the_mask_and_uneven_keeps_the_picture():
     a = np.full((H, W, 3), (40, 90, 160), np.uint8)
     u = pigment.uneven(a)
     assert u.dtype == np.uint8 and not np.array_equal(u, a) and np.abs(u.astype(int) - a).mean() < 8
-    assert np.abs(pigment.uneven(a, force=0.0).astype(int) - a).max() <= 1
+    assert np.abs(pigment.uneven(a, strength=0.0).astype(int) - a).max() <= 1
 
 
 # ---------------------------------------------------------------- night lights

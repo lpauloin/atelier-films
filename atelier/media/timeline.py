@@ -26,9 +26,9 @@ def montage_name(module=None):
 
 
 def require_rhythm():
-    """Stop with a message if the rhythm of the music has not been computed yet (work/rythme.json, written by `atelier rhythm`)."""
-    if not os.path.isfile(project.D + "/work/rythme.json"):
-        raise SystemExit(f"work/rythme.json is missing in {project.D}: run `atelier rhythm` first")
+    """Stop with a message if the rhythm of the music has not been computed yet (work/rhythm.json, written by `atelier rhythm`)."""
+    if not os.path.isfile(project.D + "/work/rhythm.json"):
+        raise SystemExit(f"work/rhythm.json is missing in {project.D}: run `atelier rhythm` first")
 
 
 def laid_out_montage(module=None, chapters=None, announce=True, rhythm_first=False):

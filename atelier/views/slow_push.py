@@ -10,10 +10,10 @@ larger than the frame is reduced before the bicubic extraction: three choices th
         PosedStill    the same window, still, on registered poses of one scene shown one after the other
     RestingPush   16:9 window inside an allowed area, zoom and drift; `easing.rest_to_rest`; a photo shown below 60 % is
                   reduced by quarters until the bicubic filter is enough                           (light-writing theme)
-        PicturePush   the same camera on a picture file of visuels/ (a set, a drawing)
+        PicturePush   the same camera on a picture file of visuals/ (a set, a drawing)
         LivingPush    the same camera on a burst of registered poses that melt into one another
 
-A theme subclasses them under its own name and gives `label(o, t, d)`, its place name; the instance holds `lieu` and `coin`.
+A theme subclasses them under its own name and gives `label(o, t, d)`, its place name; the instance holds `place` and `corner`.
 
     cover_window(n, ap, z, c)             the window of proportions `ap` centred on the subject of photo n
     cut(n, W, H, z, c)                    that window as a W x H frame
@@ -45,13 +45,13 @@ def small_copy(n, W, k):
 class SlidingPush(full_frame.WindowFrame):
     """Full-frame 16:9 photo. z = start and end zoom, d = slide as a fraction of the width, c = centre (x, y) or None (faces)."""
 
-    forme = "tirage"  # the name this view goes by in the checking tools
+    form = "print"  # the name this view goes by in the checking tools
 
-    def __init__(s, n, z=(1.003, 1.055), d=(0, 0), c=None, lieu=None, coin="bg"):
-        s.n, s.z, s.d, s.c, s.lieu, s.coin = n, z, d, c, lieu, coin
-        s.forme = type(s).forme
+    def __init__(s, n, z=(1.003, 1.055), d=(0, 0), c=None, place=None, corner="bg"):
+        s.n, s.z, s.d, s.c, s.place, s.corner = n, z, d, c, place, corner
+        s.form = type(s).form
 
-    def fenetre(s, z, e=0.0):
+    def view_window(s, z, e=0.0):
         """visible rectangle as a fraction of the photo"""
         ap = window.aspect(s.n)
         cx, cy = s.c or framing(s.n, ap)[:2]
@@ -63,31 +63,38 @@ class SlidingPush(full_frame.WindowFrame):
         a = photo(s.n, round(W * 1.5 * max(1.0, window.aspect(s.n) * 9 / 16)))
         u = min(1.0, max(0.0, u))
         e = 0.5 * u * u * (3 - 2 * u) + 0.5 * u * u
-        f = s.fenetre(s.z[0] + (s.z[1] - s.z[0]) * e, e)
+        f = s.view_window(s.z[0] + (s.z[1] - s.z[0]) * e, e)
         k = full_frame.scale_of(a, f, W)
         if k < 0.75:  # too large for a clean bicubic reduction: a copy at 80 % is kept
             a = small_copy(s.n, W, k)
         return full_frame.extract(a, f, W, H)
 
 
-def cut_at_ends(L, cls=SlidingPush, marge=(0.30, 0.50, 0.20)):
+def cut_at_ends(L, cls=SlidingPush, margin=(0.30, 0.50, 0.20)):
     """Faces (hair included) cut at the start or at the end of the move of every `cls` view of the shots L.
 
     marge = hair margins (sides, top, bottom) in face sizes. -> [(photo, second of the shot, "début" or "fin", face box,
     window)], boxes as fractions of the photo rounded to two decimals.
     """
     profile = face_guard.Profile(
-        left=marge[0], top=marge[1], right=1 + marge[0], bottom=1 + marge[2], min_area=0.0006, strict_area=True, tol=(0.002, 0.002, 0.002, 0.002), clamp=True
+        left=margin[0],
+        top=margin[1],
+        right=1 + margin[0],
+        bottom=1 + margin[2],
+        min_area=0.0006,
+        strict_area=True,
+        tol=(0.002, 0.002, 0.002, 0.002),
+        clamp=True,
     )
     o = []
     for p in L:
-        v = p.vue
+        v = p.view
         if not isinstance(v, cls):
             continue
         for z, e in ((v.z[0], 0.0), (v.z[1], 1.0)):
-            x, y, w, h = v.fenetre(z, e)
+            x, y, w, h = v.view_window(z, e)
             for b, _ in face_guard.cut_faces(v.n, (x, y, x + w, y + h), profile):
-                o.append((v.n, round(p.t0), "début" if e == 0 else "fin", [round(q, 2) for q in b[:4]], [round(q, 2) for q in (x, y, x + w, y + h)]))
+                o.append((v.n, round(p.t0), "start" if e == 0 else "end", [round(q, 2) for q in b[:4]], [round(q, 2) for q in (x, y, x + w, y + h)]))
     return o
 
 
@@ -114,11 +121,11 @@ def cut(n, W, H, z=1.0, c=None):
 class CentredPush(full_frame.WindowFrame):
     """Full-frame photo, very slow move. z = zoom at start -> at end, c = centre, lieu = the place name given to `label`."""
 
-    forme = "plein"
+    form = "full"
 
-    def __init__(s, n, z=(1.0, 1.045), c=None, lieu=None, coin="bg"):
-        s.n, s.z, s.c, s.lieu, s.coin = n, z, c, lieu, coin
-        s.forme = type(s).forme
+    def __init__(s, n, z=(1.0, 1.045), c=None, place=None, corner="bg"):
+        s.n, s.z, s.c, s.place, s.corner = n, z, c, place, corner
+        s.form = type(s).form
 
     def nu(s, u, W, H):
         u = min(1.0, max(0.0, u))
@@ -143,15 +150,15 @@ def file_window(f, n, W, H, z, c):
 class PosedStill:
     """Living photo: registered poses of the same scene shown one after the other, the set does not move.
 
-    ns = the photos of the scene; pas = seconds per pose; gamme = the order in which the poses are shown (indices); z, c =
+    ns = the photos of the scene; step = seconds per pose; pattern = the order in which the poses are shown (indices); z, c =
     zoom and centre of the framing; the other keyword arguments are kept in `k` for the theme. A theme gives `aligned()` ->
     the files of the registered poses, and `label(o, t)`, its place name.
     """
 
-    def __init__(s, ns, pas=0.8, gamme=None, z=1.0, c=None, lieu=None, coin="bg", **k):
-        s.ns, s.pas, s.g, s.z, s.c, s.lieu, s.coin, s.k = list(ns), pas, gamme or list(range(len(ns))), z, c, lieu, coin, k
+    def __init__(s, ns, step=0.8, pattern=None, z=1.0, c=None, place=None, corner="bg", **k):
+        s.ns, s.step, s.g, s.z, s.c, s.place, s.corner, s.k = list(ns), step, pattern or list(range(len(ns))), z, c, place, corner, k
         s.n = ns[0]
-        s.forme = "vivante"
+        s.form = "living"
 
     def aligned(s):
         raise NotImplementedError
@@ -162,14 +169,14 @@ class PosedStill:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         F = s.aligned()
         t0 = max(0.0, t - 0.25)
-        i = min(int(t0 / s.pas), len(s.g) - 1)
-        q = (t0 - i * s.pas) / 0.14
+        i = min(int(t0 / s.step), len(s.g) - 1)
+        q = (t0 - i * s.step) / 0.14
         f = lambda j: file_window(F[s.g[j]], s.n, W, H, s.z, s.c)  # noqa: E731
         o = f(i) if i == 0 or q >= 1 else cv2.addWeighted(f(i - 1), 1 - q, f(i), q, 0)
-        return s.label(o, t0) if s.lieu else o
+        return s.label(o, t0) if s.place else o
 
 
 # ---------------------------------------------------------------- 16:9 window inside an allowed area, from rest to rest
@@ -205,47 +212,47 @@ class RestingPush(full_frame.WindowFrame):
 
     from_zero = False  # the easing clamps the progress itself
 
-    def __init__(s, n, z=(1.003, 1.05), c=None, d=(0, 0), lieu=None, coin="bg", bleu=False):
-        s.n, s.z, s.c, s.d, s.lieu, s.coin, s.bleu = n, z, c, d, lieu, coin, bleu
-        s.ancre = c or (0.5, 0.5)
+    def __init__(s, n, z=(1.003, 1.05), c=None, d=(0, 0), place=None, corner="bg", blue=False):
+        s.n, s.z, s.c, s.d, s.place, s.corner, s.blue = n, z, c, d, place, corner, blue
+        s.anchor = c or (0.5, 0.5)
 
     def read(s, L):
-        """the photo at long side L (a theme may grade it: `bleu`)"""
+        """the photo at long side L (a theme may grade it: `blue`)"""
         return photo(s.n, L)
 
-    def fen(s, u):
+    def visible_window(s, u):
         e = easing.rest_to_rest(u)
         return limited_window(s.n, s.z[0] + (s.z[1] - s.z[0]) * e, s.c, s.d, e)
 
     def nu(s, u, W, H):
-        f = s.fen(u)
+        f = s.visible_window(u)
         ap = window.aspect(s.n)
-        L = round(W * 1.12 / min(s.fen(0)[2], s.fen(1)[2]) * max(1.0, 1 / ap))
+        L = round(W * 1.12 / min(s.visible_window(0)[2], s.visible_window(1)[2]) * max(1.0, 1 / ap))
         return reduce_and_extract(s.read(L), f, W, H)
 
 
 class PicturePush(RestingPush):
-    """A picture file of visuels/ (a set, a drawing) under the same slow camera. f = file name; `lim` = the area the camera may show."""
+    """A picture file of visuals/ (a set, a drawing) under the same slow camera. f = file name; `lim` = the area the camera may show."""
 
     lim = (0.0, 0.0, 1.0, 1.0)
 
-    def __init__(s, f, z=(1.0, 1.08), c=(0.48, 0.47), d=(0, 0), lieu=None, coin="bg", bleu=0.85):
-        s.f, s.z, s.c, s.d, s.lieu, s.coin, s.bleu = f, z, c, d, lieu, coin, bleu
+    def __init__(s, f, z=(1.0, 1.08), c=(0.48, 0.47), d=(0, 0), place=None, corner="bg", blue=0.85):
+        s.f, s.z, s.c, s.d, s.place, s.corner, s.blue = f, z, c, d, place, corner, blue
         s.n = f
-        s.ancre = c
+        s.anchor = c
 
     def picture(s, L):
         """the picture at width L (a theme grades it and keeps it in memory)"""
-        a = cv2.imread(f"{D}/visuels/{s.f}")
+        a = cv2.imread(f"{D}/visuals/{s.f}")
         return cv2.resize(a, (L, round(L * a.shape[0] / a.shape[1])), interpolation=cv2.INTER_CUBIC if L > a.shape[1] else cv2.INTER_AREA)
 
-    def fen(s, u):
-        h, w = cv2.imread(f"{D}/visuels/{s.f}", cv2.IMREAD_REDUCED_COLOR_8).shape[:2]
+    def visible_window(s, u):
+        h, w = cv2.imread(f"{D}/visuals/{s.f}", cv2.IMREAD_REDUCED_COLOR_8).shape[:2]
         e = easing.rest_to_rest(u)
         return limited_window(s.n, s.z[0] + (s.z[1] - s.z[0]) * e, s.c, s.d, e, w / h, s.lim)
 
     def nu(s, u, W, H):
-        return reduce_and_extract(s.picture(round(W * 1.2)), s.fen(u), W, H)
+        return reduce_and_extract(s.picture(round(W * 1.2)), s.visible_window(u), W, H)
 
 
 @functools.lru_cache(8)
@@ -257,34 +264,34 @@ def read_file(f):
 class LivingPush(RestingPush):
     """Living burst: the poses of one scene, registered, melt into one another under the slow camera.
 
-    ns = the photos of the burst; tenue = seconds per pose, fondu = duration of the passage from one pose to the next; zone =
+    ns = the photos of the burst; hold = seconds per pose, fondu = duration of the passage from one pose to the next; zone =
     where to look for the common points; L = long side at which the poses are registered. A theme gives
     `registered(L)` -> (files of the registered poses, rectangle common to all, as fractions) and
-    `melange(t, d)` -> (index of the pose shown, weight 0..1 of the next one).
+    `blend(t, d)` -> (index of the pose shown, weight 0..1 of the next one).
     """
 
-    def __init__(s, ns, z=(1.0, 1.04), c=None, d=(0, 0), tenue=None, fondu=0.55, zone=None, lieu=None, coin="bg", L=2048):
-        super().__init__(ns[0], z, c, d, lieu, coin)
-        s.ns, s.tenue, s.fondu, s.zone, s.L = list(ns), tenue, fondu, zone, L
+    def __init__(s, ns, z=(1.0, 1.04), c=None, d=(0, 0), hold=None, crossfade=0.55, zone=None, place=None, corner="bg", L=2048):
+        super().__init__(ns[0], z, c, d, place, corner)
+        s.ns, s.hold, s.crossfade, s.zone, s.L = list(ns), hold, crossfade, zone, L
 
     def registered(s, L):
         raise NotImplementedError
 
-    def melange(s, t, d):
+    def blend(s, t, d):
         raise NotImplementedError
 
-    def fen(s, u):
+    def visible_window(s, u):
         R = s.registered(s.L)[1]
         e = easing.rest_to_rest(u)
         return limited_window(s.n, s.z[0] + (s.z[1] - s.z[0]) * e, s.c, s.d, e, None, R)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         F, R = s.registered(max(s.L, W))
-        i, k = s.melange(t - s.lead, d - 2 * s.lead)
+        i, k = s.blend(t - s.lead, d - 2 * s.lead)
         a = read_file(F[i])
         e = easing.rest_to_rest((t - s.lead) / max(0.1, d - 2 * s.lead))
         f = limited_window(s.n, s.z[0] + (s.z[1] - s.z[0]) * e, s.c, s.d, e, a.shape[1] / a.shape[0], R)
         o = reduce_and_extract(a, f, W, H)
         if k > 0:
             o = cv2.addWeighted(o, 1 - k, reduce_and_extract(read_file(F[i + 1]), f, W, H), k, 0)
-        return s.label(o, t, d) if s.lieu else o
+        return s.label(o, t, d) if s.place else o

@@ -6,8 +6,6 @@
 
 `smooth` and `ease_out` clamp x to 0..1; `ease_in_out` expects u already between 0 and 1.
 `atelier.compose.easing.smootherstep` is another curve: a view written with one must keep it.
-
-Former French names, still valid: lisse (smooth), sort (ease_out), _va (ease_in_out).
 """
 
 import math
@@ -30,4 +28,4 @@ def ease_in_out(u):
     return 0.45 * u + 0.55 * (u - math.sin(2 * math.pi * u) / (2 * math.pi))  # starts and stops gently
 
 
-_ease_in_out = _va = ease_in_out  # the names it had inside the engine
+_ease_in_out = ease_in_out  # the name it had inside the engine

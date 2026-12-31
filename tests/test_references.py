@@ -5,8 +5,6 @@ Atelier before it was reorganised. A difference points to a change of framing, o
 of transition... intended or not. To make a reference again after an intended change:
 
     ATELIER_REDO=1 pytest tests/test_references.py
-
-(`ATELIER_REFAIRE`, the name of this variable before the translation, is still read.)
 """
 
 import glob
@@ -29,7 +27,7 @@ def renders(film, env):
     """every trial montage, rendered once, each in its own process, four at a time"""
 
     def one(m):
-        output = f"{film}/work/rendu_{m}.npz"
+        output = f"{film}/work/render_{m}.npz"
         r = subprocess.run([sys.executable, HERE + "/render_frames.py", m, output], cwd=film, env=env, capture_output=True, text=True, timeout=900)
         return m, (output if r.returncode == 0 else None), r.stderr[-1500:]
 
@@ -49,12 +47,12 @@ def test_same_frames(montage, renders):
     output, err = renders[montage]
     assert output, f"the render of {montage} failed:\n{err}"
     new = np.load(output)
-    if os.environ.get("ATELIER_REDO") or os.environ.get("ATELIER_REFAIRE"):
+    if os.environ.get("ATELIER_REDO"):
         np.savez_compressed(f"{HERE}/references/{montage}.npz", **{k: reduced(new, k) for k in new.files})
         pytest.skip("reference made again")
     ref = np.load(f"{HERE}/references/{montage}.npz")
     assert sorted(ref.files) == sorted(new.files), "not the same shots"
-    assert float(ref["_duree"]) == pytest.approx(float(new["_duree"]), abs=1e-6)
+    assert float(ref["_duration"]) == pytest.approx(float(new["_duration"]), abs=1e-6)
     differences = {}
     for k in ref.files:
         if k.startswith("_"):

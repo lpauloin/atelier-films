@@ -7,7 +7,6 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core import engine
-from atelier.core.engine import smooth
 from atelier.core.photos import framing, view
 from atelier.views import staging
 
@@ -17,20 +16,20 @@ def _u8(o):
 
 
 class RisingReflection(staging.Staging):
-    """the waterline is in the image from the start: above it the bottom of the real photo, below it its rippling reflection; the camera rises quickly and the photo fills the screen. depart = height of the waterline at the start, eau = fraction of the shot before rising"""
+    """the waterline is in the image from the start: above it the bottom of the real photo, below it its rippling reflection; the camera rises quickly and the photo fills the screen. departure = height of the waterline at the start, water = fraction of the shot before rising"""
 
-    def __init__(s, n, ancre=None, eau=0.06, monte=0.36, depart=0.74):
-        s.n, s.ancre, s.eau, s.monte, s.dep = n, ancre, eau, monte, depart
+    def __init__(s, n, anchor=None, water=0.06, rise=0.36, departure=0.74):
+        s.n, s.anchor, s.water, s.rise, s.dep = n, anchor, water, rise, departure
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         u = min(1.0, t / max(d, 0.1))
         a = s.read(s.n, int(W * 1.4))
         cx, cy, zm = framing(s.n, a.shape[1] / a.shape[0])
-        cx, cy = s.ancre or (cx, cy)
+        cx, cy = s.anchor or (cx, cy)
         im = view(a, W, H, cx, cy, 1.0 + 0.03 * u)
         s.check(s.n, cx, cy, 1.03, W, H)
-        e = engine._va((u - s.eau) / s.monte) if hasattr(engine, "_va") else smooth((u - s.eau) / s.monte)
-        e = min(1.0, max(0.0, e if 0 <= (u - s.eau) / s.monte <= 1 else float(u > s.eau)))
+        e = engine._ease_in_out((u - s.water) / s.rise)
+        e = min(1.0, max(0.0, e if 0 <= (u - s.water) / s.rise <= 1 else float(u > s.water)))
         o = np.empty_like(im)
         Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
         base = H * (1 - (1 - e) * (1 - s.dep))  # the photo occupies [base - H, base], the reflection below

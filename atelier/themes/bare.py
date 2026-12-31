@@ -1,9 +1,9 @@
 """Bare theme: nothing but the photos. Full-frame drifts, tall and wide photos travelled, photos side by side, a zooming wall, prepared sequences, an elevation profile.
 
-Views: Suite (3D scene prepared by sequences.py), Vue (full-frame photo, slow drift), Haut (vertical photo travelled from bottom to top: the height),
-Cote (vertical photos side by side), Large (panorama), Profil (elevation profile of the trek), Mur (giant wall of photos: the camera pulls back from
-one photo to the whole wall, then dives into another). Transitions: nuage (the mist passes), moulin (the photo turns on a large gilded cylinder).
-lieu(nom, altitude): the only text allowed.
+Views: Suite (3D scene prepared by sequences.py), View (full-frame photo, slow drift), TallScan (vertical photo travelled from bottom to top: the height),
+Cote (vertical photos side by side), Large (panorama), Profile (elevation profile of the trek), Wall (giant wall of photos: the camera pulls back from
+one photo to the whole wall, then dives into another). Transitions: cloud (the mist passes), moulin (the photo turns on a large gilded cylinder).
+place(name, altitude): the only text allowed.
 
 Everything here is generic and lives in the functional modules (views/, text/, wipes/, textures/); this module gives the look its defaults (white
 condensed capitals, amber figures, a night-blue wall, the Annapurna trek as profile) and the names the montages use.
@@ -25,60 +25,60 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402, F401
 DIN = glyphs.DIN
 CIN = glyphs.CINZEL
 
-poser = glyphs.shadowed
-lieu = captions.place
+lay = glyphs.shadowed
+place = captions.place
 
 
-class Suite(sequence.TimedSequence):
-    """frames computed beforehand in visuels/suites/<nom>/, played from the second `debut`; texte(image, seconds) draws over them"""
+class Sequence(sequence.TimedSequence):
+    """frames computed beforehand in visuals/sequences/<name>/, played from the second `start`; text(image, seconds) draws over them"""
 
-    root, listing, rounding, enlarge = "visuels/suites", "glob", "round", cv2.INTER_CUBIC
+    root, listing, rounding, enlarge = "visuals/sequences", "glob", "round", cv2.INTER_CUBIC
 
     def fps(s):
         return FPS  # the rate read when this module was imported, as always
 
 
-class Vue(full_frame.DriftFrame):
-    """full frame; the camera drifts without ever cutting a face; sens (direction): avant (forward), arriere (backward), gauche (left), droite (right), monte (up)"""
+class View(full_frame.DriftFrame):
+    """full frame; the camera drifts without ever cutting a face; direction (direction): before (forward), arriere (backward), gauche (left), right (right), monte (up)"""
 
 
-class Haut(tall_scan.TallScan):
+class TallScan(tall_scan.TallScan):
     """vertical photo at full width, travelled from bottom to top"""
 
 
-class Cote(side_by_side.SideBySide):
+class SideBySide(side_by_side.SideBySide):
     """whole vertical photos, side by side, rising one after the other"""
 
 
-class Large(pano_view.PanoSweep):
+class Wide(pano_view.PanoSweep):
     """panorama: crossed slowly, at full height"""
 
 
-class Profil(elevation_profile.ElevationProfile):
+class Profile(elevation_profile.ElevationProfile):
     """the 80 km elevation profile: the line advances, the summit of Annapurna stays far above"""
 
     region = "annapurna"
 
 
-class Mur(zoom_wall.ZoomWall):
-    """giant wall of photos: it starts on one full-screen photo, the camera pulls back to the whole wall, then dives into another. noms = list ordered by rows of `col`; de, vers = indices (from, to)"""
+class Wall(zoom_wall.ZoomWall):
+    """giant wall of photos: it starts on one full-screen photo, the camera pulls back to the whole wall, then dives into another. names = list ordered by rows of `col`; de, towards = indices (from, to)"""
 
 
-nuage = mist.mist
-moulin = drum.drum
-engine.EXTRA.update(nuage=nuage, moulin=moulin)
+cloud = mist.mist
+prayer_wheel = drum.drum
+engine.EXTRA.update(cloud=cloud, prayer_wheel=prayer_wheel)
 
 
 # helpers of the views, under the names they had here
-_mot = glyphs.word_mask
-_brouillard = noise.fog
-_tuile = zoom_wall.tile
-_mur = zoom_wall.wall
+_word = glyphs.word_mask
+_fog = noise.fog
+_tile = zoom_wall.tile
+_wall = zoom_wall.wall
 
 
-def _suite(n):
-    return sequence.frame_files(f"{D}/visuels/suites/{n}", "glob")
+def _sequence(n):
+    return sequence.frame_files(f"{D}/visuals/sequences/{n}", "glob")
 
 
-def _coupe():
-    return elevation_profile.section(elevation_profile.scale(Profil.region)["trace"])
+def _section():
+    return elevation_profile.section(elevation_profile.scale(Profile.region)["trace"])

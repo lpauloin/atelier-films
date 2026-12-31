@@ -21,7 +21,7 @@ class Plain:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return np.full((H, W, 3), s.color, np.uint8)
 
 
@@ -34,11 +34,11 @@ def test_rhythm_is_read_on_demand():
 
 def test_shots_are_laid_on_the_beats():
     """at 120 beats per minute, one beat lasts half a second"""
-    shots = [P(Plain((10, 20, 30)), 4), P(Plain((200, 0, 0)), 8, "fondu", 0.5), P(Plain((0, 200, 0)), 2)]
+    shots = [P(Plain((10, 20, 30)), 4), P(Plain((200, 0, 0)), 8, "crossfade", 0.5), P(Plain((0, 200, 0)), 2)]
     L, S, T = montage.layout([Chapter("one", "DEMO", 0, shots)])
     assert [p.t1 - p.t0 for p in L] == pytest.approx([2.0, 4.0, 1.0], abs=0.03)
     assert L[0].t0 == 0 and L[1].t0 == pytest.approx(L[0].t1) and T == pytest.approx(7.0, abs=0.05)
-    assert all(p.chap == "one" and p.pas == pytest.approx(0.5, abs=0.005) for p in L)
+    assert all(p.chapter == "one" and p.step == pytest.approx(0.5, abs=0.005) for p in L)
     music, start_in_piece, start_in_film, duration = S[0][:4]
     assert music == "DEMO" and start_in_film == 0 and duration == pytest.approx(T)
 
@@ -56,7 +56,7 @@ def test_starting_bar_that_does_not_exist():
 
 
 def test_frame_and_fades_of_the_film():
-    shots = [P(Plain((200, 200, 200)), 8), P(Plain((0, 0, 250)), 8, "fondu", 1.0)]
+    shots = [P(Plain((200, 200, 200)), 8), P(Plain((0, 0, 250)), 8, "crossfade", 1.0)]
     L, S, T = montage.layout([Chapter("one", "DEMO", 0, shots)])
     start, middle = montage.frame(L, T, 0.0, 320, 180), montage.frame(L, T, 2.0, 320, 180)
     assert middle.shape == (180, 320, 3) and middle.dtype == np.uint8
@@ -67,15 +67,15 @@ def test_frame_and_fades_of_the_film():
     assert montage.frame(L, T, T - 0.02, 320, 180).mean() < 30, "the film closes to black"
 
 
-@pytest.mark.parametrize("genre", ["fondu", "glisse", "glisse-", "monte", "monte-", "zoom", "soleil"])
-def test_transition(genre):
+@pytest.mark.parametrize("kind", ["crossfade", "slide", "slide-", "rise", "rise-", "zoom", "sun"])
+def test_transition(kind):
     A = np.full((90, 160, 3), 40, np.uint8)
     B = np.full((90, 160, 3), 210, np.uint8)
     for e in (0.0, 0.3, 0.5, 0.8, 1.0):
-        o = engine.transition(A, B, e, genre)
+        o = engine.transition(A, B, e, kind)
         assert o.shape == A.shape and o.dtype == np.uint8
-    assert abs(float(engine.transition(A, B, 0.0, genre).mean()) - 40) < 25
-    assert abs(float(engine.transition(A, B, 1.0, genre).mean()) - 210) < 25
+    assert abs(float(engine.transition(A, B, 0.0, kind).mean()) - 40) < 25
+    assert abs(float(engine.transition(A, B, 1.0, kind).mean()) - 210) < 25
 
 
 def test_easing_curves():
@@ -86,15 +86,15 @@ def test_easing_curves():
 
 def test_photo_names(film):
     short, long = layers.photo_path("DEMO_0001"), layers.photo_path("DEMO_0001.jpg")
-    assert short == long == film + "/originaux/DEMO_0001.jpg"
-    assert layers.photo_path("visuels/x.png") == film + "/visuels/x.png"
+    assert short == long == film + "/originals/DEMO_0001.jpg"
+    assert layers.photo_path("visuals/x.png") == film + "/visuals/x.png"
     assert layers.load("DEMO_0001").shape == (1200, 1800, 3)
     with pytest.raises(FileNotFoundError, match="photo missing or unreadable: NOT_THERE"):
         layers.load("NOT_THERE")
 
 
 def test_index_and_framing(film):
-    assert len(photos.FICH) >= 12 and photos.FICH["DEMO_0003"] == "DEMO_0003.jpg"
+    assert len(photos.FILES) >= 12 and photos.FILES["DEMO_0003"] == "DEMO_0003.jpg"
     x, y, w, h = photos.subject("DEMO_0003")
     assert 0 < x < 1 and 0 < w < 0.5
     cx, cy = photos.center("DEMO_0003")
@@ -120,7 +120,7 @@ def test_written_text():
     o = np.zeros((180, 320, 3), np.uint8)
     engine.write_text(o, "ATELIER", 0.5, 0.5, 0.2)
     assert o.max() > 200 and o[:20].max() == 0, "the text is written in the middle, not at the top"
-    assert engine.text_width("ATELIER", "gros", 0.2) > engine.text_width("A", "gros", 0.2) > 0
+    assert engine.text_width("ATELIER", "big", 0.2) > engine.text_width("A", "big", 0.2) > 0
 
 
 NAMES = {  # what montages and themes reach for, module by module
@@ -242,44 +242,48 @@ def test_engine_names_reach_the_montage():
     for name in NAMES[engine]:
         if not name.startswith("_"):
             assert getattr(montage, name) is getattr(engine, name)
-    for hook in ("POLICES", "EXTRA", "BANDES", "FINIR", "FPS", "D"):
+    for hook in ("FONTS", "EXTRA", "BANDS", "FINISH", "FPS", "D"):
         assert hasattr(engine, hook)
-    for hook in ("MIEUX", "FICH", "IDX", "ROT"):
+    for hook in ("IMPROVE", "FILES", "IDX", "ROT"):
         assert hasattr(photos, hook)
 
 
 def test_names_of_the_gags(film, env):
     """in its own process: the gags import a style, and a style sets the engine for the whole process"""
-    code = "from atelier.core import gags\n" + "".join(f"gags.{name}\n" for name in GAGS_NAMES) + "print(gags.Jumps.nom_cle, gags.Bridge.nom_cle)"
+    code = (
+        "from atelier.core import engine, gags\n"
+        + "".join(f"gags.{name}\n" for name in GAGS_NAMES)
+        + "print(engine.class_key(gags.Jumps), engine.class_key(gags.Bridge))"
+    )
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
-    assert r.stdout.split() == ["Sauts", "Pont"]
+    assert r.stdout.split() == ["Jumps", "Bridge"]
 
 
-def test_renamed_classes_keep_their_former_name_as_key():
-    """cache files and comparisons were made with the French class names: `class_key` still gives them"""
-    former = {engine.Black: "Noir", engine.Split: "Ecran", engine.Burst: "Rafale", engine.Visual: "Visuel", engine.Dolly: "Travelling", engine.Slide: "Glisse"}
-    former |= {engine.ReliefMap: "CarteRelief", transitions.Through: "Traverse", transitions.Neighbor: "Voisine"}
-    for cls, name in former.items():
+def test_classes_go_by_their_name_as_key():
+    """cache files and comparisons are made with the class names: `class_key` gives them"""
+    names = {engine.Black: "Black", engine.Split: "Split", engine.Burst: "Burst", engine.Visual: "Visual", engine.Dolly: "Dolly", engine.Slide: "Slide"}
+    names |= {engine.ReliefMap: "ReliefMap", transitions.Through: "Through", transitions.Neighbor: "Neighbor"}
+    for cls, name in names.items():
         assert engine.class_key(cls) == name
     for cls in (engine.Photo, engine.Video, engine.Clip, engine.Diorama, engine.Pano):
         assert engine.class_key(cls) == cls.__name__
 
-    class Vue(engine.Slide):
+    class View(engine.Slide):
         pass
 
-    assert engine.class_key(Vue("x")) == "Vue", "a subclass goes by its own name, not by the former name of its parent"
-    assert transitions.key(engine.Slide("DEMO_0001.jpg")) == "Glisse--DEMO_0001.jpg"
-    assert transitions.key(engine.Black()) == "Noir--"
+    assert engine.class_key(View("x")) == "View", "a subclass goes by its own name, not by the name of its parent"
+    assert transitions.key(engine.Slide("DEMO_0001.jpg")) == "Slide--DEMO_0001.jpg"
+    assert transitions.key(engine.Black()) == "Black--"
     assert transitions.key(engine.Photo("DEMO_0002")) == "Photo--DEMO_0002"
 
 
 def test_command_line_options(monkeypatch):
     calls = []
     monkeypatch.setattr(montage, "render", lambda *a: calls.append(a))
-    arguments = ["--preview", "--sheet", "--mute", "--chapter", "0,2", "--output", "x.mp4", "--montage", "tour_moteur", "--processes", "3"]
+    arguments = ["--preview", "--sheet", "--mute", "--chapter", "0,2", "--output", "x.mp4", "--montage", "tour_engine", "--processes", "3"]
     assert montage.main(arguments) == 0
-    assert calls == [("tour_moteur", [0, 2], True, "x.mp4", True, 3, True)]
+    assert calls == [("tour_engine", [0, 2], True, "x.mp4", True, 3, True)]
 
 
 def test_command_line_help_is_in_english(capsys):
@@ -292,7 +296,7 @@ def test_command_line_help_is_in_english(capsys):
 def test_contact_sheet_from_the_command_line(film, run):
     r = run("sheet")
     assert r.returncode == 0, r.stderr[-800:]
-    assert os.path.getsize(film + "/work/film_planche.jpg") > 20000
+    assert os.path.getsize(film + "/work/film_sheet.jpg") > 20000
 
 
 def test_montage_not_found(run):

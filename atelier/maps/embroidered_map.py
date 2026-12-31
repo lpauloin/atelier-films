@@ -1,6 +1,6 @@
 """Embroidered map: the land filled with stitches inside the real coastline, the route sewn in backstitch behind a needle, an embroidery hoop as magnifier.
 
-    Drawing(etapes, trajet, …)        the map itself: stops, route, projection, hoop, rivers, relief, motifs
+    Drawing(stages, trajet, …)        the map itself: stops, route, projection, hoop, rivers, relief, motifs
     EmbroideredMap(drawing, de, a)    one shot of it: the legs before `de` are already sewn, the legs `de`..`a` get sewn
     cloth(drawing, W, H)              everything that does not move, computed once: cloth, land, sea, hoop, motifs
     land_stitches, sea_stitches, bent_leg, backstitch, knot, word: the pieces
@@ -58,17 +58,17 @@ def _u8(o):
 class Drawing:
     """The drawing of the map, shared by all its appearances. Screen coordinates are those of a 1280 x 720 frame.
 
-    etapes   the stops: [dict(vi = name, court = short name written on the map, pos = (lat, lon), nom = (dx, dy) offset
-             of the name from its knot, loupe = True when the stop is read inside the hoop (noml = offset of its name
-             there; deux = True: named on the main map too), motifs = [(index in the sheet, x, y, size)])]
-    trajet   sequence of stop indices; vols = {(i, j)}: legs flown by plane (gold thread)
-    cadre    bordered cloth, motifs = sheet of 3 x 3 drawings on white (pictures of the film); etoile = (x, y, r, dx),
+    stages   the stops: [dict(vi = name, court = short name written on the map, pos = (lat, lon), name = (dx, dy) offset
+             of the name from its knot, loupe = True when the stop is read inside the hoop (name_inset = offset of its name
+             there; two = True: named on the main map too), motifs = [(index in the sheet, x, y, size)])]
+    trajet   sequence of stop indices; flights = {(i, j)}: legs flown by plane (gold thread)
+    cadre    bordered cloth, motifs = sheet of 3 x 3 drawings on white (pictures of the film); star = (x, y, r, dx),
              fractions of the sheet: a watermark to erase
-    centre, xy, ech   projection: the point (lat, lon) `centre` is at the pixel `xy`, one degree of latitude = `ech` pixels
+    centre, xy, scale   projection: the point (lat, lon) `centre` is at the pixel `xy`, one degree of latitude = `scale` pixels
     loupe    the hoop that magnifies a region: (lat, lon, scale, x, y, radius)
-    fleuves  rivers, [[(lat, lon), …]]; relief = [(ridge [(lat, lon), …], height, spread in degrees)]
-    ouest    longitude where the land stitches thin out towards the west (None: nowhere)
-    mentions [(text, x, y, size)]: words sewn on the map (a sea, a country)
+    rivers  rivers, [[(lat, lon), …]]; relief = [(ridge [(lat, lon), …], height, spread in degrees)]
+    west    longitude where the land stitches thin out towards the west (None: nowhere)
+    labels [(text, x, y, size)]: words sewn on the map (a sea, a country)
 
     Arguments left out take the values of `frame()` (the sample `examples/maps/embroidered_south.json`), which also
     gives the zone of the coastline read, the rectangle of cloth that is embroidered and the motifs set in a medallion.
@@ -82,56 +82,56 @@ class Drawing:
 
     def __init__(
         s,
-        etapes,
-        trajet,
-        vols=(),
-        cadre=_SAMPLE,
+        stages,
+        journey,
+        flights=(),
+        bordered_cloth=_SAMPLE,
         motifs=_SAMPLE,
         centre=_SAMPLE,
         xy=_SAMPLE,
-        ech=_SAMPLE,
-        loupe=None,
-        fleuves=(),
+        scale=_SAMPLE,
+        magnifier=None,
+        rivers=(),
         relief=(),
-        ouest=_SAMPLE,
-        mentions=(),
-        etoile=_SAMPLE,
+        west=_SAMPLE,
+        labels=(),
+        star=_SAMPLE,
         sample=None,
     ):
         d = sample or frame()
         own = lambda v, key: d[key] if v is _SAMPLE else v  # noqa: E731
-        s.e, s.tr, s.vols, s.cadre, s.mo, s.c, s.xy, s.ech, s.lo, s.fl, s.re, s.ou, s.me, s.et = (
-            etapes,
-            trajet,
-            set(vols),
-            own(cadre, "cloth"),
+        s.e, s.tr, s.flights, s.bordered_cloth, s.mo, s.c, s.xy, s.scale, s.lo, s.fl, s.re, s.ou, s.me, s.et = (
+            stages,
+            journey,
+            set(flights),
+            own(bordered_cloth, "cloth"),
             own(motifs, "motifs"),
             own(centre, "centre"),
             own(xy, "xy"),
-            own(ech, "scale"),
-            loupe,
-            fleuves,
+            own(scale, "scale"),
+            magnifier,
+            rivers,
             relief,
-            own(ouest, "west"),
-            mentions,
-            own(etoile, "star"),
+            own(west, "west"),
+            labels,
+            own(star, "star"),
         )
         s.zone, s.rect, s.round, s.title_width = d["coast_zone"], d["frame"], d["round_motifs"], d["title_width"]
         s.layout = () if d is frame() else (s.zone, s.rect, s.round, s.title_width)  # joins the key of the cached drawing
 
     # ---- what a theme gives
     def picture(s, name, star=None):
-        """the picture visuels/<name>.png of the film (BGR); star = (x, y, r[, dx]): a watermark to erase"""
+        """the picture visuals/<name>.png of the film (BGR); star = (x, y, r[, dx]): a watermark to erase"""
         if star:
             raise NotImplementedError("a theme says how a watermark is erased from a picture")
-        return cv2.imread(f"{project.D}/visuels/{name}.png")
+        return cv2.imread(f"{project.D}/visuals/{name}.png")
 
     def enlarge(s, a, W, H):
         """the picture at the size of the frame"""
         return cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA if W < a.shape[1] else cv2.INTER_CUBIC)
 
-    def cut_out(s, a, trous=0.030):
-        """a drawing on white -> (colours 0..1, float; opacity 0..1); trous = size of the white holes kept open"""
+    def cut_out(s, a, holes=0.030):
+        """a drawing on white -> (colours 0..1, float; opacity 0..1); holes = size of the white holes kept open"""
         raise NotImplementedError("a theme says how a drawing is cut out of its white sheet")
 
     def cache(s, name, key, make):
@@ -141,7 +141,7 @@ class Drawing:
     # ---- projections
     def projection(s):
         """the main map as a shared projection (used for pixels -> degrees)"""
-        return Equirectangular(s.c[0], s.c[1], s.ech, s.xy[0], s.xy[1])
+        return Equirectangular(s.c[0], s.c[1], s.scale, s.xy[0], s.xy[1])
 
     def magnifier(s):
         """the map inside the hoop"""
@@ -149,22 +149,22 @@ class Drawing:
 
     def proj(s, la, lo):
         """(lat, lon) -> pixel of the main map; the order of the products is kept from the first film: the last bit of a stitch position depends on it"""
-        return s.xy[0] + (lo - s.c[1]) * s.ech * math.cos(math.radians(s.c[0])), s.xy[1] - (la - s.c[0]) * s.ech
+        return s.xy[0] + (lo - s.c[1]) * s.scale * math.cos(math.radians(s.c[0])), s.xy[1] - (la - s.c[0]) * s.scale
 
-    def projl(s, la, lo):
+    def proj_inset(s, la, lo):
         """(lat, lon) -> pixel inside the hoop"""
         a, b, k, x, y, r = s.lo
         return x + (lo - b) * k * math.cos(math.radians(a)), y - (la - a) * k
 
 
-def land_stitches(B, C, W, H, proj, zone, graine, larg=13.0, pas=3.1, cotes=True, ouest=None):
+def land_stitches(B, C, W, H, proj, zone, seed, width=13.0, step=3.1, coasts=True, west=None):
     """Fills the land with straight stitches in the layer B, then hems the real coastline with satin stitch; -> the land mask.
 
-    proj = C.proj or C.projl (main map or hoop); zone = mask of the cloth that may be embroidered; graine = seed;
-    larg, pas = length and spacing of the stitches; ouest = longitude where the stitches thin out.
+    proj = C.proj or C.proj_inset (main map or hoop); zone = mask of the cloth that may be embroidered; seed = seed;
+    width, step = length and spacing of the stitches; west = longitude where the stitches thin out.
     """
     k = H / 720
-    r = np.random.default_rng(graine)
+    r = np.random.default_rng(seed)
     A = coastlines.rings(*C.zone)
     m = np.zeros((H, W), np.uint8)
     L = []
@@ -175,43 +175,43 @@ def land_stitches(B, C, W, H, proj, zone, graine, larg=13.0, pas=3.1, cotes=True
     m = cv2.min(m, zone)
     degrees = (C.projection() if proj == C.proj else C.magnifier()).inverse
     inv = lambda x, y: degrees(x / k, y / k)  # noqa: E731
-    vert, dore, jade = (np.array(c) for c in C.land)
+    green, gilded, jade = (np.array(c) for c in C.land)
     y = 0.0
     while y < H:
-        x = -r.uniform(0, larg) * k
+        x = -r.uniform(0, width) * k
         while x < W:
-            l = larg * k * r.uniform(0.7, 1.35)
+            l = width * k * r.uniform(0.7, 1.35)
             xc = x + l / 2
             if 0 <= xc < W and m[int(y), int(xc)] > 127:
                 la, lo = inv(xc, y)
                 h = sum(a * math.exp(-min(((la - p) ** 2 + (lo - q) ** 2) for p, q in li) / la_**2) for li, a, la_ in C.re)
                 h = min(1.0, h + r.uniform(-0.08, 0.08))
-                c = vert * (1 - min(1, h * 1.6)) + dore * min(1, h * 1.6)
+                c = green * (1 - min(1, h * 1.6)) + gilded * min(1, h * 1.6)
                 c = c * (1 - max(0, h - 0.5) * 1.6) + jade * max(0, h - 0.5) * 1.6
-                f = 1.0 if ouest is None else min(1.0, max(0.0, (lo - ouest) / 1.3 + 0.1))
+                f = 1.0 if west is None else min(1.0, max(0.0, (lo - west) / 1.3 + 0.1))
                 if r.random() < f:
                     an = -0.42 + 0.5 * math.sin(la * 2.1 + lo * 1.3)
                     dx, dy = math.cos(an) * l / 2, math.sin(an) * l / 2
                     B.stitch(
-                        (xc - dx), (y - dy), (xc + dx), (y + dy), c * r.uniform(0.88, 1.10), pas * 0.92 * k, 0.10 + 0.62 * (y / H) + r.uniform(0, 0.06), 0.5
+                        (xc - dx), (y - dy), (xc + dx), (y + dy), c * r.uniform(0.88, 1.10), step * 0.92 * k, 0.10 + 0.62 * (y / H) + r.uniform(0, 0.06), 0.5
                     )
             x += l * 0.80
-        y += pas * k * 0.86
-    if cotes:
+        y += step * k * 0.86
+    if coasts:
         for q in L:
             s_ = 0.0
-            reste = 0.0
+            remaining = 0.0
             for (x0, y0), (x1, y1) in zip(q[:-1], q[1:]):
                 d = math.hypot(x1 - x0, y1 - y0)
                 p = 2.5 * k
                 if d < 1e-6:
                     continue
                 nx, ny = -(y1 - y0) / d, (x1 - x0) / d
-                u = reste
+                u = remaining
                 while u < d:
                     x, y = x0 + (x1 - x0) * u / d, y0 + (y1 - y0) * u / d
                     u += p
-                    if 0 <= x < W and 0 <= y < H and zone[int(y), int(x)] > 127 and (ouest is None or inv(x, y)[1] > ouest):
+                    if 0 <= x < W and 0 <= y < H and zone[int(y), int(x)] > 127 and (west is None or inv(x, y)[1] > west):
                         B.stitch(
                             x - nx * 1.9 * k,
                             y - ny * 1.9 * k,
@@ -222,24 +222,24 @@ def land_stitches(B, C, W, H, proj, zone, graine, larg=13.0, pas=3.1, cotes=True
                             0.02 + 0.80 * y / H,
                             0.9,
                         )
-                reste = u - d
+                remaining = u - d
     return m
 
 
-def sea_stitches(B, m, W, H, zone, k, sans=None, colour=(190, 152, 104.0)):
+def sea_stitches(B, m, W, H, zone, k, bare_box=None, colour=(190, 152, 104.0)):
     """Sews small waves in the layer B where the mask m is sea, away from the coast; sans = (x0, y0, x1, y1), 720-line pixels: a rectangle left bare."""
     r = np.random.default_rng(8)
-    loin = cv2.distanceTransform(255 - m, cv2.DIST_L2, 5) / k
+    far = cv2.distanceTransform(255 - m, cv2.DIST_L2, 5) / k
     y = 0
     for j, y in enumerate(np.arange(10 * k, H, 17 * k)):
         x = (j % 2) * 16 * k
         while x < W:
             yy = y + 3.2 * k * math.sin(x / k * 0.055 + j)
             X, Y = int(min(W - 1, x + 5 * k)), int(min(H - 1, max(0, yy)))
-            if sans and sans[0] * k < x < sans[2] * k and sans[1] * k < yy < sans[3] * k:
+            if bare_box and bare_box[0] * k < x < bare_box[2] * k and bare_box[1] * k < yy < bare_box[3] * k:
                 x += 17 * k
                 continue
-            if zone[Y, X] > 127 and m[Y, X] < 10 and 13 < loin[Y, X] < 400:
+            if zone[Y, X] > 127 and m[Y, X] < 10 and 13 < far[Y, X] < 400:
                 y2 = y + 3.2 * k * math.sin((x / k + 11) * 0.055 + j)
                 B.stitch(x, yy, x + 11 * k, y2, np.array(colour) * r.uniform(0.92, 1.1) + 18, 1.5 * k, 0.05 + 0.8 * Y / H, 0.5)
             x += 17 * k
@@ -250,13 +250,13 @@ _DRAWN = {}  # the drawings of this process, by key
 
 def cloth(C, W, H):
     """Everything fixed on the map C at W x H: cloth, land and sea (with the order of the stitches), hoop, motifs ready to sew. -> dict of arrays, kept."""
-    cl = (repr(C.e), C.cadre, C.mo, C.c, C.xy, C.ech, C.lo, repr(C.fl), repr(C.re), C.ou, W, H, *C.layout)
+    cl = (repr(C.e), C.bordered_cloth, C.mo, C.c, C.xy, C.scale, C.lo, repr(C.fl), repr(C.re), C.ou, W, H, *C.layout)
     if cl in _DRAWN:
         return _DRAWN[cl]
 
-    def faire():
+    def make():
         k = H / 720
-        s = C.picture(C.cadre)
+        s = C.picture(C.bordered_cloth)
         s = C.enlarge(s, W, H).astype(np.float32)
         zone = np.zeros((H, W), np.uint8)
         x0, y0, x1, y1 = C.rect
@@ -293,14 +293,14 @@ def cloth(C, W, H):
                             )
 
         B = embroidery.Layer(W, H)
-        m = land_stitches(B, C, W, H, C.proj, z1, 4, ouest=C.ou)
+        m = land_stitches(B, C, W, H, C.proj, z1, 4, west=C.ou)
         sea_stitches(B, m, W, H, z1, k, (0, 0, C.title_width, C.lo[4] - C.lo[5]), C.sea)
         fl(B, C.proj, z1, 1.0)
         G = B.done()
         B = embroidery.Layer(W, H)
-        m = land_stitches(B, C, W, H, C.projl, z2, 6, larg=15.0, pas=3.3)
+        m = land_stitches(B, C, W, H, C.proj_inset, z2, 6, width=15.0, step=3.3)
         sea_stitches(B, m, W, H, z2, k, colour=C.sea)
-        fl(B, C.projl, z2, 2.0)
+        fl(B, C.proj_inset, z2, 2.0)
         T = B.done()
         # the embroidery hoop: lighter stretched silk, wooden ring and its screw
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -330,14 +330,14 @@ def cloth(C, W, H):
         tb[..., :3] = tb[..., :3] * (1 - v[..., None]) + c * v[..., None]
         tb[..., 3] = np.maximum(tb[..., 3], v)
         r = dict(s=s, tb=tb.astype(np.float16), **{"g" + n: v for n, v in G.items()}, **{"t" + n: v for n, v in T.items()})
-        r["omb"] = cv2.GaussianBlur((tb[..., 3] > 0.5).astype(np.float32), (0, 0), 9 * k)
+        r["shade"] = cv2.GaussianBlur((tb[..., 3] > 0.5).astype(np.float32), (0, 0), 9 * k)
         M = C.picture(C.mo, C.et).astype(np.float32)
         h = M.shape[0] // 3
         rg = np.random.default_rng(1)
         for i, e in enumerate(C.e):
             for j, (mo, x, y, ta) in enumerate(e.get("motifs", ())):
                 a = M[(mo // 3) * h : (mo // 3) * h + h, (mo % 3) * h : (mo % 3) * h + h]
-                a, pl = C.cut_out(a, trous=0 if mo in C.round else 0.030)
+                a, pl = C.cut_out(a, holes=0 if mo in C.round else 0.030)
                 x0, y0, w0, h0 = cv2.boundingRect((pl > 0.2).astype(np.uint8))
                 a, pl = a[y0 : y0 + h0, x0 : x0 + w0], pl[y0 : y0 + h0, x0 : x0 + w0]
                 z = ta * k / max(w0, h0)
@@ -383,47 +383,47 @@ def cloth(C, W, H):
                 r[f"m{i}_{j}"] = np.dstack([a * 250 * 0.985, pl, od]).astype(np.float32)
         return r
 
-    z = C.cache("carte", cl, faire)
+    z = C.cache("map", cl, make)
     z["tb"] = z["tb"].astype(np.float32)
     _DRAWN[cl] = z
     return z
 
 
 @functools.lru_cache(200)
-def word(txt, taille, coul, nom, cerne=None):
+def word(txt, size, colour, name, outline=None):
     """a word in satin stitch (see `embroidery.satin_word`), kept"""
-    return embroidery.satin_word(txt, taille, coul, nom, cerne=cerne)
+    return embroidery.satin_word(txt, size, colour, name, outline=outline)
 
 
-def bent_leg(P, Q, sens=1.0, creux=0.10):
-    """The leg from P to Q as 160 points of a slightly bent curve (a quadratic Bézier): creux = sag as a fraction of the distance, sens = its side."""
+def bent_leg(P, Q, direction=1.0, sag=0.10):
+    """The leg from P to Q as 160 points of a slightly bent curve (a quadratic Bézier): sag = sag as a fraction of the distance, direction = its side."""
     P, Q = np.array(P, float), np.array(Q, float)
     d = Q - P
     n = np.array((-d[1], d[0]))
-    C = (P + Q) / 2 + n * creux * sens
+    C = (P + Q) / 2 + n * sag * direction
     t = np.linspace(0, 1, 160)[:, None]
     return (1 - t) ** 2 * P + 2 * t * (1 - t) * C + t**2 * Q
 
 
 class EmbroideredMap:
-    """One appearance of the map `carte` (a `Drawing`): it shows the route already sewn and sews the legs `de` to `a` (ranks in carte.trajet).
+    """One appearance of the map `map_page` (a `Drawing`): it shows the route already sewn and sews the legs `de` to `a` (ranks in carte.trajet).
 
-    coudre = True: the land itself is embroidered at the start; titres = [(title, subtitle)], one per leg sewn (the
+    sew = True: the land itself is embroidered at the start; titles = [(title, subtitle)], one per leg sewn (the
     same pair repeated: a title that stays).
     """
 
     thread = THREAD  # BGR
     gold_thread = GOLD_THREAD  # the legs flown
     link = (84, 118, 168)  # dotted circle and lines between the map and its hoop
-    mention = ((150, 112, 62), "ital")  # colour and font of the words sewn on the map
-    name = ((58, 38, 30), "bask", (222, 236, 242))  # … of the stops, and their pale outline
+    label_style = ((150, 112, 62), "ital")  # colour and font of the words sewn on the map
+    stop_names = ((58, 38, 30), "bask", (222, 236, 242))  # … of the stops, and their pale outline
     title = ((36, 30, 150), "bask")
     subtitle = ((92, 62, 40), "ital")
 
-    def __init__(s, carte, de, a, coudre=False, titres=None):
-        s.C, s.de, s.a, s.coudre, s.ti = carte, de, a, coudre, titres
+    def __init__(s, map_page, de, a, sew=False, titles=None):
+        s.C, s.de, s.a, s.sew, s.ti = map_page, de, a, sew, titles
 
-    forme = "Carte"
+    form = "Carte"
 
     def base(s, W, H):
         return None
@@ -433,38 +433,38 @@ class EmbroideredMap:
         L = []
         for i, (p, q) in enumerate(zip(C.tr[:-1], C.tr[1:])):
             A, B = C.e[p], C.e[q]
-            vol = (p, q) in C.vols
-            tb = bool(A.get("loupe") and B.get("loupe"))
+            flight = (p, q) in C.flights
+            tb = bool(A.get("magnifier") and B.get("magnifier"))
             sg = 1 if (i % 2 == 0) else -1
-            cr = 0.16 if vol else 0.09
+            cr = 0.16 if flight else 0.09
             Lm = bent_leg(C.proj(*A["pos"]), C.proj(*B["pos"]), sg, cr) * k
-            Ll = bent_leg(C.projl(*A["pos"]), C.projl(*B["pos"]), sg, cr) * k if tb else None
-            L.append((Lm, Ll, vol, p, q))
+            Ll = bent_leg(C.proj_inset(*A["pos"]), C.proj_inset(*B["pos"]), sg, cr) * k if tb else None
+            L.append((Lm, Ll, flight, p, q))
         return L
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         C, k = s.C, H / 720
         Z = cloth(C, W, H)
         g = lambda p: {n: Z[p + n] for n in ("c", "a", "o", "om")}
         t = max(0.0, t - 0.1)
-        T0 = 1.55 if s.coudre else 0.35
-        e0 = min(9.0, t / 1.6 if s.coudre else 9.0)
+        T0 = 1.55 if s.sew else 0.35
+        e0 = min(9.0, t / 1.6 if s.sew else 9.0)
         o = Z["s"].astype(np.float32).copy()
         o = embroidery.lay(o, g("g"), e0)
-        o *= (1 - 0.42 * np.roll(Z["omb"], (int(7 * k), int(5 * k)), (0, 1)))[..., None]
+        o *= (1 - 0.42 * np.roll(Z["shade"], (int(7 * k), int(5 * k)), (0, 1)))[..., None]
         o = o * (1 - Z["tb"][..., 3:]) + Z["tb"][..., :3]
         o = embroidery.lay(o, g("t"), e0)
 
-        def mot(e, *a):
+        def stitch_word(e, *a):
             nonlocal o
             o = embroidery.put_word(o, *a, e=e)
 
         for txt, x, y, ta in C.me:
-            mot(min(1.0, t / 1.0) if s.coudre else 1.0, word(txt, int(ta * k), *s.mention), x * k, y * k)
+            stitch_word(min(1.0, t / 1.0) if s.sew else 1.0, word(txt, int(ta * k), *s.label_style), x * k, y * k)
         x, y, R = C.lo[3] * k, C.lo[4] * k, C.lo[5] * k
         mx, my = [v * k for v in C.proj(C.lo[0], C.lo[1])]
-        r2 = R * C.ech / C.lo[2]
-        ligne = lambda im, P, c, ep: [
+        r2 = R * C.scale / C.lo[2]
+        line = lambda im, P, c, ep: [
             cv2.line(im, tuple(int(v * 16) for v in P[i]), tuple(int(v * 16) for v in P[min(len(P) - 1, i + 1)]), c, ep, cv2.LINE_AA, 4)
             for i in range(0, len(P) - 1, 2)
         ]
@@ -472,36 +472,36 @@ class EmbroideredMap:
         ep = embroidery.line_width(1, k)
         bc = s.link
         if e0 > 0.6:
-            ligne(o, c, bc, ep)
+            line(o, c, bc, ep)
             for sg in (-1, 1):
                 a0 = math.radians(90 * sg)
                 th = np.linspace(0, 1, 34)[:, None]
                 P0 = np.array((x + (R + 16 * k) * math.cos(a0 * 0.62), y + (R + 16 * k) * math.sin(a0 * 0.62)))
                 P1 = np.array((mx + r2 * math.cos(math.radians(180 - 62 * sg)), my + r2 * math.sin(math.radians(180 - 62 * sg))))
-                ligne(o, P0 * (1 - th) + P1 * th, bc, ep)
+                line(o, P0 * (1 - th) + P1 * th, bc, ep)
         L = s.legs(W, H)
         n = max(1, s.a - s.de)
-        poids = [0.55 + 0.45 * min(1.0, np.hypot(*(l[0][-1] - l[0][0])) / (200 * k)) for l in L[s.de : s.a]]
-        tot = sum(poids) or 1
-        fin = d - 0.5 - 1.35
-        duree = max(0.5, fin - T0)
+        weights = [0.55 + 0.45 * min(1.0, np.hypot(*(l[0][-1] - l[0][0])) / (200 * k)) for l in L[s.de : s.a]]
+        tot = sum(weights) or 1
+        end = d - 0.5 - 1.35
+        duration = max(0.5, end - T0)
         av = []
         q = T0
-        for p in poids:
-            av.append((q, q + duree * p / tot))
-            q += duree * p / tot
-        tete = None
-        vus = {}
-        vus[C.tr[0]] = 9.0
+        for p in weights:
+            av.append((q, q + duration * p / tot))
+            q += duration * p / tot
+        head = None
+        seen = {}
+        seen[C.tr[0]] = 9.0
         for i, l in enumerate(L[: s.a]):
             if i < s.de:
                 e = 1.0
-                vus[l[4]] = 9.0
+                seen[l[4]] = 9.0
             else:
                 a, b = av[i - s.de]
                 e = min(1.0, max(0.0, (t - a) / (b - a) * 1.12))
                 if e >= 1 or t > b:
-                    vus[l[4]] = max(vus.get(l[4], 0), t - a - (b - a) / 1.12)
+                    seen[l[4]] = max(seen.get(l[4], 0), t - a - (b - a) / 1.12)
             if e <= 0:
                 continue
             pale = i < s.de
@@ -510,9 +510,9 @@ class EmbroideredMap:
                     continue
                 h = backstitch(o, P, e, k, l[2], pale, w == 1, s.thread, s.gold_thread)
                 if h is not None and i >= s.de and e < 1:
-                    tete = (h, w == 1) if (w == 1 or l[1] is None) else tete
+                    head = (h, w == 1) if (w == 1 or l[1] is None) else head
         for i, E in enumerate(C.e):
-            v = vus.get(i)
+            v = seen.get(i)
             for j, (mo, mx_, my_, ta) in enumerate(E.get("motifs", ())):
                 if v is None:
                     continue
@@ -524,15 +524,15 @@ class EmbroideredMap:
                 om = cv2.GaussianBlur(a, (0, 0), 1.6 * k)
                 r *= (1 - 0.30 * np.roll(om, (int(2 * k), int(1.5 * k)), (0, 1)))[..., None]
                 r[:] = _mix(r, m[..., :3], a)
-            if v is None and not (s.coudre and i == C.tr[0]):
+            if v is None and not (s.sew and i == C.tr[0]):
                 continue
-            for pr, ok, ta, cle in ((C.proj, not E.get("loupe") or E.get("deux"), 41, "nom"), (C.projl, E.get("loupe"), 38, "noml")):
+            for pr, ok, ta, key in ((C.proj, not E.get("magnifier") or E.get("both"), 41, "name"), (C.proj_inset, E.get("magnifier"), 38, "name_inset")):
                 x, y = (c_ * k for c_ in pr(*E["pos"]))
-                if E.get("loupe") or ok:
-                    knot(o, x, y, (5.2 if ok or pr == C.projl else 2.6) * k, s.thread)
+                if E.get("magnifier") or ok:
+                    knot(o, x, y, (5.2 if ok or pr == C.proj_inset else 2.6) * k, s.thread)
                 if ok:
-                    dx, dy = E.get(cle, (0, -24))
-                    mot(min(1.0, (v or 0) / 0.55), word(E.get("court", E["vi"]), int(ta * k), *s.name), x + dx * k, y + dy * k)
+                    dx, dy = E.get(key, (0, -24))
+                    stitch_word(min(1.0, (v or 0) / 0.55), word(E.get("short", E["vi"]), int(ta * k), *s.stop_names), x + dx * k, y + dy * k)
         # the main title, embroidered, always in the same place
         c_ = max([i for i in range(s.de, s.a) if t > av[i - s.de][0] + 0.55 * (av[i - s.de][1] - av[i - s.de][0])], default=None)
         ti = s.ti[min(len(s.ti) - 1, max(0, (c_ if c_ is not None else s.de) - s.de))] if s.ti else None
@@ -542,13 +542,13 @@ class EmbroideredMap:
                 if len(set(s.ti)) == 1
                 else min(1.0, max(0.0, (t - (av[s.ti.index(ti)][0] if s.ti.index(ti) else 0.35)) / 0.7))
             )
-            mot(e, word(ti[0], int(60 * k), *s.title), C.lo[3] * k, (C.lo[4] - C.lo[5] - 104) * k)
-            mot(e, word(ti[1], int(37 * k), *s.subtitle), C.lo[3] * k, (C.lo[4] - C.lo[5] - 54) * k)
+            stitch_word(e, word(ti[0], int(60 * k), *s.title), C.lo[3] * k, (C.lo[4] - C.lo[5] - 104) * k)
+            stitch_word(e, word(ti[1], int(37 * k), *s.subtitle), C.lo[3] * k, (C.lo[4] - C.lo[5] - 54) * k)
         o = _u8(o)
-        if tete:
-            (x, y, an, u), tb = tete
-            leve = 5 + 15 * abs(math.sin(u * math.pi))
-            X, Y = x + math.cos(an) * 12 * k, y + math.sin(an) * 12 * k - leve * k * 0.5
+        if head:
+            (x, y, an, u), tb = head
+            lift = 5 + 15 * abs(math.sin(u * math.pi))
+            X, Y = x + math.cos(an) * 12 * k, y + math.sin(an) * 12 * k - lift * k * 0.5
             lon = 78 * k
             an2 = an if abs(math.cos(an)) > 0.25 else an + 0.35
             ex, ey = X - math.cos(an2) * lon * 0.92, Y - math.sin(an2) * lon * 0.92
@@ -567,24 +567,24 @@ class EmbroideredMap:
             o = cv2.addWeighted(om, 0.4, o, 0.6, 0)
             cv2.polylines(o, [pt], False, tuple(int(v * 0.7) for v in s.thread), embroidery.line_width(2, k), cv2.LINE_AA, 4)
             cv2.polylines(o, [pt], False, tuple(int(min(255, v * 1.15 + 12)) for v in s.thread), embroidery.line_width(1, k), cv2.LINE_AA, 4)
-            o = embroidery.needle(o, X, Y, an2, lon, leve * k, t)
+            o = embroidery.needle(o, X, Y, an2, lon, lift * k, t)
         return o
 
 
-def backstitch(o, P, e, k, vol, pale, gros, thread=THREAD, gold=GOLD_THREAD):
+def backstitch(o, P, e, k, flight, pale, big, thread=THREAD, gold=GOLD_THREAD):
     """Backstitch along the line P, sewn up to the fraction e, drawn on o; -> the head (x, y, angle, phase of the stitch), None once finished.
 
     k = H / 720; vol: a flight (gold thread, longer and looser stitches); pale: a leg sewn earlier; gros: thicker (inside the hoop).
     The stitches divide the line into a whole number of equal periods.
     """
     u = route.lengths(P)
-    pas = (15.0 if vol else 11.5) * k
-    n = max(2, int(round(u[-1] / pas)))
-    pas = u[-1] / n
+    step = (15.0 if flight else 11.5) * k
+    n = max(2, int(round(u[-1] / step)))
+    step = u[-1] / n
     f = lambda s: route.point_at(P, u, s)  # noqa: E731
-    c = np.array(gold if vol else thread)
+    c = np.array(gold if flight else thread)
     c = c * 0.72 + np.array((190, 205, 215.0)) * 0.28 if pale else c
-    ep = (4.6 if gros else 4.1) * k
+    ep = (4.6 if big else 4.1) * k
     m = e * n
     L = lambda a, b, co, w: cv2.line(
         o,
@@ -599,15 +599,15 @@ def backstitch(o, P, e, k, vol, pale, gros, thread=THREAD, gold=GOLD_THREAD):
         if i >= m:
             break
         q = min(1.0, m - i)
-        a, b = f((i + 0.10) * pas), f((i + 0.10 + (0.52 if vol else 0.80) * q) * pas)
+        a, b = f((i + 0.10) * step), f((i + 0.10 + (0.52 if flight else 0.80) * q) * step)
         L(a + (0.9 * k, 2.0 * k), b + (0.9 * k, 2.0 * k), np.array((92, 104, 116.0)), ep * 0.9)
         L(a, b, c * 0.62, ep)
         L(a - (0, 0.3 * k), b - (0, 0.3 * k), c, ep * 0.66)
         L(a * 0.75 + b * 0.25 - (0, 0.8 * k), a * 0.3 + b * 0.7 - (0, 0.8 * k), np.minimum(255, c * 1.1 + 70), ep * 0.24)
     if e >= 1:
         return None
-    x, y = f(m * pas)
-    a, b = f(m * pas - 2 * k), f(m * pas + 5 * k)
+    x, y = f(m * step)
+    a, b = f(m * step - 2 * k), f(m * step + 5 * k)
     return x, y, math.atan2(b[1] - a[1], b[0] - a[0]), m
 
 

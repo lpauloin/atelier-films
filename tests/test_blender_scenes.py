@@ -35,11 +35,14 @@ import time
 
 import pytest
 
+from atelier import paths
+from atelier.render import queue
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 BLENDER = ROOT + "/blender"
 SCENARIOS = HERE + "/blender_scenarios"
-REGISTRY = "/tmp/atelier_seul_registre.json"  # the default of atelier.render.queue: the registry every film shares
+SHARED = queue.registry_format(paths.CACHE + "/registry_format.json")  # the registry every film of this machine shares, and its words
 WAIT = int(os.environ.get("ATELIER_TEST_BLENDER_WAIT", 1800))  # seconds a test may wait for its turn
 RUN = 300  # seconds a job may run once started
 W, H, SAMPLES = 160, 90, 2
@@ -77,7 +80,7 @@ def flight(name, script, frame, data, kind="jpg"):
     return scene(name, script, ["{scn}", "{out}", frame, frame + 1, W, H, SAMPLES, 1], [f"i{frame:04d}.{kind}"], data=data)
 
 
-FIGURINES = ("briques/tex",)  # the faces and clothes of the two figurines
+FIGURINES = ("bricks/tex",)  # the faces and clothes of the two figurines
 PHOTOS = ["img/p1.jpg", "img/p2.jpg", "img/p3.jpg"]
 SCENES = [
     # bricks
@@ -122,11 +125,11 @@ SCENES = [
     flight("real_terrain_mist", "terrain/real_terrain.py", 40, ("annapurna",)),  # terrain/mist.py
     flight("real_terrain_towers", "terrain/real_terrain.py", 320, ("annapurna",)),  # terrain/tower_stack.py
     flight("real_terrain_bus", "terrain/real_terrain.py", 2, ("route",)),  # vehicles/bus.py, the road, the rivers
-    flight("scale_model", "terrain/scale_model.py", 120, ("annapurna", "matieres")),
-    flight("standing_title", "terrain/standing_title.py", 84, ("ciels",), "png"),
+    flight("scale_model", "terrain/scale_model.py", 120, ("annapurna", "materials")),
+    flight("standing_title", "terrain/standing_title.py", 84, ("skies",), "png"),
     flight("temple", "architecture/temple.py", 100, ()),
-    flight("temple_realistic", "architecture/temple_realistic.py", 100, ("matieres", "ciels", "nuages")),
-    flight("suspension_bridge", "architecture/suspension_bridge.py", 2, ("matieres", "ciels"), "png"),
+    flight("temple_realistic", "architecture/temple_realistic.py", 100, ("materials", "skies", "clouds")),
+    flight("suspension_bridge", "architecture/suspension_bridge.py", 2, ("materials", "skies"), "png"),
     # scenes with their own arguments
     scene("river_lanterns", "lanterns/river_lanterns.py", ["{out}", W, H, 10, 11, 60, SAMPLES, "img/sky.png", *PHOTOS], ["0010.jpg"]),
     scene("rice_paddy", "nature/rice_paddy.py", ["{out}", W, H, 10, 11, 60, SAMPLES, *PHOTOS], ["0010.jpg"]),
@@ -139,7 +142,7 @@ SCENES = [
     scene("railway_track", "nature/railway_track.py", [1, 1, W, 40], ["{copy}/nature/voie/0001.png", "{copy}/nature/voie/meta.json"], copy=True),
     # frame 5, not 1: from frame 1 the script also computes the layer of place names for every frame, several minutes
     scene("toy_island_map", "maps/toy_island_map.py", [5, 5, W, H], ["{copy}/maps/carte/0005.jpg"], copy=True),
-    scene("route_overview_map", "maps/route_overview_map.py", [1, 1], ["{copy}/maps/europe/0001.jpg", "{copy}/maps/europe/ecran.json"], copy=True),
+    scene("route_overview_map", "maps/route_overview_map.py", [1, 1], ["{copy}/maps/europe/0001.jpg", "{copy}/maps/europe/screen.json"], copy=True),
 ]
 # the frame loop that can be resumed (lib/bl_render_loop.py), once per toolbox that calls it
 RESUMED = [
@@ -178,7 +181,7 @@ def copy(work):
 
 
 def colours(picture, nx, ny):
-    """the grid of #rrggbb colours of a picture, ny rows of nx, as styles/bricks.mosaique writes it"""
+    """the grid of #rrggbb colours of a picture, ny rows of nx, as styles/bricks.mosaic writes it"""
     import cv2
 
     small = cv2.resize(cv2.imread(picture), (nx, ny), interpolation=cv2.INTER_AREA)
@@ -211,16 +214,16 @@ def scenario_file(work, name, source=None):
 # ---------- one job through the shared queue
 def queue_environment():
     env = dict(os.environ, PYTHONPATH=ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""), ATELIER_FILM="tests", ATELIER_QUEUE="gpu")
-    for k in ("ATELIER_REGISTRE", "ATELIER_JOURNAL", "ATELIER_SEUIL"):  # the shared registry, the normal watchdog
+    for k in ("ATELIER_REGISTRY", "ATELIER_REGISTRY_FORMAT", "ATELIER_LOG", "ATELIER_THRESHOLD"):  # the shared registry, the normal watchdog
         env.pop(k, None)
-    return env  # ATELIER_DEDANS is kept: set by the queue when pytest itself runs inside it, it means "your turn has come"
+    return env  # ATELIER_INSIDE_QUEUE is kept: set by the queue when pytest itself runs inside it, it means "your turn has come"
 
 
 def running(pid):
     """True once the queue has given its turn to process pid"""
     try:
-        with open(REGISTRY) as f:
-            return any(x[1] == pid for x in json.load(f).get("cours", []))
+        with open(SHARED["file"]) as f:
+            return any(x[1] == pid for x in json.load(f).get(SHARED["running"], []))
     except (OSError, ValueError):
         return False
 
@@ -230,7 +233,7 @@ def blender(work, script, args, flags=(), log="blender.log"):
     command = [sys.executable, "-m", "atelier.render.queue", "blender", "-b", "--python-exit-code", "3", *flags, "-P", script, "--", *map(str, args)]
     path = f"{work}/{log}"
     arrived = time.time()
-    started = arrived if os.environ.get("ATELIER_DEDANS") else None  # already inside the queue: no turn to wait for
+    started = arrived if os.environ.get("ATELIER_INSIDE_QUEUE") else None  # already inside the queue: no turn to wait for
     stopped = ""
     with open(path, "w") as out:
         p = subprocess.Popen(command, cwd=work, env=queue_environment(), stdout=out, stderr=subprocess.STDOUT)
@@ -282,10 +285,10 @@ def need_data(folders):
 @pytest.mark.parametrize("s", SCENES)
 def test_scene(s, work, request):
     need_data(s["data"])
-    if s["script"] == "architecture/temple_realistic.py":  # the scene rebuilds data/nuages/mer.vdb when it is stale: never from a test
-        vdb, npz = ROOT + "/data/nuages/mer.vdb", ROOT + "/data/nuages/mer.npz"
+    if s["script"] == "architecture/temple_realistic.py":  # the scene rebuilds data/clouds/sea.vdb when it is stale: never from a test
+        vdb, npz = ROOT + "/data/clouds/sea.vdb", ROOT + "/data/clouds/sea.npz"
         if not os.path.exists(vdb) or os.path.getmtime(vdb) < os.path.getmtime(npz):
-            pytest.skip("data/nuages/mer.vdb is missing or stale: render the scene once by hand")
+            pytest.skip("data/clouds/sea.vdb is missing or stale: render the scene once by hand")
     root = request.getfixturevalue("copy") if s["copy"] else BLENDER
     out = f"out/{s['name']}"
     scn = scenario_file(work, s["name"], s["scenario"]) if "{scn}" in s["args"] else ""
@@ -300,7 +303,7 @@ def test_scene(s, work, request):
 
 @pytest.mark.parametrize("name, script, frame", RESUMED)
 def test_resume_and_redo(name, script, frame, work):
-    """A frame already on disk is kept, the next one is rendered; with --refaire the frame is rendered again."""
+    """A frame already on disk is kept, the next one is rendered; with --redo the frame is rendered again."""
     out = f"out/resume_{name}"
     scn = scenario_file(work, name)
     os.makedirs(f"{work}/{out}")

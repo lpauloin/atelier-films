@@ -218,7 +218,7 @@ def test_marbled_sheet_follows_its_settings():
 
 # ---------------------------------------------------------------- things that cross
 def test_leaves_carry_the_image_away(film):
-    name = next(n for n in sorted(photos.FICH) if os.path.exists(f"{film}/work/masques/{n}.png"))
+    name = next(n for n in sorted(photos.FILES) if os.path.exists(f"{film}/work/masks/{n}.png"))
     a, m = crossing.leaf_sprite(name, H)
     assert a.shape[0] == m.shape[0] == int(H * 1.5) + (0 if (H * 1.5).is_integer() else 1) or abs(a.shape[0] - H * 1.5) <= 1
     o = crossing.leaves(A, B, 0.5, name)
@@ -250,7 +250,7 @@ def test_cord_pass_hands_the_line_to_the_cord_and_mirrors():
     go = crossing.cord_pass(A, B, 0.5, cord)
     assert seen == [(H, pytest.approx(0.0092 * W))]
     assert far(go[:, :8], B[:, :8]) < 1 and far(go[:, -8:], A[:, -8:]) < 1
-    back = crossing.cord_pass(A, B, 0.5, cord, sens=-1)
+    back = crossing.cord_pass(A, B, 0.5, cord, direction=-1)
     assert far(back[:, -8:], B[:, -8:]) < 1 and far(back[:, :8], A[:, :8]) < 1
 
 
@@ -303,8 +303,8 @@ def test_shard_field_can_be_kept():
         return kept[name, key]
 
     z = shatter.shard_field(W, H, noise, 40, keep)
-    assert ("eclats", (W, H, 40)) in kept and z["lab"].shape == (H, W) and len(z["cx"]) == len(z["ph"]) <= 40
-    assert z["stries"].shape == (H, W)
+    assert ("shards", (W, H, 40)) in kept and z["lab"].shape == (H, W) and len(z["cx"]) == len(z["ph"]) <= 40
+    assert z["streaks"].shape == (H, W)
     dark = shatter.pearl_shards(A, B, 0.5, z, noise, joint=(0, 0, 0))
     assert far(dark, shatter.pearl_shards(A, B, 0.5, z, noise, joint=(255, 255, 255))) > 1
 
@@ -322,7 +322,7 @@ def test_tile_flip_shows_the_wall_in_the_middle():
     assert r.shape == (12, 12) and r.max() > 1.1 and r.min() < 0.8 and mosaic_flip.stud_relief(12) is r
     coarse, fine = mosaic_flip.studs(A, B, 0.5, 8), mosaic_flip.studs(A, B, 0.5, 32)
     assert not np.array_equal(coarse, fine)
-    assert not np.array_equal(mosaic_flip.studs(A, B, 0.5, 8, sens=(0.0, 1.0)), coarse), "the wave can come from above"
+    assert not np.array_equal(mosaic_flip.studs(A, B, 0.5, 8, direction=(0.0, 1.0)), coarse), "the wave can come from above"
 
 
 def test_shutters_alternate_top_and_bottom():

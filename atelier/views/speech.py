@@ -32,18 +32,18 @@ def voice_envelope(path, start, duration):
     return o
 
 
-def played_notes(wav, debut, duree, fps, bas=48, n=36):
-    """Notes played, frame by frame (`fps` frames per second): strength 0..1 of each of the `n` semitones from the midi note `bas`.
+def played_notes(wav, start, duration, fps, lowest=48, n=36):
+    """Notes played, frame by frame (`fps` frames per second): strength 0..1 of each of the `n` semitones from the midi note `lowest`.
 
     From spectral peaks (harmonics removed); a note rises sharply and falls gently. -> array (frames, n).
     """
-    a = ffmpeg.sound(wav, 11025, start=str(debut), duration=str(duree + 0.5), tolerant=True)
+    a = ffmpeg.sound(wav, 11025, start=str(start), duration=str(duration + 0.5), tolerant=True)
     N = 4096
     w = np.hanning(N)
     R = []
-    fr = 440 * 2 ** ((bas + np.arange(n + 24) - 69) / 12)
+    fr = 440 * 2 ** ((lowest + np.arange(n + 24) - 69) / 12)
     a = np.pad(a, N // 2)
-    for i in range(int(duree * fps)):
+    for i in range(int(duration * fps)):
         c = int(i / fps * 11025)
         s = np.abs(np.fft.rfft(a[c : c + N] * w, 4 * N)) if c + N <= len(a) else np.zeros(2 * N + 1)
         e = np.array([s[int(f * 2 ** (-1 / 30) * 4 * N / 11025) : int(f * 2 ** (1 / 30) * 4 * N / 11025) + 2].max() for f in fr])
@@ -68,24 +68,24 @@ def played_notes(wav, debut, duree, fps, bas=48, n=36):
 class VoiceLine:
     """A shot during which a speech is heard: a line stretched across the bottom of the image vibrates with the voice.
 
-    vue = the view shown; f = file of originaux/; ta = second of the source at the start of the shot; seg = (start,
+    view = the view shown; f = file of originals/; ta = second of the source at the start of the shot; seg = (start,
     duration) of the whole speech; y = height of the line, k = its swing (fractions of the height).
     The theme writes `draw(o, y, x0, x1)`: its line along the heights `y` (one per column), from column x0 to x1.
     """
 
     lead = 0.25
 
-    def __init__(s, vue, f, ta, seg, y=0.925, k=0.030):
-        s.v, s.f, s.ta, s.seg, s.y, s.k = vue, f, ta, seg, y, k
-        s.forme = getattr(vue, "forme", "voix")
+    def __init__(s, view, f, ta, seg, y=0.925, k=0.030):
+        s.v, s.f, s.ta, s.seg, s.y, s.k = view, f, ta, seg, y, k
+        s.form = getattr(view, "form", "voice")
 
     def draw(s, o, y, x0, x1):
         raise NotImplementedError
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.v.image(t, d, W, H).copy()
         T = s.ta + t - s.lead
-        e = voice_envelope(f"{D}/originaux/{s.f}", s.seg[0], s.seg[1] + 0.6)
+        e = voice_envelope(f"{D}/originals/{s.f}", s.seg[0], s.seg[1] + 0.6)
         q = float(np.interp((T - s.seg[0]) * 100, np.arange(len(e)), e))
         u = np.arange(W, dtype=np.float32) / W
         a = np.sin(np.pi * u) ** 0.6 * s.k * H * (0.05 + q)
@@ -100,11 +100,11 @@ class CutAlong:
 
     lead = 0.25
 
-    def __init__(s, segs, nom="coupes"):
+    def __init__(s, segs, name="cuts"):
         s.s = segs
-        s.forme = nom
+        s.form = name
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         i = max(k for k, q in enumerate(s.s) if k == 0 or t - s.lead >= q[0] - 1e-4)
         a, v, o = s.s[i]
         f = s.s[i + 1][0] - a if i + 1 < len(s.s) else d - 2 * s.lead - a
@@ -112,11 +112,11 @@ class CutAlong:
 
 
 class SpeechShot:
-    """A speech heard in one go, in ONE shot. f = file of originaux/, from a to z (seconds of the source).
+    """A speech heard in one go, in ONE shot. f = file of originals/, from a to z (seconds of the source).
 
     segs = [(instant since a, view)]; view: None = the picture of the speech; a number = another second of the same
     file (cutaway); (scene, start) = a 3D scene that contains the video; otherwise a view (a photo).
-    fil = True: a line vibrates with the voice (not over a 3D scene). reste = seconds kept after z.
+    thread = True: a line vibrates with the voice (not over a 3D scene). remaining = seconds kept after z.
     The theme says how each kind is built: clip(f, start, duration), scene(name, start, second of the source),
     voice(view, f, second of the source, (a, duration of the speech)).
     """
@@ -132,10 +132,10 @@ class SpeechShot:
     def voice(s, view, f, source_second, speech):
         raise NotImplementedError
 
-    def __init__(s, f, a, z, segs, reste=0.6, fil=True):
-        s.f, s.a, s.z, s.forme, s.segs = f, a, z, "parole", []
+    def __init__(s, f, a, z, segs, remaining=0.6, thread=True):
+        s.f, s.a, s.z, s.form, s.segs = f, a, z, "speech", []
         for i, (t0, v) in enumerate(segs):
-            d = round((segs[i + 1][0] if i + 1 < len(segs) else z - a + reste) - t0 + 0.1, 2)
+            d = round((segs[i + 1][0] if i + 1 < len(segs) else z - a + remaining) - t0 + 0.1, 2)
             w = (
                 s.clip(f, round(a + t0, 2), d)
                 if v is None
@@ -145,21 +145,21 @@ class SpeechShot:
                 if isinstance(v, tuple)
                 else v
             )
-            s.segs.append((t0, d, s.voice(w, f, round(a + t0, 2), (a, round(z - a, 2))) if fil and not isinstance(v, tuple) else w))
+            s.segs.append((t0, d, s.voice(w, f, round(a + t0, 2), (a, round(z - a, 2))) if thread and not isinstance(v, tuple) else w))
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         u = t - s.lead
         i = max(k for k, q in enumerate(s.segs) if k == 0 or u >= q[0] - 1e-3)
         t0, du, v = s.segs[i]
         return v.image(t - t0, du + 2 * s.lead, W, H)
 
 
-def mark_sound(p, quoi, f, a, duree, retard=0.0):
-    """Mark the shot `p` with a sound line: `duree` seconds of the file f from second a, heard `retard` seconds after the shot starts; -> p."""
-    p.sons = getattr(p, "sons", []) + [(quoi, f, a, duree, retard)]
+def mark_sound(p, what, f, a, duration, delay=0.0):
+    """Mark the shot `p` with a sound line: `duration` seconds of the file f from second a, heard `delay` seconds after the shot starts; -> p."""
+    p.sounds = getattr(p, "sounds", []) + [(what, f, a, duration, delay)]
     return p
 
 
 def sound_lines(L):
-    """The sound lines of the shots marked by `mark_sound`, for the voice tool: [{quoi, t (second of the film), src, a, d}]."""
-    return [dict(quoi=q, t=round(p.t0 + r, 3), src=f, a=a, d=d) for p in L for q, f, a, d, r in getattr(p, "sons", [])]
+    """The sound lines of the shots marked by `mark_sound`, for the voice tool: [{what, t (second of the film), src, a, d}]."""
+    return [dict(what=q, t=round(p.t0 + r, 3), src=f, a=a, d=d) for p in L for q, f, a, d, r in getattr(p, "sounds", [])]

@@ -40,7 +40,7 @@ def hermite_curve(K, t):
     return (2 * u**3 - 3 * u * u + 1) * y[i] + (u**3 - 2 * u * u + u) * h * m[i] + (3 * u * u - 2 * u**3) * y[i + 1] + (u**3 - u * u) * h * m[i + 1]
 
 
-def motion_blur(sc, co, cam, pose, n, obturateur=0.4):
+def motion_blur(sc, co, cam, pose, n, shutter=0.4):
     co.animation_data_clear()
     cam.animation_data_clear()
     n = int(n)
@@ -50,5 +50,5 @@ def motion_blur(sc, co, cam, pose, n, obturateur=0.4):
         co.keyframe_insert("rotation_euler", frame=f + 1)
     pose(n)
     sc.render.use_motion_blur = True
-    sc.render.motion_blur_shutter = obturateur
+    sc.render.motion_blur_shutter = shutter
     sc.frame_set(n + 1)

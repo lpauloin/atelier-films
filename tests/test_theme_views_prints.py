@@ -18,7 +18,7 @@ W, H = 320, 180
 
 @pytest.fixture(scope="module")
 def names(film):
-    return sorted(photos.FICH)[:8]
+    return sorted(photos.FILES)[:8]
 
 
 def differs(a, b):
@@ -54,23 +54,23 @@ def test_laid_prints_drop_one_after_the_other(names):
     class Laid(Marked, prints.LaidPrints):
         pass
 
-    v = Laid(names[:2], pas=1.0, lieu="x")
-    assert v.ns == names[:2] and v.fond == names[0] and prints.LaidPrints(names[0]).ns == [names[0]], "one photo or a list"
+    v = Laid(names[:2], step=1.0, place="x")
+    assert v.ns == names[:2] and v.background == names[0] and prints.LaidPrints(names[0]).ns == [names[0]], "one photo or a list"
     start, one, both = v.image(0.0, 6.0, W, H), v.image(0.9, 6.0, W, H), v.image(4.0, 6.0, W, H)
     assert tuple(start[0, 0]) == (0, 0, 255), "the caption of the look is laid last"
     white = lambda o: ((o > 245).all(2)).sum(0)  # noqa: E731  (the borders of the prints, column by column)
     assert white(start).sum() == 0 and white(one)[: W // 2].sum() > 0 and white(one)[W // 2 + 20 :].sum() == 0, "the left print first"
     assert white(both)[W // 2 + 20 :].sum() > 0
-    plain = prints.LaidPrints(names[:2], pas=1.0).image(4.0, 6.0, W, H)
+    plain = prints.LaidPrints(names[:2], step=1.0).image(4.0, 6.0, W, H)
     assert differs(plain, both) > 5, "the grade of the look is applied to the prints"
-    with_voice = prints.LaidPrints(names[:2], dit=["a line"]).image(4.0, 6.0, W, H)
+    with_voice = prints.LaidPrints(names[:2], said=["a line"]).image(4.0, 6.0, W, H)
     assert np.argwhere((with_voice > 245).all(2))[:, 0].max() < np.argwhere((plain > 245).all(2))[:, 0].max(), "prints are smaller above a narration"
 
 
 def test_thrown_prints_end_with_one_in_the_middle(names):
-    v = prints.ThrownPrints(names[:3], pas=0.2, tous=1)
+    v = prints.ThrownPrints(names[:3], step=0.2, every=1)
     assert np.array_equal(
-        v.image(0.0, 5.0, W, H)[H // 2 - 5 : H // 2 + 5], prints.ThrownPrints(names[:3], pas=9).image(0.0, 5.0, W, H)[H // 2 - 5 : H // 2 + 5]
+        v.image(0.0, 5.0, W, H)[H // 2 - 5 : H // 2 + 5], prints.ThrownPrints(names[:3], step=9).image(0.0, 5.0, W, H)[H // 2 - 5 : H // 2 + 5]
     )
     end = v.image(4.0, 5.0, W, H)
     early = v.image(0.3, 5.0, W, H)
@@ -86,7 +86,7 @@ def test_popped_prints_fit_side_by_side(names):
         colour = (10, 20, 30)
 
         def ground(s, W, H):
-            return np.full((H, W, 3), s.coul, np.uint8)
+            return np.full((H, W, 3), s.colour, np.uint8)
 
         def size_of(s, n):
             return (300, 400)
@@ -97,11 +97,11 @@ def test_popped_prints_fit_side_by_side(names):
             return a, np.ones(a.shape[:2], np.float32)
 
     assert (Popped(["a", "b"]).image(0.0, 4.0, W, H) == (10, 20, 30)).all(), "nothing has popped yet"
-    o = Popped(["a", "b"], pas=0.5).image(3.0, 4.0, W, H)
+    o = Popped(["a", "b"], step=0.5).image(3.0, 4.0, W, H)
     assert calls[-2:] == [("a", int(H * 0.74)), ("b", int(H * 0.74))]
     cols = np.where((o > 150).all(2).any(0))[0]
     assert cols.min() < W // 2 - 20 and cols.max() > W // 2 + 20 and cols.min() > 0.05 * W, "two prints, centred, inside the frame"
-    assert Popped(["a"], coul=(1, 1, 1)).coul == (1, 1, 1)
+    assert Popped(["a"], colour=(1, 1, 1)).colour == (1, 1, 1)
     Popped(["a", "b", "c", "d"]).image(3.0, 4.0, W, H)
     assert calls[-1][1] < int(H * 0.60), "many prints: reduced to fit the width"
 
@@ -138,8 +138,8 @@ def test_split_screen_fills_its_grid(names):
 def test_stitched_pano_travels_its_width(film, names):
     wide = np.zeros((90, 900, 3), np.uint8)
     wide[:, :, 1] = np.linspace(0, 255, 900).astype(np.uint8)[None]
-    os.makedirs(f"{film}/visuels", exist_ok=True)
-    cv2.imwrite(f"{film}/visuels/test_pano_strip.png", wide)
+    os.makedirs(f"{film}/visuals", exist_ok=True)
+    cv2.imwrite(f"{film}/visuals/test_pano_strip.png", wide)
     try:
         assert pano_view.stitched("test_pano_strip.png", H).shape == (H, 1800, 3)
         v = pano_view.StitchedPano("test_pano_strip.png")
@@ -148,7 +148,7 @@ def test_stitched_pano_travels_its_width(film, names):
         part = pano_view.StitchedPano("test_pano_strip.png", x=(0.5, 0.5))
         assert np.array_equal(part.image(1.0, 5.0, W, H), part.image(4.0, 5.0, W, H))
     finally:
-        os.remove(f"{film}/visuels/test_pano_strip.png")
+        os.remove(f"{film}/visuals/test_pano_strip.png")
 
 
 def test_stepped_move_comes_closer_on_the_beat(names):
@@ -163,9 +163,9 @@ def test_stepped_move_comes_closer_on_the_beat(names):
     class Stepped(Marked, full_frame.SteppedFrame):
         pass
 
-    o = Stepped(n, pas=0.5).image(1.0, 4.0, W, H)
+    o = Stepped(n, step=0.5).image(1.0, 4.0, W, H)
     assert o.shape == (H, W, 3) and tuple(o[0, 0]) == (0, 0, 255)
-    assert np.array_equal(o[10:], (255 - full_frame.SteppedFrame(n, pas=0.5).image(1.0, 4.0, W, H))[10:])
+    assert np.array_equal(o[10:], (255 - full_frame.SteppedFrame(n, step=0.5).image(1.0, 4.0, W, H))[10:])
 
 
 def test_upright_reads_the_index(names, monkeypatch):
@@ -179,9 +179,9 @@ def test_upright_reads_the_index(names, monkeypatch):
 
 def test_effect_shots_keep_their_arguments(names):
     v = effect_shots.Binoculars(names[0], "TITLE", ("a", "b"))
-    assert (v.n, v.titre, v.lignes) == (names[0], "TITLE", ("a", "b")) and v.base(W, H) is None
-    assert effect_shots.WindowLetters("WORD", names[0]).sous == "" and effect_shots.OutOfFrame(names[0]).fen == (0.30, 0.30, 0.98, 0.98)
-    assert effect_shots.FollowSpot(names[0], sauf=(1,)).sauf == (1,)
+    assert (v.n, v.title, v.lines) == (names[0], "TITLE", ("a", "b")) and v.base(W, H) is None
+    assert effect_shots.WindowLetters("WORD", names[0]).subtitle == "" and effect_shots.OutOfFrame(names[0]).visible_window == (0.30, 0.30, 0.98, 0.98)
+    assert effect_shots.FollowSpot(names[0], excluded=(1,)).excluded == (1,)
 
 
 # ---------------------------------------------------------------- the themes
@@ -190,12 +190,12 @@ def test_bright_keeps_its_views_on_the_shared_ones(film, env):
 from atelier import project
 from atelier.themes import bright as b
 from atelier.views import prints, filmstrip, split_screen, pano_view, full_frame, effect_shots
-pairs = [(b.Tirages, prints.LaidPrints), (b.Vrac, prints.ThrownPrints), (b.Pellicule, filmstrip.Filmstrip), (b.Mosaique, split_screen.SplitScreen),
-         (b.Pano, pano_view.StitchedPano), (b.Coup, full_frame.SteppedFrame), (b.Lettres, effect_shots.WindowLetters), (b.Jumelles, effect_shots.Binoculars)]
+pairs = [(b.Prints, prints.LaidPrints), (b.Scatter, prints.ThrownPrints), (b.Filmstrip, filmstrip.Filmstrip), (b.Mosaic, split_screen.SplitScreen),
+         (b.Pano, pano_view.StitchedPano), (b.Punch, full_frame.SteppedFrame), (b.Letters, effect_shots.WindowLetters), (b.Binoculars, effect_shots.Binoculars)]
 assert all(issubclass(x, y) and x.__module__ == "atelier.themes.bright" for x, y in pairs)
-assert b.GRILLES is split_screen.GRIDS and b._fond is prints.backdrop
-N = sorted(b.FICH)
-v = b.Tirages(N[0], lieu="here")
+assert b.GRIDS is split_screen.GRIDS and b._background is prints.backdrop
+N = sorted(b.FILES)
+v = b.Prints(N[0], place="here")
 assert v.finish.__func__ is b._Look.finish and v.image(2.0, 4.0, 160, 90).shape == (90, 160, 3)
 print("ok")
 """

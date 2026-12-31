@@ -13,7 +13,7 @@ styles):
 - `land_mask`, `coast_distance`, `band`, `shoreline`: the land as a mask, the distance to the coast (for the pale
   lines drawn in the sea), the stroke of the shore.
 
-Data: the Natural Earth "10m land" coastline (public domain), file `data/cotes/ne_10m_land.shp`
+Data: the Natural Earth "10m land" coastline (public domain), file `data/coastlines/ne_10m_land.shp`
 (https://www.naturalearthdata.com/downloads/10m-physical-vectors/). Nothing is read at import; the `data/` folder
 can be moved with the `ATELIER_DATA` environment variable.
 """
@@ -26,7 +26,7 @@ import numpy as np
 
 from atelier import paths
 
-FILE = ("cotes", "ne_10m_land.shp")  # in data/
+FILE = ("coastlines", "ne_10m_land.shp")  # in data/
 ZONE_MARGIN = 25  # degrees kept around the requested zone when a continent is cut
 POLYGON = 5  # shape type of a polygon in a shapefile
 
@@ -38,7 +38,7 @@ def coastline_file():
     except FileNotFoundError as e:
         raise FileNotFoundError(
             f"{e}\nTravel maps need the Natural Earth '10m land' coastline (public domain): download ne_10m_land.zip from "
-            f"https://www.naturalearthdata.com/downloads/10m-physical-vectors/ and unzip it into {paths.DATA}/cotes/"
+            f"https://www.naturalearthdata.com/downloads/10m-physical-vectors/ and unzip it into {paths.DATA}/coastlines/"
         ) from None
 
 

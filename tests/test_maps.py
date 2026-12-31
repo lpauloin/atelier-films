@@ -1,8 +1,8 @@
 """Travel maps: LightMap, RouteMap, the old sea map and the preparation of its figures.
 
-The stages are those of the trial montage tests/montages/tour_cartes.py; the exact rendering of these maps is
+The stages are those of the trial montage tests/montages/tour_maps.py; the exact rendering of these maps is
 guarded by tests/test_references.py. Here: what the instructions promise (the track moves on, options change the
-image, errors are said clearly). The coastline comes from data/cotes: without it, these tests are skipped.
+image, errors are said clearly). The coastline comes from data/coastlines: without it, these tests are skipped.
 The modules these maps share (projection, coastlines, route, map_labels, markers, shading, osm_raster) have their
 own tests in tests/test_map_*.py.
 """
@@ -21,21 +21,21 @@ from atelier import paths
 
 W, H = 480, 270
 LENGTH = 10.0  # seconds of the shot
-COASTLINE = paths.DATA + "/cotes/ne_10m_land.shp"
+COASTLINE = paths.DATA + "/coastlines/ne_10m_land.shp"
 FIGURES = paths.DATA + "/figures"
 
 
 def needs_coastline(test):
     """marks a test that needs the Natural Earth coastline, and skips it if the file is not there"""
-    return pytest.mark.data(pytest.mark.skipif(not os.path.isfile(COASTLINE), reason="data/cotes/ne_10m_land.shp is missing")(test))
+    return pytest.mark.data(pytest.mark.skipif(not os.path.isfile(COASTLINE), reason="data/coastlines/ne_10m_land.shp is missing")(test))
 
 
 @pytest.fixture(scope="module")
 def tour(film):
-    """the trial montage of the maps: its ETAPES (stages) and its JOURS (days)"""
+    """the trial montage of the maps: its STAGES (stages) and its JOURS (days)"""
     from atelier import project  # noqa: F401  (puts the film folder first in the import path)
 
-    return importlib.import_module("tour_cartes")
+    return importlib.import_module("tour_maps")
 
 
 @pytest.fixture(scope="module")
@@ -69,7 +69,7 @@ def python(code, env, cwd):
 
 @needs_coastline
 def test_light_map_track_moves_on(tour, light):
-    view = light.LightMap(tour.ETAPES, "Vers le sud", paper=True)
+    view = light.LightMap(tour.STAGES, "Vers le sud", paper=True)
     images = [view.image(LENGTH * u, LENGTH, W, H) for u in (0.02, 0.3, 0.6, 0.99)]
     for image in images:
         assert image.shape == (H, W, 3) and image.dtype == np.uint8
@@ -84,7 +84,7 @@ def test_light_map_track_moves_on(tour, light):
 @needs_coastline
 def test_light_map_other_size(tour, light):
     """the map renders at any size, and the land is at the same place"""
-    view = light.LightMap(tour.ETAPES)
+    view = light.LightMap(tour.STAGES)
     small, large = view.image(0, LENGTH, 320, 180), view.image(0, LENGTH, 640, 360)
     assert small.shape == (180, 320, 3) and large.shape == (360, 640, 3)
     assert np.abs(cv2.resize(large, (320, 180), interpolation=cv2.INTER_AREA).astype(int) - small).mean() < 6
@@ -92,8 +92,8 @@ def test_light_map_other_size(tour, light):
 
 @needs_coastline
 def test_light_map_paper(tour, light):
-    flat = light.LightMap(tour.ETAPES).image(0, LENGTH, W, H)
-    paper = light.LightMap(tour.ETAPES, paper=True).image(0, LENGTH, W, H)
+    flat = light.LightMap(tour.STAGES).image(0, LENGTH, W, H)
+    paper = light.LightMap(tour.STAGES, paper=True).image(0, LENGTH, W, H)
     assert (flat == light.SEA).all(axis=2).sum() > 500 and (flat == light.LAND).all(axis=2).sum() > 500, "without paper: flat sea and flat land"
     assert (paper == light.SEA).all(axis=2).sum() == 0, "on paper: other colours"
     colours = [len(np.unique(image.reshape(-1, 3), axis=0)) for image in (flat, paper)]
@@ -102,54 +102,54 @@ def test_light_map_paper(tour, light):
 
 @needs_coastline
 def test_light_map_relief_rivers_labels(tour, light):
-    bare = light.LightMap(tour.ETAPES).image(0, LENGTH, W, H)
+    bare = light.LightMap(tour.STAGES).image(0, LENGTH, W, H)
     alps = [([(45.9, 6.9), (44.5, 6.6), (44.0, 7.3)], 1.0, 0.8)]
-    relief = light.LightMap(tour.ETAPES, relief=alps).image(0, LENGTH, W, H)
+    relief = light.LightMap(tour.STAGES, relief=alps).image(0, LENGTH, W, H)
     flat_land, relief_land = (bare == light.LAND).all(axis=2), (relief == light.LAND).all(axis=2)
     assert relief_land.sum() < flat_land.sum() * 0.5, "the relief replaces the flat colour of the land"
     sea = (bare == light.SEA).all(axis=2)
     assert np.array_equal(relief[sea], bare[sea]), "the relief does not touch the sea"
 
     rhone = [[(45.76, 4.84), (44.9, 4.85), (43.9, 4.8), (43.4, 4.75)]]
-    river = light.LightMap(tour.ETAPES, rivers=rhone).image(0, LENGTH, W, H)
+    river = light.LightMap(tour.STAGES, rivers=rhone).image(0, LENGTH, W, H)
     changed = (river != bare).any(axis=2)
     assert 30 < changed.sum() < 0.02 * W * H, "a river: a thin line"
     assert near(river[changed][None], light.RIVER, 30) + near(river[changed][None], light.RIVER_HIGHLIGHT, 30) > 20
 
-    labels = light.LightMap(tour.ETAPES, labels=[("FRANCE", (45.0, 3.0)), ("MER", (42.6, 6.0), "sea")]).image(0, LENGTH, W, H)
+    labels = light.LightMap(tour.STAGES, labels=[("FRANCE", (45.0, 3.0)), ("MER", (42.6, 6.0), "sea")]).image(0, LENGTH, W, H)
     assert (labels != bare).any(axis=2).sum() > 100, "the labels are written"
 
 
 def test_light_map_refuses_an_unknown_option(tour, light):
     with pytest.raises(TypeError):
-        light.LightMap(tour.ETAPES, papyrus=True)
+        light.LightMap(tour.STAGES, papyrus=True)
 
 
 @needs_coastline
 def test_light_map_figure_and_decor(tour, light, film):
-    """a cut-out photo rides at the tip of the track; a drawing of visuels/carte pops up at its stage"""
-    stages = [tour.ETAPES[0], tour.ETAPES[1][:2] + ("DEMO_0003",), *tour.ETAPES[2:]]
+    """a cut-out photo rides at the tip of the track; a drawing of visuals/map pops up at its stage"""
+    stages = [tour.STAGES[0], tour.STAGES[1][:2] + ("DEMO_0003",), *tour.STAGES[2:]]
     t = LENGTH * 0.3  # the track is on the first leg
-    without = light.LightMap(tour.ETAPES).image(t, LENGTH, W, H)
+    without = light.LightMap(tour.STAGES).image(t, LENGTH, W, H)
     with_sticker = light.LightMap(stages).image(t, LENGTH, W, H)
     assert (with_sticker != without).any(axis=2).sum() > 400, "the sticker is there"
 
     drawing = np.zeros((60, 60, 4), np.uint8)
     cv2.circle(drawing, (30, 30), 28, (0, 200, 0, 255), -1)
-    folder = film + "/visuels/carte"
+    folder = film + "/visuals/map"
     new_folder = not os.path.isdir(folder)
     os.makedirs(folder, exist_ok=True)
-    cv2.imwrite(folder + "/essai_pastille.png", drawing)
+    cv2.imwrite(folder + "/trial_pin.png", drawing)
     try:
-        decor = light.LightMap(tour.ETAPES, decor=[("essai_pastille", (43.3, 5.37), 0.2, 1)])
+        decor = light.LightMap(tour.STAGES, decor=[("trial_pin", (43.3, 5.37), 0.2, 1)])
         assert near(decor.image(LENGTH * 0.02, LENGTH, W, H), (0, 200, 0), 20) == 0, "not there yet"
         assert near(decor.image(LENGTH * 0.6, LENGTH, W, H), (0, 200, 0), 20) > 200, "there once the track has passed"
     finally:
-        os.remove(folder + "/essai_pastille.png")
+        os.remove(folder + "/trial_pin.png")
         if new_folder:
             os.rmdir(folder)
     with pytest.raises(FileNotFoundError, match="map drawing missing"):
-        light.LightMap(tour.ETAPES, decor=[("no_such_drawing", (43.3, 5.37), 0.2, 0)]).image(LENGTH * 0.6, LENGTH, W, H)
+        light.LightMap(tour.STAGES, decor=[("no_such_drawing", (43.3, 5.37), 0.2, 0)]).image(LENGTH * 0.6, LENGTH, W, H)
 
 
 def test_light_map_refuses_a_single_stage(light):
@@ -172,7 +172,7 @@ def test_coastline_rings(light):
 
 @needs_coastline
 def test_route_map_one_day(tour, route):
-    view = route.RouteMap(tour.ETAPES, tour.JOURS, 0)
+    view = route.RouteMap(tour.STAGES, tour.DAYS, 0)
     start, middle, end = (view.image(LENGTH * u, LENGTH, W, H) for u in (0.0, 0.45, 1.0))
     for image in (start, middle, end):
         assert image.shape == (H, W, 3) and image.dtype == np.uint8
@@ -180,13 +180,13 @@ def test_route_map_one_day(tour, route):
     assert red[0] < red[1] < red[2], f"the route moves on: {red}"
     changed = (start != end).any(axis=2)
     assert 0 < changed.mean() < 0.12, "fixed view: only the route and the stage of arrival change"
-    assert view.forme == "carte"
+    assert view.form == "map"
 
 
 @needs_coastline
 def test_route_map_days_and_whole_trip(tour, route):
-    days = [route.RouteMap(tour.ETAPES, tour.JOURS, j).image(LENGTH, LENGTH, W, H) for j in range(len(tour.JOURS))]
-    whole = route.RouteMap(tour.ETAPES, tour.JOURS, "all")
+    days = [route.RouteMap(tour.STAGES, tour.DAYS, j).image(LENGTH, LENGTH, W, H) for j in range(len(tour.DAYS))]
+    whole = route.RouteMap(tour.STAGES, tour.DAYS, "all")
     end = whole.image(LENGTH, LENGTH, W, H)
     top = (slice(0, int(0.3 * H)), slice(0, int(0.45 * W)))  # where the title of the day is written
     assert not np.array_equal(days[0][top], days[1][top]), "each day has its title"
@@ -199,20 +199,20 @@ def test_route_map_days_and_whole_trip(tour, route):
 
 @needs_coastline
 def test_route_map_options(tour, route):
-    base = route.RouteMap(tour.ETAPES, tour.JOURS, 1).image(LENGTH, LENGTH, W, H)
+    base = route.RouteMap(tour.STAGES, tour.DAYS, 1).image(LENGTH, LENGTH, W, H)
     options = {"sides": {"Nice": "l"}, "title_at": (0.6, 0.8), "curve": 0.3, "faded": 0.9, "paper": False}
     for name, value in options.items():
-        other = route.RouteMap(tour.ETAPES, tour.JOURS, 1, **{name: value}).image(LENGTH, LENGTH, W, H)
+        other = route.RouteMap(tour.STAGES, tour.DAYS, 1, **{name: value}).image(LENGTH, LENGTH, W, H)
         assert other.shape == base.shape and not np.array_equal(other, base), f"{name} must change the image"
-    early, late = (route.RouteMap(tour.ETAPES, tour.JOURS, 1, when=q).image(LENGTH * 0.4, LENGTH, W, H) for q in ((0.0, 0.3), (0.5, 0.4)))
+    early, late = (route.RouteMap(tour.STAGES, tour.DAYS, 1, when=q).image(LENGTH * 0.4, LENGTH, W, H) for q in ((0.0, 0.3), (0.5, 0.4)))
     assert near(early, route.RED, 30) > near(late, route.RED, 30), "when = (start, length) of the drawing"
 
 
 def test_route_map_clear_errors(tour, route):
     with pytest.raises(ValueError, match="rank from 0 to 2"):
-        route.RouteMap(tour.ETAPES, tour.JOURS, 3)
+        route.RouteMap(tour.STAGES, tour.DAYS, 3)
     with pytest.raises(ValueError, match="stages 2 to 9"):
-        route.RouteMap(tour.ETAPES, [("FAR", "", "", 2, 9)], 0)
+        route.RouteMap(tour.STAGES, [("FAR", "", "", 2, 9)], 0)
 
 
 # ---------- missing data
@@ -246,7 +246,7 @@ from atelier.core import engine
 r = {"style at import": [m for m in sys.modules if m.startswith("atelier.themes.")], "terrain": sorted(set(sea_chart.terrain()[0][0]))}
 r["sample"] = [list(sea_chart.PLACES), sea_chart.LAT0, sea_chart.LON0, list(sea_chart.KRAKEN), sea_chart.trip().title]
 v = sea_chart.SeaMap("La route du Nord")
-r["bars"] = engine.BANDES
+r["bars"] = engine.BANDS
 r["default title"] = bool(np.array_equal(sea_chart.SeaMap().image(3.0, 15.0, 480, 270), v.image(3.0, 15.0, 480, 270)))
 r["no title"] = bool(np.array_equal(sea_chart.SeaMap("").image(3.0, 15.0, 480, 270), v.image(3.0, 15.0, 480, 270)))
 images = [v.image(t, 15.0, 480, 270) for t in (0.5, 7.0, 14.5)]
@@ -278,7 +278,7 @@ def test_sea_map(film, env):
     assert v["default title"] and not v["no title"], "the title of the trip unless another one is given"
     assert v["shapes"] == [[270, 480, 3, "uint8"]] * 3 and v["moves"]
     assert v["red"][0] < v["red"][1], f"the red track gets longer: {v['red']}"
-    assert "drakkar" in v["terrain"] and "charrette" in v["terrain"], "land and sea on the northern route"
+    assert "longship" in v["terrain"] and "cart" in v["terrain"], "land and sea on the northern route"
     assert v["places"] == ["Bergen", "Trondheim", "Bodø"] and v["other"] == [270, 480, 3]
     assert v["path"] == [60, 24], "one leg of 60 points up to the last place but one, then the last leg"
     assert "three places" in v["error"]
@@ -289,11 +289,11 @@ import json, sys, numpy as np
 from atelier import project
 from atelier.maps import sea_chart
 from atelier.core import engine
-engine.BANDES = 16 / 9
+engine.BANDS = 16 / 9
 written = []
 def write(image, text, x, y, size, font, t, remaining, **options):
     written.append(text)
-    return engine.write_text(image, text, x, y, size, font, coul=(0, 255, 255), t=t, sortie=remaining, **options)
+    return engine.write_text(image, text, x, y, size, font, colour=(0, 255, 255), t=t, out=remaining, **options)
 look = sea_chart.Look(pale=(0, 255, 0), ice=(255, 0, 0), write=write, grade=lambda image, strength: image)
 fjords = sea_chart.Trip({"Bergen": (60.39, 5.32), "Trondheim": (63.43, 10.40), "Bodø": (67.28, 14.40)}, title="Fjords")
 north = sea_chart.Trip({"Oslo": (59.91, 10.75), "Tromsø": (69.65, 18.96), "Hammerfest": (70.66, 23.68), "Nordkapp": (71.17, 25.78)}, center=(66.0, 17.0))
@@ -351,13 +351,13 @@ def test_figures_vectorize():
     assert drawing.startswith("<svg") and 'viewBox="0 0 300 200"' in drawing and drawing.count("M") == 2
 
     upper, lower = figures.leg("p", (0.5, 0.6), (0.5, 0.75), (0.5, 0.9), 0.25, step=0.05)
-    assert upper["n"] == "p_h" and lower["parent"] == "p_h" and lower["ik"]["phase"] == 0.25 and lower["ik"]["pas"] == 0.05, (
+    assert upper["n"] == "p_h" and lower["parent"] == "p_h" and lower["ik"]["phase"] == 0.25 and lower["ik"]["step"] == 0.05, (
         "the keys read by blender/maps/figures.py"
     )
     for name, figure in figures.SKELETONS.items():
-        names = [o["n"] for o in figure["os"]]
+        names = [o["n"] for o in figure["bones"]]
         assert len(set(names)) == len(names), f"{name}: two bones with the same name"
-        assert all(o["parent"] is None or o["parent"] in names for o in figure["os"]), f"{name}: unknown parent bone"
+        assert all(o["parent"] is None or o["parent"] in names for o in figure["bones"]), f"{name}: unknown parent bone"
 
 
 @pytest.mark.data
@@ -368,7 +368,7 @@ def test_figures_writes_its_files(env, tmp_path):
     elsewhere.mkdir()
     no_film = {k: v for k, v in env.items() if k not in ("ATELIER_PROJECT",)}
     r = subprocess.run(
-        [sys.executable, "-m", "atelier.maps.figures", "luge", "--output", str(output)],
+        [sys.executable, "-m", "atelier.maps.figures", "sled", "--output", str(output)],
         env=no_film,
         cwd=elsewhere,
         capture_output=True,
@@ -379,10 +379,10 @@ def test_figures_writes_its_files(env, tmp_path):
     assert sorted(os.listdir(output)) == ["luge.json", "vecteurs"] and os.listdir(output / "vecteurs") == ["luge.svg"]
     assert os.listdir(elsewhere) == [], "no folder created where it is run"
     f = json.load(open(output / "luge.json"))
-    assert {"os", "polys", "w", "h", "sortie", "images", "sol"} <= set(f) and f["images"] == 36
-    assert f["sortie"] == f"{output}/luge/" and len(f["polys"]) > 10
+    assert {"bones", "polys", "w", "h", "output", "images", "ground"} <= set(f) and f["images"] == 36
+    assert f["output"] == f"{output}/luge/" and len(f["polys"]) > 10
     assert "blender" in r.stdout and "figures.py" in r.stdout, "the next command is given"
-    assert not os.path.exists(output / "luge"), "nothing is rendered"
+    assert not os.path.exists(output / "sled"), "nothing is rendered"
 
     r = subprocess.run([sys.executable, "-m", "atelier.maps.figures", "dragon"], env=no_film, cwd=elsewhere, capture_output=True, text=True, timeout=120)
     assert r.returncode != 0 and "unknown figure: dragon" in r.stderr and "Traceback" not in r.stderr

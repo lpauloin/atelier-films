@@ -2,14 +2,14 @@
 
     atelier enhance NAME [NAME ...]
 
-NAME: short name of a photo of originaux/ (DSCF1234). Writes work/ameliore_controle.jpg: for each photo,
+NAME: short name of a photo of originals/ (DSCF1234). Writes work/enhanced_check.jpg: for each photo,
 the image before (with no grading at all) beside the image after, two photos per row.
 
 Above all a library, to plug into a style or a montage:
 
     from atelier.core import photos
-    from atelier.image import ameliorer
-    photos.MIEUX = ameliorer.improve            # every photo read by the engine then goes through `improve`
+    from atelier.image import enhance
+    photos.IMPROVE = enhance.improve            # every photo read by the engine then goes through `improve`
 
 (`atelier.image.grade` does the same job in another way and plugs itself in: do not use both.)
 
@@ -17,12 +17,10 @@ What `improve(image, name)` does, in order: denoising of dark photos (before bri
 noise comes up in blotches), blue cast of the flash removed, levels, shadows lifted more than highlights,
 skin tones held back (`soften_skin`), deconvolution of soft photos (`deconvolve`), a slight final firming.
 
-- the sharpness of each photo is read in work/net.json (made by `atelier contact_sheets`): below 7 the photo is
+- the sharpness of each photo is read in work/subject_sharpness.json (made by `atelier contact_sheets`): below 7 the photo is
   soft and goes through `deconvolve`; without that file, no deconvolution;
 - the sensitivity (field "iso" of the index) holds the deconvolution back, as it would bring out the grain;
-- a style may replace `enhance.peau` with its own function: `improve` calls the one of the module.
-
-Old names, still valid: mieux (improve), peau (soften_skin), net (deconvolve).
+- a style may replace `enhance.soften_skin` with its own function: `improve` calls the one of the module.
 
 To fix one day (left as it is so that no image of the finished films changes): the denoising and the final
 firming have a fixed radius in pixels, hence slightly stronger in 720p than in 4K.
@@ -41,7 +39,7 @@ from atelier import project
 
 LUMA = np.array([0.114, 0.587, 0.299], np.float32)  # weights of blue, green and red in the light of a point
 DARK = 0.26  # median of the light (0 to 1) below which the photo is called dark
-SOFT = 7.0  # sharpness score (work/net.json) below which the photo is soft
+SOFT = 7.0  # sharpness score (work/sharp.json) below which the photo is soft
 SHARP = 9.0  # score assumed when it is not known: nothing to rescue
 
 
@@ -116,7 +114,7 @@ def improve(a, n=None):
     gr = f.mean(2, keepdims=True)
     f = np.clip(gr + (f - gr) * (0.96 if dark else 1.04), 0, 1)  # a little more colour, a little less if the photo was dark
     o = (f * 255 + 0.5).astype(np.uint8)
-    o = peau(o)  # by its old name on purpose: styles replace `enhance.peau` with their own skin function
+    o = soften_skin(o)  # themes replace `enhance.soften_skin` with their own skin function
     o = _firm_up(o, n, dark)
     return cv2.addWeighted(o, 1.10, cv2.GaussianBlur(o, (0, 0), 1.4), -0.10, 0)
 
@@ -138,9 +136,9 @@ _SCORES = []
 
 
 def _sharpness_scores():
-    """Return the sharpness scores of `atelier contact_sheets` (work/net.json): short name -> score, read once; below 7 the photo is soft."""
+    """Return the sharpness scores of `atelier contact_sheets` (work/subject_sharpness.json): short name -> score, read once; below 7 the photo is soft."""
     if not _SCORES:
-        p = project.D + "/work/net.json"
+        p = project.D + "/work/subject_sharpness.json"
         if os.path.exists(p):
             with open(p) as file:
                 _SCORES.append({k.rsplit(".", 1)[0]: v for k, v in json.load(file).items()})
@@ -163,11 +161,6 @@ def deconvolve(o, sigma=1.6, strength=0.7, rounds=12):
     return cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
-def net(o, sigma=1.6, force=0.7, tours=12):
-    """Old name of `deconvolve`, with its old argument names."""
-    return deconvolve(o, sigma, force, tours)
-
-
 def soften_skin(o, threshold=0.34, keep=0.30):
     """Hold back skin tones (red > green > blue) that are too saturated: no red or orange faces after a brightening or a flash."""
     f = o.astype(np.float32) / 255
@@ -182,21 +175,16 @@ def soften_skin(o, threshold=0.34, keep=0.30):
     return (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def peau(o, seuil=0.34, reste=0.30):
-    """Old name of `soften_skin`, with its old argument names; styles call it and replace it."""
-    return soften_skin(o, seuil, reste)
-
-
 def check_sheet(names):
-    """Write work/ameliore_controle.jpg (before | after for each photo, two photos per row) and return its path."""
+    """Write work/enhanced_check.jpg (before | after for each photo, two photos per row) and return its path."""
     from atelier.core import photos
 
-    unknown = [n for n in names if n not in photos.FICH]
+    unknown = [n for n in names if n not in photos.FILES]
     if unknown:
-        raise SystemExit(f"unknown photo: {', '.join(unknown)} (expected: the short name of a file of {project.D}/originaux, without its extension)")
+        raise SystemExit(f"unknown photo: {', '.join(unknown)} (expected: the short name of a file of {project.D}/originals, without its extension)")
     R = []
     for n in names:
-        photos.MIEUX = lambda a, n: a  # the photo as it is, with no grading at all
+        photos.IMPROVE = lambda a, n: a  # the photo as it is, with no grading at all
         photos.photo.cache_clear()
         a = photos.photo(n, 1400)
         b = improve(a, n)
@@ -204,7 +192,7 @@ def check_sheet(names):
         R.append(np.hstack([photos.view(a, 640, 480, cx, cy), photos.view(b, 640, 480, cx, cy)]))
     C = 2
     R += [np.zeros_like(R[0])] * (-len(R) % C)
-    output = project.D + "/work/ameliore_controle.jpg"
+    output = project.D + "/work/enhanced_check.jpg"
     cv2.imwrite(output, np.vstack([np.hstack(R[i : i + C]) for i in range(0, len(R), C)]), [cv2.IMWRITE_JPEG_QUALITY, 88])
     return output
 
@@ -214,7 +202,7 @@ def main(argv=None):
     p.add_argument("names", nargs="+", metavar="NAME", help="short names of the photos to try")
     a = p.parse_args(argv)
     check_sheet(a.names)
-    print("work/ameliore_controle.jpg")
+    print("work/enhanced_check.jpg")
     return 0
 
 

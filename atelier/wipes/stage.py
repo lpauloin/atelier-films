@@ -16,8 +16,8 @@ def pleated_curtain(W, H, colour=(36, 31, 143), trim=None):
     """
     lw = W // 2 + 2
     xs = np.arange(lw, dtype=np.float32)
-    plis = (0.55 + 0.45 * np.cos(xs / lw * math.pi * 13.0)) * (0.70 + 0.30 * np.cos(xs / lw * math.pi * 3.1 + 1.0))
-    r = np.array(colour, np.float32)[None, None, :] * (0.42 + 0.75 * plis)[None, :, None] * np.ones((H, 1, 1), np.float32)
+    pleats = (0.55 + 0.45 * np.cos(xs / lw * math.pi * 13.0)) * (0.70 + 0.30 * np.cos(xs / lw * math.pi * 3.1 + 1.0))
+    r = np.array(colour, np.float32)[None, None, :] * (0.42 + 0.75 * pleats)[None, :, None] * np.ones((H, 1, 1), np.float32)
     r *= np.linspace(1.05, 0.80, H, dtype=np.float32)[:, None, None]
     r = np.clip(r, 0, 255).astype(np.uint8)
     e = max(3, H // 90)

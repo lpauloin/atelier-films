@@ -8,7 +8,7 @@
 
 Each frame is compared with its neighbours: a frame much darker than those around it has lost its ground; a frame
 that differs from the mean of its two neighbours far more than the frames around do has lost one element (mist,
-bus, water). The failed frames are moved to work/t/noires/SCENE_iNNNN.jpg, so that the renderer sees a gap and
+bus, water). The failed frames are moved to work/t/black/SCENE_iNNNN.jpg, so that the renderer sees a gap and
 renders them again. The renderer of the Nepal film works by chunks of 60 frames and resumes at the first gap of
 a chunk only if the last frame of the chunk is missing too: that one is moved as well.
 
@@ -99,7 +99,7 @@ def main(argv=None):
         print(a.scene, "suspect frames:", [(G[i][-8:-4], round(float(E[i]), 1)) for i in R])
         return 0
     R = with_chunk_ends(G, R)
-    aside = project.D + "/work/t/noires"
+    aside = project.D + "/work/t/black"
     os.makedirs(aside, exist_ok=True)
     for i in R:
         shutil.move(G[i], f"{aside}/{a.scene}_{os.path.basename(G[i])}")

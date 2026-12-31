@@ -19,7 +19,7 @@ def picture(seed=0):
 def test_enhanced_is_computed_once_and_kept(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(enhance, "improve", lambda a, n: calls.append(n) or (255 - a))
-    a, folder = picture(), str(tmp_path / "mieux")
+    a, folder = picture(), str(tmp_path / "enhanced")
     first = enhance_cache.enhanced(a, "IMG_1", folder)
     assert np.array_equal(first, 255 - a) and calls == ["IMG_1"]
     assert os.listdir(folder) == ["IMG_1_90.jpg"], "one file per name and long side, and no temporary file left"
@@ -30,7 +30,7 @@ def test_enhanced_is_computed_once_and_kept(tmp_path, monkeypatch):
 
 def test_enhanced_leaves_raw_photos_to_the_gentle_grading(tmp_path, monkeypatch):
     monkeypatch.setattr(enhance, "improve", lambda a, n: 1 / 0)
-    a, folder = picture(1), str(tmp_path / "mieux")
+    a, folder = picture(1), str(tmp_path / "enhanced")
     assert np.array_equal(enhance_cache.enhanced(a, "IMG_2", folder, {"IMG_2"}), photos.soft_grade(a))
     assert not os.path.exists(folder), "nothing is written for a raw photo"
 

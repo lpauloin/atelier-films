@@ -1,16 +1,13 @@
 """Two frames into one: a layer laid through its mask, and the transitions from a shot to the next.
 
     overlay(o, fg, al)            lay fg over o through the mask al (0-255)
-    transition(A, B, e, genre)    the frame of the transition A -> B at e (0..1)
+    transition(A, B, e, kind)     the frame of the transition A -> B at e (0..1)
     motion_blur(o, n, vert)       blur along one direction, for the whip pans
     zoomed(o, z)                  the frame enlarged around its center, for the zoom
 
-Transitions by name: "fondu" (dissolve), "glisse" / "glisse-" (whip pan left / right), "monte" / "monte-" (whip
-pan up / down), "zoom" (through the frame), "soleil" (sun flare); any other name, "coupe" included, cuts at the
-middle. A theme adds its own with `engine.EXTRA["genre"] = function(A, B, e) -> frame`: those are looked up first.
-The names are data written in the montages: they stay French.
-
-Former French names, still valid: fondre (overlay), flou_dir (motion_blur), zoomer (zoomed).
+Transitions by name: "crossfade" (dissolve), "slide" / "slide-" (whip pan left / right), "rise" / "rise-" (whip
+pan up / down), "zoom" (through the frame), "sun" (sun flare); any other name, "cut" included, cuts at the
+middle. A theme adds its own with `engine.EXTRA["kind"] = function(A, B, e) -> frame`: those are looked up first.
 """
 
 import math
@@ -34,10 +31,10 @@ def overlay(o, fg, al):
     return o
 
 
-def motion_blur(o, n, vert=False):
-    """Blur along one direction over n pixels: horizontal, or vertical when `vert`."""
+def motion_blur(o, n, vertical=False):
+    """Blur along one direction over n pixels: horizontal, or vertical when `vertical`."""
     n = int(n) | 1
-    return o if n < 3 else cv2.blur(o, (1, n) if vert else (n, 1))
+    return o if n < 3 else cv2.blur(o, (1, n) if vertical else (n, 1))
 
 
 def zoomed(o, z):
@@ -46,19 +43,19 @@ def zoomed(o, z):
     return cv2.warpAffine(o, np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H / 2 * (1 - z)]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
 
 
-def transition(A, B, e, genre):
-    """A -> B, e from 0 to 1. genre: a key of settings.EXTRA, "fondu", "glisse", "glisse-", "monte", "monte-", "zoom" or "soleil"; any other name cuts at the middle."""
+def transition(A, B, e, kind):
+    """A -> B, e from 0 to 1. kind: a key of settings.EXTRA, "crossfade", "slide", "slide-", "rise", "rise-", "zoom" or "sun"; any other name cuts at the middle."""
     H, W = A.shape[:2]
-    if genre in settings.EXTRA:
-        return settings.EXTRA[genre](A, B, min(1.0, max(0.0, e)))
-    if genre == "fondu":
+    if kind in settings.EXTRA:
+        return settings.EXTRA[kind](A, B, min(1.0, max(0.0, e)))
+    if kind == "crossfade":
         return cv2.addWeighted(A, 1 - smooth(e), B, smooth(e), 0)
-    if genre in ("glisse", "glisse-", "monte", "monte-"):  # whip pan with motion blur
+    if kind in ("slide", "slide-", "rise", "rise-"):  # whip pan with motion blur
         x = 0.5 - 0.5 * math.cos(math.pi * e)
         x = x**1.15
         v = math.sin(math.pi * e)
-        ve = genre.startswith("monte")
-        s = -1 if genre.endswith("-") else 1
+        ve = kind.startswith("rise")
+        s = -1 if kind.endswith("-") else 1
         n = H if ve else W
         k = int(round(x * n))
         A, B = motion_blur(A, v * n * 0.05, ve), motion_blur(B, v * n * 0.05, ve)
@@ -74,10 +71,10 @@ def transition(A, B, e, genre):
             else:
                 o[:, k:], o[:, :k] = A[:, : W - k], B[:, W - k :]
         return o
-    if genre == "zoom":  # we go through the frame
+    if kind == "zoom":  # we go through the frame
         x = smooth(e)
         return cv2.addWeighted(zoomed(A, 1 + 0.55 * x**1.6), 1 - smooth((e - 0.25) / 0.5), zoomed(B, 1.18 - 0.18 * ease_out(e, 3)), smooth((e - 0.25) / 0.5), 0)
-    if genre == "soleil":  # warm, soft glare
+    if kind == "sun":  # warm, soft glare
         o = cv2.addWeighted(A, 1 - smooth(e), B, smooth(e), 0)
         return glow(o, 0.15 + 0.7 * e, 0.25, 0.75 * math.sin(math.pi * e), (90, 175, 255), 1.0)
     return B if e >= 0.5 else A

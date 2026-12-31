@@ -27,39 +27,39 @@ class FoldingScreen(staging.Staging):
         a = cv2.resize(a, (int(a.shape[1] * (h - 2 * b) / a.shape[0]), h - 2 * b), interpolation=cv2.INTER_AREA)
         return cv2.copyMakeBorder(a, b, b, b, b, cv2.BORDER_CONSTANT, value=s.border)
 
-    def __init__(s, ns, dur=1.3):
-        s.ns, s.dur = list(ns), dur
+    def __init__(s, ns, duration=1.3):
+        s.ns, s.duration = list(ns), duration
 
-    def image(s, t, d, W, H, dessous=None):
-        e = ease_out((t - 0.1) / s.dur, 3)
+    def image(s, t, d, W, H, under=None):
+        e = ease_out((t - 0.1) / s.duration, 3)
         a = math.radians(80 - 63 * e - 3 * min(1.0, t / d))
         R = [s.leaf(n, int(H * 1.0)) for n in s.ns]
         L = [r.shape[1] / r.shape[0] for r in R]
         F = 2.6
         c = math.cos(math.radians(17))
-        ech = min(0.90, 0.95 * W / H / (sum(L) * c))
+        scale = min(0.90, 0.95 * W / H / (sum(L) * c))
         J = [np.array((0.0, 0.0))]
         for i, l in enumerate(L):
             sg = 1 if i % 2 == 0 else -1
-            J.append(J[-1] + np.array((l * math.cos(a), sg * l * math.sin(a))) * ech)
+            J.append(J[-1] + np.array((l * math.cos(a), sg * l * math.sin(a))) * scale)
         J = np.array(J)
         J[:, 0] -= (J[0, 0] + J[-1, 0]) / 2
         J[:, 1] -= J[:, 1].min()
         yb = 0.952
         X = np.linspace(-1, 1, 160)[None]
         Y = np.linspace(0, 1, 90)[:, None]
-        mur = np.exp(-(X**2 * 1.3 + (Y - 0.4) ** 2 * 2.5))
-        f = np.array(s.wall, np.float32) + mur[..., None] * np.array(s.glow, np.float32)
+        wall = np.exp(-(X**2 * 1.3 + (Y - 0.4) ** 2 * 2.5))
+        f = np.array(s.wall, np.float32) + wall[..., None] * np.array(s.glow, np.float32)
         o = _u8(cv2.resize(f.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC))
-        sol = int(H * 0.90)
-        o[sol:] = (o[sol:] * 0.55).astype(np.uint8)
+        ground = int(H * 0.90)
+        o[ground:] = (o[ground:] * 0.55).astype(np.uint8)
         pr = lambda x, y, z: (W / 2 + x * F / (F + z) * H, H * 0.5 + (y - 0.5) * F / (F + z) * H)
         for i in sorted(range(len(R)), key=lambda i: -(J[i, 1] + J[i + 1, 1])):
             r = R[i]
             h, w = r.shape[:2]
             (x0, z0), (x1, z1) = J[i], J[i + 1]
             sg = 1 if i % 2 == 0 else -1
-            P = [pr(x0, yb - ech, z0), pr(x1, yb - ech, z1), pr(x1, yb, z1), pr(x0, yb, z0)]
+            P = [pr(x0, yb - scale, z0), pr(x1, yb - scale, z1), pr(x1, yb, z1), pr(x0, yb, z0)]
             if P[1][0] - P[0][0] < 2:
                 continue
             u = np.linspace(0, 1, 60)[None]
@@ -72,7 +72,7 @@ class FoldingScreen(staging.Staging):
             M = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(P))
             im = cv2.warpPerspective(q, M, (W, H), flags=cv2.INTER_AREA)
             m = cv2.warpPerspective(np.full((h, w), 255, np.uint8), M, (W, H), flags=cv2.INTER_LINEAR)
-            Pr = [pr(x0, yb + ech, z0), pr(x1, yb + ech, z1), pr(x1, yb, z1), pr(x0, yb, z0)]
+            Pr = [pr(x0, yb + scale, z0), pr(x1, yb + scale, z1), pr(x1, yb, z1), pr(x0, yb, z0)]
             M = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(Pr))
             ir = cv2.warpPerspective(q, M, (W, H))
             mr = cv2.warpPerspective(np.full((h, w), 255, np.uint8), M, (W, H))

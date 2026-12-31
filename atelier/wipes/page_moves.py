@@ -28,9 +28,9 @@ def page_turn(A, B, e, back):
     lw = min(W - xf, int(W * 0.5 * (1 - abs(2 * smooth(e) - 1)) + 2))
     x0 = max(0, xf - lw)
     if xf > x0:
-        dos = back(W, H)[:, : xf - x0].astype(np.float32)
+        back_side = back(W, H)[:, : xf - x0].astype(np.float32)
         g = np.linspace(0.80, 1.06, xf - x0, dtype=np.float32) ** 1.5
-        o[:, x0:xf] = np.clip(dos * g[None, :, None], 0, 255).astype(np.uint8)
+        o[:, x0:xf] = np.clip(back_side * g[None, :, None], 0, 255).astype(np.uint8)
         s0 = max(0, x0 - W // 14)
         if x0 > s0:
             o[:, s0:x0] = (o[:, s0:x0] * np.linspace(1.0, 0.62, x0 - s0, dtype=np.float32)[None, :, None]).astype(np.uint8)
@@ -69,11 +69,11 @@ def fold_screen(A, B, e, quad, n=6):
 
 def pull_tab(A, B, e, tab=(44, 64, 210)):
     """A paper tab (colour `tab`, BGR) sticks out on the right and is pulled: photo A leaves through the right, B was underneath."""
-    doux = easing.smootherstep
+    soft = easing.smootherstep
     H, W = A.shape[:2]
-    q = 0.035 * doux(e / 0.22) + 0.965 * doux((e - 0.20) / 0.80)
+    q = 0.035 * soft(e / 0.22) + 0.965 * soft((e - 0.20) / 0.80)
     dx = int(q * W * 1.12)
-    z = 1 + 0.035 * (1 - doux(e))
+    z = 1 + 0.035 * (1 - soft(e))
     o = engine.zoomed(B, z).copy() if z > 1.001 else B.copy()
     k = int(0.05 * W)
     x0, x1 = max(0, dx - k), min(W, dx)

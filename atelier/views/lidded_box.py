@@ -17,7 +17,7 @@ def _u8(o):
 
 
 class LiddedBox(staging.Staging):
-    """box with four compartments: on each beat a lid slides away and uncovers a photo; then we dive into the last one, full frame. pas = duration of one beat; plonge = fraction of the shot at which the dive starts; ordre = compartments (0-3) in opening order"""
+    """box with four compartments: on each beat a lid slides away and uncovers a photo; then we dive into the last one, full frame. step = duration of one beat; dive = fraction of the shot at which the dive starts; order = compartments (0-3) in opening order"""
 
     gold = (92, 178, 226)  # the rule around each compartment (BGR)
     lacquer = (17, 14, 15)
@@ -30,18 +30,18 @@ class LiddedBox(staging.Staging):
         """the lid of compartment c, w x h pixels, float32 (plain here; a look inlays it)"""
         return np.full((h, w, 3), np.array(s.lacquer, np.float32) * 1.5, np.float32)
 
-    def __init__(s, ns, pas=0.6, plonge=0.60, ordre=(0, 3, 1, 2), ancres=None):
-        s.ns, s.pas, s.pl, s.o, s.an = list(ns), pas, plonge, ordre, ancres or {}
+    def __init__(s, ns, step=0.6, dive=0.60, order=(0, 3, 1, 2), anchors=None):
+        s.ns, s.step, s.pl, s.o, s.an = list(ns), step, dive, order, anchors or {}
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         g = H * 0.030
         cw, ch = (W - 3 * g) / 2, (H - 3 * g) / 2
         e = smooth((t - d * s.pl) / 0.85)
         zf = H / ch * 1.001
-        der = s.o[3]
+        last = s.o[3]
         X = lambda c: g + (c % 2) * (cw + g)
         Y = lambda c: g + (c // 2) * (ch + g)
-        fx, fy = X(der) + cw / 2, Y(der) + ch / 2
+        fx, fy = X(last) + cw / 2, Y(last) + ch / 2
         z0 = 1 + 0.012 * min(1.0, t / d)
         z = math.exp(math.log(z0) * (1 - e) + math.log(zf) * e)
         v = (z - z0) / (zf - z0) if e > 0 else 0.0
@@ -62,7 +62,7 @@ class LiddedBox(staging.Staging):
                 continue
             n = s.ns[i]
             w, h = a1 - a0, b1 - b0
-            ou = smooth((t - 0.10 - (i + 1) * s.pas) / 0.46)
+            ou = smooth((t - 0.10 - (i + 1) * s.step) / 0.46)
             f = max(2, int(round(2.2 * k * z)))
             if a0 - f > 0 or a1 + f < W or b0 - f > 0 or b1 + f < H:
                 cv2.rectangle(o, (a0 - f, b0 - f), (a1 + f - 1, b1 + f - 1), tuple(float(q) for q in np.array(s.gold) * 0.95), -1)
@@ -78,14 +78,14 @@ class LiddedBox(staging.Staging):
                 if _KEPT.get(c, (0, 0))[:2] != (w, h):
                     _KEPT[c] = (w, h, s.lid(c, w, h))  # only one lid kept per compartment
                 q = _KEPT[c][2].copy()
-                lu = np.exp(-(((np.arange(w)[None] + 0.6 * np.arange(h)[:, None] - w * (-0.4 + 2.2 * ((t + 0.12 * c) / (s.pas * 4)))) / (0.12 * w)) ** 2))
+                lu = np.exp(-(((np.arange(w)[None] + 0.6 * np.arange(h)[:, None] - w * (-0.4 + 2.2 * ((t + 0.12 * c) / (s.step * 4)))) / (0.12 * w)) ** 2))
                 q = _u8(q * (1 + 0.9 * lu[..., None]) + lu[..., None] * 16)
                 dx = int(round(w * 1.02 * ou)) * (1 if c % 2 else -1)
                 if ou > 0:
                     p = p.astype(np.float32)
                     u = np.arange(w)[None]
-                    bord = dx if dx > 0 else w + dx
-                    dist = (bord - u) if dx > 0 else (u - bord)
+                    border = dx if dx > 0 else w + dx
+                    dist = (border - u) if dx > 0 else (u - border)
                     p = _u8(p * (1 - 0.62 * np.exp(-np.clip(dist, 0, None) / (18 * k)))[..., None])  # shadow of the lid
                 if abs(dx) < w:  # beyond that, the lid has slid out completely
                     if dx >= 0:

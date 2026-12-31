@@ -86,14 +86,14 @@ def test_sticker_collage_pops_its_subjects_on_the_beats():
             asked.append(n)
             return stickers.as_print(np.full((40, 40, 3), 200, np.uint8), 0, PAPER)
 
-        def title(s, o, t):
+        def draw_title(s, o, t):
             asked.append("title")
             return o
 
         def finish(s, o):
             return o + 1
 
-    v = Coll((0, 0, 0), [("a", 0.25, 0.5, 0.4, 0), ("b", 0.75, 0.5, 0.4, 0)], "TITLE", pas=1.0)
+    v = Coll((0, 0, 0), [("a", 0.25, 0.5, 0.4, 0), ("b", 0.75, 0.5, 0.4, 0)], "TITLE", step=1.0)
     first = v.image(0.6, 4.0, W, H)
     assert asked == ["a", "title"] and first[:, W // 2 :].max() == 1 and first[:, : W // 2].max() > 150, "only the first, and the finish of the look"
     asked.clear()
@@ -122,14 +122,14 @@ def test_face_wall_pops_tiles_in_order_then_its_title():
         def tile(s, n, tw, th):
             return np.full((th, tw, 3), n, np.uint8)
 
-        def title(s, o, u):
+        def draw_title(s, o, u):
             titles.append(u)
             return o
 
-    v = Wall([50, 100, 150, 200], 2, 2, pas=0.5, titre="ALL", ordre=[3, 0, 1, 2])
-    assert v.coul == (9, 9, 9) and Wall([1], 1, 1, coul=(1, 2, 3)).coul == (1, 2, 3)
+    v = Wall([50, 100, 150, 200], 2, 2, step=0.5, title="ALL", order=[3, 0, 1, 2])
+    assert v.colour == (9, 9, 9) and Wall([1], 1, 1, colour=(1, 2, 3)).colour == (1, 2, 3)
     early = v.image(0.2, 6.0, W, H)
-    assert early[H * 3 // 4, W * 3 // 4, 0] == 200 and early[H // 4, W // 4, 0] == 9 and not titles, "the tile named first in `ordre` comes first"
+    assert early[H * 3 // 4, W * 3 // 4, 0] == 200 and early[H // 4, W // 4, 0] == 9 and not titles, "the tile named first in `order` comes first"
     done = v.image(5.0, 6.0, W, H)
     assert [done[y, x, 0] for y, x in ((H // 4, W // 4), (H // 4, W * 3 // 4), (H * 3 // 4, W // 4))] == [50, 100, 150] and len(titles) == 1
     assert done[0, 0, 0] == 9, "joints in the colour of the look"
@@ -143,19 +143,19 @@ def test_revealed_wall_builds_a_split_of_slides(film):
     v = tile_wall.revealed_wall(
         specs, 0.5, (1, 2, 3), 0.01, lambda n, R: asked.append((n, round(R, 2))) or (0.3, 0.4), lambda n: n == "P0", lambda n: n + ".jpg"
     )
-    assert isinstance(v, engine.Split) and len(v.cases) == 3
+    assert isinstance(v, engine.Split) and len(v.panels) == 3
     assert asked == [("P0", round(0.6 * 16 / 9, 2)), ("P1", round(0.4 * 16 / (0.5 * 9), 2)), ("P2", round(0.4 * 16 / (0.5 * 9), 2))]
-    slide, x, y, w, h, wait, side = v.cases[1][:7]
+    slide, x, y, w, h, wait, side = v.panels[1][:7]
     assert isinstance(slide, engine.Slide) and slide.n == "P1.jpg" and (x, y, w, h, wait, side) == (0.6, 0, 0.4, 0.5, 0.5, "h")
-    assert v.cases[0][0].sens == "avant" and v.cases[1][0].sens == "avant" and v.cases[2][5] == 1.0
+    assert v.panels[0][0].direction == "forward" and v.panels[1][0].direction == "forward" and v.panels[2][5] == 1.0
 
 
 # ---------------------------------------------------------------- subject boxes
 def test_subject_box_reads_the_index_and_drops_turned_photos(tmp_path):
     index = tmp_path / "index.jsonl"
     rows = [
-        dict(f="a.jpg", W=400, H=300, visages=[[0.4, 0.3, 0.1, 0.2]], att=[[0.1, 0.1, 0.5, 0.5]]),
-        dict(f="b.jpg", W=300, H=400, att=[[0.2, 0.2, 0.4, 0.6]]),
+        dict(f="a.jpg", W=400, H=300, faces=[[0.4, 0.3, 0.1, 0.2]], attention=[[0.1, 0.1, 0.5, 0.5]]),
+        dict(f="b.jpg", W=300, H=400, attention=[[0.2, 0.2, 0.4, 0.6]]),
     ]
     index.write_text("\n".join(json.dumps(r) for r in rows))
     t = subject_box.table(str(index))

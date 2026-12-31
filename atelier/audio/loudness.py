@@ -4,7 +4,7 @@
     atelier loudness film.mp4            measures a film or a sound that already exists
     atelier --montage draft loudness     with the chapters of another montage than story.py
 
-Without an argument, the sound of the film is written to `work/essai.m4a` (the pieces of music one after the
+Without an argument, the sound of the film is written to `work/trial.m4a` (the pieces of music one after the
 other and the sounds of the videos, as in a render): handy to set the `gain` of the chapters before rendering
 any image. One line per chapter:
 
@@ -37,7 +37,7 @@ def measure(path, start, duration):
 def line(chapter, sound, path):
     """Return the line of the report for a chapter and its block of music `sound` (see `montage.layout`)."""
     m, d0, t0, du, *_ = sound
-    return f"{chapter.nom:18s} {m:8s} {int(t0 // 60)}:{t0 % 60:04.1f} {du:4.0f} s  {measure(path, t0 + 1.5, max(3, du - 3))} LUFS  gain {chapter.gain}"
+    return f"{chapter.name:18s} {m:8s} {int(t0 // 60)}:{t0 % 60:04.1f} {du:4.0f} s  {measure(path, t0 + 1.5, max(3, du - 3))} LUFS  gain {chapter.gain}"
 
 
 def report(chapters, sounds, path):
@@ -48,11 +48,11 @@ def report(chapters, sounds, path):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier loudness", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("file", nargs="?", help="film or sound to measure (default: the sound of the montage, built in work/essai.m4a)")
+    p.add_argument("file", nargs="?", help="film or sound to measure (default: the sound of the montage, built in work/trial.m4a)")
     a = p.parse_args(argv)
     ffmpeg.require()
     film = timeline.laid_out_montage(rhythm_first=True)
-    path = a.file or project.D + "/work/essai.m4a"
+    path = a.file or project.D + "/work/trial.m4a"
     if a.file:
         ffmpeg.require_file(path, "film or sound to measure")
     else:
@@ -62,7 +62,7 @@ def main(argv=None):
             montage.mix_audio(film.sounds, film.duration, path, film.shots)
         except ffmpeg.Failure as failure:
             raise SystemExit(
-                f"{failure}\nthe sound of the film could not be built (see the ffmpeg error above); each chapter needs its musique/<piece>.wav, and a silent film has no loudness to measure"
+                f"{failure}\nthe sound of the film could not be built (see the ffmpeg error above); each chapter needs its music/<piece>.wav, and a silent film has no loudness to measure"
             ) from None
     print("\n".join(report(film.chapters, film.sounds, path)))
     return 0

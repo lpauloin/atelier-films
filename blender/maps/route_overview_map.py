@@ -3,7 +3,7 @@
 
 Usage:
     blender -b -P route_overview_map.py -- i0 i1
-Renders frames i0 to i1 to europe/0001.jpg... next to this script. When i0 is 1 it also writes europe/ecran.json: the
+Renders frames i0 to i1 to europe/0001.jpg... next to this script. When i0 is 1 it also writes europe/screen.json: the
 position on screen of each landmark for each frame (for the layer of place names).
 There is no scenario file: landmasses and points come from route_overview_map.json.
 """
@@ -23,23 +23,23 @@ sc = bpy.context.scene
 C = sc.collection
 
 
-def mat(nom, c, rug, grain, ech, relief, c2, etire=(1, 1, 1)):
-    m = bpy.data.materials.new(nom)
+def mat(name, c, roughness, grain, scale, relief, c2, stretch=(1, 1, 1)):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Roughness"].default_value = rug
+    b.inputs["Roughness"].default_value = roughness
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = etire
+    mp.inputs["Scale"].default_value = stretch
     nt.links.new(tc.outputs["Object"], mp.inputs[0])
     no = nt.nodes.new("ShaderNodeTexNoise")
-    no.inputs["Scale"].default_value = ech
+    no.inputs["Scale"].default_value = scale
     no.inputs["Detail"].default_value = 8
     no.inputs["Roughness"].default_value = 0.65
     nt.links.new(mp.outputs[0], no.inputs["Vector"])
     n2 = nt.nodes.new("ShaderNodeTexNoise")
-    n2.inputs["Scale"].default_value = ech * 0.12
+    n2.inputs["Scale"].default_value = scale * 0.12
     n2.inputs["Detail"].default_value = 3
     nt.links.new(mp.outputs[0], n2.inputs["Vector"])
     mx = nt.nodes.new("ShaderNodeMath")
@@ -62,25 +62,25 @@ def mat(nom, c, rug, grain, ech, relief, c2, etire=(1, 1, 1)):
     return m
 
 
-MER = mat("mer", (0.035, 0.23, 0.37), 0.32, 0.45, 0.5, 0.35, (0.02, 0.13, 0.25), (1, 2.6, 1))
-HERBE = mat("herbe", (0.17, 0.42, 0.12), 0.95, 0.45, 3.0, 0.9, (0.07, 0.24, 0.07))
-SABLE = mat("sable", (0.80, 0.66, 0.40), 0.95, 0.25, 9.0, 0.6, (0.6, 0.5, 0.3))
-BLANC = bpy.data.materials.new("blanc")
-BLANC.use_nodes = True
-next(n for n in BLANC.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.92, 0.92, 0.88, 1)
+SEA = mat("sea", (0.035, 0.23, 0.37), 0.32, 0.45, 0.5, 0.35, (0.02, 0.13, 0.25), (1, 2.6, 1))
+GRASS = mat("grass", (0.17, 0.42, 0.12), 0.95, 0.45, 3.0, 0.9, (0.07, 0.24, 0.07))
+SAND = mat("sand", (0.80, 0.66, 0.40), 0.95, 0.25, 9.0, 0.6, (0.6, 0.5, 0.3))
+WHITE = bpy.data.materials.new("white")
+WHITE.use_nodes = True
+next(n for n in WHITE.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.92, 0.92, 0.88, 1)
 bpy.ops.mesh.primitive_plane_add(size=9000, location=(0, 0, 0))
-bpy.context.active_object.data.materials.append(MER)
+bpy.context.active_object.data.materials.append(SEA)
 
 
-def terre(pts, z0, z1, m, nom):
+def land(pts, z0, z1, m, name):
     n = len(pts)
     tri = tessellate_polygon([[Vector((x, y, 0)) for x, y in pts]])
     v = [(x, y, z0) for x, y in pts] + [(x, y, z1) for x, y in pts]
     f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(n + i for i in t) for t in tri]
-    me = bpy.data.meshes.new(nom)
+    me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
     me.materials.append(m)
-    o = bpy.data.objects.new(nom, me)
+    o = bpy.data.objects.new(name, me)
     C.objects.link(o)
     bpy.context.view_layer.objects.active = o
     o.select_set(True)
@@ -91,8 +91,8 @@ def terre(pts, z0, z1, m, nom):
     o.select_set(False)
 
 
-for i, pts in enumerate(E["terres"]):
-    terre(pts, 0.0, 0.10, HERBE, f"t{i}")
+for i, pts in enumerate(E["lands"]):
+    land(pts, 0.0, 0.10, GRASS, f"t{i}")
 
 
 # route as dots: Paris -> Oslo -> Bodø (they appear one by one)
@@ -102,7 +102,7 @@ def seg(p, q, f0, f1, n):
         x, y = p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u
         bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=2.0, depth=0.3, location=(x, y, 0.3))
         o = bpy.context.active_object
-        o.data.materials.append(BLANC)
+        o.data.materials.append(WHITE)
         fr = f0 + (f1 - f0) * u
         o.scale = (0, 0, 0)
         o.keyframe_insert("scale", frame=fr)
@@ -123,13 +123,13 @@ cam = bpy.data.objects.new("c", cd)
 C.objects.link(cam)
 sc.camera = cam
 bx, by = PT["bodo"]
-vx, vy = PT["vue"]
-lis = lambda u: u * u * (3 - 2 * u)
+vx, vy = PT["view"]
+smooth = lambda u: u * u * (3 - 2 * u)
 for fr in range(1, NB + 1):
-    u = lis(min(1.0, max(0.0, (fr - 118) / 86)))
+    u = smooth(min(1.0, max(0.0, (fr - 118) / 86)))
     d = math.exp(math.log(470) * (1 - u) + math.log(4.4) * u)
     ti = math.radians(12 + (52 - 12) * u)
-    tx, ty = vx + (bx - vx) * lis(min(1, u * 1.6)), vy + (by - vy) * lis(min(1, u * 1.6))
+    tx, ty = vx + (bx - vx) * smooth(min(1, u * 1.6)), vy + (by - vy) * smooth(min(1, u * 1.6))
     cam.rotation_euler = (ti, 0, 0)
     cam.location = (tx, ty - d * math.sin(ti) * 0.98 - 0.2 * u, d * math.cos(ti) + 0.55 * u)
     cam.keyframe_insert("location", frame=fr)
@@ -164,7 +164,7 @@ if I0 == 1:
         for k, (x, y) in PT.items():
             c = w2c(sc, cam, Vector((x, y, 0.12)))
             R[k].append((round(c.x, 4), round(1 - c.y, 4)))
-    json.dump(dict(nb=NB, ecran=R), open(f"{D}/europe/ecran.json", "w"))
+    json.dump(dict(nb=NB, screen=R), open(f"{D}/europe/screen.json", "w"))
 for i in range(I0, min(I1, NB) + 1):
     sc.frame_set(i)
     sc.render.filepath = f"{D}/europe/{i:04d}.jpg"

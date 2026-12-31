@@ -1,7 +1,7 @@
 # heavy data (elevation, satellite images, textures, models): see docs/data.md
 /data
 # personal notes and examples, never published
-/prive/
+/private/
 __pycache__/
 *.pyc
 .DS_Store

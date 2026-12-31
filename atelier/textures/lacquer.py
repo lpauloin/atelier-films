@@ -46,8 +46,8 @@ def wear_through(top, under, depth, W, H, red=0.30, gilt=0.22, cinnabar=(34, 40,
 
 
 @functools.lru_cache(4)
-def sanding(N, tours, seme=0):
-    """A stone sanding a panel from top to bottom in `tours` sweeps: -> (depth sanded at each of N instants, (N, 90, 160); path of the stone, (N, 2) fractions of the frame). seme shifts the path."""
+def sanding(N, turns, phase=0):
+    """A stone sanding a panel from top to bottom in `turns` sweeps: -> (depth sanded at each of N instants, (N, 90, 160); path of the stone, (N, 2) fractions of the frame). seme shifts the path."""
     D_ = np.zeros((N, 90, 160), np.float32)
     acc = np.zeros((90, 160), np.float32)
     X = np.arange(160)[None] / 160
@@ -56,10 +56,10 @@ def sanding(N, tours, seme=0):
     M = N * 4
     for i in range(M):
         s = i / M
-        x = 0.5 + 0.44 * math.sin(2 * math.pi * tours * s + seme) + 0.05 * math.cos(2 * math.pi * tours * 5 * s)
-        y = (0.10 + 0.80 * s) * 0.5625 + 0.05 * math.sin(2 * math.pi * tours * 5 * s)
+        x = 0.5 + 0.44 * math.sin(2 * math.pi * turns * s + phase) + 0.05 * math.cos(2 * math.pi * turns * 5 * s)
+        y = (0.10 + 0.80 * s) * 0.5625 + 0.05 * math.sin(2 * math.pi * turns * 5 * s)
         P.append((x, y / 0.5625))
-        acc = acc + np.exp(-(((X - x) / 0.105) ** 4 + ((Y - y) / 0.085) ** 4)) * 18.0 / M * tours
+        acc = acc + np.exp(-(((X - x) / 0.105) ** 4 + ((Y - y) / 0.085) ** 4)) * 18.0 / M * turns
         if i % 4 == 3:
             D_[i // 4] = acc
     q = (np.linspace(0, 1, N) - 0.78) / 0.22

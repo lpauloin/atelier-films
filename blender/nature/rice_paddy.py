@@ -45,15 +45,15 @@ m.color = (0.95, 0.62, 0.34, 1)
 bg.inputs[1].default_value = 0.75
 
 
-def mat(nom, c1, c2, r=0.8, ech=3.0, tl=0.0):
-    m = bpy.data.materials.new(nom)
+def mat(name, c1, c2, r=0.8, scale=3.0, tl=0.0):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     b = tr(nt.nodes, "BSDF_PRINCIPLED")
     b.inputs["Roughness"].default_value = r
     b.inputs["Specular IOR Level"].default_value = 0.2
     no = nt.nodes.new("ShaderNodeTexNoise")
-    no.inputs["Scale"].default_value = ech
+    no.inputs["Scale"].default_value = scale
     no.inputs["Detail"].default_value = 6
     ge = nt.nodes.new("ShaderNodeNewGeometry")
     nt.links.new(ge.outputs["Position"], no.inputs["Vector"])
@@ -76,18 +76,18 @@ def mat(nom, c1, c2, r=0.8, ech=3.0, tl=0.0):
     return m
 
 
-terre = mat("terre", (0.12, 0.15, 0.03), (0.24, 0.22, 0.06), 0.95, 2.5)
-herbe = [
+soil = mat("terre", (0.12, 0.15, 0.03), (0.24, 0.22, 0.06), 0.95, 2.5)
+grass = [
     mat("h%d" % i, c, d, 0.6, 1.3, 0.5)
     for i, (c, d) in enumerate((((0.20, 0.40, 0.04), (0.42, 0.52, 0.07)), ((0.32, 0.44, 0.05), (0.60, 0.54, 0.12)), ((0.15, 0.33, 0.05), (0.30, 0.46, 0.07))))
 ]
-riz = mat("riz", (0.25, 0.56, 0.06), (0.45, 0.68, 0.10), 0.5, 0.8, 0.5)
-FEU = []
-RIDE = []
+rice = mat("riz", (0.25, 0.56, 0.06), (0.45, 0.68, 0.10), 0.5, 0.8, 0.5)
+LEAF_NODES = []
+RIPPLES = []
 
 
-def eau(img=None):
-    m = bpy.data.materials.new("eau")
+def water(img=None):
+    m = bpy.data.materials.new("water")
     m.use_nodes = True
     nt = m.node_tree
     b = tr(nt.nodes, "BSDF_PRINCIPLED")
@@ -122,8 +122,8 @@ def eau(img=None):
         nt.links.new(tc.outputs["UV"], s3.inputs[0])
         nt.links.new(s2.outputs[0], s3.inputs[1])
         nt.links.new(s3.outputs[0], t.inputs[0])
-        RIDE.append((nz, s2))
-        b["ride"] = len(RIDE) - 1
+        RIPPLES.append((nz, s2))
+        b["ripple"] = len(RIPPLES) - 1
     if img:
         b.inputs["Emission Strength"].default_value = 0.92
         b.inputs["Specular IOR Level"].default_value = 0.30
@@ -137,11 +137,11 @@ def eau(img=None):
     bu.inputs["Strength"].default_value = 0.06
     nt.links.new(n.outputs[0], bu.inputs["Height"])
     nt.links.new(bu.outputs[0], b.inputs["Normal"])
-    FEU.append((n, b, bu))
+    LEAF_NODES.append((n, b, bu))
     return m, im, b
 
 
-def touffes(nom, m, n, rx, ry, h0, h1, lar=0.008):
+def tufts(name, m, n, rx, ry, h0, h1, width=0.008):
     v, f = [], []
     for _ in range(n):
         X, Y = random.uniform(-rx, rx), random.uniform(-ry, ry)
@@ -152,7 +152,7 @@ def touffes(nom, m, n, rx, ry, h0, h1, lar=0.008):
             p = random.uniform(0.015, 0.06) * h / 0.15
             x, y = math.cos(an), math.sin(an)
             i = len(v)
-            e = lar
+            e = width
             v += [
                 (X - y * e, Y + x * e, 0),
                 (X + y * e, Y - x * e, 0),
@@ -161,18 +161,18 @@ def touffes(nom, m, n, rx, ry, h0, h1, lar=0.008):
                 (X + x * p * 1.7, Y + y * p * 1.7, h),
             ]
             f += [(i, i + 1, i + 2, i + 3), (i + 3, i + 2, i + 4)]
-    me = bpy.data.meshes.new(nom)
+    me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
     me.materials.append(m)
     return me
 
 
-T = [touffes("t%d" % i, herbe[i % 3], 44, 0.14, 0.14, 0.035, 0.105, 0.0045) for i in range(9)]
-R = [touffes("r%d" % i, riz, 1, 0.012, 0.012, 0.14, 0.24, 0.010) for i in range(6)]
-HA = [touffes("g%d" % i, herbe[i % 3], 7, 0.11, 0.11, 0.12, 0.22, 0.0055) for i in range(4)]
+T = [tufts("t%d" % i, grass[i % 3], 44, 0.14, 0.14, 0.035, 0.105, 0.0045) for i in range(9)]
+R = [tufts("r%d" % i, rice, 1, 0.012, 0.012, 0.14, 0.24, 0.010) for i in range(6)]
+HA = [tufts("g%d" % i, grass[i % 3], 7, 0.11, 0.11, 0.12, 0.22, 0.0055) for i in range(4)]
 
 
-def pose(me, x, y, z, s=1.0, r=None):
+def place(me, x, y, z, s=1.0, r=None):
     o = bpy.data.objects.new("x", me)
     o.location = (x, y, z)
     o.rotation_euler = (0, 0, random.uniform(0, 6.28) if r is None else r)
@@ -188,7 +188,7 @@ PX, PY = pw + jx, ph + jy
 k = 1
 
 
-def bord(i, j, x, y):
+def border(i, j, x, y):
     """deforms the grid: curved bunds; the central plot stays straight"""
     cx, cy = (ci + 0.5) * PX, (cj + 0.5) * PY
     d = max(abs(x - cx) / (pw * 0.62), abs(y - cy) / (ph * 0.66))
@@ -197,7 +197,7 @@ def bord(i, j, x, y):
     return x + q * 0.75 * noise.noise(v), y + q * (0.95 * noise.noise(v + Vector((9, 4, 0))) + 0.38 * math.sin(x * 0.33 + 1.0))
 
 
-sol = bpy.data.meshes.new("s")
+ground = bpy.data.meshes.new("s")
 n = 150
 V = []
 F = []
@@ -205,31 +205,31 @@ for j in range(n + 1):
     for i in range(n + 1):
         V.append((-14 + i * (C * PX + 28) / n, -14 + j * (L * PY + 40) / n, -0.085 + 0.03 * noise.noise(Vector((i * 0.3, j * 0.3, 0)))))
 F = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]
-sol.from_pydata(V, [], F)
-sol.materials.append(terre)
-sc.collection.objects.link(bpy.data.objects.new("s", sol))
+ground.from_pydata(V, [], F)
+ground.materials.append(soil)
+sc.collection.objects.link(bpy.data.objects.new("s", ground))
 CENTRE = None
 for j in range(L):
     for i in range(C):
         ce = (i, j) == (ci, cj)
-        plante = not ce and (i * 3 + j * 5) % 4 == 1 or i in (0, C - 1) and (i + j) % 2 == 0
+        planted = not ce and (i * 3 + j * 5) % 4 == 1 or i in (0, C - 1) and (i + j) % 2 == 0
         x0, y0 = i * PX + jx / 2, j * PY + jy / 2
         n = 24
         V, U = [], []
         for v_ in range(n + 1):
             for u in range(n + 1):
-                x, y = bord(i, j, x0 + pw * u / n, y0 + ph * v_ / n)
+                x, y = border(i, j, x0 + pw * u / n, y0 + ph * v_ / n)
                 V.append((x, y, -0.03))
                 U.append((u / n, v_ / n))
         F = [(v_ * (n + 1) + u, v_ * (n + 1) + u + 1, (v_ + 1) * (n + 1) + u + 1, (v_ + 1) * (n + 1) + u) for v_ in range(n) for u in range(n)]
         me = bpy.data.meshes.new("p")
         me.from_pydata(V, [], F)
-        if plante:
-            m, im, b = eau()
+        if planted:
+            m, im, b = water()
         else:
             img = PH[0] if ce else PH[1 + (k - 1) % (len(PH) - 1)]
             k += 0 if ce else 1
-            m, im, b = eau(img)
+            m, im, b = water(img)
             uv = me.uv_layers.new()
             r = (im.size[0] / im.size[1]) / (pw / ph)
             [
@@ -240,19 +240,19 @@ for j in range(L):
             CENTRE = b
         me.materials.append(m)
         sc.collection.objects.link(bpy.data.objects.new("p", me))
-        if plante:
+        if planted:
             for v_ in range(13):
                 for u in range(24):
-                    x, y = bord(i, j, x0 + pw * (u + 0.5) / 24, y0 + ph * (v_ + 0.5) / 13)
-                    pose(random.choice(R), x + random.uniform(-0.015, 0.015), y + random.uniform(-0.015, 0.015), -0.04, random.uniform(0.8, 1.15))
+                    x, y = border(i, j, x0 + pw * (u + 0.5) / 24, y0 + ph * (v_ + 0.5) / 13)
+                    place(random.choice(R), x + random.uniform(-0.015, 0.015), y + random.uniform(-0.015, 0.015), -0.04, random.uniform(0.8, 1.15))
 
 
-def digue(i, j, x, y, ha):
-    x, y = bord(i, j, x, y)
+def dyke(i, j, x, y, ha):
+    x, y = border(i, j, x, y)
     c = noise.noise(Vector((x * 0.8, y * 0.8, 5)))
-    pose(random.choice(T), x, y, -0.05, random.uniform(0.75, 1.15) * (1 + 0.35 * c))
+    place(random.choice(T), x, y, -0.05, random.uniform(0.75, 1.15) * (1 + 0.35 * c))
     if random.random() < ha:
-        pose(random.choice(HA), x, y, -0.05, random.uniform(0.6, 1.1))
+        place(random.choice(HA), x, y, -0.05, random.uniform(0.6, 1.1))
 
 
 # bunds: grassy ridge of earth, higher at the water's edge
@@ -260,11 +260,11 @@ for j in range(-2, L + 6):
     for s in range(int((C * PX + 10) / 0.125)):
         for d in (-0.13, 0.0, 0.13):
             x = -5 + s * 0.125 + random.uniform(-0.05, 0.05)
-            digue(0, 0, x, j * PY + d + random.uniform(-0.03, 0.03), 0.04 if 0 <= j <= L else 0.10)
+            dyke(0, 0, x, j * PY + d + random.uniform(-0.03, 0.03), 0.04 if 0 <= j <= L else 0.10)
 for i in range(C + 1):
     for s in range(int(L * PY / 0.125)):
         for d in (-0.13, 0.0, 0.13):
-            digue(0, 0, i * PX + d + random.uniform(-0.03, 0.03), s * 0.125 + random.uniform(-0.05, 0.05), 0.04)
+            dyke(0, 0, i * PX + d + random.uniform(-0.03, 0.03), s * 0.125 + random.uniform(-0.05, 0.05), 0.04)
 so = bpy.data.lights.new("s", "SUN")
 so.energy = 7.5
 so.color = (1.0, 0.74, 0.42)
@@ -277,8 +277,8 @@ ca.lens = 30
 co = bpy.data.objects.new("c", ca)
 sc.collection.objects.link(co)
 sc.camera = co
-cible = Vector(((ci + 0.5) * PX, (cj + 0.5) * PY, -0.03))
-dfin = pw * 0.93 * 30 / 36  # at this distance the plot slightly overflows the screen
+target = Vector(((ci + 0.5) * PX, (cj + 0.5) * PY, -0.03))
+end_distance = pw * 0.93 * 30 / 36  # at this distance the plot slightly overflows the screen
 li = lambda u: u * u * u * (u * (u * 6 - 15) + 10)
 for f in range(D0, min(D1, N)):
     ch = f"{OUT}/{f:04d}.jpg"
@@ -289,19 +289,19 @@ for f in range(D0, min(D1, N)):
     s = min(1.0, s / (0.94 + 0.06))
     tan = math.radians(60) * (1 - s) ** 0.85 if s < 1 else 0.0
     yaw = math.radians(-24) * (1 - s) ** 1.2
-    dist = dfin * (4.6 / dfin) ** ((1 - s) ** 0.8) * (1 + 0.75 * math.sin(math.pi * s) ** 2)
-    vise = cible + Vector((-1.8, -2.3, 0.1)) * (1 - s) ** 1.3
+    dist = end_distance * (4.6 / end_distance) ** ((1 - s) ** 0.8) * (1 + 0.75 * math.sin(math.pi * s) ** 2)
+    aim = target + Vector((-1.8, -2.3, 0.1)) * (1 - s) ** 1.3
     dr = Vector((math.sin(tan) * math.sin(yaw), -math.sin(tan) * math.cos(yaw), math.cos(tan)))
-    co.location = vise + dr * dist
+    co.location = aim + dr * dist
     co.rotation_euler = (tan, 0, yaw)
-    for no, b, bu in FEU:
+    for no, b, bu in LEAF_NODES:
         no.inputs["W"].default_value = f / 30 * 0.45
-    for nz, s2 in RIDE:
+    for nz, s2 in RIPPLES:
         nz.inputs["W"].default_value = f / 30 * 0.5
     q = li(max(0.0, (s - 0.55) / 0.45))
     CENTRE.inputs["Emission Strength"].default_value = 0.92 + 0.08 * q
     CENTRE.inputs["Specular IOR Level"].default_value = 0.30 * (1 - q)
-    RIDE[CENTRE["ride"]][1].inputs["Scale"].default_value = 0.030 * (1 - q)
+    RIPPLES[CENTRE["ripple"]][1].inputs["Scale"].default_value = 0.030 * (1 - q)
     bpy.context.view_layer.update()
     sc.render.filepath = ch
     bpy.ops.render.render(write_still=True)

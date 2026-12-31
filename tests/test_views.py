@@ -35,7 +35,16 @@ def recording_look(calls, **changes):
         return f
 
     settings = dict(
-        indent=0.01, sub_font="small", sub_inter=0.2, sub_pas=0.02, rule_dx=0.05, rule_len=0.3, line_font="tiny", line_T=0.03, line_inter=0.1, line_pas=0.01
+        indent=0.01,
+        sub_font="small",
+        sub_spacing=0.2,
+        sub_delay=0.02,
+        rule_dx=0.05,
+        rule_len=0.3,
+        line_font="tiny",
+        line_T=0.03,
+        line_spacing=0.1,
+        line_delay=0.01,
     )
     settings.update(changes)
     return page_sheet.Look(
@@ -51,7 +60,7 @@ def test_caption_writes_title_subtitle_rule_and_line():
     page_sheet.caption(None, recording_look(calls), 0.1, ("TITLE", "sub", "a|b"), 0.15, ROWS, 2.0, 3.0)
     assert [c[0] for c in calls] == ["title", "word", "rule", "word"]
     assert calls[0] == ("title", "TITLE", 0.1, 0.4, 0.15, 1.5, 3.0)
-    assert calls[1] == ("word", "sub", pytest.approx(0.11), 0.5, 0.06, "small", pytest.approx(1.3), 3.0, ("inter", 0.2), ("pas", 0.02))
+    assert calls[1] == ("word", "sub", pytest.approx(0.11), 0.5, 0.06, "small", pytest.approx(1.3), 3.0, ("spacing", 0.2), ("step", 0.02))
     assert calls[2] == ("rule", pytest.approx(0.15), 0.55, 0.3, pytest.approx(1.2))
     assert calls[3][1] == "a|b", "without a separator the text is one line"
 
@@ -68,8 +77,8 @@ class Bird(page_sheet.CutoutPage):
     rows, T = ROWS, 0.15
     entry, stand, drift, ground = 1.0, 0.2, 0.0, 0.9
 
-    def __init__(s, calls, cote="d"):
-        s.look, s.n, s.titre, s.sous, s.ligne, s.h, s.cote, s.g, s.miroir = recording_look(calls), "N", "BIRD", "", "", 0.5, cote, 9, False
+    def __init__(s, calls, side="d"):
+        s.look, s.n, s.title, s.subtitle, s.line, s.h, s.side, s.g, s.mirror = recording_look(calls), "N", "BIRD", "", "", 0.5, side, 9, False
 
 
 def test_cutout_page_brings_the_subject_in_from_its_side():
@@ -106,7 +115,7 @@ def test_title_page_slides_its_subject_only_when_there_is_one():
 
 
 def test_place_cutout_lays_the_subject_on_the_ground(film):
-    n = next(n for n in sorted(photos.FICH) if os.path.exists(f"{film}/work/masques/{n}.png"))
+    n = next(n for n in sorted(photos.FILES) if os.path.exists(f"{film}/work/masks/{n}.png"))
     o = np.full((200, 300, 3), 255, np.uint8)
     r = page_sheet.place_cutout(o, n, 80, 150, 180, strength=0)
     assert r is o
@@ -127,18 +136,18 @@ def test_styles_keep_their_page_views(film, env):
         "from atelier.views import page_sheet\n"
         "from atelier.core import engine\n"
         "for st in (white_page, parchment):\n"
-        "    for name, base in (('Fiche', page_sheet.PhotoPage), ('Pose', page_sheet.CutoutPage), ('Titre', page_sheet.TitlePage)):\n"
+        "    for name, base in (('Card', page_sheet.PhotoPage), ('Pose', page_sheet.CutoutPage), ('Title', page_sheet.TitlePage)):\n"
         "        cls = getattr(st, name)\n"
         "        assert issubclass(cls, base) and engine.class_key(cls) == name and cls.__module__ == st.__name__\n"
-        "    assert callable(st.poser) and callable(st.mot)\n"
-        "print(white_page.Titre('A', 'b').image(1.0, 4.0, 160, 90).shape)\n",
+        "    assert callable(st.lay) and callable(st.word)\n"
+        "print(white_page.Title('A', 'b').image(1.0, 4.0, 160, 90).shape)\n",
     )
     assert out.strip() == "(90, 160, 3)"
 
 
 # ---------------------------------------------------------------- full-frame photos
 def a_photo():
-    return sorted(n for n in photos.FICH if not n.startswith("V_"))[0]
+    return sorted(n for n in photos.FILES if not n.startswith("V_"))[0]
 
 
 def test_clamped_move_caps_the_zoom_on_the_subject(film):
@@ -146,9 +155,9 @@ def test_clamped_move_caps_the_zoom_on_the_subject(film):
     cx, cy, zm = photos.framing(n, 1.5)
     assert full_frame.clamped_move(n, 1.5, 0.0, (1.0, 1.08)) == (cx, cy, 1.0)
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 50.0))[2] == pytest.approx(max(1.0, zm)), "never beyond the zoom that crops the subject"
-    assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 50.0), ancre=(0.3, 0.6)) == (0.3, 0.6, 9.0), "a forced centre frees the zoom up to anchor_zoom"
-    assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 50.0), ancre=(0.3, 0.6), anchor_zoom=math.inf)[2] == 50.0
-    assert full_frame.clamped_move(n, 1.5, 0.5, (0.8, 0.9), ancre=(0.5, 0.5))[2] == pytest.approx(0.85), (
+    assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 50.0), anchor=(0.3, 0.6)) == (0.3, 0.6, 9.0), "a forced centre frees the zoom up to anchor_zoom"
+    assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 50.0), anchor=(0.3, 0.6), anchor_zoom=math.inf)[2] == 50.0
+    assert full_frame.clamped_move(n, 1.5, 0.5, (0.8, 0.9), anchor=(0.5, 0.5))[2] == pytest.approx(0.85), (
         "below 1 is returned as asked: the frame shows max(1, zoom)"
     )
 
@@ -160,7 +169,7 @@ def test_clamped_move_pan_and_tilt(film):
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 1.3), tilt=(0.7, 0.3)) == (cx, pytest.approx(0.3), 1.0)
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 1.3), pan=(0.2, 0.8), tilt=(0.7, 0.3))[1] == cy, "by default the pan hides the tilt"
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 1.3), pan=(0.2, 0.8), tilt=(0.7, 0.3), both=True)[:2] == (pytest.approx(0.8), pytest.approx(0.3))
-    assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 1.3), ancre=(0.5, 0.5), pan=(0.2, 0.8), zoom_in_move=True)[2] == pytest.approx(1.3)
+    assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 1.3), anchor=(0.5, 0.5), pan=(0.2, 0.8), zoom_in_move=True)[2] == pytest.approx(1.3)
 
 
 def test_clamped_frame_reads_checks_and_fills(film):
@@ -170,7 +179,7 @@ def test_clamped_frame_reads_checks_and_fills(film):
         read_factor = 2.0
 
         def __init__(s, n, **k):
-            s.n, s.z, s.ancre, s.pan, s.tilt = n, k.get("z", (1.0, 1.1)), k.get("ancre"), k.get("pan"), k.get("tilt")
+            s.n, s.z, s.anchor, s.pan, s.tilt = n, k.get("z", (1.0, 1.1)), k.get("anchor"), k.get("pan"), k.get("tilt")
 
         def read(s, L):
             seen.append(("read", L))
@@ -179,7 +188,7 @@ def test_clamped_frame_reads_checks_and_fills(film):
         def check(s, w, h, W, H, cx, cy, zoom):
             seen.append(("check", W, H, zoom))
 
-    v = View(a_photo(), ancre=(0.5, 0.5), z=(0.5, 0.5))
+    v = View(a_photo(), anchor=(0.5, 0.5), z=(0.5, 0.5))
     o = v.image(1.0, 4.0, 160, 90)
     assert o.shape == (90, 160, 3) and seen[0] == ("read", 320) and seen[1] == ("check", 160, 90, 0.5)
     assert v.framing(0.5, 300, 200)[2] == 1.0, "the framing given to the outside always fills the frame"
@@ -190,15 +199,15 @@ def test_clamped_frame_reads_checks_and_fills(film):
 def test_soft_centre_move_pushes_or_sweeps(film):
     n = a_photo()
     a = photos.photo(n, 480)
-    still = full_frame.soft_centre_move(a, n, 2.0, 0.5, 160, 90, (1.0, 1.0), ancre=(0.5, 0.5), settle=0.0)
+    still = full_frame.soft_centre_move(a, n, 2.0, 0.5, 160, 90, (1.0, 1.0), anchor=(0.5, 0.5), settle=0.0)
     assert np.array_equal(still, photos.view(a, 160, 90, 0.5, 0.5, 1.0))
-    off = full_frame.soft_centre_move(a, n, 2.0, 0.5, 160, 90, (1.5, 1.5), ancre=(1.0, 0.5), settle=0.0)
+    off = full_frame.soft_centre_move(a, n, 2.0, 0.5, 160, 90, (1.5, 1.5), anchor=(1.0, 0.5), settle=0.0)
     assert np.array_equal(off, photos.view(a, 160, 90, 0.85, 0.5, 1.5)), "the centre is brought 70 % of the way from the middle"
     wide = np.zeros((100, 400, 3), np.uint8)
     wide[:, :, 1] = np.linspace(0, 255, 400, dtype=np.uint8)[None, :]
     start, end = (full_frame.soft_centre_move(wide, n, 0.0, u, 160, 90, (1.0, 1.1)) for u in (0.0, 1.0))
     assert start[45, 80, 1] < 90 and end[45, 80, 1] > 165, "a very wide photo is swept from left to right"
-    forced = full_frame.soft_centre_move(wide, n, 0.0, 1.0, 160, 90, (1.0, 1.1), pan=False, ancre=(0.5, 0.5))
+    forced = full_frame.soft_centre_move(wide, n, 0.0, 1.0, 160, 90, (1.0, 1.1), pan=False, anchor=(0.5, 0.5))
     assert 110 < forced[45, 80, 1] < 145, "pan=False keeps the push in, even on a wide photo"
 
 
@@ -217,7 +226,7 @@ def test_window_helpers():
 
 def test_window_frame_holds_the_first_and_the_last_image():
     class View(full_frame.WindowFrame):
-        lieu = None
+        place = None
 
         def nu(s, u, W, H):
             return u
@@ -228,7 +237,7 @@ def test_window_frame_holds_the_first_and_the_last_image():
     v = View()
     assert v.image(0.1, 4.5, 16, 9) == 0.0 and v.image(0.25, 4.5, 16, 9) == 0.0, "still during the lead-in"
     assert v.image(2.25, 4.5, 16, 9) == pytest.approx(0.5) and v.image(4.25, 4.5, 16, 9) == pytest.approx(1.0)
-    v.lieu = ("somewhere",)
+    v.place = ("somewhere",)
     assert v.image(2.25, 4.5, 16, 9) == ("label", pytest.approx(0.5)), "the label is laid only when there is a place name"
     v.from_zero = False
     assert v.image(0.05, 4.5, 16, 9)[1] == pytest.approx(-0.05), "from_zero = False: the easing of the style clamps the progress"
@@ -242,16 +251,16 @@ def test_styles_keep_their_full_frame_views(film, env):
         "from atelier.views import full_frame as f\n"
         "from atelier.themes import bright, illuminated, ivory_cartouche, lacquer_silk, white_page, parchment, popup_paper, thread, bricks, light_writing\n"
         "from atelier.themes import carved_stone, rock_windows, colour_plates\n"
-        "for st, name, base in ((bright, 'Plein', f.ClampedFrame), (illuminated, 'Plein', f.ClampedFrame), (ivory_cartouche, 'Vue', f.ClampedFrame), (lacquer_silk, 'Vue', f.ClampedFrame),\n"
-        "        (carved_stone, 'Vue', bright.Plein), (rock_windows, 'Vue', bright.Plein), (colour_plates, 'Vu', bright.Plein), (white_page, 'Plein', f.SoftCentreFrame),\n"
-        "        (parchment, 'Plein', f.SoftCentreFrame), (popup_paper, 'Tirage', f.WindowFrame), (thread, 'Tirage', popup_paper.Tirage), (bricks, 'Plein', f.WindowFrame),\n"
-        "        (light_writing, 'Plein', f.WindowFrame)):\n"
+        "for st, name, base in ((bright, 'FullFrame', f.ClampedFrame), (illuminated, 'FullFrame', f.ClampedFrame), (ivory_cartouche, 'View', f.ClampedFrame), (lacquer_silk, 'View', f.ClampedFrame),\n"
+        "        (carved_stone, 'View', bright.FullFrame), (rock_windows, 'View', bright.FullFrame), (colour_plates, 'View', bright.FullFrame), (white_page, 'FullFrame', f.SoftCentreFrame),\n"
+        "        (parchment, 'FullFrame', f.SoftCentreFrame), (popup_paper, 'Print', f.WindowFrame), (thread, 'Print', popup_paper.Print), (bricks, 'FullFrame', f.WindowFrame),\n"
+        "        (light_writing, 'FullFrame', f.WindowFrame)):\n"
         "    cls = getattr(st, name)\n"
         "    assert issubclass(cls, base) and engine.class_key(cls) == name and cls.__module__ == st.__name__, (st, name)\n"
-        "v = ivory_cartouche.Vue('DEMO_0001', pan=(0.3, 0.7), pas=0.5)\n"
-        "assert v.forme == 'plein' and len(v.fenetres(160, 90)) == 3 and v.cadrage(0.0, 300, 200)[2] == 1.0\n"
-        "assert lacquer_silk.Vue('DEMO_0001', pan=(0.3, 0.7)).forme == 'Travelling' and light_writing.Plein('DEMO_0001').ancre == (0.5, 0.5)\n"
-        "print(bright.Plein('DEMO_0001', lieu='ici').image(1.0, 4.0, 160, 90).shape, popup_paper.Tirage('DEMO_0002').image(1.0, 4.0, 160, 90).shape)\n",
+        "v = ivory_cartouche.View('DEMO_0001', pan=(0.3, 0.7), step=0.5)\n"
+        "assert v.form == 'full' and len(v.windows(160, 90)) == 3 and v.framing(0.0, 300, 200)[2] == 1.0\n"
+        "assert lacquer_silk.View('DEMO_0001', pan=(0.3, 0.7)).form == 'Dolly' and light_writing.FullFrame('DEMO_0001').anchor == (0.5, 0.5)\n"
+        "print(bright.FullFrame('DEMO_0001', place='here').image(1.0, 4.0, 160, 90).shape, popup_paper.Print('DEMO_0002').image(1.0, 4.0, 160, 90).shape)\n",
     )
     assert out.strip() == "(90, 160, 3) (90, 160, 3)"
 
@@ -313,7 +322,7 @@ def test_frame_sequence_plays_once_and_holds(tmp_path):
     write_frames(tmp_path / "seq_4k", 10, 128)
 
     class Seq(sequence.FrameSequence):
-        nom = "seq"
+        name = "seq"
 
         def fps(s):
             return 10
@@ -337,17 +346,17 @@ def test_styles_keep_their_sequence_views(film, env):
         film,
         env,
         "import _assets\n"
-        "_assets.suite('visuels/seq_test', 8, 160, 90, 1, debut=0)\n"
+        "_assets.frame_sequence('visuals/seq_test', 8, 160, 90, 1, start=0)\n"
         "from atelier.core import engine\n"
         "from atelier.views import sequence as q\n"
         "from atelier.themes import bare, bright, lacquer_silk, popup_paper, bricks, light_writing, thread_bricks\n"
-        "for st, name in ((bare, 'Suite'), (bright, 'Sequence'), (lacquer_silk, 'Suite'), (popup_paper, 'Suite'), (bricks, 'Suite'), (light_writing, 'Suite'), (thread_bricks, 'Morceau')):\n"
+        "for st, name in ((bare, 'Sequence'), (bright, 'Sequence'), (lacquer_silk, 'Sequence'), (popup_paper, 'Sequence'), (bricks, 'Sequence'), (light_writing, 'Sequence'), (thread_bricks, 'Piece')):\n"
         "    cls = getattr(st, name)\n"
         "    assert issubclass(cls, q.FrameSequence) and engine.class_key(cls) == name and cls.__module__ == st.__name__, (st, name)\n"
-        "assert (bare.Suite.rounding, bright.Sequence.rounding, lacquer_silk.Suite.rounding, popup_paper.Suite.rounding) == ('round', 'floor', 'floor', 'half_up')\n"
-        "assert (popup_paper.Suite.large, bricks.Suite.large, light_writing.Suite.large, thread_bricks.Morceau.large) == ('ignore', 'optional', 'required', 'required')\n"
-        "assert popup_paper._nb('seq_test') == bricks.nb('seq_test') == light_writing.nb(engine.D + '/visuels/seq_test') == len(bright._suite('seq_test')) == 8\n"
-        "assert light_writing.nb(engine.D + '/visuels/nothing') == 0 and bricks.grand('seq_test', 3840) == 'seq_test'\n"
-        "print(popup_paper.Suite('seq_test').image(1.0, 4.0, 160, 90).shape, thread_bricks.Morceau('seq_test').image(1.0, 4.0, 160, 90).shape)\n",
+        "assert (bare.Sequence.rounding, bright.Sequence.rounding, lacquer_silk.Sequence.rounding, popup_paper.Sequence.rounding) == ('round', 'floor', 'floor', 'half_up')\n"
+        "assert (popup_paper.Sequence.large, bricks.Sequence.large, light_writing.Sequence.large, thread_bricks.Piece.large) == ('ignore', 'optional', 'required', 'required')\n"
+        "assert popup_paper._nb('seq_test') == bricks.nb('seq_test') == light_writing.nb(engine.D + '/visuals/seq_test') == len(bright._sequence('seq_test')) == 8\n"
+        "assert light_writing.nb(engine.D + '/visuals/nothing') == 0 and bricks.enlarged('seq_test', 3840) == 'seq_test'\n"
+        "print(popup_paper.Sequence('seq_test').image(1.0, 4.0, 160, 90).shape, thread_bricks.Piece('seq_test').image(1.0, 4.0, 160, 90).shape)\n",
     )
     assert out.strip() == "(90, 160, 3) (90, 160, 3)"

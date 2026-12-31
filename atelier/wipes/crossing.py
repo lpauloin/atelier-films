@@ -101,12 +101,12 @@ def rolling_disc(A, B, e, disc, radius=0.62):
     return np.clip(o * (1 - aw[..., None]) + pw * aw[..., None], 0, 255).astype(np.uint8)
 
 
-def cord_pass(A, B, e, cord, sens=1, radius=0.0092):
-    """A cord crosses the image, undulating; behind it, the other photo. sens < 0: from right to left.
+def cord_pass(A, B, e, cord, direction=1, radius=0.0092):
+    """A cord crosses the image, undulating; behind it, the other photo. direction < 0: from right to left.
 
     cord(o, xc, r) -> o draws the cord along x = xc[y] with radius r pixels; radius as a fraction of the width.
     """
-    if sens < 0:
+    if direction < 0:
         return cord_pass(A[:, ::-1], B[:, ::-1], e, cord, 1, radius)[:, ::-1].copy()
     H, W = A.shape[:2]
     q = easing.smootherstep(e) * 0.55 + 0.45 * e
@@ -181,12 +181,12 @@ def grove(A, B, e, stalk, lay, rows=GROVE, kinds=6):
     X = W * (1.75 - 2.5 * x)
     c = int(np.clip(X, 0, W))
     o[:, c:] = B[:, c:]
-    for prof, hh, fl, so, pos in rows:
+    for depth, hh, fl, so, pos in rows:
         for j, q in enumerate(pos):
             o = lay(
                 o,
                 stalk((j * 2 + int(hh)) % kinds, int(hh * H), fl * H / 720, so),
-                X + q * (1 if prof < 1.2 or abs(q) < 0.1 else 1.6) * W + (x - 0.5) * -(prof - 1) * 1.6 * W * (prof < 1.2),
+                X + q * (1 if depth < 1.2 or abs(q) < 0.1 else 1.6) * W + (x - 0.5) * -(depth - 1) * 1.6 * W * (depth < 1.2),
                 int((hh - 1) * H * (0.2 + 0.13 * j)),
             )
     return np.clip(o, 0, 255).astype(np.uint8)
@@ -207,40 +207,40 @@ def needle_pull(A, B, e, needle, thread=(38, 30, 190), thickness=None, hem=(206,
     q = smooth(e) * 0.5 + e * 0.5
     X0 = W * 1.16 - q * W * 1.52
     ys = np.array((0.06, 0.175, 0.94)) * H
-    dec = np.array((0.0, -46.0, 18.0)) * k
+    offset = np.array((0.0, -46.0, 18.0)) * k
     Y = np.arange(H, dtype=np.float32)
     f = np.full(H, 1e9)
-    for y, d in zip(ys, dec):
+    for y, d in zip(ys, offset):
         f = np.minimum(f, d + 74 * k * (1 - np.exp(-np.abs(Y - y) / (62 * k))))
-    bord = (X0 + 60 * k + f).astype(np.float32)
-    vie = min(1.0, (1 - e) / 0.22)
+    border = (X0 + 60 * k + f).astype(np.float32)
+    life = min(1.0, (1 - e) / 0.22)
     xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), Y)
-    d = xx - bord[:, None]
+    d = xx - border[:, None]
     pl = np.zeros((H, W), np.float32)
-    pli = np.zeros((H, W), np.float32)
-    for y, dd in zip(ys, dec):
+    crease = np.zeros((H, W), np.float32)
+    for y, dd in zip(ys, offset):
         r = np.maximum(1, xx - (X0 + 60 * k + dd))
         th = np.arctan2(yy - y, r)
         g = np.exp(-r / (210 * k)) * np.exp(-((th / 0.85) ** 2))
         pl += np.cos(th * 15) * g
-        pli += np.sin(th * 15) * g
-    gl = max(0.0, X0 + 60 * k) * 0.22 * vie
+        crease += np.sin(th * 15) * g
+    gl = max(0.0, X0 + 60 * k) * 0.22 * life
     im = cv2.remap(
         B,
         np.clip(xx - gl * np.exp(-np.maximum(0, d) / (500 * k)), 0, W - 1),
-        np.clip(yy + pli * 9 * k * vie, 0, H - 1),
+        np.clip(yy + crease * 9 * k * life, 0, H - 1),
         cv2.INTER_LINEAR,
         borderMode=cv2.BORDER_REPLICATE,
     ).astype(np.float32)
-    im *= (1 + 0.34 * pl * vie)[..., None]
-    im += (np.clip(pl - 0.35, 0, 1) * 46 * vie)[..., None]
-    our = np.clip(1 - np.abs(d - 7 * k) / (7 * k), 0, 1) * vie
-    im = _mix(im, np.array(hem, np.float32), our * 0.8)
+    im *= (1 + 0.34 * pl * life)[..., None]
+    im += (np.clip(pl - 0.35, 0, 1) * 46 * life)[..., None]
+    hem_mask = np.clip(1 - np.abs(d - 7 * k) / (7 * k), 0, 1) * life
+    im = _mix(im, np.array(hem, np.float32), hem_mask * 0.8)
     m = np.clip(d + 0.5, 0, 1)
     om = np.clip(1 + d / (26 * k), 0, 1) ** 2 * (d < 0) * 0.5
     o = A.astype(np.float32) * (1 - om)[..., None]
     o = np.clip(_mix(o, im, m), 0, 255).astype(np.uint8)
-    for i, (y, dd) in enumerate(zip(ys, dec)):
+    for i, (y, dd) in enumerate(zip(ys, offset)):
         x = X0 + 60 * k + dd
         xa = x - 150 * k
         if x < -60 * k or xa - 100 * k > W:

@@ -6,7 +6,7 @@
 
 MODULE: the montage this film was rendered from, without ".py" (by default the one of `atelier --montage`,
 else story). With another montage, the frames do not fall on the transitions.
-FOLDER: where to write the sheets (work/relu in the film folder by default; it is created).
+FOLDER: where to write the sheets (work/proofs in the film folder by default; it is created).
 
 Writes FOLDER/t0.jpg, t1.jpg...: 26 transitions per sheet, in two columns. Each strip shows five frames of
 256 x 144 taken from the start to the end of the transition (half a second around a hard cut), with the second
@@ -28,13 +28,13 @@ THUMBNAIL = (256, 144)
 COLUMNS, ROWS = 2, 13  # strips per sheet: 26
 MOMENTS = (0.12, 0.32, 0.5, 0.68, 0.9)  # fractions of the transition where a frame is taken
 LEAD = 0.55  # fraction of the transition played before the start of the incoming shot (see montage.image)
-HARD_CUTS = ("coupe", "cut")  # the names a transition without duration may have in a montage
+HARD_CUTS = ("cut",)  # the names a transition without duration may have in a montage
 AROUND_A_CUT = 0.5  # seconds shown around a hard cut
 
 
 def view_name(view):
     """Return the end of the name of the photo of a view, else the end of the name of its class."""
-    return (getattr(view, "n", None) or getattr(view, "nom", None) or _common.class_name(view))[-9:]
+    return (getattr(view, "n", None) or getattr(view, "name", None) or _common.class_name(view))[-9:]
 
 
 def transitions(shots, fps):
@@ -42,7 +42,7 @@ def transitions(shots, fps):
     found = []
     for outgoing, incoming in zip(shots, shots[1:]):
         duration = incoming.dt if incoming.tr not in HARD_CUTS else AROUND_A_CUT
-        title = f"{incoming.t0:.0f}s {view_name(outgoing.vue)}>{view_name(incoming.vue)} {_common.transition_name(incoming.tr)}"
+        title = f"{incoming.t0:.0f}s {view_name(outgoing.view)}>{view_name(incoming.view)} {_common.transition_name(incoming.tr)}"
         found.append((title, [int(max(0, incoming.t0 + (moment - LEAD) * duration) * fps) for moment in MOMENTS]))
     return found
 
@@ -70,10 +70,10 @@ def main(argv=None):
     parser = _common.argument_parser("cuts", __doc__)
     parser.add_argument("film", nargs="?", help="the rendered film (default: the preview of the film)")
     parser.add_argument("module", nargs="?", help="name of the montage, without .py")
-    parser.add_argument("folder", nargs="?", help="where to write the sheets (default: work/relu)")
+    parser.add_argument("folder", nargs="?", help="where to write the sheets (default: work/proofs)")
     options = parser.parse_args(argv)
     film = _common.rendered_film(options.film)
-    folder = options.folder or project.D + "/work/relu"
+    folder = options.folder or project.D + "/work/proofs"
     shots = timeline.laid_out_montage(options.module).shots
     if len(shots) < 2:
         raise SystemExit(f"{timeline.montage_name(options.module)}.py has a single shot: no transition to show")

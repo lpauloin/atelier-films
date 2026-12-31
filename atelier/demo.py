@@ -78,18 +78,18 @@ def create(folder, photos=12, seconds=40, bpm=120, seed=1):
     folder = os.path.abspath(folder)
     if os.path.exists(folder):
         raise FileExistsError(f"'{folder}' already exists")
-    shutil.copytree(paths.TEMPLATE, folder, ignore=shutil.ignore_patterns(".DS_Store", ".gardien", ".keep"))
-    for d in ("originaux", "musique", "visuels", "work/vignettes", "work/masques"):
+    shutil.copytree(paths.TEMPLATE, folder, ignore=shutil.ignore_patterns(".DS_Store", ".keep", ".keep"))
+    for d in ("originals", "music", "visuals", "work/thumbnails", "work/masks"):
         os.makedirs(f"{folder}/{d}", exist_ok=True)
     with open(f"{folder}/work/index.jsonl", "w") as index:
         for i in range(photos):
             upright = i % 5 == 3
             img, box, mask = landscape(i, *((1200, 1800) if upright else (1800, 1200)), seed=seed)
             name = f"DEMO_{i + 1:04d}"
-            cv2.imwrite(f"{folder}/originaux/{name}.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
-            cv2.imwrite(f"{folder}/work/masques/{name}.png", mask)
+            cv2.imwrite(f"{folder}/originals/{name}.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+            cv2.imwrite(f"{folder}/work/masks/{name}.png", mask)
             h, w = img.shape[:2]
-            cv2.imwrite(f"{folder}/work/vignettes/{name}.jpg", cv2.resize(img, (w * 400 // max(w, h), h * 400 // max(w, h)), interpolation=cv2.INTER_AREA))
+            cv2.imwrite(f"{folder}/work/thumbnails/{name}.jpg", cv2.resize(img, (w * 400 // max(w, h), h * 400 // max(w, h)), interpolation=cv2.INTER_AREA))
             record = dict(
                 f=name + ".jpg",
                 W=w,
@@ -98,21 +98,17 @@ def create(folder, photos=12, seconds=40, bpm=120, seed=1):
                 h=h,
                 ori=1,
                 date=f"2024:05:{1 + i // 4:02d} {8 + i % 4:02d}:{i:02d}:00",
-                beau=round(0.2 + 0.05 * ((i * 7) % 11), 3),
-                utile=False,
-                mots=[["mountain", 0.9]],
-                visages=[],
-                gens=[],
-                att=[box],
+                beauty=round(0.2 + 0.05 * ((i * 7) % 11), 3),
+                utility=False,
+                words=[["mountain", 0.9]],
+                faces=[],
+                people=[],
+                attention=[box],
                 obj=[box],
             )
             index.write(json.dumps(record) + "\n")
-    music(f"{folder}/musique/DEMO.wav", seconds, bpm, seed)
+    music(f"{folder}/music/DEMO.wav", seconds, bpm, seed)
     return folder
-
-
-def creer(dossier, photos=12, secondes=40, bpm=120, graine=1):
-    return create(dossier, photos, secondes, bpm, graine)
 
 
 if __name__ == "__main__":

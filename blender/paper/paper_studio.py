@@ -1,5 +1,5 @@
 """paper_studio.py: the paper studio shared by the Blender scenes of the pop-up book (book, map, accordion, flip book): Cycles render, materials, cut pieces with a white edge,
-spring flaps, prints on tabs, lights, single-path camera with a dive to full frame. Imported, not run on its own. Arguments after "--": scenario.json out_dir i0 i1 W H [samples] [--refaire]"""
+spring flaps, prints on tabs, lights, single-path camera with a dive to full frame. Imported, not run on its own. Arguments after "--": scenario.json out_dir i0 i1 W H [samples] [--redo]"""
 
 import bpy, sys, json, math, os
 import numpy as np
@@ -8,8 +8,8 @@ from mathutils.geometry import tessellate_polygon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_setup import script_args, cycles_scene, only_metal
-from bl_materials import material_node as noeud
-from bl_easing import smootherstep as lisse
+from bl_materials import material_node as node
+from bl_easing import smootherstep as smooth
 from bl_render_loop import pending_frames, render_frame
 
 ARG = script_args()
@@ -48,17 +48,17 @@ lin = lambda h: tuple((c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2
 _M = {}
 
 
-def papier(coul, grain=1.0):
+def paper_stock(colour, grain=1.0):
     """paper dyed through ("#rrggbb") or printed ("img:file"): fibers as a fine bump, slight variations of tint"""
-    k = (coul, grain)
+    k = (colour, grain)
     if k in _M:
         return _M[k]
-    m = bpy.data.materials.new("papier")
+    m = bpy.data.materials.new("paper")
     m.use_nodes = True
     nt = m.node_tree
     li = nt.links.new
     N = nt.nodes.new
-    b = noeud(m, "BSDF_PRINCIPLED")
+    b = node(m, "BSDF_PRINCIPLED")
     b.inputs["Roughness"].default_value = 0.92
     b.inputs["Specular IOR Level"].default_value = 0.18
     tc = N("ShaderNodeTexCoord")
@@ -70,13 +70,13 @@ def papier(coul, grain=1.0):
     n2.inputs["Detail"].default_value = 3
     for n in (n1, n2):
         li(tc.outputs["Object"], n.inputs["Vector"])
-    if coul.startswith("img:"):
+    if colour.startswith("img:"):
         t = N("ShaderNodeTexImage")
-        t.image = bpy.data.images.load(coul[4:], check_existing=True)
-        t.extension = "REPEAT" if "defile" in coul else "EXTEND"
+        t.image = bpy.data.images.load(colour[4:], check_existing=True)
+        t.extension = "REPEAT" if "scroll" in colour else "EXTEND"
         li(t.outputs[0], b.inputs["Base Color"])
     else:
-        c = lin(coul)
+        c = lin(colour)
         r = N("ShaderNodeValToRGB")
         E = r.color_ramp.elements
         E[0].position, E[1].position = 0.3, 0.7
@@ -102,13 +102,13 @@ def papier(coul, grain=1.0):
     return m
 
 
-def image_mat(f, lueur=0.35):
-    """printed photo: lit like paper, then its own light ("lueur") to end exactly at its colors -> material, setting"""
+def image_mat(f, glow=0.35):
+    """printed photo: lit like paper, then its own light ("glow") to end exactly at its colors -> material, setting"""
     m = bpy.data.materials.new("photo")
     m.use_nodes = True
     nt = m.node_tree
-    b = noeud(m, "BSDF_PRINCIPLED")
-    o = noeud(m, "OUTPUT_MATERIAL")
+    b = node(m, "BSDF_PRINCIPLED")
+    o = node(m, "OUTPUT_MATERIAL")
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(f, check_existing=True)
     t.extension = "EXTEND"
@@ -123,24 +123,24 @@ def image_mat(f, lueur=0.35):
     li(b.outputs[0], x.inputs[1])
     li(e.outputs[0], x.inputs[2])
     li(x.outputs[0], o.inputs[0])
-    x.inputs[0].default_value = lueur
+    x.inputs[0].default_value = glow
     return m, x.inputs[0]
 
 
 # ---------- pieces: polygons -> meshes (front, back, white edge)
-def maille(nom, V, F, MI, MA, doux=False, uv=None):
-    me = bpy.data.meshes.new(nom)
+def mesh(name, V, F, MI, MA, soft=False, uv=None):
+    me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(map(float, v)) for v in V], [], F)
     [me.materials.append(m) for m in MA]
     me.polygons.foreach_set("material_index", MI)
-    if doux:
+    if soft:
         me.polygons.foreach_set("use_smooth", [True] * len(F))
     if uv is not None:
         l = me.uv_layers.new()
         ix = np.zeros(len(me.loops), np.int32)
         me.loops.foreach_get("vertex_index", ix)
         l.data.foreach_set("uv", np.asarray(uv, np.float32)[ix].ravel())
-    o = bpy.data.objects.new(nom, me)
+    o = bpy.data.objects.new(name, me)
     sc.collection.objects.link(o)
     return o
 
@@ -182,10 +182,10 @@ def pieces(P):
                     F.append((k + i, k + j, k + j + n, k + i + n))
                     MI.append(mt)
                 k += len(r)
-    return np.array(V, np.float64), F, MI, [papier(c) for c in ML], np.array(U)
+    return np.array(V, np.float64), F, MI, [paper_stock(c) for c in ML], np.array(U)
 
 
-def ecrire_sommets(o, V):
+def write_vertices(o, V):
     """only if something has moved: Cycles keeps the rest in memory"""
     V = np.asarray(V, np.float32)
     k = str(hash(V.tobytes()))
@@ -199,7 +199,7 @@ def ecrire_sommets(o, V):
 _U = {}
 
 
-def balance(V, an, t, o=None):
+def sway(V, an, t, o=None):
     """animation of a piece in its plane: sway, rotation, slide (vx for "arr" seconds), scrolling picture"""
     if not an:
         return V
@@ -207,7 +207,7 @@ def balance(V, an, t, o=None):
     px, py = an.get("piv", (0, 0))
     ph = an.get("ph", 0.0)
     w = 2 * math.pi / an.get("per", 3.0)
-    r = math.radians(an.get("rot", 0.0) * math.sin(w * t + ph)) + 2 * math.pi * an.get("tour", 0.0) * t
+    r = math.radians(an.get("rot", 0.0) * math.sin(w * t + ph)) + 2 * math.pi * an.get("turn", 0.0) * t
     if r:
         c, s = math.cos(r), math.sin(r)
         x, y = V[:, 0] - px, V[:, 1] - py
@@ -215,22 +215,22 @@ def balance(V, an, t, o=None):
     V[:, 0] += an.get("dx", 0.0) * math.sin(w * t + ph + 1.1)
     V[:, 1] += an.get("dy", 0.0) * math.sin(w * t * 1.3 + ph)
     if "vx" in an:
-        q = min(1.0, t / an["arr"])
+        q = min(1.0, t / an["arrival"])
         V[:, 0] += an["vx"] * (1 - (1 - q) ** 2.4)
-    if "defile" in an and o is not None and o.data.uv_layers:
+    if "scroll" in an and o is not None and o.data.uv_layers:
         l = o.data.uv_layers[0]
         if o.name not in _U:
             u = np.zeros(len(l.data) * 2, np.float32)
             l.data.foreach_get("uv", u)
             _U[o.name] = u
         u = _U[o.name].copy()
-        u[1::2] += an["defile"] * t
+        u[1::2] += an["scroll"] * t
         l.data.foreach_set("uv", u)
         o.data.update()
     return V
 
 
-class Couche:
+class Layer:
     """a paper layer: one mesh per side and per motion"""
 
     def __init__(s, c):
@@ -239,26 +239,26 @@ class Couche:
         D = {}
         for p in c["p"]:
             D.setdefault((p["s"], json.dumps(p["a"])), []).append(p)
-        for (cote, an), P in D.items():
+        for (side, an), P in D.items():
             V, F, MI, MA, U = pieces(P)
-            s.G.append((cote, json.loads(an), V, maille(c["t"], V, F, MI, MA, uv=U)))
+            s.G.append((side, json.loads(an), V, mesh(c["t"], V, F, MI, MA, uv=U)))
 
-    def cache(s, v):
+    def hide(s, v):
         for *_, o in s.G:
             if o.hide_render != bool(v):
                 o.hide_render = bool(v)
 
 
-def volet(t, ang):
+def shutter(t, ang):
     """a flap that stands up: momentum, slight overshoot, rest"""
     if t <= 0:
         return 0.0
     return math.radians(ang) * max(0.0, min(1.14, 1 - math.exp(-6.5 * t) * (math.cos(9.5 * t) + 0.68 * math.sin(9.5 * t))))
 
 
-def dresser(V, x, y, lacet, an, z=0.0):
+def stand_up(V, x, y, yaw, an, z=0.0):
     """plane (u, v, level) raised around a hinge placed at (x, y), turned by "lacet" degrees, lifted by the angle an"""
-    d = math.radians(lacet)
+    d = math.radians(yaw)
     ax = np.array([math.cos(d), math.sin(d), 0])
     b = np.array([-math.sin(d), math.cos(d), 0])
     up = b * math.cos(an) + np.array([0, 0, 1]) * math.sin(an)
@@ -267,19 +267,19 @@ def dresser(V, x, y, lacet, an, z=0.0):
     return np.array([x, y, z]) + V[:, :1] * ax + V[:, 1:2] * up + V[:, 2:3] * n
 
 
-def boite(x0, x1, y0, y1, z0, z1, mat, bis=0.0):
+def box(x0, x1, y0, y1, z0, z1, mat, bevel=0.0):
     V = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    o = maille("boite", V, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], [0] * 6, [mat])
-    if bis:
+    o = mesh("box", V, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], [0] * 6, [mat])
+    if bevel:
         mo = o.modifiers.new("b", "BEVEL")
-        mo.width = bis
+        mo.width = bevel
         mo.segments = 3
     return o
 
 
-def fond(z):
+def background(z):
     """large backdrop paper that rises behind the scene"""
-    m = papier(S.get("table", "#23474A"), 1.4)
+    m = paper_stock(S.get("table", "#23474A"), 1.4)
     n, L, M = 24, 34.0, 6.0
     V = []
     for i in range(n + 1):
@@ -287,65 +287,65 @@ def fond(z):
         y = -8 + 15 * min(1, u / 0.6) if u < 0.6 else 7 + M * math.sin((u - 0.6) / 0.4 * math.pi / 2)
         h = 0 if u < 0.6 else M * (1 - math.cos((u - 0.6) / 0.4 * math.pi / 2))
         V += [(-L, y, z + h), (L, y, z + h)]
-    maille("fond", V, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], [0] * n, [m], True)
+    mesh("background", V, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], [0] * n, [m], True)
 
 
-def aire(pos, cible, e, t, c):
+def area(pos, target, e, t, c):
     l = bpy.data.lights.new("l", "AREA")
     l.energy = e
     l.size = t
     l.color = c
     o = bpy.data.objects.new("l", l)
     o.location = pos
-    o.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    o.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(o)
     return o
 
 
-def lumieres(k=1.0):
+def lights(k=1.0):
     w = bpy.data.worlds.new("w")
     sc.world = w
     w.use_nodes = True
     b = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
     b.inputs[0].default_value = (0.78, 0.88, 1, 1)
-    b.inputs[1].default_value = S.get("ambiance", 0.42) * k
-    aire((-4.6, -2.6, 5.2), (0.2, 0.3, 0.2), S.get("cle", 430) * k, 1.1, (1, 0.90, 0.76))
-    aire((4.8, 3.2, 3.6), (0, 0.2, 0.5), 95 * k, 2.2, (0.74, 0.86, 1))
-    aire((0, -5.5, 3.0), (0, 0, 0.4), 50 * k, 3.0, (1, 0.95, 0.9))
+    b.inputs[1].default_value = S.get("ambience", 0.42) * k
+    area((-4.6, -2.6, 5.2), (0.2, 0.3, 0.2), S.get("key_light", 430) * k, 1.1, (1, 0.90, 0.76))
+    area((4.8, 3.2, 3.6), (0, 0.2, 0.5), 95 * k, 2.2, (0.74, 0.86, 1))
+    area((0, -5.5, 3.0), (0, 0, 0.4), 50 * k, 3.0, (1, 0.95, 0.9))
 
 
 class Photo:
     """whole print, white border, standing on two paper tabs glued to the page"""
 
-    def __init__(s, d, haut=None):
-        haut = haut or d.get("h")
+    def __init__(s, d, height=None):
+        height = height or d.get("h")
         w = d["w"]
-        h = haut or w * 9 / 16
+        h = height or w * 9 / 16
         b = 0.045 * w / 1.3
-        y0 = d.get("pied", 0.10)
+        y0 = d.get("foot", 0.10)
         q = lambda x0, a, x1, e: [[[x0, a], [x1, a], [x1, e], [x0, e]]]
         P = [dict(g=[q(-w / 2 - b, y0 - b, w / 2 + b, y0 + h + b)], c="#FBF9F2", z=0.0, e=0.016)] + [
             dict(
                 g=[[[[k * w * 0.30 - 0.09, 0], [k * w * 0.30 + 0.09, 0], [k * w * 0.30 + 0.06, y0 + 0.06], [k * w * 0.30 - 0.06, y0 + 0.06]]]],
-                c=d.get("coul", "#D2402C"),
+                c=d.get("colour", "#D2402C"),
                 z=-0.014,
                 e=0.013,
             )
             for k in (-1, 1)
         ]
         V, F, MI, MA, U = pieces(P)
-        s.c = Couche(dict(t="F", x=d.get("x", 0), y=d.get("y", 0), lacet=d.get("lacet", 0), ang=d.get("ang", 78), quand=d.get("quand", 0.3), p=[]))
-        s.c.G.append(("R", None, V, maille("tirage", V, F, MI, MA)))
+        s.c = Layer(dict(t="F", x=d.get("x", 0), y=d.get("y", 0), yaw=d.get("yaw", 0), ang=d.get("ang", 78), when=d.get("when", 0.3), p=[]))
+        s.c.G.append(("R", None, V, mesh("tirage", V, F, MI, MA)))
         z = 0.0175
         V = np.array([(-w / 2, y0, z), (w / 2, y0, z), (w / 2, y0 + h, z), (-w / 2, y0 + h, z)])
         s.film = d.get("film")
-        s.haut = haut
-        m, s.lueur = image_mat(s.film[0] if s.film else d["img"])
-        s.tex = noeud(m, "TEX_IMAGE")
-        s.o = maille("photo", V, [(0, 1, 2, 3)], [0], [m], uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        s.height = height
+        m, s.glow = image_mat(s.film[0] if s.film else d["img"])
+        s.tex = node(m, "TEX_IMAGE")
+        s.o = mesh("photo", V, [(0, 1, 2, 3)], [0], [m], uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
         s.c.G.append(("R", None, V, s.o))
 
-    def joue(s, t):
+    def play_video(s, t):
         """video in the print: one frame of the film per rendered frame, without a jump"""
         f = s.film[min(len(s.film) - 1, max(0, int(t * FPS + 0.5)))]
         o = s.tex.image
@@ -353,7 +353,7 @@ class Photo:
             s.tex.image = bpy.data.images.load(f)
             bpy.data.images.remove(o)
 
-    def cadre(s):
+    def frame(s):
         """center, frame and width of the photo as placed"""
         v = [np.array(p.co) for p in s.o.data.vertices]
         x = v[1] - v[0]
@@ -371,10 +371,10 @@ sc.camera = CO
 CO.rotation_mode = "QUATERNION"
 
 
-def regard(p, c, haut=(0, 0, 1)):
+def look_at(p, c, up=(0, 0, 1)):
     z = np.array(p, float) - np.array(c, float)
     z /= np.linalg.norm(z)
-    x = np.cross(haut, z)
+    x = np.cross(up, z)
     x /= np.linalg.norm(x)
     return Matrix(np.stack([x, np.cross(z, x), z], 1).tolist()).to_quaternion()
 
@@ -394,43 +394,43 @@ def hermite(T, P, t):
 
 
 def camera(t, ph=None):
-    """S["cam"] = [[t, position, target, focal length]…]; S["plonge"] = [t0, t1]: the camera reaches the photo and stops when it exactly fills the frame"""
+    """S["cam"] = [[t, position, target, focal length]…]; S["dive"] = [t0, t1]: the camera reaches the photo and stops when it exactly fills the frame"""
     K = S["cam"]
     T = [k[0] for k in K]
     p, c = hermite(T, [k[1] for k in K], t), hermite(T, [k[2] for k in K], t)
     f = float(hermite(T, [[k[3]] for k in K], t)[0])
-    q = regard(p, c)
+    q = look_at(p, c)
     foc = np.linalg.norm(p - c)
-    dia = S.get("diaph", 1.0)
-    if ph and S.get("plonge"):
-        t0, t1 = S["plonge"]
+    aperture = S.get("aperture", 1.0)
+    if ph and S.get("dive"):
+        t0, t1 = S["dive"]
         u = (t - t0) / (t1 - t0)
-        e = lisse(u)
-        ce, x, y, lw = ph.cadre()
-        f1 = S.get("focale_photo", 50.0)
-        D = (lw * 0.9965 if getattr(ph, "haut", None) is None else ph.haut * 1.07 * 16 / 9) / 2 / (18.0 / f1)
+        e = smooth(u)
+        ce, x, y, lw = ph.frame()
+        f1 = S.get("photo_focal_length", 50.0)
+        D = (lw * 0.9965 if getattr(ph, "height", None) is None else ph.height * 1.07 * 16 / 9) / 2 / (18.0 / f1)
         n = np.cross(x, y)
         q1 = Matrix(np.stack([x, y, n], 1).tolist()).to_quaternion()
         f += (f1 - f) * e
         p = p * (1 - e) + (ce + n * D) * e
         if q.dot(q1) < 0:
             q1.negate()
-        q = q.slerp(q1, lisse(min(1, u * 1.12)))
+        q = q.slerp(q1, smooth(min(1, u * 1.12)))
         foc = foc * (1 - e) + D * e
-        ph.lueur.default_value = 0.35 + 0.65 * lisse((u - 0.25) / 0.6)
-        dia = dia * (1 - e) + 20 * e
+        ph.glow.default_value = 0.35 + 0.65 * smooth((u - 0.25) / 0.6)
+        aperture = aperture * (1 - e) + 20 * e
     CO.location = p
     CO.rotation_quaternion = q
     cam.lens = f
     cam.dof.use_dof = True
     cam.dof.focus_distance = foc
-    cam.dof.aperture_fstop = dia
+    cam.dof.aperture_fstop = aperture
 
 
-def rendre(X):
+def render(X):
     import time
 
-    for i, f in pending_frames(OUT, I0, I1, ARG, S.get("pas", 1)):
+    for i, f in pending_frames(OUT, I0, I1, ARG, S.get("step", 1)):
         d = time.time()
         t = i / FPS
         X.pose(t)

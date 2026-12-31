@@ -20,10 +20,10 @@ class LookHooks:
     def check(s, n, f, what=""):
         """called with every window f = (x0, y0, x1, y1) cut in the photo `n`, by the view named `what`: the place of a face guard"""
 
-    def crop(s, n, W, H, z=1.0, ancre=None, what="", L=None):
-        """the photo `n` filling W x H on its subject (or on `ancre`), at zoom z"""
+    def crop(s, n, W, H, z=1.0, anchor=None, what="", L=None):
+        """the photo `n` filling W x H on its subject (or on `anchor`), at zoom z"""
         a = s.read(n, L or window.read_size(W, H))
-        return subject_crop.subject_crop(a, n, W, H, z, ancre, lambda f: s.check(n, f, what))
+        return subject_crop.subject_crop(a, n, W, H, z, anchor, lambda f: s.check(n, f, what))
 
     def finish(s, a):
         """the grade of the look"""
@@ -36,9 +36,9 @@ class LookHooks:
     def remember(s, key, make, size=10):
         return recent.SHARED.get(key, make, size)
 
-    def backdrop(s, n, W, H, k=0.62, flou=6):
+    def backdrop(s, n, W, H, k=0.62, blur=6):
         """the photo `n` blurred and darkened, to lay things on"""
-        return prints.backdrop(n, W, H, k, flou)
+        return prints.backdrop(n, W, H, k, blur)
 
     def print_of(s, n, hp):
         """the photo `n` as a bordered print hp pixels high"""

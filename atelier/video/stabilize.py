@@ -6,8 +6,8 @@
     atelier stabilize video.mp4 12 8 --output s.mp4   also writes the stabilized clip (1920x1080, 30 images per second, no sound)
 
 Two modes: `smooth` (the default) keeps the intended movement, pan or travelling, and removes the shakes;
-`tripod` brings every image back to the median position, as if the camera stood on a tripod. The French names
-`fluide` and `trepied` are accepted too. `--smoothing` (seconds, 1.2 by default) sets how gentle the smooth mode is.
+`tripod` brings every image back to the median position, as if the camera stood on a tripod.
+`--smoothing` (seconds, 1.2 by default) sets how gentle the smooth mode is.
 
 The tool prints the crop zoom (capped at 1.22: beyond that, too much of the image would be lost) and the largest
 correction, in pixels of a 1920-wide image. Without `--output`, nothing is written.
@@ -32,7 +32,7 @@ from atelier.media import ffmpeg
 
 W, H, FPS = 1920, 1080, 30
 MAX_ZOOM = 0.22  # share of the image we accept to lose when cropping
-MODES = {"smooth": "smooth", "fluide": "smooth", "tripod": "tripod", "trepied": "tripod"}  # accepted name -> mode
+MODES = ("smooth", "tripod")
 CLIP_ENCODING = ["-vf", "format=yuv420p", *ffmpeg.h264("30M", gop=15)]  # how a stabilized clip is written: H.264, 30 Mb/s, two key frames per second
 
 
@@ -74,7 +74,7 @@ def trajectory(src, start, duration, mode="smooth", smoothing=1.2):
         prev = g
     T = np.array(T)
     n = len(T)
-    if MODES[mode] == "tripod":
+    if mode == "tripod":
         S = np.tile(np.median(T, 0), (n, 1))
     else:
         k = int(smoothing * FPS) | 1
@@ -115,7 +115,7 @@ def main(argv=None):
     p.add_argument("video", help="the original video")
     p.add_argument("start", nargs="?", type=float, default=0.0, help="start of the clip, in seconds (default 0)")
     p.add_argument("duration", nargs="?", type=float, help="length of the clip, in seconds (default: to the end)")
-    p.add_argument("--mode", choices=tuple(MODES), default="smooth", help="smooth: movement smoothed; tripod: still shot")
+    p.add_argument("--mode", choices=MODES, default="smooth", help="smooth: movement smoothed; tripod: still shot")
     p.add_argument("--smoothing", type=float, default=1.2, help="how gentle the smooth mode is, in seconds (default 1.2)")
     p.add_argument("--output", help="write the stabilized clip to this .mp4 file")
     a = p.parse_args(argv)
@@ -125,7 +125,7 @@ def main(argv=None):
     R, z, amp = trajectory(a.video, a.start, duration, a.mode, a.smoothing)
     if len(R) < 2:
         raise SystemExit(f"no image read in {a.video} from {a.start} s: unreadable video, or clip outside the video")
-    print(os.path.basename(a.video), a.start, MODES[a.mode], "zoom", round(z, 3), "largest correction", round(amp), "px", f"({len(R)} images)")
+    print(os.path.basename(a.video), a.start, a.mode, "zoom", round(z, 3), "largest correction", round(amp), "px", f"({len(R)} images)")
     if z >= 1 + MAX_ZOOM:
         print("  the zoom is at its maximum: the clip moves too much to be fully stabilized")
     if a.output:

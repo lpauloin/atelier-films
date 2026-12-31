@@ -36,10 +36,9 @@ when a `SeaMap` is built without a look. For another style, `SeaMap(look=sea_cha
 Limits:
 - only the coastline north of 38° N, between 20° W and 50° E, is drawn: this is a map of Europe and the North
   Atlantic. For another country: `light_map.LightMap` or `itinerary.RouteMap`.
-The former French names still work: `configurer(lieux=…, surimp=…, centre=…)` and the class name `Carte`.
 
 Data, in `data/` (can be moved with `ATELIER_DATA`):
-- `cotes/ne_10m_land.shp`: the Natural Earth "10m land" coastline (see `coastlines`);
+- `coastlines/ne_10m_land.shp`: the Natural Earth "10m land" coastline (see `coastlines`);
 - `figures/charrette.png`, `drakkar_noir.png`, `luge.png`, `kraken.png`: black silhouettes on a white background;
 - `figures/<name>/0001.png` … `0036.png` (optional): the animated loop of the figure, rendered by Blender from the
   silhouette (see `figures`). Without it, the silhouette is animated here, more simply.
@@ -58,7 +57,7 @@ from PIL import Image, ImageDraw
 from atelier import paths
 from atelier.core import engine
 from atelier.core.engine import smooth
-from atelier.core.photos import FICH, _noise, paste, photo, view
+from atelier.core.photos import FILES, _noise, paste, photo, view
 from atelier.maps import coastlines, map_labels, markers, route_line as route
 from atelier.maps.figures import FIGURES_DIR, silhouette
 from atelier.maps.projection import EARTH_RADIUS, AzimuthalEquidistant, View  # noqa: F401  (EARTH_RADIUS: former name of this module)
@@ -89,7 +88,7 @@ PLACE_OUTLINE = (30, 24, 20)  # ring around the dots of the places
 # ---------- sizes, as fractions of the image height
 NAME_SIZE = 0.066
 TITLE_SIZE = 0.050
-FIGURE_HEIGHT = {"charrette": 0.125, "drakkar": 0.150, "luge": 0.120}
+FIGURE_HEIGHT = {"cart": 0.125, "longship": 0.150, "sled": 0.120}
 TRACK_WIDTH = 0.0042
 PLACE_RADIUS = 0.007
 
@@ -104,7 +103,7 @@ class Look:
     """What the chart takes from a style.
 
     `pale`, `ice`: two colours (blue, green, red) for the dots of the places and the compass rose;
-    `write(image, text, x, y, size, font, t, remaining, inter=…, pas=…, ombre=…)`: writes a word and returns the image
+    `write(image, text, x, y, size, font, t, remaining, spacing=…, step=…, shadow=…)`: writes a word and returns the image
     (positions and size as fractions of the image, `t` seconds since it appeared, `remaining` before it goes);
     `grade(image, strength)`: the final colour grade, returns the image.
     """
@@ -113,11 +112,11 @@ class Look:
         self.pale, self.ice, self.write, self.grade = pale, ice, write, grade
 
 
-def saga_look():
+def dark_epic_look():
     """Return the look of the saga style, which the chart was drawn for; this loads that style (dark image, wide 2.35 format)."""
     from atelier.themes import dark_epic
 
-    return Look(dark_epic.PALE, dark_epic.GLACE, dark_epic.mot, dark_epic.sombre)
+    return Look(dark_epic.PALE, dark_epic.ICE, dark_epic.word, dark_epic.dark)
 
 
 # ---------- the trip
@@ -197,7 +196,7 @@ class Trip:
             for i, p in enumerate(Q):
                 j = np.abs(D_ - D_[i]) < 55
                 v = np.mean([m[int((q[1] - y0) * e), int((q[0] - x0) * e)] > 127 for q in Q[j]])
-                t.append(("luge" if lat(p) > ICE_LATITUDE else "charrette") if v > 0.5 else "drakkar")
+                t.append(("sled" if lat(p) > ICE_LATITUDE else "cart") if v > 0.5 else "longship")
             return t, D_
 
         return _merge_short_runs(*one(P1)), one(P2)
@@ -322,7 +321,7 @@ def _parchment(W, H):
 
 
 def _inverse_smooth(f):
-    """the inverse of the engine's `lisse` (smooth step): x such that lisse(x) = f"""
+    """the inverse of the engine's `smooth` (smooth step): x such that smooth(x) = f"""
     a, b = 0.0, 1.0
     for _ in range(30):
         m = (a + b) / 2
@@ -465,9 +464,9 @@ def _animate(m, name, t):
     t = int(t * POSES_PER_SECOND) / float(POSES_PER_SECOND)
     h, w = m.shape
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    if name == "drakkar_noir":
+    if name == "black_longship":
         m, mx, my, ang = _move_ship(m, xx, yy, t)
-    elif name == "charrette":
+    elif name == "cart":
         m, mx, my, ang = _move_cart(m, name, xx, yy, t)
     else:
         m, mx, my, ang = _move_sledge(m, xx, yy, t)
@@ -539,7 +538,7 @@ def draw_figure(o, name, pos, h, angle=None, mirror=False, t=None):
     markers.drop_shadow(o, m, x + int(h * 0.10), y + int(h * 0.14), h * 0.05, 0.5, FIGURE_SHADOW)
     paste(o, np.full(a.shape, FIGURE_EDGE, np.uint8), rim, x, y)
     paste(o, np.full(a.shape, FIGURE_INK, np.uint8), m, x, y)
-    if name == "luge" and t is not None:
+    if name == "sled" and t is not None:
         _wind(o, m, pos, y, h, mirror, t)
     return True
 
@@ -568,7 +567,7 @@ def _merge_short_runs(t, D_, shortest=SHORT_RUN):
             j = i
             while j + 1 < len(t) and t[j + 1] == t[i]:
                 j += 1
-            if t[i] != "luge" and D_[j] - D_[i] < shortest and not (i == 0 and j == len(t) - 1):
+            if t[i] != "sled" and D_[j] - D_[i] < shortest and not (i == 0 and j == len(t) - 1):
                 v = t[i - 1] if i > 0 else t[j + 1]
                 if v != t[i]:
                     t[i : j + 1] = [v] * (j - i + 1)
@@ -598,7 +597,7 @@ def draw_terrain_figure(o, P, tr, hd, H, n, time=0.0):
         return False
     v = tr[-1] - tr[max(0, len(tr) - 4)]
     hh = H * FIGURE_HEIGHT[name] * (0.6 + 0.4 * k)
-    return draw_figure(o, name if name != "drakkar" else "drakkar_noir", hd - np.array([0, hh * 0.40]), hh, None, mirror=v[0] > 0, t=time)
+    return draw_figure(o, name if name != "longship" else "black_longship", hd - np.array([0, hh * 0.40]), hh, None, mirror=v[0] > 0, t=time)
 
 
 # ---------- the map
@@ -611,8 +610,8 @@ def _sea_background(W, H, T, rings):
     k = (m.astype(np.float32) / 255)[..., None]
     o = sea * (1 - k) + land * k
     dist = coastlines.coast_distance(m)
-    ond = sum(coastlines.band(dist, r0, 1.6) * a for r0, a in ((7, 0.34), (15, 0.22), (25, 0.13)))
-    o += cv2.resize(ond.astype(np.float32), (W, H))[..., None] * np.array(RIPPLE, np.float32)
+    ripples = sum(coastlines.band(dist, r0, 1.6) * a for r0, a in ((7, 0.34), (15, 0.22), (25, 0.13)))
+    o += cv2.resize(ripples.astype(np.float32), (W, H))[..., None] * np.array(RIPPLE, np.float32)
     o = coastlines.shoreline(o, m, SHORELINE, max(0.8, H / 1300), 1.6)
     din = cv2.resize(coastlines.coast_distance(m, inland=True), (W, H))
     o *= (1 - 0.30 * np.exp(-din / 9.0) * k[..., 0])[..., None]
@@ -685,9 +684,9 @@ class SeaMap:
     """
 
     def __init__(self, title=None, trip=None, look=None):
-        self.title, self.trip, self.look = title, trip, look or saga_look()
+        self.title, self.trip, self.look = title, trip, look or dark_epic_look()
 
-    def image(self, t, d, W, H, dessous=None):
+    def image(self, t, d, W, H, under=None):
         """the image of the map t seconds after the start of a shot of d seconds, W x H pixels"""
         journey, look = self.trip or trip(), self.look
         title = journey.title if self.title is None else self.title
@@ -701,14 +700,14 @@ class SeaMap:
         zo = smooth((u - 0.64) / 0.20)  # moving in towards the arrival
         tr1, h1 = route.cut(P1, max(q1, 1e-3))
         tr2, h2 = route.cut(P2, max(q2, 1e-3))
-        band = W / engine.BANDES  # height visible between the black bars of the wide format
+        band = W / engine.BANDS  # height visible between the black bars of the wide format
         dep = 1 - smooth(u / 0.14)
-        arr = smooth((u - 0.88) / 0.12)
+        arrival = smooth((u - 0.88) / 0.12)
         scale = band / (
-            (WIDE_VIEW * (1 - zo) + ARRIVAL_VIEW * zo) * (1 - 0.62 * dep) * (1 - 0.42 * arr)
+            (WIDE_VIEW * (1 - zo) + ARRIVAL_VIEW * zo) * (1 - 0.62 * dep) * (1 - 0.42 * arrival)
         )  # pixels per km: close at the start, back, then a final push in
         c = h1 * (1 - zo) + ((P2[0] + P2[-1]) / 2) * zo  # the camera follows the tip of the track, then frames the last leg
-        c = c * (1 - arr) + P2[-1] * arr
+        c = c * (1 - arrival) + P2[-1] * arrival
         c = c + np.array([0.0, -60.0]) * (1 - zo) * (1 - q1) * (1 - dep)
         T = View(c, scale, W, H)
 
@@ -743,7 +742,7 @@ class SeaMap:
             if n not in app:
                 raise ValueError(f"overlay: '{n}' is not a place of the map ({', '.join(journey.places)})")
             a = min(1.0, max(0.0, (u - app[n] + 0.03) / 0.05)) * min(1.0, max(0.0, (app[n] + 0.12 - u) / 0.05))
-            if a > 0 and ph in FICH:
+            if a > 0 and ph in FILES:
                 o = cv2.addWeighted(o, 1 - 0.24 * a, look.grade(view(photo(ph, int(W * 1.3)), W, H, 0.5, 0.5, 1.04 + 0.04 * u), 0.8), 0.24 * a, 0)
 
         # the places already reached: a dot, and their name (the last one is written on the left of its dot)
@@ -759,7 +758,7 @@ class SeaMap:
                 o = write_name(o, n.upper(), p, opacity, left=(n == list(journey.places)[-1]))
 
         if title and u < 0.45:
-            o = look.write(o, title, 0.045, 0.215, TITLE_SIZE, "ital", t - 0.4, min(re, d * 0.45 - t) - 0.1, inter=0.04, pas=0.02, ombre=0.4)
+            o = look.write(o, title, 0.045, 0.215, TITLE_SIZE, "ital", t - 0.4, min(re, d * 0.45 - t) - 0.1, spacing=0.04, step=0.02, shadow=0.4)
         cx, cy, r = _compass_rose(o, W, H, look)
-        o = look.write(o, "N", cx / W - 0.006, cy / H - r / H - 0.012, 0.030, "lum", t - 0.3, re - 0.2, inter=0, pas=0.02, ombre=0.3)
+        o = look.write(o, "N", cx / W - 0.006, cy / H - r / H - 0.012, 0.030, "lum", t - 0.3, re - 0.2, spacing=0, step=0.02, shadow=0.3)
         return o

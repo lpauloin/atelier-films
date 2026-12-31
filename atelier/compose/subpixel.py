@@ -8,7 +8,7 @@ of a pixel, at another. Colours are BGR; widths in pixels, at least 1.
     disc(o, x, y, r, coul, ep)               a disc, or a circle of width ep
     ellipse(o, x, y, rx, ry, coul, …)        an ellipse or an arc of it, filled or of width ep
     quadratic(p0, p1, p2, n)                 n points of the quadratic Bézier curve from p0 to p2, pulled towards p1
-    blade(p0, p1, p2, larg, …)               the outline of a leaf or petal along such a curve
+    blade(p0, p1, p2, width, …)               the outline of a leaf or petal along such a curve
     placed(pts, x, y, s, ang)                a shape drawn in local units (y upwards) brought to pixels
 
 This module needs neither a film nor the engine.
@@ -30,24 +30,24 @@ def _width(ep):
     return max(1, int(round(ep)))
 
 
-def fill(o, pts, coul):
+def fill(o, pts, colour):
     """Fill the outline `pts` (rows of x, y) in the image o."""
-    cv2.fillPoly(o, [np.int32(np.round(np.asarray(pts, np.float64) * 16))], coul, cv2.LINE_AA, SHIFT)
+    cv2.fillPoly(o, [np.int32(np.round(np.asarray(pts, np.float64) * 16))], colour, cv2.LINE_AA, SHIFT)
 
 
-def stroke(o, pts, coul, ep=1.0, ferme=False):
+def stroke(o, pts, colour, ep=1.0, closed=False):
     """Draw the line through `pts`, ep pixels wide; ferme = closed back onto its first point."""
-    cv2.polylines(o, [np.int32(np.round(np.asarray(pts, np.float64) * 16))], ferme, coul, _width(ep), cv2.LINE_AA, SHIFT)
+    cv2.polylines(o, [np.int32(np.round(np.asarray(pts, np.float64) * 16))], closed, colour, _width(ep), cv2.LINE_AA, SHIFT)
 
 
-def disc(o, x, y, r, coul, ep=-1):
+def disc(o, x, y, r, colour, ep=-1):
     """Draw a disc of radius r at (x, y); ep >= 0: only its circle, ep pixels wide."""
-    cv2.circle(o, (_fixed(x), _fixed(y)), max(1, _fixed(r)), coul, ep if ep < 0 else _width(ep), cv2.LINE_AA, SHIFT)
+    cv2.circle(o, (_fixed(x), _fixed(y)), max(1, _fixed(r)), colour, ep if ep < 0 else _width(ep), cv2.LINE_AA, SHIFT)
 
 
-def ellipse(o, x, y, rx, ry, coul, ang=0.0, ep=-1, a0=0, a1=360):
+def ellipse(o, x, y, rx, ry, colour, ang=0.0, ep=-1, a0=0, a1=360):
     """Draw an ellipse of radii rx, ry turned by ang degrees, from angle a0 to a1; ep >= 0: only its line, ep pixels wide."""
-    cv2.ellipse(o, (_fixed(x), _fixed(y)), (max(1, _fixed(rx)), max(1, _fixed(ry))), ang, a0, a1, coul, ep if ep < 0 else _width(ep), cv2.LINE_AA, SHIFT)
+    cv2.ellipse(o, (_fixed(x), _fixed(y)), (max(1, _fixed(rx)), max(1, _fixed(ry))), ang, a0, a1, colour, ep if ep < 0 else _width(ep), cv2.LINE_AA, SHIFT)
 
 
 def quadratic(p0, p1, p2, n=14):
@@ -56,16 +56,16 @@ def quadratic(p0, p1, p2, n=14):
     return (1 - t) ** 2 * np.asarray(p0, float) + 2 * t * (1 - t) * np.asarray(p1, float) + t * t * np.asarray(p2, float)
 
 
-def blade(p0, p1, p2, larg, n=16, dents=0, pointe=0.8):
-    """Outline of a blade-shaped leaf along the curve p0, p1, p2 (a petal, a long leaf): half-width larg, dents = number of teeth of a serrated leaf, pointe = how far the widest part is pushed towards the tip."""
+def blade(p0, p1, p2, width, n=16, teeth=0, tip=0.8):
+    """Outline of a blade-shaped leaf along the curve p0, p1, p2 (a petal, a long leaf): half-width width, teeth = number of teeth of a serrated leaf, tip = how far the widest part is pushed towards the tip."""
     s = quadratic(p0, p1, p2, n)
     d = np.gradient(s, axis=0)
     nn = np.stack([-d[:, 1], d[:, 0]], 1)
     nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-6)
     t = np.linspace(0, 1, n)
-    w = larg * np.sin(np.pi * t**pointe) ** 0.8
-    if dents:
-        w = w * (1 + 0.28 * np.abs(np.sin(t * np.pi * dents)))
+    w = width * np.sin(np.pi * t**tip) ** 0.8
+    if teeth:
+        w = w * (1 + 0.28 * np.abs(np.sin(t * np.pi * teeth)))
     return np.vstack([s + nn * w[:, None], (s - nn * w[:, None])[::-1]])
 
 

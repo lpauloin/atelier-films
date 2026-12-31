@@ -7,7 +7,7 @@
   COVERAGE     0 to 1: how much of the sky the clouds fill (0.5 by default)
   STEP         size of a voxel, in scene units (1.5 by default; a larger step is much faster and coarser)
 
-Writes OUTPUT.npz — "d": density (x, y, z) as float16, "o": the corner of the volume, "pas": the step — and
+Writes OUTPUT.npz — "d": density (x, y, z) as float16, "o": the corner of the volume, "step": the step — and
 OUTPUT.png, a check image of the height of the cloud tops seen from above.
 
 Recipe: frayed Perlin noise at the bottom, inverted Worley noise (billows) at the top, detail twisted by a swirl,
@@ -171,7 +171,7 @@ def main(argv=None):
     if a.step <= 0:
         p.error("STEP must be greater than 0")
     V = volume(a.seed, a.coverage, a.step)
-    np.savez_compressed(a.output, d=V.transpose(2, 1, 0).astype(np.float16), o=np.array([X[0], Y[0], Z[0]]), pas=a.step)
+    np.savez_compressed(a.output, d=V.transpose(2, 1, 0).astype(np.float16), o=np.array([X[0], Y[0], Z[0]]), step=a.step)
     print(
         V.shape,
         "filled: %.0f %%" % ((V > 0).mean() * 100),

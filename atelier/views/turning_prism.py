@@ -15,10 +15,10 @@ def _u8(o):
 
 
 class TurningPrism(staging.Staging):
-    """hexagonal prism seen from the front, in perspective: one sixth of a turn every `tous` beats of `pas` seconds, one photo per side; the side that leaves darkens. ancres = {name: (cx, cy)}"""
+    """hexagonal prism seen from the front, in perspective: one sixth of a turn every `every` beats of `step` seconds, one photo per side; the side that leaves darkens. anchors = {name: (cx, cy)}"""
 
-    def __init__(s, ns, pas=0.5, tous=4, ancres=None):
-        s.ns, s.pas, s.tous, s.an = list(ns), pas, tous, ancres or {}
+    def __init__(s, ns, step=0.5, every=4, anchors=None):
+        s.ns, s.step, s.every, s.an = list(ns), step, every, anchors or {}
 
     dark, glow = (16, 13, 20), (18, 58, 118)  # the night around the prism and the warm halo behind it (BGR)
 
@@ -31,11 +31,11 @@ class TurningPrism(staging.Staging):
         s.check(n, cx, cy, 1.0, w, h)
         return view(a, w, h, cx, cy, 1.0)
 
-    def image(s, t, d, W, H, dessous=None):
-        k = max(0.0, t - 0.25) / (s.pas * s.tous)
+    def image(s, t, d, W, H, under=None):
+        k = max(0.0, t - 0.25) / (s.step * s.every)
         i = int(k)
         f = k - i
-        du = min(0.62, 0.75 / (s.pas * s.tous))
+        du = min(0.62, 0.75 / (s.step * s.every))
         f = smooth((f - (1 - du)) / du) if i < len(s.ns) - 1 else 0.0
         i = min(i, len(s.ns) - 1)
         th = f * 60.0

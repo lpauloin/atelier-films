@@ -18,19 +18,19 @@ def test_landscape_is_reproducible():
 
 
 def test_whole_film(film):
-    photos = sorted(os.listdir(film + "/originaux"))
+    photos = sorted(os.listdir(film + "/originals"))
     assert len(photos) == 12 and photos[0] == "DEMO_0001.jpg"
     records = [json.loads(line) for line in open(film + "/work/index.jsonl")]
     assert [r["f"] for r in records] == photos
-    assert {"date", "beau", "visages", "att", "w", "h"} <= set(records[0])
+    assert {"date", "beauty", "faces", "attention", "w", "h"} <= set(records[0])
     assert sum(r["h"] > r["w"] for r in records) == 2, "two upright photos"
-    assert os.path.isfile(film + "/musique/DEMO.wav") and os.path.isfile(film + "/story.py")
+    assert os.path.isfile(film + "/music/DEMO.wav") and os.path.isfile(film + "/story.py")
 
 
 def test_rhythm_found(film):
-    r = json.load(open(film + "/work/rythme.json"))["DEMO"]
+    r = json.load(open(film + "/work/rhythm.json"))["DEMO"]
     assert abs(r["bpm"] - 120) < 0.5
-    assert abs(r["dur"] - 40) < 0.2
-    gaps = np.diff(r["temps"])
+    assert abs(r["duration"] - 40) < 0.2
+    gaps = np.diff(r["beats"])
     assert abs(np.median(gaps) - 0.5) < 0.01 and gaps.max() < 0.6
-    assert len(r["mesures"]) == 20
+    assert len(r["bars"]) == 20

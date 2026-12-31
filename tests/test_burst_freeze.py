@@ -40,7 +40,7 @@ def test_identical_poses_give_the_first_pose_not_a_black_frame(tmp_path):
     assert np.abs(out.astype(int) - a).max() <= 1 and np.array_equal(cv2.imread(files[0]), a)
     assert infos[0][0] > 50 and infos[0][1] < 0.5, "(points kept, mean error in pixels)"
     whole = [f"{tmp_path}/w{i}.png" for i in range(2)]
-    burst.keep_what_moved([a, a.copy()], whole, tout=True)
+    burst.keep_what_moved([a, a.copy()], whole, whole=True)
     assert np.abs(cv2.imread(whole[1]).astype(int) - a).max() <= 1
 
 
@@ -49,7 +49,7 @@ def test_keep_what_moved_takes_only_the_figure_from_a_pose(tmp_path):
     shifted = cv2.warpAffine(with_figure(a, 300), np.float32([[1, 0, 3], [0, 1, -2]]), (480, 320), borderMode=cv2.BORDER_REFLECT)
     brighter = np.clip(shifted * 1.06, 0, 255).astype(np.uint8)
     files = [f"{tmp_path}/p{i}.png" for i in range(2)]
-    burst.keep_what_moved([with_figure(a, 150), brighter], files, garde=0.0005)
+    burst.keep_what_moved([with_figure(a, 150), brighter], files, guard=0.0005)
     first, second = cv2.imread(files[0]), cv2.imread(files[1])
     changed = np.abs(second.astype(int) - first).max(2) > 12
     ys, xs = np.nonzero(changed)
@@ -75,17 +75,17 @@ def test_register_similarity_brings_a_shifted_pose_back(tmp_path):
 def test_hold_and_fade():
     assert burst.hold_and_fade(0.2, 3.0, 3) == (0, 0.0), "each pose is held d / n seconds"
     i, k = burst.hold_and_fade(0.9, 3.0, 3)
-    assert i == 0 and 0.5 < k < 1, "its last `fondu` seconds fade into the next"
+    assert i == 0 and 0.5 < k < 1, "its last `crossfade` seconds fade into the next"
     assert burst.hold_and_fade(1.0, 3.0, 3)[0] == 1 and burst.hold_and_fade(2.95, 3.0, 3) == (2, 0.0), "the last pose does not fade"
-    assert burst.hold_and_fade(0.75, 3.0, 3, tenue=0.5, fondu=0.2)[0] == 1 and burst.hold_and_fade(-1.0, 3.0, 3) == (0, 0.0)
+    assert burst.hold_and_fade(0.75, 3.0, 3, hold=0.5, crossfade=0.2)[0] == 1 and burst.hold_and_fade(-1.0, 3.0, 3) == (0, 0.0)
 
 
 def test_poses_on_the_beat():
     assert burst.back_and_forth(4) == [0, 1, 2, 3, 2, 1] and burst.back_and_forth(2) == [0, 1] and burst.back_and_forth(1) == [0]
-    gamme = burst.back_and_forth(3)
-    assert [burst.pose_on_beat(0.25 + b * 0.5, 0.5, 1, gamme) for b in range(6)] == [0, 1, 2, 1, 0, 1], "one pose per beat, the first at the lead"
-    assert [burst.pose_on_beat(0.25 + b * 0.5, 0.5, 2, gamme) for b in range(6)] == [0, 0, 1, 1, 2, 2]
-    assert burst.pose_on_beat(0.0, 0.5, 1, gamme) == 0
+    pattern = burst.back_and_forth(3)
+    assert [burst.pose_on_beat(0.25 + b * 0.5, 0.5, 1, pattern) for b in range(6)] == [0, 1, 2, 1, 0, 1], "one pose per beat, the first at the lead"
+    assert [burst.pose_on_beat(0.25 + b * 0.5, 0.5, 2, pattern) for b in range(6)] == [0, 0, 1, 1, 2, 2]
+    assert burst.pose_on_beat(0.0, 0.5, 1, pattern) == 0
 
 
 # ---------------------------------------------------------------- time stopped
@@ -109,7 +109,7 @@ def test_freeze_burst_runs_up_then_stops():
         def still(s, n, c):
             return Still(n, {"peak": 200, "b1": 40, "b2": 80}[n])
 
-    v = Freeze("peak", ("b1", "b2"), lance=0.6)
+    v = Freeze("peak", ("b1", "b2"), run_up=0.6)
     W, H = 160, 90
     middle = lambda o: float(o[20:70, 40:120].mean())  # noqa: E731
     assert v.n == "peak" and middle(v.image(0.25 + 0.1, 4, W, H)) < 60 and 60 < middle(v.image(0.25 + 0.4, 4, W, H)) < 110, "the photos before, in turn"
@@ -119,7 +119,7 @@ def test_freeze_burst_runs_up_then_stops():
     plain = Still("peak", 200).nu(0.0, W, H)
     lit = np.argwhere(np.abs(late[0].astype(int) - plain).max(2) > 3)
     assert len(lit) and ((lit[:, 1] < 0.16 * W) | (lit[:, 1] > 0.84 * W)).all(), "grains of light on the edges only"
-    assert not np.array_equal(Freeze("peak", graine=2).image(3.0, 4, W, H), Freeze("peak", graine=3).image(3.0, 4, W, H))
+    assert not np.array_equal(Freeze("peak", seed=2).image(3.0, 4, W, H), Freeze("peak", seed=3).image(3.0, 4, W, H))
     assert np.array_equal(v.nu(0.3, W, H), plain)
 
 
@@ -127,7 +127,7 @@ def test_freeze_print_turns_the_frozen_frame_into_a_print():
     calls = []
 
     class Clip(freeze_print.FreezePrint):
-        gel, an, leg = 1.0, -3.0, "CAPTION"
+        freeze, an, leg = 1.0, -3.0, "CAPTION"
 
         def play(s, t, d, W, H):
             return np.full((H, W, 3), int(t * 100), np.uint8)
@@ -177,13 +177,13 @@ def test_painted_poster_aligns_two_identical_photos(film, env):
         "import cv2, numpy as np\n"
         "from atelier.themes import painted_poster as th\n"
         "from atelier.core import photos\n"
-        "n = sorted(photos.FICH)[0]\n"
-        "F = th.aligner([n, n], 640)\n"
+        "n = sorted(photos.FILES)[0]\n"
+        "F = th.align([n, n], 640)\n"
         "a, b = cv2.imread(F[0]), cv2.imread(F[1])\n"
-        "print('RESULT', round(float(b.mean()), 1), int(np.abs(a.astype(int) - b).max()), th.Vivante([n, n], 0.5).gamme)\n",
+        "print('RESULT', round(float(b.mean()), 1), int(np.abs(a.astype(int) - b).max()), th.Living([n, n], 0.5).pattern)\n",
     )
-    mean, gap, gamme = out.split("RESULT ")[1].split(" ", 2)
-    assert float(mean) > 30 and int(gap) <= 1 and gamme.strip() == "[0, 1]"
+    mean, gap, pattern = out.split("RESULT ")[1].split(" ", 2)
+    assert float(mean) > 30 and int(gap) <= 1 and pattern.strip() == "[0, 1]"
 
 
 @pytest.mark.parametrize(
@@ -192,12 +192,12 @@ def test_painted_poster_aligns_two_identical_photos(film, env):
         ("dark_epic", "Film:StabilisedClip"),
         ("bright", "Film:StabilisedClip"),
         ("printed_cloth", "Vid:PreparedClip Souvenir:FreezePrint Souvenir:PreparedClip"),
-        ("thread", "Film:CroppedClip Toile:InsetClip Voix:VoiceLine"),
-        ("bricks", "Video:FilledClip Suite:CarriedSequence Coupes:CutAlong"),
-        ("light_writing", "Extrait:WindowedClip Suite:JoinedSequence Tenue:CutInSequence Retour:ReversedSequence Fige:HeldFrame Gel:FreezeBurst"),
-        ("popup_paper", "Suite:JoinedSequence"),
-        ("lacquer_silk", "Suite:PacedSequence"),
-        ("thread_bricks", "Morceau:StretchedSequence Calee:LockedSequence Parole:SpeechShot"),
+        ("thread", "Film:CroppedClip Canvas:InsetClip Voice:VoiceLine"),
+        ("bricks", "Video:FilledClip Sequence:CarriedSequence Cuts:CutAlong"),
+        ("light_writing", "Excerpt:WindowedClip Sequence:JoinedSequence Sustained:CutInSequence Reversed:ReversedSequence Frozen:HeldFrame Freeze:FreezeBurst"),
+        ("popup_paper", "Sequence:JoinedSequence"),
+        ("lacquer_silk", "Sequence:PacedSequence"),
+        ("thread_bricks", "Piece:StretchedSequence LockedScene:LockedSequence Speech:SpeechShot"),
     ],
 )
 def test_themes_keep_their_clip_and_sequence_views(film, env, theme, views):

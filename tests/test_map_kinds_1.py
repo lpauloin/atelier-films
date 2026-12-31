@@ -90,7 +90,7 @@ def test_island_is_cut_paper_on_a_plain_sea(land):
 def test_cutout_route_draws_the_leg_of_the_day(land):
     v = Trip("C", zoom=1.0)
     assert v.i == 2 and Trip("A").i == 3, "a stop met twice: its last visit"
-    assert v.coul == Trip.sea and v.veh == "cart" and v.base(W, H) is None
+    assert v.colour == Trip.sea and v.veh == "cart" and v.base(W, H) is None
     start, end = v.image(0.0, 6.0, W, H), v.image(6.0, 6.0, W, H)
     assert start.shape == (H, W, 3) and Trip.drawn[-1] == "cart"
     line = lambda o: near(o[H // 2 - 3 : H // 2 + 4], Trip.line, 25)[:, 1]  # noqa: E731
@@ -111,8 +111,8 @@ def test_line_width_keeps_its_proportion():
 def test_layer_keeps_colour_order_and_shadow_of_each_stitch():
     B = embroidery.Layer(80, 60)
     thin = 4.0 * 60 / 720  # thicknesses are those of a 720-line frame
-    B.stitch(10, 30, 70, 30, (10, 200, 90), thin, ordre=0.2)
-    B.stitch(40, 5, 40, 55, (200, 20, 90), thin, ordre=0.7)
+    B.stitch(10, 30, 70, 30, (10, 200, 90), thin, order=0.2)
+    B.stitch(40, 5, 40, 55, (200, 20, 90), thin, order=0.7)
     L = B.done()
     assert {k: v.shape for k, v in L.items()} == dict(c=(60, 80, 3), a=(60, 80), o=(60, 80), om=(60, 80))
     assert L["a"][30, 20] > 200 and L["a"][10, 10] == 0 and L["o"][30, 20] == pytest.approx(0.2) and L["o"][10, 40] == pytest.approx(0.7)
@@ -125,7 +125,7 @@ def test_layer_keeps_colour_order_and_shadow_of_each_stitch():
 def test_satin_word_is_sewn_from_left_to_right():
     p = embroidery.satin_word("Soie", 24, (40, 30, 190), "bask")
     assert p.ndim == 3 and p.shape[2] == 4 and p[..., 3].max() > 200 and p[..., 2].max() > p[..., 0].max(), "premultiplied BGRA, in the thread's colour"
-    outlined = embroidery.satin_word("Soie", 24, (40, 30, 190), "bask", cerne=(255, 255, 255))
+    outlined = embroidery.satin_word("Soie", 24, (40, 30, 190), "bask", outline=(255, 255, 255))
     assert outlined[..., 3].sum() > p[..., 3].sum()
     cloth = lambda: np.full((80, 160, 3), 230, np.float32)  # noqa: E731
     none, half, whole = (embroidery.put_word(cloth(), p, 80, 40, e) for e in (0.0, 0.5, 1.0))
@@ -152,35 +152,35 @@ class Hoop(embroidered_map.Drawing):
     """a drawing whose cloth is plain and whose motifs are already cut out"""
 
     def picture(s, name, star=None):
-        return np.full((90, 160, 3), (200, 215, 225), np.uint8) if name == "soie" else np.full((90, 90, 3), 255, np.uint8)
+        return np.full((90, 160, 3), (200, 215, 225), np.uint8) if name == "silk" else np.full((90, 90, 3), 255, np.uint8)
 
-    def cut_out(s, a, trous=0.030):
+    def cut_out(s, a, holes=0.030):
         return a.astype(np.float32) / 255, np.ones(a.shape[:2], np.float32)
 
 
 def stops():
-    return [dict(vi="Nam", pos=(10.3, 106.3), loupe=True, deux=True), dict(vi="Bắc", pos=(10.8, 106.8), loupe=True), dict(vi="Đông", pos=(10.5, 108.0))]
+    return [dict(vi="Nam", pos=(10.3, 106.3), magnifier=True, both=True), dict(vi="Bắc", pos=(10.8, 106.8), magnifier=True), dict(vi="Đông", pos=(10.5, 108.0))]
 
 
 def test_sample_frame_and_drawing_defaults():
     f = embroidered_map.frame()
     assert f["centre"] == (10.8, 107.05) and f["xy"] == (880, 356) and f["scale"] == 112.0 and f["coast_zone"] == (5, 16, 100, 112)
-    C = embroidered_map.Drawing(stops(), [0, 1, 2], vols=[(1, 2)])
-    assert (C.cadre, C.mo, C.c, C.xy, C.ech, C.ou, C.et) == ("soie", "motifs", (10.8, 107.05), (880, 356), 112.0, 105.0, (0.884, 0.884, 0.03, -0.1))
-    assert C.vols == {(1, 2)} and C.layout == (), "the sample layout leaves the cache key as it was"
-    own = embroidered_map.Drawing(stops(), [0, 1], centre=(1.0, 2.0), ouest=None, etoile=None, sample=dict(f, frame=(0, 0, 1280, 720)))
+    C = embroidered_map.Drawing(stops(), [0, 1, 2], flights=[(1, 2)])
+    assert (C.bordered_cloth, C.mo, C.c, C.xy, C.scale, C.ou, C.et) == ("silk", "motifs", (10.8, 107.05), (880, 356), 112.0, 105.0, (0.884, 0.884, 0.03, -0.1))
+    assert C.flights == {(1, 2)} and C.layout == (), "the sample layout leaves the cache key as it was"
+    own = embroidered_map.Drawing(stops(), [0, 1], centre=(1.0, 2.0), west=None, star=None, sample=dict(f, frame=(0, 0, 1280, 720)))
     assert own.c == (1.0, 2.0) and own.ou is None and own.et is None and own.rect == (0, 0, 1280, 720) and own.layout
     with pytest.raises(NotImplementedError):
         C.picture("motifs", C.et)
 
 
 def test_drawing_projects_like_the_shared_projection():
-    C = embroidered_map.Drawing(stops(), [0, 1, 2], loupe=(10.5, 106.5, 300.0, 300, 400, 150))
+    C = embroidered_map.Drawing(stops(), [0, 1, 2], magnifier=(10.5, 106.5, 300.0, 300, 400, 150))
     x, y = C.proj(11.3, 108.2)
     assert (x, y) == pytest.approx(tuple(C.projection()(11.3, 108.2)[0]), abs=1e-9)
     la, lo = C.projection().inverse(x, y)
     assert (la, lo) == pytest.approx((11.3, 108.2))
-    assert C.projl(10.5, 106.5) == (300, 400) and C.magnifier().inverse(300, 400) == pytest.approx((10.5, 106.5))
+    assert C.proj_inset(10.5, 106.5) == (300, 400) and C.magnifier().inverse(300, 400) == pytest.approx((10.5, 106.5))
     assert isinstance(C.magnifier(), Equirectangular)
 
 
@@ -211,7 +211,7 @@ def test_backstitch_sews_whole_stitches_and_gives_its_head():
 
 
 def test_embroidered_map_fills_the_land_and_sews_the_route(island):
-    C = Hoop(stops(), [0, 1, 2], vols={(1, 2)}, loupe=(10.5, 106.5, 300.0, 318, 432, 174), centre=(10.5, 107.0), ech=200.0, ouest=None, etoile=None)
+    C = Hoop(stops(), [0, 1, 2], flights={(1, 2)}, magnifier=(10.5, 106.5, 300.0, 318, 432, 174), centre=(10.5, 107.0), scale=200.0, west=None, star=None)
     W, H = 480, 270  # under 270 lines the knots of the stops have no radius left
     Z = embroidered_map.cloth(C, W, H)
     assert embroidered_map.cloth(C, W, H) is Z and Z["s"].shape == (H, W, 3) and Z["ga"].shape == (H, W) and Z["tb"].shape == (H, W, 4)
@@ -220,8 +220,8 @@ def test_embroidered_map_fills_the_land_and_sews_the_route(island):
     patch = lambda a, p: a[p[1] - 4 : p[1] + 5, p[0] - 4 : p[0] + 5]  # noqa: E731
     assert patch(Z["ga"], inside).mean() > 150 > patch(Z["ga"], at_sea).mean(), "stitches fill the island, waves are sparse"
     assert Z["tb"][int(432 * k), int(318 * k), 3] == pytest.approx(1) and Z["tb"][5, W - 5, 3] == 0, "the hoop"
-    v = embroidered_map.EmbroideredMap(C, 0, 2, coudre=True, titres=[("Miền Nam", "le sud")] * 2)
-    assert v.forme == "Carte" and len(v.legs(W, H)) == 2 and v.legs(W, H)[1][2] is True and v.legs(W, H)[1][1] is None
+    v = embroidered_map.EmbroideredMap(C, 0, 2, sew=True, titles=[("Miền Nam", "le sud")] * 2)
+    assert v.form == "Carte" and len(v.legs(W, H)) == 2 and v.legs(W, H)[1][2] is True and v.legs(W, H)[1][1] is None
     bare, start, end = v.image(0.0, 8.0, W, H), v.image(2.5, 8.0, W, H), v.image(8.0, 8.0, W, H)
     assert end.shape == (H, W, 3) and end.dtype == np.uint8
     green = lambda o: len(near(patch(o, inside), (128, 176, 150), 45))  # noqa: E731
@@ -262,7 +262,7 @@ def test_track_puts_every_stop_on_a_square():
         assert tuple(T["centres"][T["stations"][rank]]) == pytest.approx(P(*pos), abs=1e-6)
     steps = np.hypot(*np.diff(T["centres"][T["stations"][1] :], axis=0).T)
     assert steps.max() - steps.min() < 0.15 * steps.mean(), "equal spacing along a leg"
-    assert len(T["courbe"]) == 2 and T["courbe"][0].shape == (2 * 160 + 1, 2), "a smooth curve through the waypoint"
+    assert len(T["curve"]) == 2 and T["curve"][0].shape == (2 * 160 + 1, 2), "a smooth curve through the waypoint"
 
 
 def test_look_must_say_how_drawings_are_made():
@@ -280,7 +280,7 @@ def test_look_must_say_how_drawings_are_made():
 def test_board_is_painted_then_played(island, tmp_path):
     out = f"{tmp_path}/board"
     stations = {0: ("Nam", "", None, (0, -30), 14), 1: ("", "", None, (0, 0), 14), 2: ("Đông", "", None, (0, 30), 14)}
-    T = board_game_map.paint_board(out, TRIP, stations, (10.5, 107.0), 200, 400, 250, cases=21, large=18, look=Paint())
+    T = board_game_map.paint_board(out, TRIP, stations, (10.5, 107.0), 200, 400, 250, squares=21, width=18, look=Paint())
     vivid, pale, rank = (cv2.imread(out + s, cv2.IMREAD_UNCHANGED) for s in ("_vif.png", "_pale.png", "_rang.png"))
     assert vivid.shape == (250, 400, 3) and rank.dtype == np.uint16
     J = json.load(open(out + ".json"))
@@ -295,13 +295,13 @@ def test_board_is_painted_then_played(island, tmp_path):
     assert np.abs(vivid.astype(int) - pale).sum() > 0
 
     goal = next(q for q in range(4, 9) if q not in T["stations"].values())
-    n = board_game_map.play(f"{tmp_path}/game", out, [(1, goal, 2, 0.5)], 8, 0.5, de=(0.5, 3, (100.0, 80.0)), pions=2)
+    n = board_game_map.play(f"{tmp_path}/game", out, [(1, goal, 2, 0.5)], 8, 0.5, de=(0.5, 3, (100.0, 80.0)), pawns=2)
     G = json.load(open(f"{tmp_path}/game.json"))
-    assert n == G["n"] == len(G["pions"]) == len(G["de"]) == len(G["rang"]) == int(np.ceil((8 * 0.5 + 0.9) * 30))
-    assert G["pions"][0][0][:2] == pytest.approx(np.array(J["centres"][0]) + (-34, 22)), "at a stop the pawns stand side by side"
-    assert G["pions"][-1][0][:2] == pytest.approx(J["centres"][goal]) and G["pions"][-1][1][:2] == pytest.approx(J["centres"][goal]), "both reach the square"
-    assert max(p[0][2] for p in G["pions"]) > 0.3 and G["pions"][-1][0][2] == 0, "it jumps, then rests"
-    assert G["rang"][0] == 1 and G["rang"][-1] == goal + 1 and G["de"][0] is None
+    assert n == G["n"] == len(G["pawns"]) == len(G["de"]) == len(G["rank"]) == int(np.ceil((8 * 0.5 + 0.9) * 30))
+    assert G["pawns"][0][0][:2] == pytest.approx(np.array(J["centres"][0]) + (-34, 22)), "at a stop the pawns stand side by side"
+    assert G["pawns"][-1][0][:2] == pytest.approx(J["centres"][goal]) and G["pawns"][-1][1][:2] == pytest.approx(J["centres"][goal]), "both reach the square"
+    assert max(p[0][2] for p in G["pawns"]) > 0.3 and G["pawns"][-1][0][2] == 0, "it jumps, then rests"
+    assert G["rank"][0] == 1 and G["rank"][-1] == goal + 1 and G["de"][0] is None
     w, qx, qy, qz = G["de"][-1][3:]
     up = np.array(board_game_map.FACE_UP[3], float)
     q, v = np.array([qx, qy, qz]), up

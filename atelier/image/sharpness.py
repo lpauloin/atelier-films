@@ -7,10 +7,10 @@ around the faces of the index (otherwise the subject, otherwise the centre) and 
 better of the two scores is kept. Landmark: `atelier selection` takes a photo as fully sharp from 8
 (landscape) or 10 (face, animal).
 
-Reads work/index.jsonl and work/vignettes/ (made by `atelier index`) and the photos in originaux/.
+Reads work/index.jsonl and work/thumbnails/ (made by `atelier index`) and the photos in originals/.
 Writes:
-- work/nettete.json: {file: sharpness} (0 for a photo that cannot be read); `atelier selection` uses it;
-- work/floues_controle.jpg: the 40 most blurred photos, then 20 photos around 4 %, 8 % and 15 % of the
+- work/sharpness.json: {file: sharpness} (0 for a photo that cannot be read); `atelier selection` uses it;
+- work/blurred_check.jpg: the 40 most blurred photos, then 20 photos around 4 %, 8 % and 15 % of the
   ranking, with their score: to decide by eye where blur begins.
 """
 
@@ -37,13 +37,13 @@ def _detail(gray):
 
 def sharpness(record):
     """Return (file, sharpness) for a record of the index; (file, 0.0) if the photo cannot be read."""
-    a = cv2.imread(f"{project.D}/originaux/{record['f']}", cv2.IMREAD_GRAYSCALE)
+    a = cv2.imread(f"{project.D}/originals/{record['f']}", cv2.IMREAD_GRAYSCALE)
     if a is None:
         return record["f"], 0.0
     e = LONG_SIDE / max(a.shape)
     a = cv2.resize(a, None, fx=e, fy=e, interpolation=cv2.INTER_AREA) if e < 1 else a
     h, w = a.shape
-    boxes = record.get("visages") or record.get("obj") or record.get("att") or [CENTRE]
+    boxes = record.get("faces") or record.get("obj") or record.get("attention") or [CENTRE]
     best = 0.0
     for x, y, bw, bh in boxes[:4]:  # the box widened by 20 % on every side
         c = a[int(max(0, y - bh * 0.2) * h) : int(min(1, y + bh * 1.2) * h), int(max(0, x - bw * 0.2) * w) : int(min(1, x + bw * 1.2) * w)]
@@ -61,7 +61,7 @@ def measure(workers=10):
     """Measure every .jpg photo of the index; return {file: sharpness}."""
     records = [x for x in contact.read_index() if contact.is_jpeg(x["f"])]
     if not records:
-        raise SystemExit("the index holds no .jpg photo: put the photos in originaux/ then run `atelier index`")
+        raise SystemExit("the index holds no .jpg photo: put the photos in originals/ then run `atelier index`")
     with ProcessPoolExecutor(workers) as ex:
         return dict(ex.map(sharpness, records, chunksize=40))
 
@@ -73,14 +73,14 @@ def to_show(scores):
 
 
 def check_sheet(scores):
-    """Write work/floues_controle.jpg and return its path."""
+    """Write work/blurred_check.jpg and return its path."""
 
     def draw(x):
         f, n = x
         image = contact.fitted(contact.thumbnail(f), WIDTH, IMAGE_HEIGHT, cv2.INTER_LINEAR)
         return contact.cell(image, WIDTH, HEIGHT, f"{n:.2f} {f[:-4][-13:]}", (3, 185))
 
-    return contact.write_image(f"{project.D}/work/floues_controle.jpg", contact.mosaic([draw(x) for x in to_show(scores)], COLUMNS))
+    return contact.write_image(f"{project.D}/work/blurred_check.jpg", contact.mosaic([draw(x) for x in to_show(scores)], COLUMNS))
 
 
 def main(argv=None):
@@ -88,9 +88,9 @@ def main(argv=None):
     N = measure()
     v = np.array(list(N.values()))
     print("sharpness: median", round(float(np.median(v)), 2), "percentiles 3/5/10/20:", [round(float(np.percentile(v, p)), 2) for p in (3, 5, 10, 20)])
-    contact.write_json("nettete.json", N)
+    contact.write_json("sharpness.json", N)
     check_sheet(N)
-    print(len(N), "photos -> work/nettete.json, work/floues_controle.jpg")
+    print(len(N), "photos -> work/sharpness.json, work/blurred_check.jpg")
     return 0
 
 

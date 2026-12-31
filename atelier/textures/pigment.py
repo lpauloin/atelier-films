@@ -19,29 +19,29 @@ def gild(o, m, g=4, gold=(60, 154, 195), light=(138, 213, 236)):
     return np.clip(o * (1 - m) + c * m, 0, 255).astype(np.uint8)
 
 
-def uneven(a, g=7, force=1.0):
+def uneven(a, g=7, strength=1.0):
     """Makes a flat-colour drawing look painted: uneven pigment (more in the dark colours), grain, slightly softened edges; -> uint8."""
     H, W = a.shape[:2]
     n = noise.cells(W, H, max(3, H // 30), g) * 0.10 + noise.cells(W, H, 2, g + 1) * 0.06
     f = cv2.GaussianBlur(a, (0, 0), 0.55).astype(np.float32)
     lum = f.mean(2, keepdims=True) / 255
-    return np.clip(f * (1 + force * n[..., None] * (1.25 - lum)), 0, 255).astype(np.uint8)
+    return np.clip(f * (1 + strength * n[..., None] * (1.25 - lum)), 0, 255).astype(np.uint8)
 
 
-def brushstrokes(coul, champ=None, taille=60, seed=1, var=0.09, dens=1.6):
-    """Flat colours (H, W, 3) painted in gouache: thousands of brushstrokes of length about `taille`, oriented by `champ` (angles in radians, H x W), in slightly varied colours (`var`), `dens` layers deep, with a fine grain; -> uint8. The seed defines every stroke."""
-    H, W = coul.shape[:2]
+def brushstrokes(colour, field=None, size=60, seed=1, var=0.09, density=1.6):
+    """Flat colours (H, W, 3) painted in gouache: thousands of brushstrokes of length about `size`, oriented by `field` (angles in radians, H x W), in slightly varied colours (`var`), `density` layers deep, with a fine grain; -> uint8. The seed defines every stroke."""
+    H, W = colour.shape[:2]
     r = np.random.default_rng(seed)
-    o = coul.astype(np.float32).copy()
+    o = colour.astype(np.float32).copy()
     for k, op in ((1.0, 0.85), (0.45, 0.7)):
-        L = taille * k
-        n = int(dens * H * W / (L * L * 0.55))
+        L = size * k
+        n = int(density * H * W / (L * L * 0.55))
         X = r.uniform(0, W, n)
         Y = r.uniform(0, H, n)
         for x, y in zip(X, Y):
             xi, yi = int(x), int(y)
-            a = (champ[yi, xi] if champ is not None else 0) + r.normal(0, 0.22)
-            c = coul[yi, xi].astype(np.float32)
+            a = (field[yi, xi] if field is not None else 0) + r.normal(0, 0.22)
+            c = colour[yi, xi].astype(np.float32)
             c = c * (1 + r.normal(0, var)) + r.normal(0, 5, 3)
             l = L * r.uniform(0.6, 1.5)
             e = max(2, int(L * r.uniform(0.12, 0.30)))

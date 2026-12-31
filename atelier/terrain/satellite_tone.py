@@ -6,14 +6,14 @@ Specific to the Nepal data set: the two spare images (SPARE_IMAGES), their UTM z
 written below.
 
 Reads in data/route/:
-  fin/brut.png, haut_brut.npy               the stitched ground and the elevation (`atelier satellite`)
-  fin/45RTM_b.tif, fin/45RTL_b.tif          Sentinel-2 images of 28 October 2018, with no fog in the valleys
+  fine/raw.png, elevation_raw.npy               the stitched ground and the elevation (`atelier satellite`)
+  fine/45RTM_b.tif, fine/45RTL_b.tif          Sentinel-2 images of 28 October 2018, with no fog in the valleys
 Writes:
   data/route/sat.jpg                     the finished ground, 12.5 m per pixel
 and a check image work/t/m.jpg (four crops) in the current film folder.
 
 Data sources: modified Copernicus Sentinel-2 data [2018, 2020], Copernicus DEM GLO-30 elevation; the credits to
-reproduce are in data/route/LISEZMOI.md.
+reproduce are in data/route/README.md.
 """
 
 import argparse
@@ -28,7 +28,7 @@ from atelier.terrain.satellite import GROUND_STEP, SENTINEL_STEP, coords, enlarg
 
 MERIDIAN = 87.0  # UTM zone 45, the one of the spare images
 EAST = 199980  # easting of their north-west corner, in metres
-SPARE_IMAGES = ((3200040, "45RTM_b.tif"), (3100020, "45RTL_b.tif"))  # (northing of the north-west corner, file in fin/)
+SPARE_IMAGES = ((3200040, "45RTM_b.tif"), (3100020, "45RTL_b.tif"))  # (northing of the north-west corner, file in fine/)
 FOG_BRIGHT = 105  # fog: any pixel brighter than this on its three colours…
 FOG_BELOW = 3300  # … below this altitude (above, it is snow)
 FOG_MIN_AREA = 3500  # pixels: a smaller patch is not fog
@@ -51,7 +51,7 @@ def remove_fog(o, h):
     E, N = region.load("route").utm(la, lo, MERIDIAN)
     alt = np.zeros_like(o)
     for y0, f in SPARE_IMAGES:
-        s_ = cv2.imread(road_folder() + "fin/" + f)
+        s_ = cv2.imread(road_folder() + "fine/" + f)
         t = cv2.remap(s_, enlarge((E - EAST) / SENTINEL_STEP - 0.5, W, H), enlarge((y0 - N) / SENTINEL_STEP - 0.5, W, H), 1)
         v = (t.max(2) > 0) & (alt.max(2) == 0)
         alt[v] = t[v]
@@ -83,12 +83,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier satellite_tone", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.parse_args(argv)
     D = road_folder()
-    for f, tool in [("fin/brut.png", "satellite"), ("haut_brut.npy", "satellite")] + [("fin/" + f, None) for _, f in SPARE_IMAGES]:
+    for f, tool in [("fine/raw.png", "satellite"), ("elevation_raw.npy", "satellite")] + [("fine/" + f, None) for _, f in SPARE_IMAGES]:
         if not os.path.exists(D + f):
-            raise region.missing(D + f, tool, None if tool else "Sentinel-2 image of 28 October 2018, see data/route/LISEZMOI.md")
-    o = cv2.imread(D + "fin/brut.png")
+            raise region.missing(D + f, tool, None if tool else "Sentinel-2 image of 28 October 2018, see data/route/README.md")
+    o = cv2.imread(D + "fine/raw.png")
     H, W = o.shape[:2]
-    h = cv2.resize(np.load(D + "haut_brut.npy"), (W, H))
+    h = cv2.resize(np.load(D + "elevation_raw.npy"), (W, H))
     x = tone(remove_fog(o, h), h)
     cv2.imwrite(D + "sat.jpg", (x * 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 94])
 

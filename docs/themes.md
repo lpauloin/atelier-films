@@ -10,7 +10,7 @@ Class names are the French words used in those films (`Plein` = full frame, `Tit
 `tests/montages/tour_*.py` shows each basic style in a few shots, on the demo film:
 
 ```bash
-atelier --montage tour_tropique sheet
+atelier --montage tour_bright sheet
 ```
 
 | Theme (name before the reorganization) | World | Main views |

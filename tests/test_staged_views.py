@@ -13,7 +13,7 @@ W, H = 320, 180
 
 @pytest.fixture(scope="module")
 def names(film):
-    return sorted(photos.FICH)[:8]
+    return sorted(photos.FILES)[:8]
 
 
 def near(a, b):
@@ -28,14 +28,14 @@ class Still:
     def __init__(s, v=200):
         s.v = v
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         return np.full((H, W, 3), s.v, np.uint8)
 
 
 # ---------------------------------------------------------------- the stage itself
 def test_staging_answers_plainly(names, film):
     s = staging.Staging()
-    s.pas = 0.5
+    s.step = 0.5
     assert s.beat(0.25) == 0 and s.beat(1.25) == 2 and s.base(W, H) is None
     assert s.framing(names[0], 300, 200, W, H, (0.2, 0.3)) == (0.2, 0.3, 9.0), "a forced centre frees the zoom"
     assert s.framing(names[0], 300, 200, W, H) == photos.framing(names[0], 1.5)
@@ -50,7 +50,7 @@ def test_staging_answers_plainly(names, film):
 
 
 def test_push_in_moves_forward_or_pans(names):
-    v = staging.PushIn(names[0], z=(1.0, 1.3), ancre=(0.5, 0.5))
+    v = staging.PushIn(names[0], z=(1.0, 1.3), anchor=(0.5, 0.5))
     start, end = v.image(0.0, 4.0, W, H), v.image(4.0, 4.0, W, H)
     assert start.shape == (H, W, 3) and near(start, end) > 1
     assert near(cv2.resize(start[H // 8 : -H // 8, W // 8 : -W // 8], (W, H)), end) < near(start, end), "the end is the middle of the start, enlarged"
@@ -60,7 +60,7 @@ def test_push_in_moves_forward_or_pans(names):
 
 
 def test_closing_bars_narrow_the_frame(names):
-    v = staging.ClosingBars(names[0], 0.5, (0.5, 0.5), ferme=(0, 2))
+    v = staging.ClosingBars(names[0], 0.5, (0.5, 0.5), closing=(0, 2))
     assert v.image(0.25, 4.0, W, H)[0].any(), "open at beat 0"
     closed = v.image(0.25 + 2 * 0.5, 4.0, W, H)
     h = int((H - W / 2.35) / 2)
@@ -79,7 +79,7 @@ def test_a_shock_shakes_then_calms_down():
 
 # ---------------------------------------------------------------- prints
 def test_standing_prints_arrive_on_the_beats(names):
-    v = staged_prints.StandingPrints([names[0], names[1]], 0.5, tous=2)
+    v = staged_prints.StandingPrints([names[0], names[1]], 0.5, every=2)
     night = np.array(staging.RED)  # the default backdrop shows the first of the tones
     first, both = v.image(0.25, 6.0, W, H), v.image(3.0, 6.0, W, H)
     covered = lambda o: (np.abs(o.astype(int) - night).sum(2) > 30).mean(0)  # noqa: E731
@@ -88,14 +88,14 @@ def test_standing_prints_arrive_on_the_beats(names):
 
 
 def test_balance_beam_tips_and_drops_one(names):
-    v = staged_prints.BalanceBeam(names[:3], 0.5, chute=4)
+    v = staged_prints.BalanceBeam(names[:3], 0.5, fall=4)
     a, b, c = v.image(0.25, 6.0, W, H), v.image(1.25, 6.0, W, H), v.image(0.25 + 6 * 0.5, 6.0, W, H)
     assert a.shape == (H, W, 3) and near(a, b) > 1 and near(b, c) > 1
     assert staged_prints.BalanceBeam(names[:1], 0.5).image(1.0, 6.0, W, H).shape == (H, W, 3), "one print alone"
 
 
 def test_photo_train_leaves_when_pushed(names):
-    v = staged_prints.PhotoTrain(names[:3], 0.5, essais=2, tous=1)
+    v = staged_prints.PhotoTrain(names[:3], 0.5, trials=2, every=1)
     s = staging.Staging()
     a = s.read(names[0], s.read_width(W))
     whole = s.show(a, W, H, *s.framing(names[0], a.shape[1], a.shape[0], W, H)[:2], 1.0)
@@ -120,9 +120,9 @@ def test_living_photo_changes_pose_on_the_beat(names):
         pass
 
     v = Living(names[:3], 0.5)
-    assert v.gamme == [0, 1, 2, 1] and [v.pose(0.25 + k * 0.5 + 0.01) for k in range(5)] == [0, 1, 2, 1, 0]
+    assert v.pattern == [0, 1, 2, 1] and [v.pose(0.25 + k * 0.5 + 0.01) for k in range(5)] == [0, 1, 2, 1, 0]
     assert round(v.image(0.26, 4.0, W, H).mean()) == 40 and round(v.image(0.76, 4.0, W, H).mean()) == 100
-    whole = Living(names[:3], 0.5, entier=True).image(0.26, 4.0, W, H)
+    whole = Living(names[:3], 0.5, whole=True).image(0.26, 4.0, W, H)
     assert tuple(whole[2, 2]) == staging.NIGHT and tuple(whole[H // 2, W // 2]) == (40, 40, 40), "shown whole, as a print on the backdrop"
 
 
@@ -178,11 +178,13 @@ def test_pinned_frame_registers_the_cardboard(tmp_path):
 
 # ---------------------------------------------------------------- screens inside a picture
 def test_cinema_hall_ends_on_what_it_projects(names):
-    v = projected.CinemaHall(names[0], Still(), 0.5, (0.4, 0.3, 0.6, 0.5), (0.38, 0.28, 0.62, 0.52), noir=(0, 1), ouvre=(1, 2), avance=(2, 4))
+    v = projected.CinemaHall(names[0], Still(), 0.5, (0.4, 0.3, 0.6, 0.5), (0.38, 0.28, 0.62, 0.52), black=(0, 1), opens=(1, 2), advance=(2, 4))
     hall = v.image(0.0, 6.0, W, H)
     assert near(hall, staging.PushIn(names[0], z=(1.0, 1.0)).image(0.0, 6.0, W, H)) < 40 and not (hall == 200).all()
     assert (v.image(0.25 + 5 * 0.5, 6.0, W, H) == 200).all(), "the screen fills the frame"
-    back = projected.CinemaHall(names[0], Still(), 0.5, (0.4, 0.3, 0.6, 0.5), (0.38, 0.28, 0.62, 0.52), noir=(0, 1), ouvre=(1, 2), avance=(2, 4), sens=-1)
+    back = projected.CinemaHall(
+        names[0], Still(), 0.5, (0.4, 0.3, 0.6, 0.5), (0.38, 0.28, 0.62, 0.52), black=(0, 1), opens=(1, 2), advance=(2, 4), direction=-1
+    )
     assert (back.image(0.0, 6.0, W, H) == 200).all(), "in reverse, it starts on the screen"
 
 
@@ -191,7 +193,7 @@ def test_wall_projection_lights_the_wall_then_goes_to_it():
         def picture(s, name, W, H):
             return np.full((H, W, 3), 60, np.uint8)
 
-    v = Street(Still(), 0.5, avance=(2, 4))
+    v = Street(Still(), 0.5, advance=(2, 4))
     start, lit, end = v.image(0.25, 6.0, W, H), v.image(0.25 + 1.6 * 0.5, 6.0, W, H), v.image(0.25 + 5 * 0.5, 6.0, W, H)
     cx, cy = int(0.5 * W), int(0.37 * H)
     assert start[cy, cx].mean() < 70 < lit[cy, cx].mean() and lit[H - 5, 5].mean() < 70, "the picture appears on the wall only"
@@ -200,7 +202,7 @@ def test_wall_projection_lights_the_wall_then_goes_to_it():
 
 # ---------------------------------------------------------------- moving panels
 def test_pushed_partition_moves_on_the_beats_and_gives_way(names):
-    v = moving_panels.PushedPartition(names[0], 0.5, (0.0, 0.5, 0.5), (0.5, 1.0, 0.5), coups=(0.5, 0.3), fin=3)
+    v = moving_panels.PushedPartition(names[0], 0.5, (0.0, 0.5, 0.5), (0.5, 1.0, 0.5), moves=(0.5, 0.3), end=3)
     bar = lambda o: np.argwhere((np.abs(o[H // 2].astype(int) - staging.RED).sum(1) < 12))[:, 0].mean()  # noqa: E731
     assert abs(bar(v.image(0.25, 4.0, W, H)) - 0.5 * W) < 2 and abs(bar(v.image(1.2, 4.0, W, H)) - 0.3 * W) < 2
     end = v.image(0.25 + 3 * 0.5 + 1.2, 4.0, W, H)

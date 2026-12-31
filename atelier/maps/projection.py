@@ -196,11 +196,11 @@ class RasterFrame:
     def elevation_samples(self, grid):
         """Return (columns, rows) of the elevation grid under the centre of every pixel, as two float32 images for `cv2.remap`.
 
-        `grid`: the frame of the elevation, {"PAS": metres between two samples, "X0": west edge, "Y1": north edge} in metres.
+        `grid`: the frame of the elevation, {"STEP": metres between two samples, "X0": west edge, "Y1": north edge} in metres.
         """
         W, H = self.size
-        gx = ((self.x0 * 1000 + (np.arange(W) + 0.5) * self.m) - grid["X0"]) / grid["PAS"]
-        gy = (grid["Y1"] - (self.y1 * 1000 - (np.arange(H) + 0.5) * self.m)) / grid["PAS"]
+        gx = ((self.x0 * 1000 + (np.arange(W) + 0.5) * self.m) - grid["X0"]) / grid["STEP"]
+        gy = (grid["Y1"] - (self.y1 * 1000 - (np.arange(H) + 0.5) * self.m)) / grid["STEP"]
         return np.meshgrid(gx.astype(np.float32), gy.astype(np.float32))
 
 

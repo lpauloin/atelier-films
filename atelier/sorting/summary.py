@@ -9,8 +9,8 @@
 Photos are taken in the order of their names; those that follow each other by less than 25 seconds form a
 burst, of which the most beautiful is kept (score "beau" of the index).
 
-Reads work/index.jsonl and work/vignettes/ (made by `atelier index`).
-Writes work/resume_N.jpg: 48 photos per sheet. Under each photo: its number, the day, the time and the
+Reads work/index.jsonl and work/thumbnails/ (made by `atelier index`).
+Writes work/summary_N.jpg: 48 photos per sheet. Under each photo: its number, the day, the time and the
 number of photos in the burst (x3).
 
 See also `atelier summary2` (by place or source) and `atelier phone_summary` (phone photos).
@@ -37,7 +37,7 @@ def number(filename, prefix):
 
 def best(group):
     """Return the photo of a burst with the highest beauty score."""
-    return max(group, key=lambda x: x.get("beau", 0))
+    return max(group, key=lambda x: x.get("beauty", 0))
 
 
 def summarize(start=0, prefix="DSCF"):
@@ -52,7 +52,7 @@ def summarize(start=0, prefix="DSCF"):
         text = f"{number(x['f'], prefix):04d} {day[8:10]} {day[11:16]} x{len(group)}"
         return contact_sheet.cell(contact_sheet.fitted(contact.thumbnail(x["f"]), WIDTH, IMAGE_HEIGHT), WIDTH, HEIGHT, text, (3, 230), 0.45)
 
-    written = contact.write_mosaics(groups, draw, PER_SHEET, COLUMNS, lambda k: f"{project.D}/work/resume_{k}.jpg")
+    written = contact.write_mosaics(groups, draw, PER_SHEET, COLUMNS, lambda k: f"{project.D}/work/summary_{k}.jpg")
     return len(records), len(groups), written
 
 
@@ -62,7 +62,7 @@ def main(argv=None):
     p.add_argument("--prefix", default="DSCF", help="start of the photo names, before the four digits (DSCF)")
     a = p.parse_args(argv)
     photos, groups, written = summarize(a.start, a.prefix)
-    print(f"{photos} photos, {groups} bursts, {len(written)} contact sheet(s)" + (" -> work/resume_N.jpg" if written else ""))
+    print(f"{photos} photos, {groups} bursts, {len(written)} contact sheet(s)" + (" -> work/summary_N.jpg" if written else ""))
     if not written:
         print(f"no photo named {a.prefix}NNNN.jpg from number {a.start} on in the index (another camera: --prefix)", file=sys.stderr)
         return 1

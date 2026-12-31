@@ -31,8 +31,8 @@ def cut_out(img, m, edge=0.012, paper=(228, 240, 246)):
     a = cv2.copyMakeBorder(img[y0:y1, x0:x1], pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=paper)
     al = cv2.copyMakeBorder(m[y0:y1, x0:x1], pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
     al = cv2.GaussianBlur(al, (0, 0), 1.2)
-    dur = (al > 110).astype(np.uint8) * 255
-    bl = cv2.dilate(dur, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
+    duration = (al > 110).astype(np.uint8) * 255
+    bl = cv2.dilate(duration, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
     bl = cv2.GaussianBlur(bl, (0, 0), e * 0.35)
     bl = np.clip((bl.astype(np.float32) - 110) * 6, 0, 255).astype(np.uint8)  # smoothed outline, as if cut out by hand
     A = al.astype(np.float32)[..., None] / 255

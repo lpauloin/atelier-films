@@ -2,14 +2,12 @@
 
     finish(o, t)    the frame as it goes into the film
 
-By default a very light grain, and black bars when `settings.BANDES` gives a wide ratio. In cinema mode
+By default a very light grain, and black bars when `settings.BANDS` gives a wide ratio. In cinema mode
 (`settings.CINE`): vignette, anamorphic streaks on the lights, halation, stronger grain, bars at `settings.RATIO`.
-A theme replaces it all with `engine.FINIR = function(frame, t) -> frame`.
+A theme replaces it all with `engine.FINISH = function(frame, t) -> frame`.
 
 The grain is six frames drawn once from a fixed seed and played in a loop at `settings.FPS`: the same instant
 always gets the same grain, whatever process computes it.
-
-Former French name, still valid: finir (finish).
 """
 
 import functools
@@ -38,18 +36,18 @@ def _grain_frames(W, H):
 
 
 def finish(o, t=0.0):
-    """The finish of every frame. Default: a very light grain, and black bars when settings.BANDES is set. settings.FINIR, when set, replaces it all.
+    """The finish of every frame. Default: a very light grain, and black bars when settings.BANDS is set. settings.FINISH, when set, replaces it all.
 
     Cinema mode (settings.CINE): vignette, anamorphic streaks on the lights, halation, grain, bars (2.39:1 when this was written; the ratio is settings.RATIO).
     """
     H, W = o.shape[:2]
-    if settings.FINIR:
-        return settings.FINIR(o, t)
+    if settings.FINISH:
+        return settings.FINISH(o, t)
     if not settings.CINE:
         n = _grain_frames(W, H)[int(t * settings.FPS) % 6]
         o = np.clip(o.astype(np.float32) + (n * 0.9)[..., None], 0, 255).astype(np.uint8)  # very light grain, no vignette
-        if settings.BANDES:
-            b = int(round((H - W / settings.BANDES) / 2))
+        if settings.BANDS:
+            b = int(round((H - W / settings.BANDS) / 2))
             o[:b] = 0
             o[H - b :] = 0
         return o

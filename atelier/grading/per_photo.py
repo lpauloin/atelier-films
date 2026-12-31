@@ -4,7 +4,7 @@ Each table is {photo name: setting}; a photo absent from a table is left alone b
 
     tint(o, gains)                 gains = (blue, green, red[, saturation]) multiplies the channels
     warm(o, k, gamma)              a photo taken in the shade, bluish: warmed by k, lightened by gamma < 1
-    lift_shadows(o, lift, chaud)   the dark parts lifted and warmed
+    lift_shadows(o, lift, warmth)   the dark parts lifted and warmed
     reds(o, k)                     the reds (and only them) multiplied by k
     toned(o, gamma, sat, gains)    channel gains, then a gamma, then the saturation: one setting that rebalances a whole photo
     adjust(o, n, …)                the whole chain for photo n, in the order above (denoising first, evening skin before the reds)
@@ -34,13 +34,13 @@ def warm(o, k, gamma):
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
-def lift_shadows(o, lift, chaud):
-    """The shadows lifted by `lift` (Lab lightness) and warmed by `chaud`; the highlights do not move."""
+def lift_shadows(o, lift, warmth):
+    """The shadows lifted by `lift` (Lab lightness) and warmed by `warmth`; the highlights do not move."""
     lab = cv2.cvtColor(o, cv2.COLOR_BGR2LAB).astype(np.float32)
     w = np.clip(1 - lab[..., 0] / 185, 0, 1) ** 1.3
     lab[..., 0] += lift * w * np.clip(lab[..., 0] / 60, 0, 1)
-    lab[..., 2] += chaud * w
-    lab[..., 1] += chaud * 0.3 * w
+    lab[..., 2] += warmth * w
+    lab[..., 1] += warmth * 0.3 * w
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
@@ -65,7 +65,7 @@ def adjust(o, n, soften=(), tints=(), warmth=(), shadows=(), evenings=(), red=()
     soften     {n: (h, hColor)} denoising (`cv2.fastNlMeansDenoisingColored`)
     tints      {n: (b, g, r[, saturation])}
     warmth     {n: (k, gamma)}
-    shadows    {n: (lift, chaud)}
+    shadows    {n: (lift, warmth)}
     evenings   {n: strength} of `skin.evening`
     red        {n: k} of `reds`
     """

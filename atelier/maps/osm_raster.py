@@ -58,17 +58,17 @@ def outlines(element):
 def layer_of(t):
     """Return the map layer an OpenStreetMap object goes to, from its tags; None if it is not drawn.
 
-    Layers: bois (woods), champ (farmland), bati (built-up), glace (glacier), eau (water), riv (river), ruis (stream),
+    Layers: bois (woods), field (farmland), built (built-up), glace (glacier), water (water), riv (river), ruis (stream),
     route (road), piste (track), sent (trail), mais (house)."""
     k = (
-        "mais"
+        "house"
         if "building" in t
-        else {"river": "riv", "stream": "ruis"}.get(t.get("waterway"))
-        or {"wood": "bois", "glacier": "glace", "water": "eau"}.get(t.get("natural"))
-        or {"forest": "bois", "farmland": "champ", "residential": "bati"}.get(t.get("landuse"))
+        else {"river": "river", "stream": "stream"}.get(t.get("waterway"))
+        or {"wood": "wood", "glacier": "ice", "water": "water"}.get(t.get("natural"))
+        or {"forest": "wood", "farmland": "field", "residential": "built"}.get(t.get("landuse"))
     )
     if not k and "highway" in t:
-        k = {"path": "sent", "footway": "sent", "steps": "sent", "track": "piste"}.get(t["highway"], "route")
+        k = {"path": "trail", "footway": "trail", "steps": "trail", "track": "track"}.get(t["highway"], "road")
     return k
 
 

@@ -12,7 +12,7 @@ W, H = 320, 180
 
 @pytest.fixture(scope="module")
 def names(film):
-    return sorted(photos.FICH)[:8]
+    return sorted(photos.FILES)[:8]
 
 
 def near(a, b):
@@ -59,7 +59,7 @@ def test_folding_screen_unfolds_its_leaves(names):
 
 
 def test_turning_prism_shows_one_side_then_the_next(names):
-    v = turning_prism.TurningPrism(names[:3], pas=0.5, tous=2)
+    v = turning_prism.TurningPrism(names[:3], step=0.5, every=2)
     side = v.pan(0, 0.0, 90, 120)
     assert side.shape == (120, 90, 3) and near(side, filled(names[0], 90, 120)) < 3
     first, turning, second = v.image(0.3, 6.0, W, H), v.image(0.25 + 0.9, 6.0, W, H), v.image(0.25 + 1.3, 6.0, W, H)
@@ -69,7 +69,7 @@ def test_turning_prism_shows_one_side_then_the_next(names):
 
 
 def test_lidded_box_uncovers_its_photos_then_dives(names):
-    v = lidded_box.LiddedBox(names[:4], pas=0.5, plonge=0.6)
+    v = lidded_box.LiddedBox(names[:4], step=0.5, dive=0.6)
     closed, one, end = v.image(0.0, 8.0, W, H), v.image(0.10 + 0.5 + 0.46, 8.0, W, H), v.image(8.0, 8.0, W, H)
     assert closed.mean() < 60, "four dark lids"
     assert one[H // 4, W // 4].astype(int).sum() > 0 and near(one[: H // 2, : W // 2], closed[: H // 2, : W // 2]) > 15, "the first lid has slid away"
@@ -97,12 +97,12 @@ def test_grove_approach_ends_on_the_photo(names):
 
 
 def test_unrolled_band_is_laid_by_the_roller(names):
-    v = unrolled_band.UnrolledBand(names[:2], dur=2.0)
+    v = unrolled_band.UnrolledBand(names[:2], duration=2.0)
     band = v.band(tuple(names[:2]), W, H)
     assert band.dtype == np.float32 and band.shape[1] < W and band.shape[0] < H
     start, end = v.image(0.0, 6.0, W, H), v.image(5.0, 6.0, W, H)
     cloth = lambda o: (o[H // 2].astype(int).sum(1) > 330).mean()  # noqa: E731
     assert cloth(start) < 0.1 < 0.5 < cloth(end), "the dark table, then the band across it"
-    back = unrolled_band.UnrolledBand(names[:2], dur=2.0, sens=-1)
+    back = unrolled_band.UnrolledBand(names[:2], duration=2.0, direction=-1)
     half = back.image(1.0, 6.0, W, H)
     assert half[H // 2, W - W // 6].astype(int).sum() > half[H // 2, W // 6].astype(int).sum(), "from the right"

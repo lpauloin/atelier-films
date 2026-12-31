@@ -5,8 +5,8 @@
 
 MODULE: name of the montage, without ".py" (by default the one of `atelier --montage`, else story).
 
-A sequence is a folder `visuels/<name>/` of numbered frames (0001.jpg...), rendered for the preview; its
-version for the 4K film is `visuels/<name>_4k/`. For each shot that shows one, a line gives the time, the name,
+A sequence is a folder `visuals/<name>/` of numbered frames (0001.jpg...), rendered for the preview; its
+version for the 4K film is `visuals/<name>_4k/`. For each shot that shows one, a line gives the time, the name,
 the number of frames, and "full size N", or "!! FULL SIZE N" when the full-size version has fewer frames.
 The last line counts the sequences still to render at full size. Writes no file.
 
@@ -26,19 +26,19 @@ FULL_SIZE_SUFFIX = "_4k"
 
 
 def frame_count(name):
-    """Return the number of numbered frames in visuels/<name>/ (0 if the folder does not exist)."""
-    folder = f"{project.D}/visuels/{name}"
+    """Return the number of numbered frames in visuals/<name>/ (0 if the folder does not exist)."""
+    folder = f"{project.D}/visuals/{name}"
     return len([f for f in os.listdir(folder) if f[:4].isdigit()]) if os.path.isdir(folder) else 0
 
 
 def sequences(item, seen=None, depth=0):
-    """Return the sequence names (folders of visuels/) found in a view and in everything it holds."""
+    """Return the sequence names (folders of visuals/) found in a view and in everything it holds."""
     seen = set() if seen is None else seen
     if id(item) in seen or depth > MAX_DEPTH:
         return []
     seen.add(id(item))
     if isinstance(item, str):
-        return [item] if item and "/" not in item and os.path.isdir(f"{project.D}/visuels/{item}") else []
+        return [item] if item and "/" not in item and os.path.isdir(f"{project.D}/visuals/{item}") else []
     if isinstance(item, (list, tuple)):
         content = item
     elif isinstance(item, dict):
@@ -57,7 +57,7 @@ def main(argv=None):
     film = timeline.laid_out_montage(options.module)
     to_render = set()
     for shot in film.shots:
-        for name in dict.fromkeys(sequences(shot.vue)):
+        for name in dict.fromkeys(sequences(shot.view)):
             frames, full_size = frame_count(name), frame_count(name + FULL_SIZE_SUFFIX)
             if full_size < frames:
                 to_render.add(name)

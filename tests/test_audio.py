@@ -18,7 +18,7 @@ import pytest
 from atelier import demo
 from atelier.audio import mix, levels, rhythm, voices
 
-RHYTHM_KEYS = {"dur", "bpm", "temps", "mesures", "db", "grave", "force"}
+RHYTHM_KEYS = {"duration", "bpm", "beats", "bars", "db", "bass", "strength"}
 SHAKE = "crop=640:360:80+12*sin(n*1.9)+7*sin(n*0.7):80+9*sin(n*2.3)+5*sin(n*1.1)"  # a hand-held camera, for the ffmpeg crop filter
 
 
@@ -55,14 +55,14 @@ def clean(r):
 
 def film_folder(path, **music):
     """Make a minimal film folder at `path` with pieces of music {name: (seconds, bpm)}; return its path as text."""
-    os.makedirs(f"{path}/musique", exist_ok=True)
+    os.makedirs(f"{path}/music", exist_ok=True)
     for name, (seconds, bpm) in music.items():
-        demo.music(f"{path}/musique/{name}.wav", seconds, bpm, seed=len(name))
+        demo.music(f"{path}/music/{name}.wav", seconds, bpm, seed=len(name))
     return str(path)
 
 
 def rhythm_of(folder):
-    with open(f"{folder}/work/rythme.json") as f:
+    with open(f"{folder}/work/rhythm.json") as f:
         return json.load(f)
 
 
@@ -75,16 +75,16 @@ def test_rhythm_of_the_demo_film(film):
     assert list(R) == ["DEMO"]
     r = R["DEMO"]
     assert set(r) == RHYTHM_KEYS
-    assert r["dur"] == pytest.approx(40.0, abs=0.01)
+    assert r["duration"] == pytest.approx(40.0, abs=0.01)
     assert r["bpm"] == pytest.approx(120, abs=0.5)
-    beats, bars = np.array(r["temps"]), r["mesures"]
+    beats, bars = np.array(r["beats"]), r["bars"]
     assert 76 <= len(beats) <= 80 and 0 <= beats[0] < 0.5 and beats[-1] < 40
     assert np.allclose(np.diff(beats), 0.5, atol=0.03), "beats are half a second apart at 120 bpm"
-    assert any(bars == r["temps"][d::4] for d in range(4)), "a bar opens every fourth beat"
-    assert len(r["db"]) == len(r["grave"]) == len(bars) - 1
-    assert len(r["force"]) == len(beats)
-    assert all(-30 < v < 0 for v in r["db"]) and all(v > 0 for v in r["force"])
-    assert all(round(v, 3) == v for v in r["temps"]), "times are rounded to the millisecond"
+    assert any(bars == r["beats"][d::4] for d in range(4)), "a bar opens every fourth beat"
+    assert len(r["db"]) == len(r["bass"]) == len(bars) - 1
+    assert len(r["strength"]) == len(beats)
+    assert all(-30 < v < 0 for v in r["db"]) and all(v > 0 for v in r["strength"])
+    assert all(round(v, 3) == v for v in r["beats"]), "times are rounded to the millisecond"
 
 
 def test_rhythm_steps(tmp_path):
@@ -131,20 +131,20 @@ def test_tempos_json_is_obeyed(tmp_path, run):
     assert r.returncode == 0, r.stderr
     assert "bpm 100.0" in r.stdout and "bars" in r.stdout
     assert rhythm_of(folder)["DOUBLE"]["bpm"] == pytest.approx(100, abs=0.5)
-    with open(f"{folder}/musique/tempos.json", "w") as f:
+    with open(f"{folder}/music/tempos.json", "w") as f:
         json.dump({"DOU": [180, 220]}, f)
     assert run("--folder", folder, "rhythm").returncode == 0
     R = rhythm_of(folder)
     assert list(R) == ["DOUBLE", "OTHER"], "one entry per piece, in name order"
     assert R["DOUBLE"]["bpm"] == pytest.approx(200, abs=1)
     assert R["OTHER"]["bpm"] == pytest.approx(100, abs=0.5)
-    assert len(R["DOUBLE"]["temps"]) == pytest.approx(100, abs=4), "twice as many beats: 30 s at 200 bpm"
+    assert len(R["DOUBLE"]["beats"]) == pytest.approx(100, abs=4), "twice as many beats: 30 s at 200 bpm"
 
 
 def test_film_without_music_gets_a_silent_rhythm(tmp_path, run):
-    """no .wav in musique/: rythme.json holds S100, 100 bpm, and the tool says the film will be silent"""
+    """no .wav in music/: rhythm.json holds S100, 100 bpm, and the tool says the film will be silent"""
     folder = film_folder(tmp_path / "film")
-    open(f"{folder}/musique/song.mp3", "w").close()
+    open(f"{folder}/music/song.mp3", "w").close()
     r = run("--folder", folder, "rhythm")
     assert r.returncode == 0, r.stderr
     assert "silent rhythm S100" in r.stdout
@@ -152,8 +152,8 @@ def test_film_without_music_gets_a_silent_rhythm(tmp_path, run):
     R = rhythm_of(folder)
     assert R == rhythm.silent_rhythm() and list(R) == ["S100"]
     s = R["S100"]
-    assert set(s) == {"dur", "bpm", "temps", "mesures"} and s["bpm"] == 100
-    assert len(s["temps"]) == 3000 and s["temps"][:3] == [0.0, 0.6, 1.2] and s["mesures"][:2] == [0.0, 2.4]
+    assert set(s) == {"duration", "bpm", "beats", "bars"} and s["bpm"] == 100
+    assert len(s["beats"]) == 3000 and s["beats"][:3] == [0.0, 0.6, 1.2] and s["bars"][:2] == [0.0, 2.4]
 
 
 def test_rhythm_user_errors(tmp_path, run, env):
@@ -161,13 +161,13 @@ def test_rhythm_user_errors(tmp_path, run, env):
     empty = tmp_path / "empty"
     empty.mkdir()
     assert "is not a film folder" in clean(run("--folder", str(empty), "rhythm"))
-    assert not os.path.exists(empty / "work" / "rythme.json"), "no rhythm is written in a folder that is not a film"
+    assert not os.path.exists(empty / "work" / "rhythm.json"), "no rhythm is written in a folder that is not a film"
 
     bad = film_folder(tmp_path / "bad")
-    with open(f"{bad}/musique/NOISE.wav", "wb") as f:
+    with open(f"{bad}/music/NOISE.wav", "wb") as f:
         f.write(b"this is not a sound file")
     assert "unreadable sound" in clean(run("--folder", bad, "rhythm"))
-    assert not os.path.exists(f"{bad}/work/rythme.json")
+    assert not os.path.exists(f"{bad}/work/rhythm.json")
 
     short = film_folder(tmp_path / "short", BLIP=(1, 120))
     assert "too short" in clean(run("--folder", short, "rhythm"))
@@ -217,7 +217,7 @@ def film_sound(film, run):
     """the sound of the montage alone, built by `atelier loudness` -> (file, what the tool printed)"""
     r = run("loudness")
     assert r.returncode == 0, r.stderr
-    return f"{film}/work/essai.m4a", r.stdout
+    return f"{film}/work/trial.m4a", r.stdout
 
 
 @pytest.fixture(scope="session")
@@ -241,7 +241,7 @@ def loudness_lines(text):
 
 
 def test_loudness_builds_and_measures_the_sound(film, film_sound):
-    """without an argument: work/essai.m4a is written and each chapter gets a line with its loudness"""
+    """without an argument: work/trial.m4a is written and each chapter gets a line with its loudness"""
     path, printed = film_sound
     assert streams(path) == ["audio"]
     lines = loudness_lines(printed)
@@ -316,15 +316,15 @@ def test_loudness_of_the_preview(preview, film_sound, run):
 def test_envelope_and_db():
     """the music goes down 0.6 s before a voice and comes back 1.2 s after; close voices keep it down"""
     sr = mix.SR
-    one = mix.envelope([dict(t=2.0, dur=1.0, baisse=13)], 6 * sr)
+    one = mix.envelope([dict(t=2.0, duration=1.0, ducking=13)], 6 * sr)
     assert len(one) == 6 * sr
     assert one[int(1.3 * sr)] == 0 and one[int(4.3 * sr)] == 0, "untouched away from the voice"
     assert 0 < one[int(1.7 * sr)] < 13 and 0 < one[int(3.6 * sr)] < 13, "on its way down, then up"
     assert one[int(2.0 * sr) : int(3.0 * sr)].min() == pytest.approx(13, abs=0.05), "fully down under the voice"
     assert np.abs(np.diff(one)).max() < 0.01, "no jolt"
-    two = mix.envelope([dict(t=5.0, dur=1.0), dict(t=2.0, dur=1.0)], 9 * sr)
+    two = mix.envelope([dict(t=5.0, duration=1.0), dict(t=2.0, duration=1.0)], 9 * sr)
     assert two[int(4.0 * sr)] == pytest.approx(13, abs=0.05), "13 dB by default, kept down between two voices 2 s apart"
-    far = mix.envelope([dict(t=1.0, dur=1.0), dict(t=6.0, dur=1.0)], 9 * sr)
+    far = mix.envelope([dict(t=1.0, duration=1.0), dict(t=6.0, duration=1.0)], 9 * sr)
     assert far[int(4.0 * sr)] == 0, "the music comes back between two voices 4 s apart"
     assert mix.db(np.full(1000, 0.5, np.float32)) == pytest.approx(-6.02, abs=0.01)
 
@@ -343,13 +343,13 @@ def test_music_of_the_chapters(film):
 
 @pytest.fixture(scope="module")
 def voice(tmp_path_factory):
-    """a 3 s voice (a 330 Hz tone), and the voix.json that places it 6 s into the film -> (folder, list, sound)"""
+    """a 3 s voice (a 330 Hz tone), and the voices.json that places it 6 s into the film -> (folder, list, sound)"""
     d = tmp_path_factory.mktemp("voice")
     sound = str(d / "voice.wav")
     ffmpeg("-f", "lavfi", "-i", "sine=frequency=330:duration=3", "-ac", "2", "-ar", "48000", sound)
-    with open(d / "voix.json", "w") as f:
-        json.dump([{"son": sound, "t": 6.0, "baisse": 13, "gain": 6}], f)
-    return d, str(d / "voix.json"), sound
+    with open(d / "voices.json", "w") as f:
+        json.dump([{"sound": sound, "t": 6.0, "ducking": 13, "gain": 6}], f)
+    return d, str(d / "voices.json"), sound
 
 
 def check_remix(r, output, film):
@@ -359,7 +359,7 @@ def check_remix(r, output, film):
     assert re.match(r"0:06\.0 voice\.wav 3\.0 s, voice above the music: -?\d+ dB$", line), line
     assert re.match(r"written: .* \(music and voices, \d+\.\d s\)$", written), written
     assert streams(output) == ["video", "audio"]
-    raw = f"{film}/work/mixage/{os.path.splitext(os.path.basename(output))[0]}.wav"
+    raw = f"{film}/work/mix/{os.path.splitext(os.path.basename(output))[0]}.wav"
     assert os.path.isfile(raw)
     for sound in (raw, output):
         x = decode(sound)
@@ -397,13 +397,13 @@ def test_remix_user_errors(film, voice, run, tmp_path):
     ffmpeg("-f", "lavfi", "-i", "testsrc2=size=160x90:rate=10:duration=2", "-c:v", "mpeg4", silent)
     out = str(tmp_path / "out.mp4")
     assert "film to remix not found" in clean(run("mix", "nothing.mp4", out, voices))
-    if not os.path.exists(f"{film}/work/voix.json"):
-        assert "atelier voices" in clean(run("mix", silent, out)), "the default list is work/voix.json, made by `atelier voices`"
+    if not os.path.exists(f"{film}/work/voices.json"):
+        assert "atelier voices" in clean(run("mix", silent, out)), "the default list is work/voices.json, made by `atelier voices`"
     assert "must be another file" in clean(run("mix", silent, silent, voices))
     assert "montage not found: nowhere.py" in clean(run("mix", silent, out, voices, "nowhere"))
     late = str(tmp_path / "late.json")
     with open(late, "w") as f:
-        json.dump([{"son": sound, "t": 500.0}], f)
+        json.dump([{"sound": sound, "t": 500.0}], f)
     assert "after the end of the film" in clean(run("mix", silent, out, late))
     with open(late, "w") as f:
         json.dump([{"t": 1.0}], f)
@@ -416,21 +416,21 @@ def test_remix_user_errors(film, voice, run, tmp_path):
 SPEECH = "TEST_speech.mp4"
 VOICE_MONTAGE = '''"""test montage for `atelier voices`: three marked sounds, one per treatment"""
 from atelier.core.montage import Chapter, P
-from atelier.themes import thread_bricks as fil_briques
+from atelier.themes import thread_bricks
 
 
 def film():
     v = "TEST_speech.mp4"
-    shots = [P(None, 8), fil_briques.son(P(None, 8), "discours d'essai", v, 0.5, 3.0), fil_briques.son(P(None, 8), "piano d'essai", v, 0.0, 2.0, 0.5)]
-    return [Chapter("Voices", "DEMO", 0, shots + [fil_briques.son(P(None, 8), "ambiance d'essai", v, 1.0, 2.5)])]
+    shots = [P(None, 8), thread_bricks.mark_sound(P(None, 8), "discours d'essai", v, 0.5, 3.0), thread_bricks.mark_sound(P(None, 8), "piano d'essai", v, 0.0, 2.0, 0.5)]
+    return [Chapter("Voices", "DEMO", 0, shots + [thread_bricks.mark_sound(P(None, 8), "ambiance d'essai", v, 1.0, 2.5)])]
 '''
 
 
 @pytest.fixture(scope="module")
 def speech(film, tmp_path_factory):
-    """a 4 s hand-held video with a 220 Hz tone in originaux/, and a montage that marks three sounds in it; removed afterwards"""
+    """a 4 s hand-held video with a 220 Hz tone in originals/, and a montage that marks three sounds in it; removed afterwards"""
     d = tmp_path_factory.mktemp("speech")
-    still, video, montage = str(d / "still.png"), f"{film}/originaux/{SPEECH}", f"{film}/voices_test_montage.py"
+    still, video, montage = str(d / "still.png"), f"{film}/originals/{SPEECH}", f"{film}/voices_test_montage.py"
     ffmpeg("-f", "lavfi", "-i", "testsrc2=size=800x520:rate=30", "-frames:v", "1", still)
     ffmpeg(
         "-loop",
@@ -458,10 +458,10 @@ def speech(film, tmp_path_factory):
     with open(montage, "w") as f:
         f.write(VOICE_MONTAGE)
     yield video
-    for f in (video, montage, f"{film}/work/voix.json"):
+    for f in (video, montage, f"{film}/work/voices.json"):
         if os.path.exists(f):
             os.remove(f)
-    shutil.rmtree(f"{film}/work/voix", ignore_errors=True)
+    shutil.rmtree(f"{film}/work/voices", ignore_errors=True)
 
 
 def test_treatment():
@@ -473,26 +473,26 @@ def test_treatment():
 
 
 def test_voices_of_a_montage(film, speech, run):
-    """`atelier voices montage`: one cleaned WAV per marked sound, and work/voix.json ready for the remix"""
+    """`atelier voices montage`: one cleaned WAV per marked sound, and work/voices.json ready for the remix"""
     r = run("voices", "voices_test_montage")
     assert r.returncode == 0, r.stderr
     lines = r.stdout.strip().splitlines()
-    assert len(lines) == 4 and lines[-1] == "3 sounds -> work/voix.json"
+    assert len(lines) == 4 and lines[-1] == "3 sounds -> work/voices.json"
     assert re.match(r"0:\d\d\.\d\d discours d'essai 3\.0 s, -?\d+\.\d -> -15\.5 LUFS$", lines[0]), lines[0]
     assert lines[1].endswith("-> -15 LUFS") and lines[2].endswith("-> -24 LUFS")
-    with open(f"{film}/work/voix.json") as f:
+    with open(f"{film}/work/voices.json") as f:
         V = json.load(f)
-    assert [set(v) for v in V] == [{"son", "t", "baisse", "quoi", "src", "a", "d"}] * 3
-    assert [v["son"] for v in V] == ["work/voix/00.wav", "work/voix/01.wav", "work/voix/02.wav"]
-    assert [v["baisse"] for v in V] == [14, 0, 4]
+    assert [set(v) for v in V] == [{"sound", "t", "ducking", "what", "src", "a", "d"}] * 3
+    assert [v["sound"] for v in V] == ["work/voices/00.wav", "work/voices/01.wav", "work/voices/02.wav"]
+    assert [v["ducking"] for v in V] == [14, 0, 4]
     assert [(v["src"], v["a"], v["d"]) for v in V] == [(SPEECH, 0.5, 3.0), (SPEECH, 0.0, 2.0), (SPEECH, 1.0, 2.5)]
     assert V[0]["t"] < V[1]["t"] < V[2]["t"] and V[0]["t"] == pytest.approx(4, abs=0.3), "the second shot starts after 8 beats at 120 bpm"
     for v in V:
-        with wave.open(f"{film}/{v['son']}") as w:
+        with wave.open(f"{film}/{v['sound']}") as w:
             assert (w.getframerate(), w.getnchannels()) == (48000, 2)
             assert w.getnframes() / 48000 == pytest.approx(v["d"], abs=0.05)
-        assert tone(decode(f"{film}/{v['son']}"), 220) > 0.5, "the tone of the video is in the extracted sound"
-    loud, soft = (decode(f"{film}/{V[i]['son']}") for i in (0, 2))
+        assert tone(decode(f"{film}/{v['sound']}"), 220) > 0.5, "the tone of the video is in the extracted sound"
+    loud, soft = (decode(f"{film}/{V[i]['sound']}") for i in (0, 2))
     assert mix.db(loud) - mix.db(soft) == pytest.approx(8.5, abs=2), "a voice at -15.5 LUFS, an ambience at -24"
 
 
@@ -512,7 +512,7 @@ def test_lip_sync(film, speech, run, tmp_path):
     """a film that shows the source at the right instant has an offset of 0; shifted by 0.2 s, the offset is found"""
     voices = str(tmp_path / "sync.json")
     with open(voices, "w") as f:
-        json.dump([{"quoi": "speech", "t": 1.0, "src": SPEECH, "a": 0.0, "d": 4.0}], f)
+        json.dump([{"what": "speech", "t": 1.0, "src": SPEECH, "a": 0.0, "d": 4.0}], f)
     for delay, expected in ((1.0, 0.0), (1.2, 0.2)):
         shown = str(tmp_path / f"film_{delay}.mp4")  # the source, after `delay` seconds of its first image
         ffmpeg("-i", speech, "-vf", f"tpad=start_duration={delay}:start_mode=clone", "-an", "-c:v", "mpeg4", "-q:v", "3", shown)
@@ -532,7 +532,7 @@ def test_lip_sync_user_errors(film, speech, run, tmp_path):
     assert "film to check not found" in clean(run("lipsync", "nothing.mp4"))
     assert "list of sounds not found" in clean(run("lipsync", speech, voices))
     with open(voices, "w") as f:
-        json.dump([{"son": "x.wav", "t": 1.0}], f)
+        json.dump([{"sound": "x.wav", "t": 1.0}], f)
     assert "lacks src, a, d" in clean(run("lipsync", speech, voices))
     with open(voices, "w") as f:
         json.dump([{"t": 1.0, "src": "TEST_absent.mp4", "a": 0, "d": 3}], f)

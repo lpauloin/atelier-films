@@ -19,8 +19,8 @@ The exit code is 0 if the files have exactly the expected number of frames (leng
 
 Resuming: the film is rendered in segments of 120 frames, `work/seg4k/f000.mp4`, `f001.mp4`… (one folder per size:
 `work/seg720p` for a trial). If it is interrupted, run the same command again: complete segments are kept. If the
-montage, a module of the atelier, the rhythm or a file of `visuels/` has changed since, the fingerprint kept in
-`empreinte.txt` no longer matches and everything is rendered again, so that two montages are never mixed. To render
+montage, a module of the atelier, the rhythm or a file of `visuals/` has changed since, the fingerprint kept in
+`fingerprint.txt` no longer matches and everything is rendered again, so that two montages are never mixed. To render
 only a few segments again after a small correction: `atelier patch`.
 
 Prefer it to `atelier 4k` for a long film or heavy views. `atelier final` runs it through the queue and keeps the
@@ -170,15 +170,15 @@ def code_files(module):
 
 def fingerprint(module=None):
     """the fingerprint of everything that makes the image: the code (see `code_files`), the rhythm of the music, and the
-    name, size and date of every file of visuels/. To be computed once the montage is loaded"""
-    rhythm = project.D + "/work/rythme.json"
+    name, size and date of every file of visuals/. To be computed once the montage is loaded"""
+    rhythm = project.D + "/work/rhythm.json"
     if not os.path.exists(rhythm):
         raise SystemExit(f"the rhythm of the music is missing ({rhythm}): run `atelier rhythm` in the film folder")
     h = hashlib.md5()
     for f in sorted(code_files(module or project.MONTAGE) | {rhythm}):
         with open(f, "rb") as content:
             h.update(content.read())
-    for f in sorted(glob.glob(project.D + "/visuels/**/*", recursive=True)):
+    for f in sorted(glob.glob(project.D + "/visuals/**/*", recursive=True)):
         s = os.stat(f)
         h.update(f"{f}{s.st_size}{int(s.st_mtime)}".encode())
     return h.hexdigest()
@@ -187,7 +187,7 @@ def fingerprint(module=None):
 def keep_or_clear(folder, module):
     """compares the fingerprint of the montage with the one of the segments of the folder; if it has changed, deletes the segments. Returns true if they are kept"""
     os.makedirs(folder, exist_ok=True)
-    file = folder + "/empreinte.txt"
+    file = folder + "/fingerprint.txt"
     e = fingerprint(module)
     if os.path.exists(file):
         with open(file) as kept:
@@ -273,11 +273,11 @@ def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True
             raise
 
     sound = None
-    if any(os.path.exists(f"{project.D}/musique/{s[0]}.wav") for s in sounds):
-        sound = folder + "/son.m4a"
+    if any(os.path.exists(f"{project.D}/music/{s[0]}.wav") for s in sounds):
+        sound = folder + "/sound.m4a"
         montage.mix_audio(sounds, length, sound, shots)
     else:
-        print("no music in musique/: silent film")
+        print("no music in music/: silent film")
     film = assemble([s[8] for s in plan], folder, film_file(name, w, h), sound)
     written = [film]
     if copy_1080p and h > 1080:

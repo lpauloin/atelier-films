@@ -8,9 +8,9 @@
 A subject is whole when it touches no edge and covers more than 3 % of the photo: it can then be lifted
 off its background without showing a cut.
 
-Reads work/masques/*.png (made by `atelier matte`).
-Writes work/entier.json: {name: {"part": share of the photo covered, from 0 to 1, "coupe": [edges touched,
-among "haut" (top), "bas" (bottom), "gauche" (left), "droite" (right)]}}.
+Reads work/masks/*.png (made by `atelier matte`).
+Writes work/whole.json: {name: {"part": share of the photo covered, from 0 to 1, "coupe": [edges touched,
+among "top" (top), "bas" (bottom), "gauche" (left), "right" (right)]}}.
 """
 
 import argparse
@@ -35,25 +35,25 @@ def measure(path):
     if m is None:
         raise SystemExit(f"unreadable mask: {path}")
     m = m > LEVEL
-    edges = (("haut", m[:2], 0), ("bas", m[-2:], 0), ("gauche", m[:, :2], 1), ("droite", m[:, -2:], 1))  # the names are those written in entier.json
+    edges = (("top", m[:2], 0), ("bottom", m[-2:], 0), ("left", m[:, :2], 1), ("right", m[:, -2:], 1))  # the names are those written in whole.json
     return round(float(m.mean()), 3), [name for name, strip, axis in edges if strip.any(axis).mean() > EDGE_TOUCHED]
 
 
 def measure_all(prefix=""):
-    """Measure every mask of work/masques whose name starts with `prefix`; return {name without the prefix: {"part", "coupe"}}."""
+    """Measure every mask of work/masks whose name starts with `prefix`; return {name without the prefix: {"part", "coupe"}}."""
 
     def one(path):
         share, cut = measure(path)
-        return os.path.basename(path)[len(prefix) : -4], dict(part=share, coupe=cut)
+        return os.path.basename(path)[len(prefix) : -4], dict(part=share, cut=cut)
 
-    files = sorted(glob.glob(f"{glob.escape(project.D)}/work/masques/{glob.escape(prefix)}*.png"))
+    files = sorted(glob.glob(f"{glob.escape(project.D)}/work/masks/{glob.escape(prefix)}*.png"))
     with ThreadPoolExecutor(8) as ex:
         return dict(ex.map(one, files))
 
 
 def whole(measures):
     """Return the names of the whole subjects: no edge touched, more than 3 % of the photo."""
-    return [n for n, r in measures.items() if not r["coupe"] and r["part"] > SMALLEST_SHARE]
+    return [n for n, r in measures.items() if not r["cut"] and r["part"] > SMALLEST_SHARE]
 
 
 def main(argv=None):
@@ -62,8 +62,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     R = measure_all(a.prefix)
     if not R:
-        raise SystemExit(f"no mask {a.prefix}*.png in {project.D}/work/masques: run `atelier matte` first (or `atelier cutout_fine NAME...`)")
-    contact.write_json("entier.json", R)
+        raise SystemExit(f"no mask {a.prefix}*.png in {project.D}/work/masks: run `atelier matte` first (or `atelier cutout_fine NAME...`)")
+    contact.write_json("whole_subject.json", R)
     e = whole(R)
     print(f"{len(R)} masks; {len(e)} whole subjects:", " ".join(e))
     return 0

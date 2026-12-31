@@ -18,8 +18,8 @@ class DiveThrough(LookHooks):
     any size; its centre in fractions of the photo).
     """
 
-    def __init__(s, nr, nd, ancre=None, depart=0.20, pas=None, halo=0.30):
-        s.nr, s.nd, s.ancre, s.depart, s.halo = nr, nd, ancre, depart, halo
+    def __init__(s, nr, nd, anchor=None, departure=0.20, step=None, halo=0.30):
+        s.nr, s.nd, s.anchor, s.departure, s.halo = nr, nd, anchor, departure, halo
         s.n = nd
         s._c = {}
 
@@ -43,12 +43,12 @@ class DiveThrough(LookHooks):
             s._c = {(W, H): (a, m, M0, np.array(ctr, np.float32), Zf)}
         return s._c[(W, H)]
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a, m, M0, c, Zf = s._prep(W, H)
         h, w = a.shape[:2]
         u = min(1.0, t / max(d, 0.1))
-        al = smooth((u - s.depart * 0.35) / (s.depart * 0.65))
-        e = min(1.0, max(0.0, (u - s.depart) / (0.94 - s.depart)))
+        al = smooth((u - s.departure * 0.35) / (s.departure * 0.65))
+        e = min(1.0, max(0.0, (u - s.departure) / (0.94 - s.departure)))
         e = e**2.2 * (3 - 2 * e)
         ctr = np.array([W / 2, H / 2], np.float32)
 
@@ -59,7 +59,7 @@ class DiveThrough(LookHooks):
             A[1, 2] = min(0.0, max(H - A[1, 1] * h, A[1, 2]))
             return A[:2].astype(np.float32)
 
-        z = math.exp(math.log(Zf) * e) * (1 + 0.03 * min(1.0, u / max(0.01, s.depart)))
+        z = math.exp(math.log(Zf) * e) * (1 + 0.03 * min(1.0, u / max(0.01, s.departure)))
         fl = cv2.INTER_AREA if z * M0[0, 0] < 0.6 else cv2.INTER_LINEAR
         rw = cv2.warpAffine(a, M(z), (W, H), flags=fl).astype(np.float32)
         mw = cv2.warpAffine(m, M(z), (W, H), flags=cv2.INTER_LINEAR)
@@ -70,7 +70,7 @@ class DiveThrough(LookHooks):
             rw /= 5
         if e >= 1:
             mw[:] = 1.0
-        dd = s.crop(s.nd, W, H, 1.0 + 0.16 * (1 - e) ** 1.5, s.ancre, "Passage").astype(np.float32)
+        dd = s.crop(s.nd, W, H, 1.0 + 0.16 * (1 - e) ** 1.5, s.anchor, "Passage").astype(np.float32)
         k = (mw * al)[..., None]
         hal = cv2.GaussianBlur(mw, (0, 0), H / 30) * (1 - mw) * al
         rw = rw * (1.0 - 0.30 * e) + dd.mean((0, 1)) * s.halo * hal[..., None]

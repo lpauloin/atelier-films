@@ -1,13 +1,11 @@
 """Views with real depth: an illustration whose foreground comes forward, a model railway in true layers.
 
-    Visual(n, horizon, sens, force)                    visuels/<n>_4k.jpg: the ground moves faster than the horizon
-    Diorama(h, decor, sens, force, cy, file, voie)     work/decor/<h>...: scenery at the back, train in front
+    Visual(n, horizon, direction, force)                    visuals/<n>_4k.jpg: the ground moves faster than the horizon
+    Diorama(h, decor, direction, strength, cy, scroll_speed, track)     work/backdrop/<h>...: scenery at the back, train in front
 
 Diorama reads the files `atelier tool backdrop` writes (the photo, the mask of the train, a scenery with its key).
-With `file` the camera follows the train: the train stays sharp, the ground and the scenery rush by; with `voie` a
-track rendered in Blender (blender/voie) scrolls under the wheels, tinted like the real ground.
-
-Former French name, still valid: Visuel (Visual).
+With `scroll_speed` the camera follows the train: the train stays sharp, the ground and the scenery rush by; with `track` a
+track rendered in Blender (blender/track) scrolls under the wheels, tinted like the real ground.
 """
 
 import functools
@@ -21,67 +19,65 @@ from atelier.core.blends import overlay
 
 
 class Visual:
-    """Transition illustration (visuels/<n>_4k.jpg): the foreground moves forward faster than the horizon (continuous depth, no hole)."""
+    """Transition illustration (visuals/<n>_4k.jpg): the foreground moves forward faster than the horizon (continuous depth, no hole)."""
 
-    nom_cle = "Visuel"
+    def __init__(s, n, horizon=0.62, direction="forward", strength=1.0):
+        s.n, s.h, s.direction, s.strength = n, horizon, direction, strength
 
-    def __init__(s, n, horizon=0.62, sens="avant", force=1.0):
-        s.n, s.h, s.sens, s.force = n, horizon, sens, force
-
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a = _visual(s.n)
         h, w = a.shape[:2]
         u = t / max(d, 0.1)
-        k = s.force
-        u = 1 - u if s.sens == "arriere" else u
+        k = s.strength
+        u = 1 - u if s.direction == "back" else u
         Y = np.linspace(0, 1, 91, dtype=np.float32)[:, None]
         X = np.linspace(0, 1, 161, dtype=np.float32)[None]
         p = np.clip((Y - s.h) / (1 - s.h), 0, 1) ** 1.3  # nearness: 0 at the horizon, 1 at our feet
         z = 1.03 + k * u * (0.035 + 0.20 * p)
-        dx = {"gauche": 1, "droite": -1}.get(s.sens, 0) * (u - 0.5) * k * (0.02 + 0.10 * p)
-        z = z + (0.09 * k if s.sens in ("gauche", "droite") else 0)
+        dx = {"left": 1, "right": -1}.get(s.direction, 0) * (u - 0.5) * k * (0.02 + 0.10 * p)
+        z = z + (0.09 * k if s.direction in ("left", "right") else 0)
         mx = np.clip(0.5 + (X - 0.5) / z + dx / z, 0, 1) * (w - 1)
         my = np.broadcast_to(np.clip(s.h + (Y - s.h) / (1.03 + k * u * (0.035 + 0.10 * p)), 0, 1) * (h - 1), mx.shape)
         mx, my = (cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) for m in (mx, my))
         o = cv2.remap(a, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        return dessous(o, None) if dessous else o
+        return under(o, None) if under else o
 
 
 @functools.lru_cache(3)
 def _visual(n):
-    return cv2.imread(f"{settings.D}/visuels/{n}_4k.jpg")
+    return cv2.imread(f"{settings.D}/visuals/{n}_4k.jpg")
 
 
 class Diorama:
     """Photo in true layers: scenery at the back, model railway + train in front. No area is reinvented.
-    file = scrolling speed (screens/s, sign = direction): the train stays sharp, the ground and the scenery rush by as if the camera followed it"""
+    scroll_speed = scrolling speed (screens/s, sign = direction): the train stays sharp, the ground and the scenery rush by as if the camera followed it"""
 
-    def __init__(s, h, decor, sens="avant", force=1.0, cy=None, file=0.0, voie=0.0):
-        s.h, s.decor, s.sens, s.force, s.cy, s.file, s.voie = (
+    def __init__(s, h, decor, direction="forward", strength=1.0, cy=None, scroll_speed=0.0, track=0.0):
+        s.h, s.decor, s.direction, s.strength, s.cy, s.scroll_speed, s.track = (
             h,
             decor,
-            sens,
-            force,
+            direction,
+            strength,
             cy,
-            file,
-            voie,
-        )  # voie = meters seen across the width: a 3D track (Blender) that scrolls under the train
+            scroll_speed,
+            track,
+        )  # track = meters seen across the width: a 3D track (Blender) that scrolls under the train
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         fg, K, bg, (ax, ay), tm, ground, (ang, foot, d_near, gauge) = _diorama(s.h, s.decor, W, H, s.cy)
         h, w = fg.shape[:2]
         u = min(1.0, t / max(d, 0.1))
         q = u + 0.08 * math.sin(math.pi * u) * (1 - u)
-        k = s.force
-        if s.sens == "arriere":
+        k = s.strength
+        if s.direction == "back":
             q = 1 - q
-        zf = 1.0 + (0.075 * k * q if s.sens in ("avant", "arriere") else 0.045)
-        zb = 1.0 + (0.022 * k * q if s.sens in ("avant", "arriere") else 0.012)
-        lat = {"droite": 1, "gauche": -1}.get(s.sens, 0) * (0.5 - q) * 0.055 * k
-        ver = {"haut": 1, "bas": -1}.get(s.sens, 0) * (0.5 - q) * 0.04 * k
+        zf = 1.0 + (0.075 * k * q if s.direction in ("forward", "back") else 0.045)
+        zb = 1.0 + (0.022 * k * q if s.direction in ("forward", "back") else 0.012)
+        lat = {"right": 1, "left": -1}.get(s.direction, 0) * (0.5 - q) * 0.055 * k
+        ver = {"up": 1, "down": -1}.get(s.direction, 0) * (0.5 - q) * 0.04 * k
         e = W / w
 
         def M(z, dx, dy, ww, hh):
@@ -89,22 +85,22 @@ class Diorama:
             X, Y = ax * W, ay * H
             return np.float32([[S, 0, X - S * (ax * w + (ww - w) / 2) + dx * W], [0, S, Y - S * (ay * h + (hh - h) / 2) + dy * H]])
 
-        if s.file:
-            v = s.file * min(1.0, 0.5 + t / 2.0)
+        if s.scroll_speed:
+            v = s.scroll_speed * min(1.0, 0.5 + t / 2.0)
             A = M(zf, lat, ver, w, h)
             kb = int(abs(v) * W * 0.16) | 1
 
             def scenery():
                 """the scenery scrolling behind the train, slower than the ground, with what is drawn under the subject"""
                 bw = bg.shape[1]
-                b3 = np.roll(np.hstack([bg, bg[:, ::-1]]), -int(s.file * t * bw * 0.35) % (2 * bw), 1)[:, :bw]
+                b3 = np.roll(np.hstack([bg, bg[:, ::-1]]), -int(s.scroll_speed * t * bw * 0.35) % (2 * bw), 1)[:, :bw]
                 b = cv2.blur(
                     cv2.warpAffine(b3, M(zb, lat * 0.3, ver * 0.3, bw, bg.shape[0]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE),
                     (kb // 2 | 1, 1),
                 )
-                return dessous(b, None) if dessous else b
+                return under(b, None) if under else b
 
-            dx = int(s.file * t * w) % (2 * w)
+            dx = int(s.scroll_speed * t * w) % (2 * w)
             g0 = np.roll(ground, -dx, 1)[:, :w]
             g0 = cv2.blur(
                 cv2.blur(g0, (max(int(abs(v) * w * 0.16), int(w * 0.14)) | 1, 1)), (int(w * 0.05) | 1, 1)
@@ -115,15 +111,15 @@ class Diorama:
             )  # then it is put back at its real angle: the rails stay continuous lines
             al = cv2.warpAffine(tm, A, (W, H), flags=cv2.INTER_LINEAR)
             train = cv2.warpAffine(fg, A, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-            if s.voie and bg is not None:  # 3D track: scenery -> scrolling track -> shadow -> train
+            if s.track and bg is not None:  # 3D track: scenery -> scrolling track -> shadow -> train
                 me, tint = _track_meta(s.h, s.decor, W, H, s.cy)
-                i = int(abs(s.file) * s.voie / (me["pas"] * settings.FPS) * t * settings.FPS) % me["n"]
-                pl = _track_frame(i if s.file > 0 else me["n"] - 1 - i)
-                e2 = w / (s.voie * me["pxm"])
+                i = int(abs(s.scroll_speed) * s.track / (me["step"] * settings.FPS) * t * settings.FPS) % me["n"]
+                pl = _track_frame(i if s.scroll_speed > 0 else me["n"] - 1 - i)
+                e2 = w / (s.track * me["pxm"])
                 th = math.radians(ang)
                 pl = np.hstack([pl[:, ::-1], pl, pl[:, ::-1]])
                 X0 = me["W"] * 1.5
-                sy = float(np.clip(gauge / (me["ecart"] * e2), 0.7, 1.6)) if gauge > 0 else 1.0  # gauge of the 3D track = real gauge measured on the photo
+                sy = float(np.clip(gauge / (me["gauge"] * e2), 0.7, 1.6)) if gauge > 0 else 1.0  # gauge of the 3D track = real gauge measured on the photo
                 ct, st = math.cos(th), math.sin(th)
                 px_, py_ = foot[0] - st * d_near, foot[1] + ct * d_near  # point of the near rail, under the wheels
                 P3 = np.float32(
@@ -154,7 +150,7 @@ class Diorama:
                 return overlay(o, train, al)
             o = overlay(g, train, al)
             if bg is None:
-                return dessous(o, None) if dessous else o
+                return under(o, None) if under else o
             b = scenery()
             kk = cv2.blur(cv2.warpAffine(K, A, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), (kb // 2 | 1, 1))
             kk = cv2.multiply(kk, cv2.bitwise_not(al), scale=1 / 255)
@@ -162,10 +158,10 @@ class Diorama:
         A = M(zf, lat, ver, w, h)
         o = cv2.warpAffine(fg, A, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         if bg is None:
-            return dessous(o, None) if dessous else o
+            return under(o, None) if under else o
         b = cv2.warpAffine(bg, M(zb, lat * 0.3, ver * 0.3, bg.shape[1], bg.shape[0]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        if dessous:
-            b = dessous(b, None)
+        if under:
+            b = under(b, None)
         kk = cv2.warpAffine(K, A, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         return overlay(b, o, cv2.bitwise_not(kk))
 
@@ -177,8 +173,8 @@ def _diorama(h, decor, W, H, cy):
     -> cropped foreground, key, background, anchor, mask of the train, ground without the train, and the track (angle, foot point, distance to the
     near rail, gauge).
     """
-    B = f"{settings.D}/work/decor/{h}"
-    fg = cv2.imread(f"{B}_{decor}_fg.jpg" if decor else f"{B}_brut.jpg")
+    B = f"{settings.D}/work/backdrop/{h}"
+    fg = cv2.imread(f"{B}_{decor}_fg.jpg" if decor else f"{B}_raw.jpg")
     m = cv2.imread(f"{B}_m.png", 0)
     hh, ww = fg.shape[:2]
     ch = int(ww * H / W)
@@ -253,7 +249,7 @@ def _diorama(h, decor, W, H, cy):
 
 @functools.lru_cache(40)
 def _track_frame(i):
-    return cv2.imread(f"{settings.D}/blender/voie/{i + 1:04d}.png", cv2.IMREAD_UNCHANGED)
+    return cv2.imread(f"{settings.D}/blender/track/{i + 1:04d}.png", cv2.IMREAD_UNCHANGED)
 
 
 @functools.lru_cache(8)
@@ -261,8 +257,8 @@ def _track_meta(h, decor, W, H, cy):
     """Metadata of the 3D track + the tint that matches it to the real ground of the photo (same light, same color)."""
     import json, glob
 
-    me = json.load(open(f"{settings.D}/blender/voie/meta.json"))
-    me["n"] = len(glob.glob(f"{settings.D}/blender/voie/[0-9]*.png"))
+    me = json.load(open(f"{settings.D}/blender/track/meta.json"))
+    me["n"] = len(glob.glob(f"{settings.D}/blender/track/[0-9]*.png"))
     fg, K, bg, an, tm, ground, (ang, foot, d_near, gauge) = _diorama(h, decor, W, H, cy)
     hh, ww = fg.shape[:2]
     yy = np.arange(hh)[:, None]

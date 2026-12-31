@@ -22,12 +22,21 @@ BY_COUNT = {2: "2", 3: "3g", 4: "4"}  # the grid taken when none is named
 class SplitScreen:
     """Split screen: 2 to 4 photos arrive one after the other, each framed on its subject, over the blurred last photo.
 
-    ns = the photos; grille = key of GRIDS; pas, tous, fond are kept for the montages that give them (the panels are
+    ns = the photos; grille = key of GRIDS; step, every, fond are kept for the montages that give them (the panels are
     all in place within half a second). The look: `finish(a)`, `caption(o, t, d)`.
     """
 
-    def __init__(s, ns, grille=None, pas=0.56, tous=2, fond=(244, 246, 246), lieu=None):
-        s.ns, s.g, s.pas, s.tous, s.fond, s.lieu, s.dit, s.haut = list(ns), GRIDS[grille or BY_COUNT[len(ns)]], pas, tous, fond, lieu, None, False
+    def __init__(s, ns, grid=None, step=0.56, every=2, background=(244, 246, 246), place=None):
+        s.ns, s.g, s.step, s.every, s.background, s.place, s.said, s.top = (
+            list(ns),
+            GRIDS[grid or BY_COUNT[len(ns)]],
+            step,
+            every,
+            background,
+            place,
+            None,
+            False,
+        )
 
     def finish(s, a):
         return a
@@ -35,13 +44,13 @@ class SplitScreen:
     def caption(s, o, t, d):
         return o
 
-    def backdrop(s, n, W, H, k=0.62, flou=6):
-        return prints.backdrop(n, W, H, k, flou)
+    def backdrop(s, n, W, H, k=0.62, blur=6):
+        return prints.backdrop(n, W, H, k, blur)
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         o = s.backdrop(s.ns[-1], W, H, 0.55, 7).copy()  # before the photos arrive: the blurred backdrop, never an empty screen
         g = max(2, int(H * 0.010))
         u = min(1.0, t / max(d, 0.1))

@@ -1,28 +1,28 @@
 """brick_objects_more.py: the objects of the workshop (plane, castle, mask, giant brick, gift, T-shirt) and those of the final film:
 pond, sailboat, duck, clapperboard, popcorn, suitcase. No logo.
 
-Not a scene on its own: speech_objects.py imports FORMES from it.
+Not a scene on its own: speech_objects.py imports FORMS from it.
 """
 
 import math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from brick_objects import FORMES as F0, BL, CI, PA, WH, RO, JA, NU
+from brick_objects import FORMS as F0, BL, CI, PA, WH, RO, JA, NU
 
-EAU = "#3FA9F5"
+WATER = "#3FA9F5"
 
 
-def bassin():
+def pond():
     C = {}
     for x in range(-15, 15):
         for y in range(-7, 7):
-            bord = x in (-15, 14) or y in (-7, 6)
-            for k in range(0, 13 if bord else 9):
-                C[(x, y, k)] = (WH if (x + y) % 4 < 2 or k > 10 else CI) if bord else EAU
+            border = x in (-15, 14) or y in (-7, 6)
+            for k in range(0, 13 if border else 9):
+                C[(x, y, k)] = (WH if (x + y) % 4 < 2 or k > 10 else CI) if border else WATER
     return C
 
 
-def voilier():
+def sailboat():
     C = {}
     for k in range(0, 8):
         L, w = 7 + k // 2, 2 + k // 3
@@ -41,7 +41,7 @@ def voilier():
     return C
 
 
-def canard():
+def duck():
     C = {}
     for x in range(-6, 7):
         for y in range(-4, 4):
@@ -90,7 +90,7 @@ def popcorn():
     return C
 
 
-def valise():
+def suitcase():
     C = {}
     for x in range(-9, 9):
         for y in range(-3, 3):
@@ -106,4 +106,4 @@ def valise():
     return C
 
 
-FORMES = dict(F0, bassin=bassin, voilier=voilier, canard=canard, clap=clap, popcorn=popcorn, valise=valise)
+FORMS = dict(F0, pond=pond, sailboat=sailboat, duck=duck, clap=clap, popcorn=popcorn, suitcase=suitcase)

@@ -1,7 +1,7 @@
 """A wall of tiles that flip one by one, in time with the music; behind each one, a face.
 
 face_square(a, box, S, k)   square of S pixels around a face of the photo `a`
-wall(F, cols, rangs, …)     the tiles, the faces behind them, the ground
+wall(F, cols, rows, …)     the tiles, the faces behind them, the ground
 FlipWall                    the view
 """
 
@@ -24,16 +24,16 @@ def face_square(a, b, S, k=2.1):
     return cv2.warpAffine(a, M, (S, S), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
 
 
-def wall(F, cols, rangs, W, H, tile, face, edge, inner):
-    """What a wall of cols x rangs tiles needs; -> (side of a tile, the tiles, the faces, each in a two-line frame).
+def wall(F, cols, rows, W, H, tile, face, edge, inner):
+    """What a wall of cols x rows tiles needs; -> (side of a tile, the tiles, the faces, each in a two-line frame).
 
     F = ((photo, number of the face, [k]), …), repeated when there are fewer than tiles. tile(S, parity) = a tile of S
     pixels, two designs alternating like a chessboard; face(photo, i, S, k) = the face (see `face_square`); edge, inner =
     colours (BGR) of the frame drawn on each face.
     """
-    S = int(min(W * 0.94 / cols, H * 0.90 / rangs))
+    S = int(min(W * 0.94 / cols, H * 0.90 / rows))
     T, V = [], []
-    for i in range(cols * rangs):
+    for i in range(cols * rows):
         T.append(tile(S, (i % cols + i // cols) % 2))
         f = F[i % len(F)]
         v = face(f[0], f[1], S, f[2] if len(f) > 2 else 2.1).copy()
@@ -47,33 +47,33 @@ def wall(F, cols, rangs, W, H, tile, face, edge, inner):
 class FlipWall:
     """The tile wall: the tiles flip over one by one, in time with the music, and behind each one there is a face.
 
-    F = [(photo, number of the face from left to right), …]; pas = the beat; tous = a tile every `tous` beats; g = the
+    F = [(photo, number of the face from left to right), …]; step = the beat; every = a tile every `every` beats; g = the
     order in which they flip. A look gives `built(W, H)` -> (side, tiles, faces, ground) (kept in memory by the look)
     and `plate(o, e, W, H)`, its place name, shown at opacity e once every tile has flipped.
     """
 
-    def __init__(s, F, cols=5, rangs=3, pas=0.6, tous=0.5, tr=None, fr=None, g=0):
-        s.F, s.cols, s.rangs, s.pas, s.tous, s.tr, s.fr, s.g = tuple(tuple(f) for f in F), cols, rangs, pas, tous, tr, fr, g
+    def __init__(s, F, cols=5, rows=3, step=0.6, every=0.5, tr=None, fr=None, g=0):
+        s.F, s.cols, s.rows, s.step, s.every, s.tr, s.fr, s.g = tuple(tuple(f) for f in F), cols, rows, step, every, tr, fr, g
         s.ns = [f[0] for f in F]
 
     def built(s, W, H):
         raise NotImplementedError
 
     def plate(s, o, t, W, H, n):
-        """the place name; n = number of tiles (they have all flipped at 0.35 + n * pas * tous seconds)"""
+        """the place name; n = number of tiles (they have all flipped at 0.35 + n * step * every seconds)"""
         return o
 
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
-        S, T, V, fond = s.built(W, H)
-        o = fond.copy()
-        n = s.cols * s.rangs
-        ordre = np.random.default_rng(4 + s.g).permutation(n)
-        x0, y0 = (W - S * s.cols) // 2, (H - S * s.rangs) // 2
-        for j, i in enumerate(ordre):
-            p = min(1.0, max(0.0, (t - 0.35 - j * s.pas * s.tous) / 0.38))
+    def image(s, t, d, W, H, under=None):
+        S, T, V, background = s.built(W, H)
+        o = background.copy()
+        n = s.cols * s.rows
+        order = np.random.default_rng(4 + s.g).permutation(n)
+        x0, y0 = (W - S * s.cols) // 2, (H - S * s.rows) // 2
+        for j, i in enumerate(order):
+            p = min(1.0, max(0.0, (t - 0.35 - j * s.step * s.every) / 0.38))
             face = T[i] if p < 0.5 else V[i]
             k = abs(math.cos(p * math.pi))
             w = max(1, int(S * k))

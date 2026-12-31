@@ -1,5 +1,5 @@
 """railway_track.py: 3D railway track seen side-on (orthographic camera), scrolling past with motion blur. Transparent background. No scenario file.
-Usage: blender -b -P railway_track.py -- i0 i1 [W H]  -> blender/voie/0001.png… + meta.json (line of the near rail, pixels per meter)"""
+Usage: blender -b -P railway_track.py -- i0 i1 [W H]  -> blender/track/0001.png… + meta.json (line of the near rail, pixels per meter)"""
 
 import bpy, math, sys, os, json, random
 
@@ -9,15 +9,15 @@ W, H = (int(a[2]), int(a[3])) if len(a) > 3 else (3840, 1000)
 D = os.path.dirname(os.path.abspath(__file__))
 S = 24.0
 TH = math.radians(18)
-PAS = 0.15
+STEP = 0.15
 random.seed(3)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 C = sc.collection
 
 
-def mat(nom, f):
-    m = bpy.data.materials.new(nom)
+def mat(name, f):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -25,24 +25,24 @@ def mat(nom, f):
     return m
 
 
-def boite(nom, x, y, z, lx, ly, lz, m):
+def box(name, x, y, z, lx, ly, lz, m):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z))
     o = bpy.context.active_object
-    o.name = nom
+    o.name = name
     o.scale = (lx, ly, lz)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     o.data.materials.append(m)
     return o
 
 
-def gravier(c1, c2, ech):
+def gravel(c1, c2, scale):
     def f(nt, b):
         tc = nt.nodes.new("ShaderNodeTexCoord")
         v = nt.nodes.new("ShaderNodeTexVoronoi")
-        v.inputs["Scale"].default_value = ech
+        v.inputs["Scale"].default_value = scale
         nt.links.new(tc.outputs["Object"], v.inputs["Vector"])
         no = nt.nodes.new("ShaderNodeTexNoise")
-        no.inputs["Scale"].default_value = ech * 0.12
+        no.inputs["Scale"].default_value = scale * 0.12
         no.inputs["Detail"].default_value = 6
         nt.links.new(tc.outputs["Object"], no.inputs["Vector"])
         r = nt.nodes.new("ShaderNodeValToRGB")
@@ -70,16 +70,16 @@ def gravier(c1, c2, ech):
     return f
 
 
-def reel(nom, larg, gain=1.0):
-    """photographed texture (Poly Haven, CC0) mapped to scale: larg meters per repeat, with its bump"""
+def real_texture(name, width, gain=1.0):
+    """photographed texture (Poly Haven, CC0) mapped to scale: width meters per repeat, with its bump"""
 
     def f(nt, b):
         tc = nt.nodes.new("ShaderNodeTexCoord")
         mp = nt.nodes.new("ShaderNodeMapping")
-        mp.inputs["Scale"].default_value = (1 / larg, 1 / larg, 1)
+        mp.inputs["Scale"].default_value = (1 / width, 1 / width, 1)
         nt.links.new(tc.outputs["Object"], mp.inputs[0])
         im = nt.nodes.new("ShaderNodeTexImage")
-        im.image = bpy.data.images.load(f"{D}/tex/{nom}_diff_2k.jpg")
+        im.image = bpy.data.images.load(f"{D}/tex/{name}_diff_2k.jpg")
         nt.links.new(mp.outputs[0], im.inputs[0])
         mu = nt.nodes.new("ShaderNodeMix")
         mu.data_type = "RGBA"
@@ -90,7 +90,7 @@ def reel(nom, larg, gain=1.0):
         nt.links.new(mu.outputs[2], b.inputs["Base Color"])
         b.inputs["Roughness"].default_value = 0.95
         no = nt.nodes.new("ShaderNodeTexImage")
-        no.image = bpy.data.images.load(f"{D}/tex/{nom}_nor_gl_2k.jpg")
+        no.image = bpy.data.images.load(f"{D}/tex/{name}_nor_gl_2k.jpg")
         no.image.colorspace_settings.name = "Non-Color"
         nt.links.new(mp.outputs[0], no.inputs[0])
         nm = nt.nodes.new("ShaderNodeNormalMap")
@@ -101,7 +101,7 @@ def reel(nom, larg, gain=1.0):
     return f
 
 
-def bois(nt, b):
+def wood(nt, b):
     """aged wooden sleeper: washed-out gray-brown, wood grain along the length, dark cracks, rust stains near the rails"""
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
@@ -153,47 +153,47 @@ def bois(nt, b):
     b.inputs["Roughness"].default_value = 0.9
 
 
-def uni(c, rug=0.6, metal=0.0):
+def plain(c, roughness=0.6, metal=0.0):
     def f(nt, b):
         b.inputs["Base Color"].default_value = (*c, 1)
-        b.inputs["Roughness"].default_value = rug
+        b.inputs["Roughness"].default_value = roughness
         b.inputs["Metallic"].default_value = metal
 
     return f
 
 
-M_bal = mat("ballast", reel("gravel_floor_02", 2.6, 0.78))
-M_sol = mat("sol", reel("gravel_stones", 5.0, 1.25))
-M_tr = mat("traverse", bois)
-M_rail = mat("rail", uni((0.13, 0.055, 0.028), 0.8, 0.2))
-M_tete = mat("tete", uni((0.62, 0.63, 0.66), 0.22, 1.0))
+M_bal = mat("ballast", real_texture("gravel_floor_02", 2.6, 0.78))
+M_ground = mat("ground", real_texture("gravel_stones", 5.0, 1.25))
+M_tr = mat("traverse", wood)
+M_rail = mat("rail", plain((0.13, 0.055, 0.028), 0.8, 0.2))
+M_head = mat("tete", plain((0.62, 0.63, 0.66), 0.22, 1.0))
 L = 120.0
 mob = []
 
 
-def voie(y0):
-    b = boite("ballast", 0, y0, -0.17, L, 3.3, 0.30, M_bal)
+def track(y0):
+    b = box("ballast", 0, y0, -0.17, L, 3.3, 0.30, M_bal)
     mob.append(b)
     for sg in (-1, 1):  # embankment
-        t = boite("talus", 0, y0 + sg * 2.05, -0.30, L, 1.1, 0.08, M_bal)
+        t = box("talus", 0, y0 + sg * 2.05, -0.30, L, 1.1, 0.08, M_bal)
         t.rotation_euler = (sg * -math.radians(24), 0, 0)
         mob.append(t)
     n = int(L / 0.6)
     for i in range(n):
-        mob.append(boite("tr", (i - n / 2) * 0.6, y0, -0.005, 0.25, 2.5, 0.13, M_tr))
+        mob.append(box("tr", (i - n / 2) * 0.6, y0, -0.005, 0.25, 2.5, 0.13, M_tr))
     for sg in (-1, 1):
-        boite("rail", 0, y0 + sg * 0.7175, 0.10, L, 0.035, 0.15, M_rail)
-        boite("tete", 0, y0 + sg * 0.7175, 0.155, L, 0.068, 0.035, M_tete)
-        boite("patin", 0, y0 + sg * 0.7175, 0.03, L, 0.14, 0.02, M_rail)
+        box("rail", 0, y0 + sg * 0.7175, 0.10, L, 0.035, 0.15, M_rail)
+        box("tete", 0, y0 + sg * 0.7175, 0.155, L, 0.068, 0.035, M_head)
+        box("patin", 0, y0 + sg * 0.7175, 0.03, L, 0.14, 0.02, M_rail)
 
 
-voie(0.0)
-voie(4.6)
-g = boite("sol", 0, -12.5, -0.34, L, 38.0, 0.05, M_sol)
+track(0.0)
+track(4.6)
+g = box("ground", 0, -12.5, -0.34, L, 38.0, 0.05, M_ground)
 mob.append(g)
 for o in mob:
     for fr in (1, 400):
-        o.location.x += 0 if fr == 1 else -PAS * 399
+        o.location.x += 0 if fr == 1 else -STEP * 399
         o.keyframe_insert("location", frame=fr)
     for fc in o.animation_data.action.fcurves if hasattr(o.animation_data.action, "fcurves") else []:
         for k in fc.keyframe_points:
@@ -245,7 +245,7 @@ sc.view_settings.view_transform = "Standard"
 sc.render.image_settings.file_format = "PNG"
 sc.render.image_settings.color_mode = "RGBA"
 sc.render.image_settings.compression = 30
-json.dump(dict(r0=r0, pxm=W / S, W=W, H=H, pas=PAS, ecart=1.435 * math.sin(TH) * W / S), open(f"{D}/voie/meta.json", "w"))
+json.dump(dict(r0=r0, pxm=W / S, W=W, H=H, step=STEP, gauge=1.435 * math.sin(TH) * W / S), open(f"{D}/track/meta.json", "w"))
 sc.frame_start, sc.frame_end = 1, 400
 for i in range(I0, I1 + 1):
     sc.frame_set(i)

@@ -7,14 +7,14 @@ run under the roadway. So each river follows the displacement of the road, then 
 on the same side (except at bridges).
 
 Reads:
-  data/route/haut_brut.npy     the original elevation (`atelier satellite`)
+  data/route/elevation_raw.npy     the original elevation (`atelier satellite`)
   data/route/osm.json          rivers (waterway=river) and water bodies (natural=water) of OpenStreetMap, with "geometry"
-  data/<road>/cadre.json, large.json      the frame and the widened road (`atelier road_wide`)
+  data/<road>/frame.json, wide.json      the frame and the widened road (`atelier road_wide`)
   the real course of the road     trail.trace(road, brut=True)
 Writes in data/<road>/:
-  haut.npy        the elevation: beds dug, roadbed carved again on top
-  rivieres.json   [{"l": width in km, "pts": [[x, y] in km]}]
-  eau.png         the water mask (rivers and lakes), in the frame and at the scale of the road map
+  top.npy        the elevation: beds dug, roadbed carved again on top
+  rivers.json   [{"l": width in km, "pts": [[x, y] in km]}]
+  water.png         the water mask (rivers and lakes), in the frame and at the scale of the road map
 
 Data sources: © OpenStreetMap contributors (ODbL), Copernicus DEM GLO-30 elevation.
 Specific to the Nepal film: the MAIN_RIVERS list, and the frame of the map (road_map).
@@ -91,34 +91,34 @@ def fit_to_road(q, P, B, tn, hw):
 
 
 def lay_rivers(reg):
-    """Fit the rivers to the road `reg`, dig their bed and write haut.npy, rivieres.json and eau.png."""
+    """Fit the rivers to the road `reg`, dig their bed and write top.npy, rivers.json and water.png."""
     from atelier.terrain import trail
 
     source = ELEVATION_FROM.get(reg, reg)
     ds, d_ = f"{paths.DATA}/{source}/", f"{paths.DATA}/{reg}/"
     for path, tool, what in (
-        (ds + "haut_brut.npy", "satellite", "the original elevation of the road"),
+        (ds + "elevation_raw.npy", "satellite", "the original elevation of the road"),
         (ds + "osm.json", None, "rivers and water bodies of OpenStreetMap"),
-        (d_ + "cadre.json", "road_wide", "the frame of the elevation"),
-        (d_ + "large.json", f"road_wide {reg}", "the widened road"),
+        (d_ + "frame.json", "road_wide", "the frame of the elevation"),
+        (d_ + "wide.json", f"road_wide {reg}", "the widened road"),
     ):
         if not os.path.exists(path):
             raise region.missing(path, tool, what)
-    h = np.load(ds + "haut_brut.npy")
-    c = json.load(open(d_ + "cadre.json"))
-    J = json.load(open(d_ + "large.json"))
+    h = np.load(ds + "elevation_raw.npy")
+    c = json.load(open(d_ + "frame.json"))
+    J = json.load(open(d_ + "wide.json"))
     osm = json.load(open(ds + "osm.json"))["elements"]
-    k = J["debut"]
+    k = J["start"]
     B = np.array(J["pts"])[k:, :2]  # the widened road
     P = trail.trace(reg, True)[0][k:, :2]  # the real course
     t = np.gradient(smooth(B, 3), axis=0)
     t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9
-    p = c["PAS"] / 1000
+    p = c["STEP"] / 1000
     x0, y1 = c["X0"] / 1000, c["Y1"] / 1000
 
     # the rivers: fitted to the road, and their bed (distance to the water's edge, altitude of the water)
     R = []
-    lit = np.full(h.shape, 9.0, np.float32)
+    bed = np.full(h.shape, 9.0, np.float32)
     zl = np.zeros(h.shape, np.float32)
     for e in osm:
         g = e.get("tags", {})
@@ -148,17 +148,17 @@ def lay_rivers(reg):
             w = np.s_[max(0, ci - 5) : max(0, min(h.shape[0], ci + 6)), max(0, cj - 5) : max(0, min(h.shape[1], cj + 6))]
             ii, jj = np.mgrid[w]
             D = np.hypot(x0 + jj * p - X, y1 - ii * p - Y) - hw
-            m = D < lit[w]
-            lit[w] = np.where(m, D, lit[w])
+            m = D < bed[w]
+            bed[w] = np.where(m, D, bed[w])
             zl[w] = np.where(m, a_, zl[w])
 
     # the elevation: beds dug (never raised), then the roadbed on top
-    u = np.clip((lit - 0.01) / BANK, 0, 1)
+    u = np.clip((bed - 0.01) / BANK, 0, 1)
     w = 1 - u * u * (3 - 2 * u)
     H = (h * (1 - w) + np.minimum(zl * 1000, h) * w).astype(np.float32)
     H, _ = carve(H, c, B, np.array(J["pts"])[k:, 2])
-    np.save(d_ + "haut.npy", H)
-    json.dump(R, open(d_ + "rivieres.json", "w"))
+    np.save(d_ + "elevation.npy", H)
+    json.dump(R, open(d_ + "rivers.json", "w"))
 
     # the water mask, at the scale of the road map: rivers, then lakes
     W_, H_ = int((X1 - X0) * 1000 / M), int((Y1 - Y0) * 1000 / M)
@@ -180,7 +180,7 @@ def lay_rivers(reg):
             a = np.array([(v["lat"], v["lon"]) for v in q if v])
             x, y = px(a[:, 0], a[:, 1])
             cv2.fillPoly(E, [np.int32(np.stack([x, y], 1) * 8).reshape(-1, 1, 2)], 255, cv2.LINE_AA, 3)
-    cv2.imwrite(d_ + "eau.png", E)
+    cv2.imwrite(d_ + "water.png", E)
     F = np.zeros_like(E)
     cv2.polylines(F, [np.int32(np.stack([(B[:, 0] - X0) * 1000 / M, (Y1 - B[:, 1]) * 1000 / M], 1))], False, 255, int(WIDTH * 1000 / M * 0.9))
     print(reg, len(R), "rivers; share of the road covered by water: %.1f %%" % (100 * (E[F > 0] > 128).mean()))

@@ -33,8 +33,8 @@ bg.inputs[0].default_value = (0.16, 0.40, 0.78, 1)
 bg.inputs[1].default_value = 1.0
 
 
-def mat(nom, img=None, coul=None):
-    m = bpy.data.materials.new(nom)
+def mat(name, img=None, colour=None):
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
@@ -46,46 +46,46 @@ def mat(nom, img=None, coul=None):
         t.image = bpy.data.images.load(img)
         nt.links.new(t.outputs[0], e.inputs[0])
     else:
-        e.inputs[0].default_value = (*coul, 1)
+        e.inputs[0].default_value = (*colour, 1)
     return m
 
 
-def carte(nom, lw, lh, m, pos, rot):
-    me = bpy.data.meshes.new(nom)
+def card(name, lw, lh, m, pos, rot):
+    me = bpy.data.meshes.new(name)
     me.from_pydata([(-lw / 2, 0, -lh / 2), (lw / 2, 0, -lh / 2), (lw / 2, 0, lh / 2), (-lw / 2, 0, lh / 2)], [], [(0, 1, 2, 3)])
     uv = me.uv_layers.new()
     for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
         uv.data[i].uv = c
     me.materials.append(m)
-    o = bpy.data.objects.new(nom, me)
+    o = bpy.data.objects.new(name, me)
     o.location = pos
     o.rotation_euler = rot
     sc.collection.objects.link(o)
     return o
 
 
-blanc = mat("blanc", coul=(0.96, 0.96, 0.94))
+white = mat("white", colour=(0.96, 0.96, 0.94))
 F = sorted(glob.glob(TEX + "/*.jpg"))
-pas = 3.0
+step = 3.0
 y = 9.0
 for i, f in enumerate(F[:-1]):
     an = i * 2.399
     r = 2.7 + 0.5 * random.random()
     x, z = r * math.cos(an), r * math.sin(an) * 0.62
     rot = (math.radians(random.uniform(-5, 5)), math.radians(random.uniform(-9, 9)), math.radians(-x * 7))
-    carte(f"p{i}", 3.0, 2.0, mat(f"m{i}", f), (x, y, z), rot)
-    carte(f"b{i}", 3.16, 2.16, blanc, (x, y + 0.02, z), rot)
-    y += pas
+    card(f"p{i}", 3.0, 2.0, mat(f"m{i}", f), (x, y, z), rot)
+    card(f"b{i}", 3.16, 2.16, white, (x, y + 0.02, z), rot)
+    y += step
 yf = y + 1.5
-carte("fin", 4.8, 2.7, mat("mf", F[-1]), (0, yf, 0), (0, 0, 0))
+card("end", 4.8, 2.7, mat("mf", F[-1]), (0, yf, 0), (0, 0, 0))
 cf = [
-    mat(f"c{k}", coul=c) for k, c in enumerate(((0.98, 0.78, 0.05), (0.02, 0.16, 0.55), (0.80, 0.04, 0.06), (0.95, 0.95, 0.95)))
+    mat(f"c{k}", colour=c) for k, c in enumerate(((0.98, 0.78, 0.05), (0.02, 0.16, 0.55), (0.80, 0.04, 0.06), (0.95, 0.95, 0.95)))
 ]  # confetti: they make the speed visible
 for k in range(420):
     an = random.uniform(0, 6.283)
     r = random.uniform(3.6, 9.0)
     s = random.uniform(0.08, 0.22)
-    carte(f"k{k}", s, s, cf[k % 4], (r * math.cos(an), random.uniform(2, yf - 6), r * math.sin(an)), [random.uniform(0, 3.1) for _ in range(3)])
+    card(f"k{k}", s, s, cf[k % 4], (r * math.cos(an), random.uniform(2, yf - 6), r * math.sin(an)), [random.uniform(0, 3.1) for _ in range(3)])
 cam = bpy.data.cameras.new("c")
 cam.lens = 24
 cam.sensor_width = 36

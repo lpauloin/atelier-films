@@ -1,7 +1,7 @@
 """The face guard: does a framing cut a face? One test, one registry of alerts, one profile of margins per style.
 
 A photo is reframed everywhere (zoom, pan, split screen, round portraits). The index knows where the faces are
-(`photos.IDX[n]["visages"]`: boxes x, y, w, h as fractions of the photo). A face is CUT by a window when its box,
+(`photos.IDX[n]["faces"]`: boxes x, y, w, h as fractions of the photo). A face is CUT by a window when its box,
 enlarged by the hair and the chin, is neither whole inside the window nor out of it.
 
     Profile(left, top, right, bottom, …)   how far the box of a face is enlarged, and how strict the test is
@@ -22,7 +22,7 @@ ALERTS = {}  # name of a style -> its set of alerts (strings or tuples, as the s
 
 
 def registry(name):
-    """The set of alerts of the style `name`, created the first time; a style binds its ALERTES to it."""
+    """The set of alerts of the style `name`, created the first time; a style binds its ALERTS to it."""
     return ALERTS.setdefault(name, set())
 
 
@@ -62,7 +62,7 @@ class Profile:
 def faces(n, profile):
     """[(box of the index, enlarged box (x0, y0, x1, y1))] for the faces of photo `n` that are large enough to be checked."""
     found = []
-    for b in IDX.get(n, {}).get("visages") or []:
+    for b in IDX.get(n, {}).get("faces") or []:
         area = b[2] * b[3]
         if not (area > profile.min_area if profile.strict_area else area >= profile.min_area):
             continue

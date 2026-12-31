@@ -1,10 +1,10 @@
 """Check that lips follow the voice in a mixed film: is the image of the film the one of the source at the same instant?
 
-    atelier lipsync film.mp4                  with the sounds of work/voix.json
+    atelier lipsync film.mp4                  with the sounds of work/voices.json
     atelier lipsync film.mp4 other.json       with another list
 
 The list is the one `atelier voices` writes: for each sound, "t" (second of the film), "src" (video of
-originaux/), "a" and "d" (start and length in that video), "quoi" (what it is). Once per second of sound, the
+originals/), "a" and "d" (start and length in that video), "what" (what it is). Once per second of sound, the
 tool takes an image of the film and looks, in the source, for the one most like it within half a second.
 
 Nothing is written. One line per sound:
@@ -42,8 +42,8 @@ def details(a):
 
 
 def offsets(film, v, originals=None):
-    """For one sound `v` of voix.json, return [(time within the sound, offset in s, likeness)], one per second of sound recognized in the source."""
-    src = f"{originals or project.D + '/originaux'}/{v['src']}"
+    """For one sound `v` of voices.json, return [(time within the sound, offset in s, likeness)], one per second of sound recognized in the source."""
+    src = f"{originals or project.D + '/originals'}/{v['src']}"
     R = []
     for u in np.arange(0.8, v["d"] - 0.5, 1.0):
         x, r = frames(film, v["t"] + u), frames(src, v["a"] + u - 0.5, 31)
@@ -59,21 +59,21 @@ def offsets(film, v, originals=None):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier lipsync", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("film", help="the mixed film to check")
-    p.add_argument("voices", nargs="?", help="the list of sounds (default: work/voix.json)")
+    p.add_argument("voices", nargs="?", help="the list of sounds (default: work/voices.json)")
     a = p.parse_args(argv)
     ffmpeg.require()
     ffmpeg.require_file(a.film, "film to check")
-    path = ffmpeg.require_file(a.voices or project.D + "/work/voix.json", "list of sounds", "make it with `atelier voices`")
+    path = ffmpeg.require_file(a.voices or project.D + "/work/voices.json", "list of sounds", "make it with `atelier voices`")
     with open(path, encoding="utf-8") as f:
         V = json.load(f)
     for v in V:
         missing = [k for k in ("t", "src", "a", "d") if k not in v]
         if missing:
             raise SystemExit(f"{path}: a sound lacks {', '.join(missing)}; this list must come from `atelier voices` (found: {v!r})")
-        ffmpeg.require_file(f"{project.D}/originaux/{v['src']}", "original video")
+        ffmpeg.require_file(f"{project.D}/originals/{v['src']}", "original video")
         b = [x for x in offsets(a.film, v) if x[2] > 0.5]
         print(
-            v.get("quoi", v["src"]),
+            v.get("what", v["src"]),
             v["a"],
             "| worst offset",
             f"{max(abs(x[1]) for x in b):.2f} s over {len(b)} images" if b else "nothing comparable",

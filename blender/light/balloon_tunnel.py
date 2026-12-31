@@ -1,6 +1,6 @@
 """balloon_tunnel.py: tunnel of arches of real balloons, a cut-out group under each arch, at night (wedding film C).
 Usage: blender -b --factory-startup -P balloon_tunnel.py -- scenario.json out_dir 0,1,2… width height samples   (0,1,2… = the frames to render)
-Scenario: arches [{y, img, masque (mask), l, h, x, lum [0..1 per frame], vis [0..1 per frame]}] (meters), cam [[x, y, z, target x, y, z, focal length mm, aperture, focus distance]] per frame, rayon (radius), haut (height)"""
+Scenario: arches [{y, img, masque (mask), l, h, x, lum [0..1 per frame], vis [0..1 per frame]}] (meters), cam [[x, y, z, target x, y, z, focal length mm, aperture, focus distance]] per frame, rayon (radius), top (height)"""
 
 import bpy, sys, os, json, math, time, numpy as np
 from mathutils import Vector, Quaternion
@@ -27,15 +27,15 @@ sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "Standard"
 sc.render.image_settings.file_format = "JPEG"
 sc.render.image_settings.quality = 96
-g = np.random.default_rng(S.get("graine", 3))
+g = np.random.default_rng(S.get("seed", 3))
 night_gradient_world(sc)
 
 
-lie = linker(sc)
+link = linker(sc)
 
 
 # a balloon: sphere stretched toward the knot
-def ballon(m):
+def balloon(m):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=18, radius=1.0)
     o = bpy.context.object
     me = o.data
@@ -52,18 +52,18 @@ def ballon(m):
 
 
 PAL = [((0.80, 0.88, 0.98), 3), ((0.30, 0.60, 0.95), 3), ((0.05, 0.24, 0.85), 3), ((0.02, 0.55, 0.72), 2), ((0.012, 0.055, 0.42), 2)]
-BA = [ballon(princ("b%d" % i, c, 0.24, 0, 0.035, 0.6)) for i, (c, _) in enumerate(PAL)]
+BA = [balloon(princ("b%d" % i, c, 0.24, 0, 0.035, 0.6)) for i, (c, _) in enumerate(PAL)]
 PO = np.array([p for _, p in PAL], float)
 PO /= PO.sum()
-am = princ("ampoule", (1.0, 0.72, 0.38), 0.4, 0, 14.0)
+am = princ("bulb", (1.0, 0.72, 0.38), 0.4, 0, 14.0)
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0)
 AM = bpy.context.object.data
 bpy.data.objects.remove(bpy.context.object)
 AM.materials.append(am)
-R, HT = S["rayon"], S["haut"]
+R, HT = S["radius"], S["height"]
 
 
-def arche(y):
+def arch(y):
     L = []
     n = 400
     t = np.linspace(0, 1, n)
@@ -90,7 +90,7 @@ def arche(y):
             q = ph + k * math.pi / 2
             r = g.uniform(0.155, 0.205)
             di = math.cos(q) * u + math.sin(q) * v
-            o = lie(bpy.data.objects.new("b", BA[four[k % 2] if g.random() < 0.8 else g.choice(len(BA), p=PO)]))
+            o = link(bpy.data.objects.new("b", BA[four[k % 2] if g.random() < 0.8 else g.choice(len(BA), p=PO)]))
             c = p + di * r * 1.02 + g.normal(0, 0.012, 3)
             o.location = (c[0], y + c[1], max(r, c[2] + 0.05))
             o.scale = (r, r, r)
@@ -98,7 +98,7 @@ def arche(y):
         if i % 2 == 0:
             q = g.uniform(0, 6.28)
             di = math.cos(q) * u * -abs(1) + math.sin(q) * v
-            o = lie(bpy.data.objects.new("a", AM))
+            o = link(bpy.data.objects.new("a", AM))
             c = p + np.array([0, -0.36, 0]) + v * g.uniform(-0.25, 0.25)
             o.location = (c[0], y + c[1], c[2] + 0.05)
             o.scale = (0.013,) * 3
@@ -106,7 +106,7 @@ def arche(y):
             r = g.uniform(0.07, 0.11)
             q = g.uniform(0, 6.28)
             di = math.cos(q) * u + math.sin(q) * v
-            o = lie(bpy.data.objects.new("b", BA[g.choice(len(BA), p=PO)]))
+            o = link(bpy.data.objects.new("b", BA[g.choice(len(BA), p=PO)]))
             c = p + di * 0.36
             o.location = (c[0], y + c[1], max(r, c[2]))
             o.scale = (r, r, r)
@@ -114,7 +114,7 @@ def arche(y):
 
 bpy.ops.mesh.primitive_plane_add(size=400)
 so = bpy.context.object
-ms = princ("sol", (0.004, 0.012, 0.05), 0.16, 0, 0, 0)
+ms = princ("ground", (0.004, 0.012, 0.05), 0.16, 0, 0, 0)
 so.data.materials.append(ms)
 N_ = ms.node_tree
 no = N_.nodes.new("ShaderNodeTexNoise")
@@ -126,7 +126,7 @@ N_.links.new(no.outputs[0], mr.inputs[0])
 N_.links.new(mr.outputs[0], tr(N_.nodes, "BSDF_PRINCIPLED").inputs["Roughness"])
 CA = []
 for i, A in enumerate(S["arches"]):
-    arche(A["y"])
+    arch(A["y"])
     y = A["y"]
     if A.get("img"):
         m = bpy.data.materials.new("g%d" % i)
@@ -140,7 +140,7 @@ for i, A in enumerate(S["arches"]):
         t.image = bpy.data.images.load(A["img"])
         t.extension = "EXTEND"
         q = N.new("ShaderNodeTexImage")
-        q.image = bpy.data.images.load(A["masque"])
+        q.image = bpy.data.images.load(A["mask"])
         q.image.colorspace_settings.name = "Non-Color"
         q.extension = "EXTEND"
         em = N.new("ShaderNodeEmission")
@@ -160,7 +160,7 @@ for i, A in enumerate(S["arches"]):
         uv = me.uv_layers.new()
         [setattr(uv.data[k], "uv", c) for k, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)])]
         me.materials.append(m)
-        ob = lie(bpy.data.objects.new("c", me))
+        ob = link(bpy.data.objects.new("c", me))
         ob.location = (x, y + 0.1, 0.004)
         ob.visible_diffuse = False
         CA.append((ob, em.inputs[1], mu.inputs[1], A))
@@ -169,7 +169,7 @@ for i, A in enumerate(S["arches"]):
         d.size = 1.6
         d.energy = en
         d.color = c
-        o = lie(bpy.data.objects.new("l", d))
+        o = link(bpy.data.objects.new("l", d))
         o.location = (x, y - 2.6, 4.6)
         o.rotation_euler = (Vector((0, y, 2.2)) - o.location).to_track_quat("-Z", "Y").to_euler()
         o.visible_camera = False
@@ -178,19 +178,19 @@ for i, A in enumerate(S["arches"]):
     d.energy = 55
     d.color = (0.08, 0.30, 1.0)
     d.shadow_soft_size = 0.5
-    o = lie(bpy.data.objects.new("d", d))
+    o = link(bpy.data.objects.new("d", d))
     o.location = (0, y + 1.5, 1.2)
     o.visible_camera = False
     o.visible_glossy = False
 Y0, Y1 = S["arches"][0]["y"] - 8, S["arches"][-1]["y"] + 40  # dust of lamps in the distance, balloons set along the path
-for i in range(S.get("lampes", 700)):
+for i in range(S.get("lamps", 700)):
     x = g.uniform(3.4, 26) * g.choice([-1, 1])
-    o = lie(bpy.data.objects.new("a", AM))
+    o = link(bpy.data.objects.new("a", AM))
     o.location = (x, g.uniform(Y0, Y1), g.uniform(0.3, 9))
     o.scale = (g.uniform(0.008, 0.02),) * 3
 for i in range(170):
     r = g.uniform(0.14, 0.24)
-    o = lie(bpy.data.objects.new("b", BA[g.choice(len(BA), p=PO)]))
+    o = link(bpy.data.objects.new("b", BA[g.choice(len(BA), p=PO)]))
     o.location = (g.uniform(R + 0.7, R + 6) * g.choice([-1, 1]), g.uniform(Y0, Y1 - 25), r)
     o.scale = (r, r, r)
     o.rotation_euler = (g.uniform(1, 2), 0, g.uniform(0, 6))
@@ -198,20 +198,20 @@ ca = bpy.data.cameras.new("c")
 ca.sensor_width = 36.0
 ca.dof.use_dof = True
 ca.clip_start = 0.02
-co = lie(bpy.data.objects.new("c", ca))
+co = link(bpy.data.objects.new("c", ca))
 sc.camera = co
 T0 = time.time()
 co.rotation_mode = "QUATERNION"
 ca.dof.aperture_fstop = S["cam"][0][7]
 sc.render.use_motion_blur = True
-sc.render.motion_blur_shutter = S.get("obturateur", 0.45)
+sc.render.motion_blur_shutter = S.get("shutter", 0.45)
 pq = None
 for f in (
     range(max(0, IM[0] - 2), min(len(S["cam"]), IM[-1] + 3))
     if IM == list(range(IM[0], IM[-1] + 1))
     else sorted({k for i in IM for k in range(max(0, i - 1), min(len(S["cam"]), i + 2))})
 ):  # path set as keyframes for the motion blur
-    x, y, z, X, Y, Z, fo, ouv, mp, ro = (S["cam"][f] + [0.0])[:10]
+    x, y, z, X, Y, Z, fo, aperture, mp, ro = (S["cam"][f] + [0.0])[:10]
     q = (Vector((X, Y, Z)) - Vector((x, y, z))).to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), ro)
     q = -q if pq is not None and q.dot(pq) < 0 else q
     pq = q.copy()
@@ -231,4 +231,4 @@ for f in IM:
         o.hide_render = A["vis"][f] < 0.004
     sc.render.filepath = f"{OUT}/{f:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-print("TEMPS", round((time.time() - T0) / len(IM), 2), "s par image")
+print("TIME", round((time.time() - T0) / len(IM), 2), "s par image")

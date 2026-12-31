@@ -28,7 +28,7 @@ from atelier.sheets import contact_sheet
 
 
 def film_path(*parts):
-    """Return a path inside the film folder: film_path("work", "net.json")."""
+    """Return a path inside the film folder: film_path("work", "sharp.json")."""
     return os.path.join(project.D, *parts)
 
 
@@ -105,8 +105,8 @@ def bursts(items, timestamp, gap, need_date=False):
 
 
 def thumbnail(filename, gray=False):
-    """Return the thumbnail of photo `filename` (work/vignettes/<stem>.jpg, made by `atelier index`), in BGR or in gray."""
-    f = film_path("work", "vignettes", stem(filename) + ".jpg")
+    """Return the thumbnail of photo `filename` (work/thumbnails/<stem>.jpg, made by `atelier index`), in BGR or in gray."""
+    f = film_path("work", "thumbnails", stem(filename) + ".jpg")
     a = cv2.imread(f, cv2.IMREAD_GRAYSCALE if gray else cv2.IMREAD_COLOR)
     if a is None:
         raise SystemExit(f"thumbnail missing or unreadable: {f}\nrun `atelier index` again in the film folder")

@@ -60,11 +60,11 @@ def hand_order(sk):
     R = []
     p = None
     while S:
-        bouts = [q for q in S if len(vo(q)) <= 1] or list(S)
+        tips = [q for q in S if len(vo(q)) <= 1] or list(S)
         p = (
-            min(bouts, key=lambda q: q[1] + 0.35 * q[0])
+            min(tips, key=lambda q: q[1] + 0.35 * q[0])
             if p is None
-            else min(bouts if len(bouts) < 400 else list(S), key=lambda q: (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2)
+            else min(tips if len(tips) < 400 else list(S), key=lambda q: (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2)
         )
         di = np.zeros(2)
         while p is not None:
@@ -79,49 +79,49 @@ def hand_order(sk):
     return R
 
 
-def font_strokes(texte, police, index=0, h=360, largeur=5.2, court=9):
+def font_strokes(text, font, index=0, h=360, width=5.2, short=9):
     """The text as strokes [[x, y, radius]…] (centred frame, x to the right, y up), sorted from left to right.
 
-    police, index = font file and face; h = size at which the letters are drawn and thinned; largeur = width of the whole
+    police, index = font file and face; h = size at which the letters are drawn and thinned; width = width of the whole
     text in the unit of the result; court = branches shorter than this many pixels are dropped. Branches that meet in line
     are joined, so that a stroke goes straight on at a crossing; dots and small accents become a short bead.
     """
-    f = ImageFont.truetype(police, h, index=index)
-    b = f.getbbox(texte)
+    f = ImageFont.truetype(font, h, index=index)
+    b = f.getbbox(text)
     W, H = int(b[2] - b[0] + 80), int(b[3] - b[1] + 80)
     im = Image.new("L", (W, H))
-    ImageDraw.Draw(im).text((40 - b[0], 40 - b[1]), texte, font=f, fill=255)
+    ImageDraw.Draw(im).text((40 - b[0], 40 - b[1]), text, font=f, fill=255)
     a = np.asarray(im)
     dt = cv2.distanceTransform((a > 127).astype(np.uint8), cv2.DIST_L2, 5)
     S = {(int(y), int(x)) for y, x in zip(*np.nonzero(thin(a > 127, staircase=True)))}
     V = {p: [(p[0] + i, p[1] + j) for i in (-1, 0, 1) for j in (-1, 0, 1) if (i or j) and (p[0] + i, p[1] + j) in S] for p in S}
-    noeuds = {p for p in S if len(V[p]) != 2}
-    vus = set()
+    nodes = {p for p in S if len(V[p]) != 2}
+    seen = set()
     E = []
 
-    def suivre(p, q):
+    def follow(p, q):
         c = [p, q]
-        vus.add((p, q))
-        vus.add((q, p))
-        while q not in noeuds:
-            r = [x for x in V[q] if x != c[-2] and (q, x) not in vus]
+        seen.add((p, q))
+        seen.add((q, p))
+        while q not in nodes:
+            r = [x for x in V[q] if x != c[-2] and (q, x) not in seen]
             if not r:
                 break
-            vus.add((q, r[0]))
-            vus.add((r[0], q))
+            seen.add((q, r[0]))
+            seen.add((r[0], q))
             q = r[0]
             c.append(q)
         return c
 
-    for p in noeuds:
+    for p in nodes:
         for q in V[p]:
-            if (p, q) not in vus:
-                E.append(suivre(p, q))
+            if (p, q) not in seen:
+                E.append(follow(p, q))
     for p in S:
-        if p not in noeuds and not any((p, q) in vus for q in V[p]):
-            E.append(suivre(p, V[p][0]))
+        if p not in nodes and not any((p, q) in seen for q in V[p]):
+            E.append(follow(p, V[p][0]))
     E = [e for e in E if len(e) > 2]
-    sens = lambda e, bout: np.subtract(e[0], e[min(12, len(e) - 1)]) if bout == 0 else np.subtract(e[-1], e[-min(13, len(e))])  # noqa: E731
+    direction = lambda e, which_end: np.subtract(e[0], e[min(12, len(e) - 1)]) if which_end == 0 else np.subtract(e[-1], e[-min(13, len(e))])  # noqa: E731
     while True:  # rejoin the best-aligned branches
         best = (-0.35, None)
         for i in range(len(E)):
@@ -129,7 +129,7 @@ def font_strokes(texte, police, index=0, h=360, largeur=5.2, court=9):
                 for a1 in (0, 1):
                     for b1 in (0, 1):
                         if math.dist(E[i][-a1], E[j][-b1]) <= 5:
-                            u, v = sens(E[i], a1), sens(E[j], b1)
+                            u, v = direction(E[i], a1), direction(E[j], b1)
                             c = float(np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-9))
                             best = min(best, (c, (i, j, a1, b1)))
         if not best[1]:
@@ -139,10 +139,10 @@ def font_strokes(texte, police, index=0, h=360, largeur=5.2, court=9):
         y = E[j][::-1] if b1 else E[j]
         E = [e for k, e in enumerate(E) if k not in (i, j)] + [x + y]
     R = []
-    k = largeur / (W - 80)
+    k = width / (W - 80)
     q = 6.0
     for e in E:
-        if len(e) < court:
+        if len(e) < short:
             continue
         e = e if e[0][1] <= e[-1][1] else e[::-1]
         P = np.array(e, float)
@@ -154,8 +154,8 @@ def font_strokes(texte, police, index=0, h=360, largeur=5.2, court=9):
         r = np.convolve(np.r_[np.full(m, r[0]), r, np.full(m, r[-1])], g, "valid")
         R.append(np.stack([(li(P[:, 1]) - W / 2) * k, (H / 2 - li(P[:, 0])) * k, r * k], 1))
     nb, lab = cv2.connectedComponents((a > 127).astype(np.uint8))
-    pris = {int(lab[min(H - 1, max(0, int(H / 2 - q[1] / k))), min(W - 1, max(0, int(q[0] / k + W / 2)))]) for p in R for q in p[::6]}
-    for i in set(range(1, nb)) - pris:  # dots and small accents: a bead of thread
+    taken = {int(lab[min(H - 1, max(0, int(H / 2 - q[1] / k))), min(W - 1, max(0, int(q[0] / k + W / 2)))]) for p in R for q in p[::6]}
+    for i in set(range(1, nb)) - taken:  # dots and small accents: a bead of thread
         m = lab == i
         if m.sum() > 25:
             y, x = np.argwhere(m).mean(0)

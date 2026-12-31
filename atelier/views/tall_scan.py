@@ -19,7 +19,7 @@ class TallScan:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         a = photos.photo(s.n, min(s.read_max, int(W * s.read_factor)))
         h, w = a.shape[:2]
         S = W / w * 1.002

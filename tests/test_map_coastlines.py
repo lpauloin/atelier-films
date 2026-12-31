@@ -40,10 +40,10 @@ def square(lon, lat, side, n=5):
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     """A data folder whose coastline is: an island with a lake, a far continent, and a line that is not a polygon."""
-    (tmp_path / "cotes").mkdir()
+    (tmp_path / "coastlines").mkdir()
     island, lake = square(8.0, 41.0, 2.0), square(8.5, 41.5, 0.5)
     continent = square(100.0, -40.0, 60.0, 40)
-    shapefile(tmp_path / "cotes" / "ne_10m_land.shp", [(5, [island, lake]), (3, [[(0, 0), (1, 1)]]), (5, [continent])])
+    shapefile(tmp_path / "coastlines" / "ne_10m_land.shp", [(5, [island, lake]), (3, [[(0, 0), (1, 1)]]), (5, [continent])])
     monkeypatch.setattr(paths, "DATA", str(tmp_path))
     coastlines.land_polygons.cache_clear()
     coastlines.rings.cache_clear()
@@ -53,7 +53,7 @@ def world(tmp_path, monkeypatch):
 
 
 def test_reads_polygons_only(world):
-    P = coastlines.read_polygons(str(world / "cotes" / "ne_10m_land.shp"))
+    P = coastlines.read_polygons(str(world / "coastlines" / "ne_10m_land.shp"))
     assert len(P) == 2, "the line (type 3) is skipped"
     box, rings = P[0]
     assert box == (8.0, 41.0, 10.0, 43.0) and [len(r) for r in rings] == [21, 21], "an outline and its hole"

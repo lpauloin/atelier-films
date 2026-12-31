@@ -7,7 +7,7 @@ from atelier.core.photos import paste
 
 
 class SettledPrints:
-    """tirages = [(photo, x, y, w, h, arrival in s, zoom, centre)] as fractions of the screen; each print comes down, settles and no longer moves.
+    """prints = [(photo, x, y, w, h, arrival in s, zoom, centre)] as fractions of the screen; each print comes down, settles and no longer moves.
 
     The first item of a print may also be a view with `nu(t, w, h)` and `dc` (seconds already elapsed): a living print.
     coul = colour of the ground, cadre = colour of the frames, as the theme understands them. A theme gives
@@ -15,9 +15,9 @@ class SettledPrints:
     photo or from make(w, h)), and `label(o, t)`, its place name.
     """
 
-    def __init__(s, tirages, lieu=None, coin="bg", coul=None, cadre=None):
-        s.t, s.lieu, s.coin, s.c, s.cd = tirages, lieu, coin, coul, cadre
-        s.forme = "mur"
+    def __init__(s, prints, place=None, corner="bg", colour=None, frame=None):
+        s.t, s.place, s.corner, s.c, s.cd = prints, place, corner, colour, frame
+        s.form = "wall"
 
     def ground(s, W, H):
         raise NotImplementedError
@@ -34,7 +34,7 @@ class SettledPrints:
     def base(s, W, H):
         return None
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         t0 = max(0.0, t - 0.25)
         o = s.ground(W, H)
         z = 1 + 0.02 * t0 / max(0.1, d - 0.5)
@@ -65,4 +65,4 @@ class SettledPrints:
             paste(o, i, m, X, Y)
         if z > 1:
             o = cv2.warpAffine(o, np.float32([[z, 0, (1 - z) * W / 2], [0, z, (1 - z) * H / 2]]), (W, H), flags=cv2.INTER_LINEAR)
-        return s.label(o, t0) if s.lieu else o
+        return s.label(o, t0) if s.place else o

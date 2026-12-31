@@ -25,7 +25,7 @@ SPIRAL = {9: [0, 2, 6, 8, 1, 3, 5, 7, 4], 6: [0, 2, 4, 5, 3, 1], 4: [0, 3, 1, 2]
 class LiftingStrips(LookHooks):
     """A group arrives in vertical strips: the screen is first striped in the colours of the look, each strip lifts to reveal a person.
 
-    coupes = x positions (fractions of the screen) between two people; pas = seconds of a beat, tous = beats between two
+    cuts = x positions (fractions of the screen) between two people; step = seconds of a beat, every = beats between two
     strips, depart = beats before the first; then the whole photo moves slowly forward and the caption comes.
     """
 
@@ -33,22 +33,22 @@ class LiftingStrips(LookHooks):
     line = WHITE  # between two strips
     caption_at = dict(x=0.5, y=0.74, T=0.085, centre=True)
 
-    def __init__(s, n, coupes, pas=0.6, tous=0.5, tr=None, fr=None, ancre=None, z=1.0, depart=1.0):
-        s.n, s.coupes, s.pas, s.tous, s.tr, s.fr, s.ancre, s.z, s.depart = n, list(coupes), pas, tous, tr, fr, ancre, z, depart
+    def __init__(s, n, cuts, step=0.6, every=0.5, tr=None, fr=None, anchor=None, z=1.0, departure=1.0):
+        s.n, s.cuts, s.step, s.every, s.tr, s.fr, s.anchor, s.z, s.departure = n, list(cuts), step, every, tr, fr, anchor, z, departure
 
     def picture(s, W, H):
-        return s.remember(("bandes", s.n, frozen(s.ancre), s.z, W, H), lambda: s.finish(s.crop(s.n, W, H, s.z, s.ancre, "Bandes")))
+        return s.remember(("bands", s.n, frozen(s.anchor), s.z, W, H), lambda: s.finish(s.crop(s.n, W, H, s.z, s.anchor, "Bandes")))
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         im = s.picture(W, H)
         tb = t - 0.25
-        X = [0] + [int(c * W) for c in s.coupes] + [W]
+        X = [0] + [int(c * W) for c in s.cuts] + [W]
         o = im.copy()
         C = s.colours
         g = max(1, int(H * 0.004))
-        fin = s.depart * s.pas + (len(X) - 1) * s.pas * s.tous
+        end = s.departure * s.step + (len(X) - 1) * s.step * s.every
         for i in range(len(X) - 1):
-            e = ease_out((tb - s.depart * s.pas - i * s.pas * s.tous) / 0.26, 3)
+            e = ease_out((tb - s.departure * s.step - i * s.step * s.every) / 0.26, 3)
             if e >= 1:
                 continue
             hh = int(H * (1 - e))
@@ -60,34 +60,34 @@ class LiftingStrips(LookHooks):
                     o[:hh, x0:x1] = C[i % 3]
                 if i < len(X) - 2:
                     o[:, max(0, x1 - g) : x1] = s.line
-        if tb > fin:
-            o = engine.zoomed(o, 1 + 0.035 * min(1.0, (tb - fin) / max(0.5, d - fin)))
-        return s.caption(o, tb - fin - 0.1, d - t - 0.25, **s.caption_at)
+        if tb > end:
+            o = engine.zoomed(o, 1 + 0.035 * min(1.0, (tb - end) / max(0.5, d - end)))
+        return s.caption(o, tb - end - 0.1, d - t - 0.25, **s.caption_at)
 
 
 class SqueezedPanels(LookHooks):
     """The screen splits on the beats: the first photo is full frame, the second enters from the right and squeezes it, then the third.
 
-    ns = the photos; pas, tous = a panel every `tous` beats of `pas` seconds; ancres = {name: (cx, cy)}, zs = {name: zoom};
-    `poids` (set by a subclass) = the shares of the width, when the panels must not be equal.
+    ns = the photos; step, every = a panel every `every` beats of `step` seconds; anchors = {name: (cx, cy)}, zs = {name: zoom};
+    `weights` (set by a subclass) = the shares of the width, when the panels must not be equal.
     """
 
     ground = WHITE  # shows between two panels
-    poids = None
+    weights = None
     caption_at = {}
 
-    def __init__(s, ns, pas=0.6, tous=2, ancres=None, zs=None, tr=None, fr=None):
-        s.ns, s.pas, s.tous, s.ancres, s.zs, s.tr, s.fr = list(ns), pas, tous, ancres or {}, zs or {}, tr, fr
+    def __init__(s, ns, step=0.6, every=2, anchors=None, zs=None, tr=None, fr=None):
+        s.ns, s.step, s.every, s.anchors, s.zs, s.tr, s.fr = list(ns), step, every, anchors or {}, zs or {}, tr, fr
 
     def _prep(s, W, H):
-        def fab():
+        def maker():
             R = []
             for j, n in enumerate(s.ns):
                 a = s.read(n, window.read_size(W, H))
                 h, w = a.shape[:2]
                 cx, cy, zm = framing(n, w / h)
-                if n in s.ancres:
-                    cx, cy = s.ancres[n]
+                if n in s.anchors:
+                    cx, cy = s.anchors[n]
                 wm = W / max(1, j) if j else W  # maximum width of this panel
                 S = max(wm / w, H / h) * s.zs.get(n, 1.0)
                 b = cv2.resize(a, (max(int(wm), round(w * S)), max(H, round(h * S))), interpolation=cv2.INTER_AREA if S < 1 else cv2.INTER_LINEAR)
@@ -95,19 +95,19 @@ class SqueezedPanels(LookHooks):
                 b = s.finish(b[y0 : y0 + H])
                 wf = W / len(s.ns)
                 bx = min(max(0, cx * b.shape[1] - wf / 2), b.shape[1] - wf)
-                s.check(n, (bx / b.shape[1], y0 / (h * S), (bx + wf) / b.shape[1], (y0 + H) / (h * S)), "Divise")
+                s.check(n, (bx / b.shape[1], y0 / (h * S), (bx + wf) / b.shape[1], (y0 + H) / (h * S)), "Divided")
                 R.append((b, cx))
             return R
 
-        return s.remember(("divise", tuple(s.ns), frozen(s.ancres), frozen(s.zs), W, H), fab)
+        return s.remember(("divided", tuple(s.ns), frozen(s.anchors), frozen(s.zs), W, H), maker)
 
-    def image(s, t, d, W, H, dessous=None):
+    def image(s, t, d, W, H, under=None):
         R = s._prep(W, H)
         tb = max(0.0, t - 0.25)
         n = len(R)
         g = max(2, int(H * 0.009))
-        share = s.poids or [1.0] * n
-        e = [share[0]] + [share[j] * ease_out((tb - j * s.pas * s.tous) / 0.24, 3) for j in range(1, n)]
+        share = s.weights or [1.0] * n
+        e = [share[0]] + [share[j] * ease_out((tb - j * s.step * s.every) / 0.24, 3) for j in range(1, n)]
         tot = sum(e)
         o = np.full((H, W, 3), s.ground, np.uint8)
         x = 0.0
@@ -128,50 +128,50 @@ class SqueezedPanels(LookHooks):
 class PoppingGrid(LookHooks):
     """The screen fills up: the tiles arrive one per beat (or half beat) on a darkened background photo, the last one in the middle; then they all beat time.
 
-    ns = the photos, by rows of `cols`; fond = the photo behind; ancres, zs = {name: anchor}, {name: zoom}. When the shot
+    ns = the photos, by rows of `cols`; fond = the photo behind; anchors, zs = {name: anchor}, {name: zoom}. When the shot
     has a word (`tr`), the look draws one more tile, placed in the middle: `word_tile(cw, ch)`.
     """
 
     border = WHITE
     orders = SPIRAL  # {number of tiles: the order in which they arrive}
 
-    def __init__(s, ns, fond, cols=3, pas=0.6, tous=0.5, ancres=None, zs=None, tr=None, fr=None):
-        s.ns, s.fond, s.cols, s.pas, s.tous, s.ancres, s.zs, s.tr, s.fr = list(ns), fond, cols, pas, tous, ancres or {}, zs or {}, tr, fr
+    def __init__(s, ns, background, cols=3, step=0.6, every=0.5, anchors=None, zs=None, tr=None, fr=None):
+        s.ns, s.background, s.cols, s.step, s.every, s.anchors, s.zs, s.tr, s.fr = list(ns), background, cols, step, every, anchors or {}, zs or {}, tr, fr
 
     def word_tile(s, cw, ch):
         """the tile that carries the word of the shot, cw x ch"""
         return np.zeros((ch, cw, 3), np.uint8)
 
     def _prep(s, W, H):
-        def fab():
+        def maker():
             n = len(s.ns) + (1 if s.tr else 0)
             rows = n // s.cols
             g = max(3, int(H * 0.010))
             cw, ch = (W - g * (s.cols + 1)) // s.cols, (H - g * (rows + 1)) // rows
-            C = [s.finish(s.crop(x, cw, ch, s.zs.get(x, 1.0), s.ancres.get(x), "Grille", window.read_size(W, H))) for x in s.ns]
+            C = [s.finish(s.crop(x, cw, ch, s.zs.get(x, 1.0), s.anchors.get(x), "Grille", window.read_size(W, H))) for x in s.ns]
             if s.tr:
                 C.insert(n // 2, s.word_tile(cw, ch))
-            return C, cw, ch, g, rows, cv2.convertScaleAbs(s.backdrop(s.fond, W, H, 0.42, 5))
+            return C, cw, ch, g, rows, cv2.convertScaleAbs(s.backdrop(s.background, W, H, 0.42, 5))
 
-        return s.remember(("grille", tuple(s.ns), s.fond, s.cols, frozen(s.ancres), frozen(s.zs), s.tr, s.fr, W, H), fab)
+        return s.remember(("grid", tuple(s.ns), s.background, s.cols, frozen(s.anchors), frozen(s.zs), s.tr, s.fr, W, H), maker)
 
-    def image(s, t, d, W, H, dessous=None):
-        C, cw, ch, g, rows, fond = s._prep(W, H)
+    def image(s, t, d, W, H, under=None):
+        C, cw, ch, g, rows, background = s._prep(W, H)
         tb = t - 0.25
         n = len(C)
-        ordre = s.orders.get(n, list(range(n)))
-        o = fond.copy()
-        fin = n * s.pas * s.tous
-        for rang, i in enumerate(ordre):
-            ti = tb - rang * s.pas * s.tous
+        order = s.orders.get(n, list(range(n)))
+        o = background.copy()
+        end = n * s.step * s.every
+        for rank, i in enumerate(order):
+            ti = tb - rank * s.step * s.every
             if ti < 0:
                 continue
             e = ease_out(ti / 0.20, 3)
-            bat = 0.0
-            if tb > fin:
-                v = ((tb - fin) % s.pas) / s.pas
-                bat = 0.05 * max(0.0, 1 - v * 3.5) * (1 if (int((tb - fin) / s.pas) + i) % 2 == 0 else 0.3)
-            k = (0.55 + 0.45 * e) * (1 + bat)
+            pulse = 0.0
+            if tb > end:
+                v = ((tb - end) % s.step) / s.step
+                pulse = 0.05 * max(0.0, 1 - v * 3.5) * (1 if (int((tb - end) / s.step) + i) % 2 == 0 else 0.3)
+            k = (0.55 + 0.45 * e) * (1 + pulse)
             r, c = divmod(i, s.cols)
             cx = g + c * (cw + g) + cw / 2
             cy = g + r * (ch + g) + ch / 2

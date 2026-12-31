@@ -6,7 +6,7 @@ LIST: a text file, one line per image, "path of the image <tab> path of the mask
 already exists is skipped: the command can be run again without redoing anything.
 
 Writes every mask at the size of its image (white = subject), creating its folder if needed. For the
-photos of a film, the masks go to work/masques/<name>.png.
+photos of a film, the masks go to work/masks/<name>.png.
 
 The model (ZhengPeng7/BiRefNet, MIT licence) is downloaded from Hugging Face on the first run (about 1 GB,
 kept in ~/.cache/huggingface) and read from there afterwards. It needs `torch` and `transformers`:

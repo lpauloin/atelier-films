@@ -2,18 +2,18 @@
 
     atelier cutout_fine NAME [NAME ...] [--keep 0.12]
 
-- NAME: short name of a photo of originaux/ (DSCF1234), or "V_name" for visuels/name.png;
+- NAME: short name of a photo of originals/ (DSCF1234), or "V_name" for visuals/name.png;
 - --keep K: only the pieces of the mask at least K times as large as the largest one are kept (0.12).
 
 A first pass on the whole image, then a second pass cropped on the subject found: the detail of the edges
 is 2 to 4 times finer. Small isolated pieces are removed.
 
-Writes work/masques/<NAME>.png (white = subject), at the size of the photo. Nothing is written for a photo
+Writes work/masks/<NAME>.png (white = subject), at the size of the photo. Nothing is written for a photo
 where no subject is found.
 
 Also a library: `cutout_fine.subject_map(image)` returns the subject map (0 to 1) of a BGR image,
 `cutout_fine.main_parts(map)` keeps only its large pieces, `cutout_fine.cut_out(name)` does everything.
-The old names `passe`, `principal` and `detourer` still work. The model and what it needs (torch, a
+The old names `subject_map`, `principal` and `cut_out` still work. The model and what it needs (torch, a
 download on the first run) are those of `atelier matte`.
 """
 
@@ -48,16 +48,16 @@ def main_parts(p, keep=KEEP):
 
 
 def photo_path(n):
-    """Return the path of photo `n`: originaux/<n>.*, otherwise visuels/<n without "V_">.png."""
-    found = glob.glob(f"{glob.escape(D)}/originaux/{glob.escape(n)}.*") or glob.glob(f"{glob.escape(D)}/visuels/{glob.escape(n[2:])}.png")
+    """Return the path of photo `n`: originals/<n>.*, otherwise visuals/<n without "V_">.png."""
+    found = glob.glob(f"{glob.escape(D)}/originals/{glob.escape(n)}.*") or glob.glob(f"{glob.escape(D)}/visuals/{glob.escape(n[2:])}.png")
     if not found:
-        where = f"neither originaux/{n}.* nor visuels/{n[2:]}.png" if n.startswith("V_") else f"no originaux/{n}.*"
+        where = f"neither originals/{n}.* nor visuals/{n[2:]}.png" if n.startswith("V_") else f"no originals/{n}.*"
         raise SystemExit(f"unknown photo: {n} ({where} in {D})")
     return found[0]
 
 
 def cut_out(n, keep=KEEP):
-    """Write work/masques/<n>.png and return the mask (0-255); None, with nothing written, if no subject is found."""
+    """Write work/masks/<n>.png and return the mask (0-255); None, with nothing written, if no subject is found."""
     f = photo_path(n)
     a = cv2.imread(f)
     if a is None:
@@ -75,9 +75,9 @@ def cut_out(n, keep=KEEP):
         q[y0:y1, x0:x1] = subject_map(a[y0:y1, x0:x1])
         p = main_parts(q * (cv2.dilate((p > 0.3).astype(np.uint8), np.ones((31, 31), np.uint8)) > 0), keep)  # second pass, bounded by the first
     o = (np.clip(p, 0, 1) * 255).astype(np.uint8)
-    os.makedirs(f"{D}/work/masques", exist_ok=True)
-    if not cv2.imwrite(f"{D}/work/masques/{n}.png", o):
-        raise SystemExit(f"cannot write {D}/work/masques/{n}.png")
+    os.makedirs(f"{D}/work/masks", exist_ok=True)
+    if not cv2.imwrite(f"{D}/work/masks/{n}.png", o):
+        raise SystemExit(f"cannot write {D}/work/masks/{n}.png")
     return o
 
 

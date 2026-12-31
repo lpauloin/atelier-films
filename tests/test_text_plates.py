@@ -8,7 +8,7 @@ from atelier.core import engine
 from atelier.text import held_label, plates
 
 W, H = 320, 180
-FONT = next(iter(engine.POLICES))
+FONT = next(iter(engine.FONTS))
 
 
 def flat(v=120):
@@ -44,8 +44,8 @@ def test_lay_pastes_with_a_shadow_and_clips():
     img, al = a_plate()
     o = plates.lay(flat(), img, al, 100, 50)
     assert (o[50:80, 100:160] == 250).all() and o[81, 130].max() < 120 and (o[20, 20] == 120).all(), "the plate, its shadow below, the rest untouched"
-    assert o[81, 130].max() < plates.lay(flat(), img, al, 100, 50, ombre=0.1)[81, 130].max()
-    assert (plates.lay(flat(), img, al, 100, 50, ombre=0)[81, 130] == 120).all()
+    assert o[81, 130].max() < plates.lay(flat(), img, al, 100, 50, shadow=0.1)[81, 130].max()
+    assert (plates.lay(flat(), img, al, 100, 50, shadow=0)[81, 130] == 120).all()
     half = plates.lay(flat(), img, al, 100, 50, 0.5, 0)
     assert (half[60, 120] == 185).all()
     f = flat()
@@ -59,7 +59,7 @@ def test_lay_float_needs_room_for_its_shadow():
     assert (o[50:80, 100:160] == 250).all() and o[84, 130].max() < 120
     edge = plates.lay_float(flat(), p, al, 2, 50, 1.0, 4)
     assert (edge[50:80, 2:62] == 250).all() and (edge[84, 30] == 120).all(), "no shadow when it would leave the frame"
-    assert (plates.lay_float(flat(), p, al, 100, 50, 0.5, 4, ombre=0)[60, 120] == 185).all()
+    assert (plates.lay_float(flat(), p, al, 100, 50, 0.5, 4, shadow=0)[60, 120] == 185).all()
 
 
 def test_shadow_paste_goes_through_the_engine_paste(film):
@@ -119,8 +119,8 @@ def test_band_slides_in_and_stays_in_the_frame():
 
 # ---------------------------------------------------------------- held labels
 class Shot:
-    def __init__(s, t0, t1, dessus=None):
-        s.t0, s.t1, s.dessus = t0, t1, dessus
+    def __init__(s, t0, t1, over=None):
+        s.t0, s.t1, s.over = t0, t1, over
 
 
 def group():
@@ -138,13 +138,13 @@ def test_the_three_rules_count_over_the_whole_group(rule):
 def test_hold_draws_over_every_shot_of_the_group():
     seen = []
     S = group()
-    S[1].dessus = lambda o, t, re: o + ["first"]
+    S[1].over = lambda o, t, re: o + ["first"]
     assert held_label.hold(S, lambda o, a, b: seen.append((a, b)) or o + ["label"], start=0.25, end=0.5) is S
-    assert S[1].dessus([], 1.0, 0.5) == ["first", "label"] and seen[-1] == pytest.approx((2.75, 3.5))
-    assert S[0].dessus([], 0.0, 2.0) == ["label"] and seen[-1] == pytest.approx((-0.25, 6.5))
+    assert S[1].over([], 1.0, 0.5) == ["first", "label"] and seen[-1] == pytest.approx((2.75, 3.5))
+    assert S[0].over([], 0.0, 2.0) == ["label"] and seen[-1] == pytest.approx((-0.25, 6.5))
     T = group()
-    T[1].dessus = lambda o, t, re: o + ["first"]
+    T[1].over = lambda o, t, re: o + ["first"]
     held_label.hold(T, lambda o, a, b: o + ["label"], held_label.on_the_clock, over=False)
-    assert T[1].dessus([], 1.0, 0.5) == ["label"], "over=False replaces what the shot had"
+    assert T[1].over([], 1.0, 0.5) == ["label"], "over=False replaces what the shot had"
     one = Shot(0.0, 1.0)
     assert held_label.as_list(one) == [one] and held_label.as_list(S) is S
