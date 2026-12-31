@@ -167,7 +167,6 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `coastlines` | The coastline of the world for every 2D map: reads the Natural Earth land polygons, picks those of a zone, draws the land. |
 | `cutout_map` | Cut-out map of a journey: an island of cut paper on a plain sea, the legs already travelled as dashes, today's leg being drawn. |
 | `embroidered_map` | Embroidered map: the land filled with stitches inside the real coastline, the route sewn in backstitch behind a needle, an embroidery hoop as magnifier. |
-| `embroidery` | Embroidery drawn stitch by stitch: a layer of straight stitches with their sewing order, satin-stitch lettering, the needle and its glint. |
 | `engraved_map` | A route map engraved in a stone slab: relief of the mountains, rivers carved and painted, names cut in the stone, the route as a line of paint. |
 | `figures` | Prepares the animated figures of the sea map (cart, sledge, longship): turns their silhouettes into polygons and describes their skeletons for Blender. |
 | `friends_map` | A route map drawn on tinted paper with soft relief: the camera follows the dotted line from stop to stop. |
@@ -271,6 +270,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | Name | |
 |---|---|
 | `cloth` | Woven materials: the grain of a printed cloth, a damask silk. |
+| `embroidery` | Embroidery drawn stitch by stitch: a layer of straight stitches with their sewing order, satin-stitch lettering, the needle and its glint. |
 | `engraving` | Relief on a flat surface: a shape carved into it or standing out of it, lit from one side. |
 | `lacquer` | Lacquer worn through its layers: under the top coat, cinnabar red, then gold leaf, then what lies underneath; and the path of the stone that sands it. |
 | `night_lights` | A night sky of blurred points of light that drift past, as seen out of focus from a moving window. |

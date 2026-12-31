@@ -5,6 +5,8 @@
     DiveThrough             the opening first shows its own landscape, then another photo, and the camera rushes into it
                             (the mask comes from `opening_mask`, with per-photo settings)
     BacklitDive             the same idea with no setting: the largest bright area of the frame is the opening
+    covering, deepest, dive_matrix, rush, through
+                            the geometry and the compositing of a dive, shared with `dive_through.DiveThrough`
 
 Per-photo settings `c` (all optional): mode "bright" (bright area, the default), "dark" (dark area: a shaft) or "poly"
 (outline given by hand, refined by GrabCut); seed = (x, y) a point inside the opening; threshold = brightness threshold (Otsu when
@@ -106,6 +108,51 @@ def control_sheet(ns, f, mask_of, read=None):
     cv2.imwrite(f, np.vstack([np.hstack(R[i : i + 4]) for i in range(0, len(R), 4)]), [1, 85])
 
 
+# ---------- the geometry and the compositing of a dive through an opening
+
+
+def rush(x):
+    """The pace of a dive, x and the result from 0 to 1: it starts gently, rushes, settles."""
+    return x**2.2 * (3 - 2 * x)
+
+
+def covering(w, h, W, H, cx=0.5, cy=0.5):
+    """The 2 x 3 matrix that lays a photo w x h over the frame W x H and covers it, the point (cx, cy) of the photo as near the centre as its edges allow."""
+    S = max(W / w, H / h)
+    tx = min(0, max(W - S * w, W / 2 - S * cx * w))
+    ty = min(0, max(H - S * h, H / 2 - S * cy * h))
+    return np.float32([[S, 0, tx], [0, S, ty]])
+
+
+def deepest(m, M0, W, H, band=None):
+    """Where the opening `m` (mask of the photo) is widest once the photo is laid by M0: -> (distance to its edge at each pixel of the frame, the largest one, its point).
+
+    band = (a, b): the rows above a x H and below b x H are left out."""
+    m0 = cv2.warpAffine(m, M0, (W, H), flags=cv2.INTER_AREA)
+    dist = cv2.distanceTransform((m0 > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    if band:
+        dist[: int(H * band[0])] = 0
+        dist[int(H * band[1]) :] = 0
+    _, rmax, _, ctr = cv2.minMaxLoc(dist)
+    return dist, rmax, ctr
+
+
+def dive_matrix(M0, c, ctr, e, zz):
+    """The 3 x 3 matrix of the photo laid by M0 then enlarged zz times around the point c of the frame, c sliding to ctr as e goes from 0 to 1."""
+    tx, ty = c + (ctr - c) * e - c * zz
+    return np.float32([[zz, 0, tx], [0, zz, ty], [0, 0, 1]]) @ np.vstack([M0, [0, 0, 1]])
+
+
+def through(rw, mw, dd, al, e, halo, H):
+    """The inside `rw` and the place beyond `dd` (float32 images) seen through the opening `mw` (0..1), shown at opacity al: -> uint8 image.
+
+    The inside darkens as the dive goes (e from 0 to 1) and the light of the place beyond spills a little over the edge of the opening (`halo`)."""
+    k = (mw * al)[..., None]
+    hal = cv2.GaussianBlur(mw, (0, 0), H / 30) * (1 - mw) * al
+    rw = rw * (1.0 - 0.30 * e) + dd.mean((0, 1)) * halo * hal[..., None]
+    return np.clip(rw * (1 - k) + dd * k, 0, 255).astype(np.uint8)
+
+
 class _Dive:
     def fit(s, n, W, H, z=1.0, anchor=None):
         """the photo filling the frame"""
@@ -161,17 +208,10 @@ class DiveThrough(_Dive):
                 a = (a * fo[None, :, None]).astype(np.uint8)
                 m = cv2.copyMakeBorder(m, 0, 0, bx, bx, cv2.BORDER_CONSTANT, value=0)
                 tx -= S * bx
+                M0 = np.float32([[S, 0, tx], [0, S, ty]])
             else:
-                S = max(W / w, H / h)
-                cx, cy = c.get("centre", (0.5, 0.5))
-                tx = min(0, max(W - S * w, W / 2 - S * cx * w))
-                ty = min(0, max(H - S * h, H / 2 - S * cy * h))
-            M0 = np.float32([[S, 0, tx], [0, S, ty]])
-            m0 = cv2.warpAffine(m, M0, (W, H), flags=cv2.INTER_AREA)
-            dist = cv2.distanceTransform((m0 > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
-            dist[: int(H * 0.06)] = 0
-            dist[int(H * 0.94) :] = 0
-            _, rmax, _, ctr = cv2.minMaxLoc(dist)
+                M0 = covering(w, h, W, H, *c.get("centre", (0.5, 0.5)))
+            dist, rmax, ctr = deepest(m, M0, W, H, (0.06, 0.94))
             if c.get("aim"):
                 ctr = (c["aim"][0] * W, c["aim"][1] * H)
                 rmax = dist[int(ctr[1]), int(ctr[0])]
@@ -184,15 +224,12 @@ class DiveThrough(_Dive):
         u = min(1.0, t / max(d, 0.1))
         al = smooth((u - s.departure) / 0.14)
         e = min(1.0, max(0.0, (u - s.departure - 0.06) / (0.93 - s.departure - 0.06)))
-        e = e**2.2 * (3 - 2 * e) if e < 1 else 1.0  # starts gently, rushes, settles
-        e = min(1.0, e)
+        e = min(1.0, rush(e) if e < 1 else 1.0)
         z = math.exp(math.log(Zf) * e) * (1 + 0.05 * min(1.0, u / max(0.01, s.departure + 0.06)) * (1 - e))
         ctr = np.array([W / 2, H / 2], np.float32)
 
         def M(zz):
-            tx, ty = c + (ctr - c) * e - c * zz
-            A = np.float32([[zz, 0, tx], [0, zz, ty], [0, 0, 1]]) @ np.vstack([M0, [0, 0, 1]])
-            return A[:2].astype(np.float32)
+            return dive_matrix(M0, c, ctr, e, zz)[:2].astype(np.float32)
 
         fl = cv2.INTER_AREA if z * M0[0, 0] < 0.6 else cv2.INTER_LINEAR
         rw = cv2.warpAffine(a, M(z), (W, H), flags=fl, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
@@ -210,11 +247,7 @@ class DiveThrough(_Dive):
         offset = np.clip(offset, [-(zd - 1) / 2 * W, -(zd - 1) / 2 * H], [(zd - 1) / 2 * W, (zd - 1) / 2 * H])
         if abs(offset[0]) + abs(offset[1]) > 0.5:
             dd = cv2.warpAffine(dd, np.float32([[1, 0, offset[0]], [0, 1, offset[1]]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
-        dd = dd.astype(np.float32)
-        k = (mw * al)[..., None]
-        hal = cv2.GaussianBlur(mw, (0, 0), H / 30) * (1 - mw) * al  # the light from outside spills a little over the edge of the opening
-        rw = rw * (1.0 - 0.30 * e) + dd.mean((0, 1)) * 0.35 * hal[..., None]
-        o = np.clip(rw * (1 - k) + dd * k, 0, 255).astype(np.uint8)
+        o = through(rw, mw, dd.astype(np.float32), al, e, 0.35, H)
         return s.label(s.finish(o), t, (d - t) if u < 0.55 else 0.0)
 
 

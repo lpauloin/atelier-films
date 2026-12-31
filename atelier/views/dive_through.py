@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 from atelier.core.engine import smooth
+from atelier.views.backlit_opening import covering, deepest, dive_matrix, rush, through
 from atelier.views.look_hooks import LookHooks
 
 
@@ -32,13 +33,8 @@ class DiveThrough(LookHooks):
             a = s.read(s.nr, int(max(W, H) * 2.0))
             h, w = a.shape[:2]
             m = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
-            S = max(W / w, H / h)
-            tx = min(0, max(W - S * w, W / 2 - S * cx * w))
-            ty = min(0, max(H - S * h, H / 2 - S * cy * h))
-            M0 = np.float32([[S, 0, tx], [0, S, ty]])
-            m0 = cv2.warpAffine(m, M0, (W, H), flags=cv2.INTER_AREA)
-            dist = cv2.distanceTransform((m0 > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
-            _, rmax, _, ctr = cv2.minMaxLoc(dist)
+            M0 = covering(w, h, W, H, cx, cy)
+            _, rmax, ctr = deepest(m, M0, W, H)
             Zf = math.hypot(W, H) / 2 / max(rmax, 6.0) * 1.30
             s._c = {(W, H): (a, m, M0, np.array(ctr, np.float32), Zf)}
         return s._c[(W, H)]
@@ -49,12 +45,11 @@ class DiveThrough(LookHooks):
         u = min(1.0, t / max(d, 0.1))
         al = smooth((u - s.departure * 0.35) / (s.departure * 0.65))
         e = min(1.0, max(0.0, (u - s.departure) / (0.94 - s.departure)))
-        e = e**2.2 * (3 - 2 * e)
+        e = rush(e)
         ctr = np.array([W / 2, H / 2], np.float32)
 
         def M(zz):
-            tx, ty = c + (ctr - c) * e - c * zz
-            A = np.float32([[zz, 0, tx], [0, zz, ty], [0, 0, 1]]) @ np.vstack([M0, [0, 0, 1]])
+            A = dive_matrix(M0, c, ctr, e, zz)
             A[0, 2] = min(0.0, max(W - A[0, 0] * w, A[0, 2]))  # the first photo always covers the frame
             A[1, 2] = min(0.0, max(H - A[1, 1] * h, A[1, 2]))
             return A[:2].astype(np.float32)
@@ -71,7 +66,4 @@ class DiveThrough(LookHooks):
         if e >= 1:
             mw[:] = 1.0
         dd = s.crop(s.nd, W, H, 1.0 + 0.16 * (1 - e) ** 1.5, s.anchor, "Passage").astype(np.float32)
-        k = (mw * al)[..., None]
-        hal = cv2.GaussianBlur(mw, (0, 0), H / 30) * (1 - mw) * al
-        rw = rw * (1.0 - 0.30 * e) + dd.mean((0, 1)) * s.halo * hal[..., None]
-        return s.finish(np.clip(rw * (1 - k) + dd * k, 0, 255).astype(np.uint8))
+        return s.finish(through(rw, mw, dd, al, e, s.halo, H))

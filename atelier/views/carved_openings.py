@@ -4,7 +4,6 @@ The wall is a real photo (a rock face, a facade); each opening is a mask hollowe
 top-left edge, lit ridge at the bottom right, dark back.
 
     arch(w, h)        mask of a niche: a rectangle under a round arch
-    shifted(m, dx, dy)   a mask moved by (dx, dy) pixels
     NicheWall         a wall of niches lit one by one on the beats, a portrait in each
     TurningShaft      a photo turning slowly at the bottom of a round shaft
 
@@ -20,6 +19,7 @@ from atelier.compose.recent import frozen
 from atelier.core import engine
 from atelier.core.engine import ease_out
 from atelier.framing import window
+from atelier.textures.engraving import shifted  # shifted(m, dx, dy): a mask moved by (dx, dy) pixels
 from atelier.views.look_hooks import LookHooks
 
 
@@ -29,11 +29,6 @@ def arch(w, h):
     cv2.rectangle(m, (0, w // 2), (w - 1, h - 1), 255, -1)
     cv2.ellipse(m, (w // 2, w // 2), (w // 2, w // 2), 0, 180, 360, 255, -1, cv2.LINE_AA)
     return m
-
-
-def shifted(m, dx, dy):
-    """The mask m moved by (dx, dy) pixels; what comes in from outside is empty."""
-    return cv2.warpAffine(m, np.float32([[1, 0, dx], [0, 1, dy]]), (m.shape[1], m.shape[0]))
 
 
 class NicheWall(LookHooks):

@@ -11,7 +11,8 @@ import numpy as np
 import pytest
 
 from atelier import project  # noqa: F401
-from atelier.maps import board_game_map, coastlines, cutout_map, embroidered_map, embroidery
+from atelier.maps import board_game_map, coastlines, cutout_map, embroidered_map
+from atelier.textures import embroidery
 from atelier.maps.projection import Equirectangular
 
 W, H = 320, 180

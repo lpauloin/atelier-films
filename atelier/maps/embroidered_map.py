@@ -5,7 +5,7 @@
     cloth(drawing, W, H)              everything that does not move, computed once: cloth, land, sea, hoop, motifs
     land_stitches, sea_stitches, bent_leg, backstitch, knot, word: the pieces
 
-The stitches themselves come from `maps.embroidery`. Shared map code used: `coastlines.rings` (the coast),
+The stitches themselves come from `textures.embroidery`. Shared map code used: `coastlines.rings` (the coast),
 `projection.Equirectangular.inverse` (pixel -> degrees, for the main map and for the hoop), `route_line.lengths`
 and `point_at` (stitches at even steps along a leg). Kept local, because the pixels depend on it: the forward
 projection (its products are in another order than the shared one), the land mask (drawn in sixteenths of a
@@ -25,7 +25,8 @@ import cv2
 import numpy as np
 
 from atelier import paths, project
-from atelier.maps import coastlines, embroidery
+from atelier.maps import coastlines
+from atelier.textures import embroidery
 from atelier.maps import route_line as route
 from atelier.maps.projection import Equirectangular
 from atelier.textures import noise

@@ -34,7 +34,8 @@ from atelier.text import held_label, plates
 from atelier.framing import face_guard
 from atelier.textures import cloth, lacquer, noise
 from atelier.grading import film_grain
-from atelier.maps import embroidered_map, embroidery
+from atelier.maps import embroidered_map
+from atelier.textures import embroidery
 
 VERSION = "7"
 engine.BANDS = 0
@@ -437,7 +438,7 @@ engine.EXTRA.update(blind=blind, bamboo=bamboo, nacre=nacre, sanded=sanded)
 
 
 # ---------- embroidery: everything is made of stitches (shadow, thread, sheen); `order` = moment when the stitch is sewn (0-1)
-# ---------- embroidery and the embroidered map: the code is in atelier/maps/embroidery.py and embroidered_map.py
+# ---------- embroidery and the embroidered map: the code is in atelier/textures/embroidery.py and atelier/maps/embroidered_map.py
 class Embroidery(embroidery.Layer):
     """embroidery layer drawn stitch by stitch: colour, opacity and sewing order; k = supersampling"""
 

@@ -33,7 +33,7 @@ from atelier.compose import cord, paste, string_art, white_cutout
 from atelier.views import hung_prints, over_a_view
 from atelier.compose import spline
 from atelier.themes import popup_paper
-from atelier.themes.popup_paper import soft, Sequence, quad, check_faces, texture, tex_print, aspect, _turn
+from atelier.themes.popup_paper import soft, Sequence, quad, check_faces, texture, tex_print, aspect
 
 engine.BANDS = 0
 BASK = popup_paper.BASK
