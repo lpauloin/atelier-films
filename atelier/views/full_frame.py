@@ -7,18 +7,31 @@
     WindowFrame       the camera is a rectangle travelling inside the photo, extracted with a bicubic filter; the
                       style says how the rectangle is computed and how the photo is reduced before (the paper,
                       brick and light-writing styles)
+    LetterboxFrame    a push capped by the faces, shown between the bars of a very wide format; a panorama is swept with
+                      its whole height between the bars; a tilt shows the whole height of a photo; the frame
+                      breathes on the first beat of each bar (the dark epic theme)
+    BannerFrame       a SoftCentreFrame graded by the look, with a banner of two words laid over it by the look
+    SteppedFrame      the photo comes closer in steps, on the beat, never past the zoom that would cut a face (the bright
+                      theme and those built on it)
+    DriftFrame        a slow drift forward, backward, sideways or upward from the framing of `photos.framing`, the
+                      photo always filling the frame; the amount is small enough never to cut a face (the bare theme)
 
 A style subclasses one of them under its own name, keeps its `__init__` (the arguments of its montages) and its
 `image`, which lays its label or its finish over `frame(t, d, W, H)`.
 
 The moves themselves are plain functions, usable by any view: `clamped_move`, `soft_centre_move`, `clamp_window`,
-`extract`.
+`extract`, `drift`.
 """
+
+import math
 
 import cv2
 import numpy as np
 
+from atelier.compose import easing
+from atelier.core import engine
 from atelier.core.engine import lisse, sort
+from atelier.core import photos
 from atelier.core.photos import cadre, centre, photo, vue
 
 
@@ -159,3 +172,191 @@ class WindowFrame:
     def image(s, t, d, W, H, dessous=None):
         o = s.nu((max(0.0, t - s.lead) if s.from_zero else t - s.lead) / max(0.1, d - 2 * s.lead), W, H)
         return s.label(o, t, d) if s.lieu else o
+
+
+# ---------------------------------------------------------------- slow drift
+def drift(a, n, u, W, H, sens="avant", cy=None, force=1.0):
+    """The frame W x H cut in the photo `a` (name `n`) at progress u (0 -> 1) of a slow drift.
+
+    sens     "avant" / "arriere": the camera moves forward / backward (zoom up to 9 %, less when a face is near the
+             edge); "droite" / "gauche": it slides sideways; "monte": it rises. Sideways and upward moves are made at
+             a fixed zoom (up to 7 %).
+    cy       forces the height of the centre (fraction of the photo); force scales the amount of movement
+    """
+    cx, cy0, zm = photos.cadre(n, a.shape[1] / a.shape[0])  # read at call time: a montage may replace it
+    cy = cy if cy is not None else cy0
+    forward = sens in ("avant", "arriere")
+    z1 = min(1.09, max(1.0, zm)) if forward else min(1.07, max(1.0, zm))
+    k = (z1 - 1) * force
+    z = 1.002 + k * (u if sens != "arriere" else 1 - u) if forward else 1.002 + k
+    h, w = a.shape[:2]
+    S = max(W / w, H / h) * z
+    mx, my = S * w - W, S * h - H
+    fx, fy = np.clip((cx * S * w - W / 2) / max(mx, 1e-6), 0, 1), np.clip((cy * S * h - H / 2) / max(my, 1e-6), 0, 1)
+    q = (u - 0.5) * force
+    if sens == "droite":
+        fx = 0.5 + q
+    if sens == "gauche":
+        fx = 0.5 - q
+    if sens == "monte":
+        fy = np.clip(fy - q * 0.5, 0, 1)
+    return cv2.warpAffine(
+        a, np.float32([[S, 0, -fx * mx], [0, S, -fy * my]]), (W, H), flags=cv2.INTER_AREA if S < 0.6 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+    )
+
+
+class DriftFrame:
+    """Full-frame photo; the camera drifts without ever cutting a face. sens: avant, arriere, gauche, droite, monte (see `drift`)."""
+
+    read_factor = 1.35  # the photo is read at this many times the width of the frame,
+    read_max = 4896  # never beyond this width
+
+    def __init__(s, n, sens="avant", cy=None, force=1.0):
+        s.n, s.sens, s.cy, s.force = n, sens, cy, force
+
+    def base(s, W, H):
+        return None
+
+    def image(s, t, d, W, H, dessous=None):
+        a = photos.photo(s.n, min(s.read_max, int(W * s.read_factor)))  # read at call time: `transitions.depth` swaps it for the depth map
+        return drift(a, s.n, min(1.0, t / d), W, H, s.sens, s.cy, s.force)
+
+
+# ---------------------------------------------------------------- closer in steps
+def stepped_move(n, aspect, t, pas, tous=2, crans=(1.0, 1.16, 1.36), lead=0.25):
+    """Centre and zoom t seconds into a shot that comes closer in steps; -> (cx, cy, zoom).
+
+    A step lasts `tous` beats of `pas` seconds; `crans` are the zooms of the steps, capped by the largest zoom that crops
+    no face. The centre goes from the middle of the photo to its subject as the zoom grows, and each step breathes
+    forward a little.
+    """
+    cx, cy, zm = cadre(n, aspect)
+    step = pas * tous
+    i = min(len(crans) - 1, int(max(0.0, t - lead) / step))
+    u = (max(0.0, t - lead) - i * step) / step
+    z = min(crans[i], max(1.0, zm))
+    k = (z - 1) / max(0.01, crans[-1] - 1)
+    return 0.5 + (cx - 0.5) * min(1.0, k * 1.5), 0.5 + (cy - 0.5) * min(1.0, k * 1.5), z * (1 + 0.025 * min(1.5, u))
+
+
+class SteppedFrame:
+    """The photo comes closer in steps, in time with the music (wide shot, then closer, then on the subject) without ever cutting a face.
+
+    pas = seconds of a beat, tous = beats per step, crans = the zooms. The look: `finish(a)`, `caption(o, t, d)`.
+    """
+
+    def __init__(s, n, pas=0.56, tous=2, crans=(1.0, 1.16, 1.36), lieu=None):
+        s.n, s.pas, s.tous, s.crans, s.lieu, s.dit, s.haut = n, pas, tous, crans, lieu, None, False
+
+    def finish(s, a):
+        return a
+
+    def caption(s, o, t, d):
+        return o
+
+    def base(s, W, H):
+        return None
+
+    def image(s, t, d, W, H, dessous=None):
+        a = photo(s.n, int(max(W, H) * 1.5))
+        h, w = a.shape[:2]
+        cx, cy, z = stepped_move(s.n, w / h, t, s.pas, s.tous, s.crans)
+        return s.caption(s.finish(vue(a, W, H, cx, cy, z)), t, d)
+
+
+# ---------------------------------------------------------------- soft centre, graded, under a banner
+class BannerFrame(SoftCentreFrame):
+    """A SoftCentreFrame that the look grades (`finish`) and titles: bandeau = (gros, fin), a big and a small text that the
+    look lays on its own band (`banner(o, t, d, W, H) -> o`, called only when there is a bandeau)."""
+
+    z = (1.0, 1.07)
+
+    def __init__(s, n, z=None, bandeau=None, ancre=None, pan=None):
+        s.n, s.z, s.bandeau, s.ancre, s.pan = n, z or type(s).z, bandeau, ancre, pan
+
+    def finish(s, a):
+        return a
+
+    def banner(s, o, t, d, W, H):
+        return o
+
+    def image(s, t, d, W, H, dessous=None):
+        o = s.finish(s.frame(t, d, W, H))
+        return s.banner(o, t, d, W, H) if s.bandeau else o
+
+
+# ---------------------------------------------------------------- between the bars of a wide format, breathing on the beat
+def bar_height(W, H):
+    """Height in pixels of each black bar that `engine.BANDES` (the aspect of the film) leaves on a 16:9 frame; 0 on any other frame."""
+    return int((H - W / engine.BANDES) / 2) if abs(W / H - 16 / 9) < 0.02 else 0
+
+
+def letterbox_move(a, n, t, u, W, H, z, ancre=None, pan=None, tilt=None, punch=0.0, wide=2.6, sweep=(0.25, 0.75)):
+    """The frame W x H cut in the photo `a` (name `n`) at time t, progress u, for a film shown between bars.
+
+    tilt = (y0, y1): the whole width, travelled vertically. pan = (x0, x1), or a photo wider than `wide` times its
+    height (then `sweep`): crossed sideways, its whole height fitting between the bars. Otherwise a push from zoom
+    z[0] to z[1] on the subject (`ancre` or `photos.framing`), capped by the zoom that would crop a face, with a small
+    settling zoom during the first 0.8 s and `punch` (see `easing.beat_punch`) added to it.
+    """
+    h, w = a.shape[:2]
+    cx, cy, zm = cadre(n, w / h)
+    my = bar_height(W, H)
+    if ancre:
+        cx, cy = ancre
+        zm = 9.0
+    if tilt:
+        return vue(a, W, H, 0.5, tilt[0] + (tilt[1] - tilt[0]) * lisse(u), 1.0, max(0, my - 3))
+    if pan or (pan is None and w / h > wide):
+        p0, p1 = pan or sweep
+        return vue(a, W, H, p0 + (p1 - p0) * lisse(u), 0.5, (1 - 2 * my / H) * 1.012 if my else 1.02, max(0, my - 3))
+    zoom = z[0] + (z[1] - z[0]) * u + 0.012 * sort(t / 0.8, 3) + 0.010 * punch
+    return vue(a, W, H, cx, cy, max(1.0, min(zoom, zm)), my)
+
+
+class LetterboxFrame:
+    """Full-frame photo that moves forward slowly between the bars of a wide format, breathing with the music.
+
+    pas = duration of one beat (the punch on the beats); eclat = strength of a glint (`engine.eclat`); rayons = (x, y) the
+    source of light rays (`engine.rayons`); dit, lieu, haut, k and serre are for the look: `finish(o)` grades the frame,
+    `caption(o, t, d)` writes on it.
+    """
+
+    def __init__(s, n, z=(1.0, 1.07), dit=None, lieu=None, ancre=None, pan=None, k=1.0, pas=None, eclat=0.0, serre=0.7, rayons=None, haut=False, tilt=None):
+        s.haut = haut
+        s.tilt = tilt
+        s.n, s.z, s.dit, s.lieu, s.ancre, s.pan, s.k, s.pas, s.eclat, s.serre, s.ray = n, z, dit, lieu, ancre, pan, k, pas, eclat, serre, rayons
+
+    def finish(s, o):
+        return o
+
+    def caption(s, o, t, d):
+        return o
+
+    def punch(s, t):
+        return easing.beat_punch(t, s.pas)
+
+    def base(s, W, H):
+        return None
+
+    def image(s, t, d, W, H, dessous=None):
+        a = photo(s.n, int(max(W, H) * 1.5))
+        b = s.punch(t)
+        o = s.finish(letterbox_move(a, s.n, t, min(1.0, t / max(d, 0.1)), W, H, s.z, s.ancre, s.pan, s.tilt, b))
+        if s.eclat:
+            o = engine.eclat(o, s.eclat * (0.55 + 0.45 * math.sin(t * 2.2) ** 2))
+        if s.ray:
+            o = engine.rayons(o, s.ray[0], s.ray[1], 0.55 * lisse(t / 1.5), t)
+        if b > 0.02:
+            o = cv2.convertScaleAbs(o, alpha=1 + 0.05 * b)
+        return s.caption(o, t, d)
+
+
+# ---------------------------------------------------------------- the last photo
+class FadingEnd:
+    """Mixin for the last photo of a film: whatever the view shows fades to black over `fondu` seconds, black 0.4 s before the end."""
+
+    fondu = 3.0
+
+    def image(s, t, d, W, H, dessous=None):
+        return cv2.convertScaleAbs(super().image(t, d, W, H), alpha=lisse((d - 0.4 - t) / s.fondu))

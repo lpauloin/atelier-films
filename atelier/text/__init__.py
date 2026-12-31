@@ -1,1 +1,1 @@
-"""Lettering shared by the styles: capitals, place-name plates, labels held over several shots."""
+"""Text shared by the themes: rasterised words (glyphs), captions, capitals and runes (casing), place-name plates, labels held over several shots, text as strokes."""

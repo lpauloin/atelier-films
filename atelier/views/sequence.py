@@ -18,6 +18,18 @@ screen and are therefore OPTIONS here, with the value each style has always had:
 
     FrameSequence                       the view: a style subclasses it, sets the options, and lays its label or blends the
                                         last frames into the photo that follows (the joins are the style's own)
+    TimedSequence                       the same, started `debut` seconds in, with a callback that draws over each frame
+    JoinedSequence                      joined to the views before and after it: its first and last frames slide towards them
+    CarriedSequence                     joined to the view after it, which carries on alone once the camera of the sequence stops
+    PacedSequence                       played from a given frame at a given speed; the large version must match the small one
+    StretchedSequence                   a range of frames stretched exactly over the duration of the shot, joined at both ends
+    LockedSequence                      locked on the second of a sound that runs across several shots
+    CutInSequence                       a sequence into which other views are cut, time running on underneath
+    ReversedSequence                    the frames played backwards, faster and faster, starting from the view it leaves
+
+Joins: a 3D scene often starts or ends on a photo that a photo view then shows alone. The rendered photo is never as
+sharp as the real one, so the sequence slides towards the bare frame of that view (its `nu(u, W, H)`) over a few
+frames: `join_ends`.
 """
 
 import functools
@@ -25,7 +37,9 @@ import glob
 import os
 
 import cv2
+import numpy as np
 
+from atelier.compose.easing import smootherstep
 from atelier.core import engine
 from atelier.core.engine import D
 
@@ -108,3 +122,252 @@ class FrameSequence:
 
     def image(s, t, d, W, H, dessous=None):
         return s.frame(t, W, H)[0]
+
+
+class TimedSequence(FrameSequence):
+    """Frames of `<film>/<root>/<nom>/` played from the second `debut`; texte(image, seconds) draws over each frame (a clock, a label)."""
+
+    def __init__(s, nom, debut=0.0, texte=None):
+        s.nom, s.debut, s.texte = nom, debut, texte
+
+    def base(s, W, H):
+        return None
+
+    def image(s, t, d, W, H, dessous=None):
+        a, _, _, x = s.frame(t, W, H, offset=s.debut)
+        return s.texte(a, x / s.fps()) if s.texte else a
+
+
+# ---------------------------------------------------------------- joins with the neighbouring views
+def join_ends(a, i, n, k, W, H, debut=None, fin=None):
+    """Frame `a` (number i of n) blended into the views it is joined to, over k frames at each end; -> the frame.
+
+    debut  the view shown before: its last bare frame, `debut.nu(1.0, W, H)`, fades out over the first k frames
+    fin    the view shown after: its first bare frame, `fin.nu(0.0, W, H)`, fades in over the last k frames
+    """
+    if debut and i < k:
+        w = 1 - i / k
+        a = cv2.addWeighted(a, 1 - w, debut.nu(1.0, W, H), w, 0)
+    if fin and i > n - 1 - k:
+        w = (i - (n - 1 - k)) / k
+        a = cv2.addWeighted(a, 1 - w, fin.nu(0.0, W, H), w, 0)
+    return a
+
+
+class JoinedSequence(FrameSequence):
+    """Frames played once, joined to the views before and after (see `join_ends`). The instance holds nom, and may hold debut, fin, k, lieu.
+
+    join       frames of a join when the instance gives no `k`
+    missing    None: a missing folder is an error. A colour (BGR): a sequence not rendered yet shows that colour in
+               the preview; beyond 1920 pixels it must be there, with as many frames as the small one
+    label(o, u)   the theme's place name, u seconds after the picture started moving
+    """
+
+    join = 10
+    missing = None
+
+    def files(s, W):
+        if s.missing is None:
+            return super().files(W)
+        folder = s.folder(W)
+        return frame_files(folder) if os.path.isdir(folder) else ()
+
+    def label(s, o, u):
+        return o
+
+    def image(s, t, d, W, H, dessous=None):
+        if s.missing is not None:
+            folder = s.folder(W)
+            n = len(s.files(W))
+            assert n or W <= 1920, f"sequence missing at large size: {folder}"
+            if not n:
+                return np.full((H, W, 3), s.missing, np.uint8)
+            small = f"{D}/{s.root}/{s.nom}"
+            assert W <= 1920 or n == (len(frame_files(small)) if os.path.isdir(small) else 0), folder
+        a, i, n, _ = s.frame(t, W, H)
+        a = join_ends(a, i, n, getattr(s, "k", s.join), W, H, getattr(s, "debut", None), getattr(s, "fin", None))
+        return s.label(a, t - s.lead) if getattr(s, "lieu", None) else a
+
+
+class CarriedSequence(FrameSequence):
+    """Frames played once, then carried on by the view `fin` it ends on. The instance holds nom, fin, lieu.
+
+    As soon as the camera of the scene has stopped (`settle` frames before the end) the picture slides, over `over`
+    frames, towards the exact sharpness of `fin`, whose own movement then goes on alone until the end of the shot: no
+    visible joint. `label(o, u)` is the theme's.
+    """
+
+    settle = 35
+    over = 9
+
+    def label(s, o, u):
+        return o
+
+    def image(s, t, d, W, H, dessous=None):
+        a, _, n, _ = s.frame(t, W, H)
+        fps, u = s.fps(), max(0.0, t - s.lead)
+        k = (u * fps - n + s.settle) / s.over
+        if s.fin is not None and k > 0:
+            b = s.fin.nu((u - n / fps) / max(0.1, d - 2 * s.lead - n / fps), W, H)
+            a = b if k >= 1 else cv2.addWeighted(a, 1 - k, b, k, 0)
+        return s.label(a, t - s.lead) if s.lieu else a
+
+
+class PacedSequence(FrameSequence):
+    """Every *.jpg of the folder, played once from frame `debut` at `vitesse` source frames per frame of the film.
+
+    Beyond 1920 pixels the frames of `<nom>_4k` are read: there must be as many as in the small folder (the small
+    frames are never enlarged). A sequence not rendered yet shows a plain grey.
+    """
+
+    listing, rounding = "glob", "floor"
+    grey = 60
+
+    def __init__(s, nom, vitesse=1.0, debut=0):
+        s.nom, s.v, s.d = nom, vitesse, debut
+
+    def files(s, W):
+        F = frame_files(f"{D}/{s.root}/{s.nom}", s.listing)
+        if W > 1920:
+            q = frame_files(f"{D}/{s.root}/{s.nom}_4k", s.listing)
+            assert len(q) == len(F), f"{s.nom}: {len(q)} 4K frames for {len(F)}"
+            F = q
+        return F
+
+    def image(s, t, d, W, H, dessous=None):
+        if not s.files(W):
+            return np.full((H, W, 3), s.grey, np.uint8)
+        return s.frame(t, W, H, start=s.d, speed=s.v)[0]
+
+
+class StretchedSequence(FrameSequence):
+    """Frames i0 to i1 stretched over the duration of the shot (never a frozen frame, whatever the tempo); v = imposed speed, in frames per frame.
+
+    Joined at both ends as in `join_ends`, but by position (a float): the blend does not step with the frames.
+    Beyond 1920 pixels it reads `<nom>_4k` and stops if it is missing.
+    """
+
+    large, enlarge = "required", cv2.INTER_CUBIC
+
+    def __init__(s, nom, i0=0, i1=None, debut=None, fin=None, k=10, v=None):
+        s.nom, s.i0, s.i1, s.debut, s.fin, s.k, s.v = nom, i0, i1, debut, fin, k, v
+        s.n = nom
+        s.forme = "suite " + nom
+
+    def image(s, t, d, W, H, dessous=None):
+        dos = s.folder(W)
+        n = len(frame_files(dos)) if os.path.isdir(dos) else 0
+        assert n, f"sequence missing: {dos}"
+        a_, b_ = s.i0, min(n, s.i1 or n) - 1
+        v = s.v or (b_ - a_ + 1) / ((d - 2 * s.lead) * s.fps())
+        x = min(b_, max(a_, a_ + (t - s.lead) * s.fps() * v))  # its own clock: the frames are stretched over the shot
+        a = fit(cv2.imread(f"{dos}/{index(x, n):04d}.jpg"), W, H, s.reduce, s.enlarge)
+        if s.debut and x < a_ + s.k:
+            a = cv2.addWeighted(a, (x - a_) / s.k, s.debut.nu(1.0, W, H), 1 - (x - a_) / s.k, 0)
+        if s.fin and x > b_ - s.k:
+            k = (x - b_ + s.k) / s.k
+            a = cv2.addWeighted(a, 1 - k, s.fin.nu(0.0, W, H), k, 0)
+        return a
+
+
+class LockedSequence:
+    """A 3D scene that contains a video heard across several shots: it is locked on the second of the source.
+
+    nom = folder of visuels/ (`<nom>_4k` beyond 1920 pixels: required); debut = second of the source at frame 0;
+    ta = second of the source when this shot starts. `rate` frames of the scene per second.
+    """
+
+    root = "visuels"
+    rate = 30
+    lead = 0.25
+
+    def __init__(s, nom, debut, ta):
+        s.nom, s.debut, s.ta, s.forme = nom, debut, ta, "suite " + nom
+
+    def image(s, t, d, W, H, dessous=None):
+        nom = s.nom + large_suffix(f"{D}/{s.root}/{s.nom}", W, "optional")
+        assert W <= 1920 or nom.endswith("_4k"), f"sequence missing at large size: {s.nom}"
+        n = len(frame_files(f"{D}/{s.root}/{nom}"))
+        i = min(n - 1, max(0, int((s.ta + t - s.lead - s.debut) * s.rate + 0.5)))
+        a = cv2.imread(f"{D}/{s.root}/{nom}/{i:04d}.jpg")
+        return a if a.shape[1] == W else cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC)
+
+
+class CutInSequence:
+    """A sequence of computed frames into which other views are cut; the thread of time (and of sound) stays continuous underneath.
+
+    plans = [(start, end, view)] in seconds since the picture started moving. A view comes in and goes out in `fo`
+    seconds; two shots that touch make a straight cut. A view is asked `tuile(seconds, W, H)` when it is a video
+    excerpt (`is_clip`), else its bare frame `nu(progress, W, H)`. Beyond 1920 pixels the frames of `<nom>_4k` are
+    read; a missing frame shows `missing` (BGR).
+    """
+
+    root = "visuels"
+    rate = 30
+    lead = 0.25
+    missing = (60, 25, 8)
+
+    def __init__(s, nom, plans, fo=0.3):
+        s.nom, s.pl, s.fo = nom, plans, fo
+        s.n = nom
+
+    def is_clip(s, view):
+        return hasattr(view, "tuile")
+
+    def image(s, t, d, W, H, dessous=None):
+        u = t - s.lead
+        dos = f"{D}/{s.root}/{s.nom}" + ("_4k" if W > 1920 else "")
+        p = None
+        for i, (a, b, e) in enumerate(s.pl):
+            if a <= u < b:
+                g = 1 if i and abs(s.pl[i - 1][1] - a) < 0.02 else (u - a) / s.fo
+                h = 1 if i < len(s.pl) - 1 and abs(s.pl[i + 1][0] - b) < 0.02 else (b - u) / s.fo
+                p = (e, min(1, g, h), a, b)
+        k = p[1] if p else 0
+        q = None
+        if k < 1:
+            i = max(0, int(u * s.rate + 0.5))
+            f = f"{dos}/{i:04d}.jpg"
+            while not os.path.exists(f) and i > 0:
+                i -= 1
+                f = f"{dos}/{i:04d}.jpg"
+            q = cv2.imread(f) if os.path.exists(f) else np.full((H, W, 3), s.missing, np.uint8)
+            q = q if q.shape[1] == W else cv2.resize(q, (W, H), interpolation=cv2.INTER_AREA if q.shape[1] > W else cv2.INTER_CUBIC)
+        if not p:
+            return q
+        e, k, a, b = p
+        v = e.tuile(u - a, W, H) if s.is_clip(e) else e.nu((u - a) / (b - a), W, H)
+        return v if q is None else cv2.addWeighted(q, 1 - smootherstep(k), v, smootherstep(k), 0)
+
+
+class ReversedSequence:
+    """The same sequence of frames in reverse: we come back out of where it had taken us. v = speed; debut = the exact view we start from.
+
+    It starts gently and reaches `v` frames per frame; over the first k frames shown it slides out of the bare frame
+    of `debut` (`debut.nu(1.0, W, H)`). Beyond 1920 pixels `<nom>_4k` is read and must be there; a sequence not
+    rendered yet shows `missing` (BGR) in the preview.
+    """
+
+    root = "visuels"
+    lead = 0.25
+    missing = (60, 25, 8)
+
+    def __init__(s, nom, debut=None, v=1.7, k=8):
+        s.nom, s.debut, s.vi, s.k = nom, debut, v, k
+        s.n = nom
+
+    def image(s, t, d, W, H, dessous=None):
+        dos = f"{D}/{s.root}/{s.nom}" + ("_4k" if W > 1920 else "")
+        n = len(frame_files(dos)) if os.path.isdir(dos) else 0
+        assert n or W <= 1920, f"sequence missing at large size: {dos}"
+        if not n:
+            return np.full((H, W, 3), s.missing, np.uint8)
+        u = max(0.0, t - s.lead)
+        u = u * u / (u + 0.35) * s.vi * engine.FPS
+        i = max(0, n - 1 - int(u + 0.5))
+        a = cv2.imread(f"{dos}/{i:04d}.jpg")
+        a = a if a.shape[1] == W else cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA if a.shape[1] > W else cv2.INTER_CUBIC)
+        if s.debut and n - 1 - i < s.k:
+            k = 1 - (n - 1 - i) / s.k
+            a = cv2.addWeighted(a, 1 - k, s.debut.nu(1.0, W, H), k, 0)
+        return a

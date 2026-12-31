@@ -1,0 +1,5 @@
+{
+  "title": "Le jeu de l'oie du Vietnam: what the painted board takes from the film",
+  "uplands": {"from": 10.6, "over": 1.4},
+  "border": {"strip": [20, 200, 60, 1284], "row": 60, "width": 92}
+}

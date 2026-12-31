@@ -5,31 +5,18 @@ Building blocks: fond (the cloth with its patterned border), frise and bande (pa
 import cv2, numpy as np, functools, math, os
 from PIL import Image, ImageDraw, ImageFont
 from atelier.project import D
-from atelier.compose import paste
+from atelier.text import glyphs
+from atelier.compose import paste, stickers
+from atelier.textures import cloth
 
 # palette (BGR): laterite, mango, lagoon, indigo, leaf, paper
 LAT, MAN, LAG, IND, FEU, PAP, NOI = (46, 87, 226), (40, 190, 250), (170, 170, 30), (110, 45, 38), (80, 140, 40), (228, 240, 246), (30, 24, 22)
 
 
-def police(t, nom="phosphate"):
-    return ImageFont.truetype(
-        {"phosphate": "/System/Library/Fonts/Phosphate.ttc", "din": "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"}[nom],
-        int(t),
-        index=1 if nom == "phosphate" else 0,
-    )
+police = glyphs.named_font  # police(t, nom="phosphate"): the system font `nom` ("phosphate" or "din") at t pixels
 
 
-@functools.lru_cache(8)
-def papier(W, H, g=7):
-    """paper/fabric grain: slightly multiplies the image"""
-    r = np.random.default_rng(g)
-    a = r.normal(0, 1, (H // 2, W // 2)).astype(np.float32)
-    a = (
-        cv2.GaussianBlur(a, (0, 0), 0.8) * 1.4
-        + cv2.resize(cv2.GaussianBlur(r.normal(0, 1, (H // 16, W // 16)).astype(np.float32), (0, 0), 2), (W // 2, H // 2), interpolation=cv2.INTER_CUBIC) * 1.2
-    )
-    tr = (np.sin(np.arange(H // 2)[:, None] * 2.2) + np.sin(np.arange(W // 2)[None] * 2.2)) * 0.5  # weave of the fabric
-    return cv2.resize(np.clip(1 + 0.022 * a + 0.012 * tr, 0.85, 1.1), (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
+papier = cloth.weave_grain  # paper/fabric grain: slightly multiplies the image
 
 
 def frise(W, h, c1, c2, c3, motif=0, pas=None):
@@ -85,23 +72,8 @@ def fond(W, H, coul=LAT, bord=IND, acc=MAN, motif=0):
 
 
 def autocollant(img, m, liseré=0.012, ombre=True):
-    """cutout subject -> (premultiplied BGR, alpha) with a white scissor-cut border and a drop shadow"""
-    ys, xs = np.where(m > 128)
-    y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
-    h = y1 - y0
-    e = int(max(6, liseré * max(img.shape[:2]) * 1.6))
-    pad = e * 3
-    a = cv2.copyMakeBorder(img[y0:y1, x0:x1], pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=PAP)
-    al = cv2.copyMakeBorder(m[y0:y1, x0:x1], pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
-    al = cv2.GaussianBlur(al, (0, 0), 1.2)
-    dur = (al > 110).astype(np.uint8) * 255
-    bl = cv2.dilate(dur, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
-    bl = cv2.GaussianBlur(bl, (0, 0), e * 0.35)
-    bl = np.clip((bl.astype(np.float32) - 110) * 6, 0, 255).astype(np.uint8)  # smoothed outline, as if cut out by hand
-    A = al.astype(np.float32)[..., None] / 255
-    B = bl.astype(np.float32)[..., None] / 255
-    rgb = a.astype(np.float32) * A + np.array(PAP, np.float32) * (1 - A)
-    return (rgb * B).astype(np.float32), B[..., 0]
+    """cutout subject -> (premultiplied BGR, alpha) with a white scissor-cut border"""
+    return stickers.cut_out(img, m, liseré, PAP)
 
 
 def poser(o, st, cx, cy, haut, angle=0.0, ombre=0.45):
@@ -111,38 +83,19 @@ def poser(o, st, cx, cy, haut, angle=0.0, ombre=0.45):
 
 def tirage(o, img, x, y, w, angle=0.0, marge=0.03):
     """lays down a photo like a paper print (white margin, slight rotation, shadow); x, y = centre, w = width, as fractions"""
-    H, W = o.shape[:2]
-    pw = int(w * W)
-    ph = int(pw * img.shape[0] / img.shape[1])
-    mg = int(marge * pw)
-    c = paste.with_border(cv2.resize(img, (pw, ph), interpolation=cv2.INTER_AREA), mg, PAP)
-    return poser(o, (c.astype(np.float32), np.ones(c.shape[:2], np.float32)), x, y, c.shape[0] / H, angle, 0.5)
+    return stickers.lay_print(o, img, x, y, w, angle, marge, PAP)
 
 
 def peint(o, txt, x, y, taille, coul=PAP, ombre=NOI, angle=0.0, nom="phosphate", contour=None):
     """painted sign lettering: solid letters, hard offset shadow (no blur), optional outline"""
-    H, W = o.shape[:2]
-    T = int(taille * H)
-    f = police(T, nom)
-    tw = int(f.getlength(txt))
-    pad = int(T * 0.5)
-    im = Image.new("RGBA", (tw + 2 * pad, int(T * 1.5) + 2 * pad), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    dx = int(T * 0.07)
-    rgb = lambda c: (c[2], c[1], c[0], 255)
-    if ombre is not None:
-        d.text((pad + dx, pad + dx), txt, rgb(ombre), font=f, stroke_width=int(T * 0.05) if contour is not None else 0, stroke_fill=rgb(ombre))
-    d.text(
-        (pad, pad), txt, rgb(coul), font=f, stroke_width=int(T * 0.05) if contour is not None else 0, stroke_fill=rgb(contour) if contour is not None else None
-    )
-    a = np.array(im)
-    st = (a[..., 2::-1].astype(np.float32) * (a[..., 3:4] / 255.0), a[..., 3].astype(np.float32) / 255)
-    return poser(o, st, x, y, a.shape[0] / H, angle, 0)
+    H = o.shape[0]
+    st = glyphs.paint_sticker(txt, int(taille * H), coul, ombre, nom, contour)
+    return poser(o, st, x, y, st[1].shape[0] / H, angle, 0)
 
 
 def finir(o):
-    H, W = o.shape[:2]
-    return np.clip(o.astype(np.float32) * papier(W, H), 0, 255).astype(np.uint8)
+    """the image seen through the grain of the cloth"""
+    return cloth.grain_over(o)
 
 
 PAP = (228, 240, 246)
@@ -168,15 +121,7 @@ def bande(W, h, k=0):
 @functools.lru_cache(64)
 def element(nom, lisere=0.03):
     """cutout illustration (visuels/el/nom.png) -> sticker with a cream border"""
-    x = cv2.imread(f"{D}/visuels/el/{nom}.png", cv2.IMREAD_UNCHANGED)
-    e = int(max(4, lisere * max(x.shape[:2])))
-    pad = e * 3
-    x = cv2.copyMakeBorder(x, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
-    al = x[..., 3]
-    bl = cv2.dilate((al > 100).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
-    bl = np.clip((cv2.GaussianBlur(bl, (0, 0), e * 0.3).astype(np.float32) - 110) * 6, 0, 255) / 255
-    A = (al.astype(np.float32) / 255)[..., None]
-    return ((x[..., :3].astype(np.float32) * A + np.array(CRE, np.float32) * (1 - A)) * bl[..., None]).astype(np.float32), bl
+    return stickers.from_cutout_image(cv2.imread(f"{D}/visuels/el/{nom}.png", cv2.IMREAD_UNCHANGED), lisere, CRE)
 
 
 def carton(W, H, coul, titre, sous=None, els=(), k=0, ctitre=MAN):

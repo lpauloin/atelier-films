@@ -13,9 +13,13 @@ differs is how the shadow is computed, and that difference is visible, so each w
                                                    with an optional vertical motion blur
     place_quad(o, a, corners)                      a print laid on any quadrilateral, with an edging that fades as it
                                                    fills the frame
+    lay_card(o, a, cx, cy, ang, k, ombre)          a rectangular image centred on a point, turned, over a quarter-size shadow
+    paste_cutout(o, img, al, cx, cy, h, ang)       a cut-out drawing (image, mask) centred on a point, at a given height, turned
 
 Sizes are given by the caller as pixels computed from the frame (H * 0.012…): nothing here knows a film.
 """
+
+import math
 
 import cv2
 import numpy as np
@@ -134,6 +138,29 @@ def place_print(o, a, cx, cy, angle, z=1.0, shadow=0.45, motion=0.0, offset=(0.0
     return o
 
 
+def lay_quad(o, img, Q, ombre=0.0, lum=1.0):
+    """The image laid into the quadrilateral Q (top-left, top-right, bottom-right, bottom-left, in pixels), edge antialiased; -> a new frame.
+
+    ombre    size of the drop shadow as a fraction of the height of the frame (0: none); it falls down and to the right
+    lum      brightness of the image once laid (a fold in the shade, a sheet catching the light)
+    """
+    H, W = o.shape[:2]
+    h, w = img.shape[:2]
+    M = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), np.float32(Q))
+    m = np.zeros((H, W), np.uint8)
+    cv2.fillConvexPoly(m, np.int32(np.round(np.float32(Q) * 16)), 255, cv2.LINE_AA, 4)
+    if ombre > 0:
+        s = ombre * H
+        q = cv2.GaussianBlur(cv2.resize(m, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), max(0.8, s / 5))
+        q = cv2.warpAffine(cv2.resize(q, (W, H)), np.float32([[1, 0, s * 0.7], [0, 1, s]]), (W, H))
+        o = (o * (1 - q[..., None].astype(np.float32) / 255 * 0.55)).astype(np.uint8)
+    p = cv2.warpPerspective(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    if lum != 1:
+        p = cv2.convertScaleAbs(p, alpha=lum)
+    k = m[..., None].astype(np.float32) / 255
+    return (o * (1 - k) + p * k).astype(np.uint8)
+
+
 def place_quad(o, a, c, shadow=0.5, edging=0.010, colour=(238, 242, 245), offset=(0.008, 0.014), blur=None):
     """The image `a` laid on the quadrilateral c (top-left, top-right, bottom-right, bottom-left, in pixels); -> a new frame.
 
@@ -165,3 +192,45 @@ def place_quad(o, a, c, shadow=0.5, edging=0.010, colour=(238, 242, 245), offset
         return r
     ma = ma[..., None] / 255.0
     return (o * (1 - ma) + r * ma).astype(np.uint8)
+
+
+def lay_card(o, a, cx, cy, ang=0.0, k=1.0, ombre=0.45):
+    """The rectangular image `a` laid on `o`, centred on (cx, cy) pixels, turned by `ang` degrees, at scale k, over a quarter-size shadow of darkness `ombre`; `o` is changed in place and returned."""
+    h, w = a.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, k)
+    M[0, 2] += cx - w / 2
+    M[1, 2] += cy - h / 2
+    if ombre:
+        quarter_shadow(o, M, w, h, ombre)
+    return paste_print(o, a, M, border=cv2.BORDER_REPLICATE)
+
+
+def paste_cutout(o, img, al, cx, cy, h, ang=0.0, alpha=1.0):
+    """A cut-out drawing (BGR image `img`, uint8 mask `al`) pasted on `o`, centred on (cx, cy) pixels, h pixels high, turned by `ang` degrees; alpha < 1 fades it. `o` is changed in place and returned."""
+    k = h / img.shape[0]
+    w = img.shape[1] * k
+    d = int(math.hypot(w, h)) + 4
+    M = cv2.getRotationMatrix2D((img.shape[1] / 2, img.shape[0] / 2), ang, k)
+    M[0, 2] += d / 2 - img.shape[1] / 2
+    M[1, 2] += d / 2 - img.shape[0] / 2
+    b = cv2.warpAffine(img, M, (d, d), flags=cv2.INTER_AREA if k < 0.7 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    m = cv2.warpAffine(al, M, (d, d), flags=cv2.INTER_AREA if k < 0.7 else cv2.INTER_LINEAR)
+    return _paste(o, b, cv2.convertScaleAbs(m, alpha=alpha) if alpha < 1 else m, int(round(cx - d / 2)), int(round(cy - d / 2)))
+
+
+def lay_premultiplied(o, p, cx, ty):
+    """A tall sprite p (float, 4 channels, colour premultiplied by its alpha 0..255) laid on the float frame `o`, centred on the abscissa cx to a fraction of a pixel, read from its row ty down; `o` is changed in place and returned."""
+    H, W = o.shape[:2]
+    h, w = p.shape[:2]
+    x = cx - w / 2
+    x0 = int(math.floor(x))
+    fx = x - x0
+    a0, a1 = max(0, x0), min(W, x0 + w + 1)
+    if a1 <= a0:
+        return o
+    q = p[ty : ty + H]
+    q = cv2.warpAffine(q, np.float32([[1, 0, fx], [0, 1, 0]]), (w + 1, q.shape[0]), flags=cv2.INTER_LINEAR)
+    q = q[:, a0 - x0 : a1 - x0]
+    r = o[: q.shape[0], a0:a1]
+    r[:] = r * (1 - q[..., 3:] / 255) + q[..., :3]
+    return o

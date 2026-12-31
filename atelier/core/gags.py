@@ -12,7 +12,7 @@ Former French names, still valid: Sauts (Jumps), Pont (Bridge), tirage (photo_pr
 import functools, math, cv2, numpy as np
 from atelier.compose import paste
 from atelier.core import photos
-from atelier.themes.bare import poser
+from atelier.text.glyphs import shadowed as poser  # sharp text with a soft shadow (its name in the montages)
 
 # two easing curves from 0 to 1 (x is clamped): e is the smoother one (zero speed and zero acceleration at both ends), lin the plain smooth step
 e = lambda x: (lambda u: u * u * u * (u * (6 * u - 15) + 10))(min(1.0, max(0.0, x)))
@@ -200,7 +200,7 @@ class Jumps:
             q = e((x - 5.34) / 0.95)
             z = 0.05 + 0.95 * q
             b = int(H * 0.014)
-            I = cv2.copyMakeBorder(B, b, b, b, b, cv2.BORDER_CONSTANT, value=(236, 241, 244))
+            I = paste.with_border(B, b, (236, 241, 244))
             o = place_print(o, I, W * (0.5 + 0.02 * (1 - q)), H * (0.5 - 0.62 * (1 - q) ** 2), 200 * (1 - q) ** 1.6, z)
         return o
 

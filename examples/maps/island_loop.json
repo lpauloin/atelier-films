@@ -1,0 +1,18 @@
+{
+  "title": "La boucle de l'ouest (Madagascar)",
+  "island": "visuels/faits/madagascar.png",
+  "height": 2160,
+  "centre": [640, 1150],
+  "vehicle": "paire_zebu_taxi_1",
+  "places": {
+    "TANA": [840, 1087],
+    "ITASY": [747, 1109],
+    "TERRE ROUGE": [648, 1128],
+    "MANAMBOLO": [549, 1099],
+    "TSINGY": [493, 1040],
+    "KIRINDY": [482, 1215],
+    "MORONDAVA": [434, 1275],
+    "ANTSIRABE": [778, 1214]
+  },
+  "route": ["TANA", "ITASY", "TERRE ROUGE", "MANAMBOLO", "TSINGY", "KIRINDY", "MORONDAVA", "ANTSIRABE", "TANA"]
+}

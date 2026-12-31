@@ -12,6 +12,8 @@ cut-out subject is laid.
     PhotoPage     a large photo on one side (the style lays it: `plate`), the caption on the other
     CutoutPage    a cut-out subject comes in from one side and stops; the caption on the other side
     TitlePage     the heading of the style (`heading`), then an optional cut-out subject sliding in
+    Shards        two to four photos as slanted shards that drop into place on the page
+    PlateRow      two or three photos as plates in a row; the style lays each one (`lay`) and writes the legend
 
 A style subclasses a view under its own name, sets `look` and the numbers of its layout, and writes the one method
 that draws what only it has (the slanted panel, the pen-drawn circle, the frieze of mountains).
@@ -24,7 +26,7 @@ import cv2
 import numpy as np
 
 from atelier.core.engine import sort
-from atelier.core.photos import coller, detoure
+from atelier.core.photos import centre, coller, detoure, masque, photo, vue
 
 
 @dataclass(frozen=True)
@@ -173,3 +175,97 @@ class TitlePage:
             e = sort((t - s.entry[0]) / s.entry[1], 3)
             o = s.look.cutout(o, s.animal, s.h * H, W * (s.slide[0] - s.slide[1] * e - 0.012 * t / max(d, 1)), H * s.ground)
         return o
+
+
+class Shards:
+    """Two to four photos as slanted shards on the page; they drop into place one after the other, alternately from above and from below.
+
+    The style writes `page(W, H, g)`, a fresh page. The instance holds ns (the photos), g (seed of the page) and
+    anc = {photo: (cx, cy)} for the photos whose centre is forced.
+    """
+
+    margins = (0.036, 0.066)  # left/right (fraction of the width) and top/bottom (fraction of the height)
+    gap = 0.011  # between two shards, fraction of the width
+    slant = 0.066  # how far the top of a cut leans from its bottom, fraction of the width
+    stagger = 0.13  # seconds between two shards
+
+    def __init__(s, ns, g=8, ancres=None):
+        s.ns, s.g, s.anc = ns, g, ancres or {}
+
+    def page(s, W, H, g):
+        raise NotImplementedError
+
+    def base(s, W, H):
+        return None
+
+    def image(s, t, d, W, H, dessous=None):
+        o = s.page(W, H, s.g)
+        n = len(s.ns)
+        mx, my, gp, sl = s.margins[0] * W, s.margins[1] * H, s.gap * W, s.slant * W
+        u = min(1.0, t / max(d, 0.1))
+        bh = int(H - 2 * my)
+        X = [mx + i * (W - 2 * mx) / n for i in range(n + 1)]
+        for i, nm in enumerate(s.ns):
+            lt, lb = (mx, mx) if i == 0 else (X[i] + sl / 2 + gp / 2, X[i] - sl / 2 + gp / 2)
+            rt, rb = (W - mx, W - mx) if i == n - 1 else (X[i + 1] + sl / 2 - gp / 2, X[i + 1] - sl / 2 - gp / 2)
+            x0, x1 = int(min(lt, lb)), int(max(rt, rb))
+            bw = x1 - x0
+            e = sort((t - s.stagger * i) / 0.65, 4)
+            if e <= 0:
+                continue
+            cx, cy = s.anc.get(nm) or centre(nm)
+            p = vue(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.03 + 0.05 * u)
+            m = masque(bw, bh, [(lt - x0, 0), (rt - x0, 0), (rb - x0, bh), (lb - x0, bh)])
+            dy = int((1 - e) * H * (1 if i % 2 else -1))
+            o = coller(o, p, m, x0, int(my) + dy)
+        return o
+
+
+class PlateRow:
+    """Two or three photos as plates in a row on the page, appearing one after the other; an optional legend under them.
+
+    The style writes `page(W, H, g)` (a fresh page), `finish(p)` (the grade of a photo), `lay(o, p, x0, y0, e, i, H) -> o`
+    (plate i laid at (x0, y0) pixels; e grows from 0, the plate is complete at 1: the style reveals and frames it its
+    own way) and `legend(o, t, d) -> o`. The instance holds ns, g, anc (forced centres), leg (the legend or None).
+    """
+
+    margin, gap = 0.055, 0.034  # at both ends and between two plates, fractions of the width
+    top = 0.105  # of the plates, fraction of the height
+    heights = (0.79, 0.70)  # of the plates, without and with a legend
+    stagger, reveal = 0.22, 1.0  # seconds between two plates; seconds a plate takes to appear
+
+    def __init__(s, ns, g=1, ancres=None, legende=None):
+        s.ns, s.g, s.anc, s.leg = ns, g, ancres or {}, legende
+
+    def page(s, W, H, g):
+        raise NotImplementedError
+
+    def finish(s, p):
+        return p
+
+    def lay(s, o, p, x0, y0, e, i, H):
+        o[y0 : y0 + p.shape[0], x0 : x0 + p.shape[1]] = p
+        return o
+
+    def legend(s, o, t, d):
+        return o
+
+    def base(s, W, H):
+        return None
+
+    def image(s, t, d, W, H, dessous=None):
+        o = s.page(W, H, s.g)
+        n = len(s.ns)
+        u = min(1.0, t / max(d, 0.1))
+        mx, gp = s.margin * W, s.gap * W
+        y0 = int(s.top * H)
+        bh = int(H * (s.heights[1] if s.leg else s.heights[0]))
+        bw = int((W - 2 * mx - (n - 1) * gp) / n)
+        for i, nm in enumerate(s.ns):
+            e = (t - s.stagger * i) / s.reveal
+            if e <= 0:
+                continue
+            cx, cy = s.anc.get(nm) or centre(nm)
+            p = s.finish(vue(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.02 + 0.05 * u))
+            o = s.lay(o, p, int(mx + i * (bw + gp)), y0, e, i, H)
+        return s.legend(o, t, d) if s.leg else o

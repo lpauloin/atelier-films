@@ -1,0 +1,15 @@
+{
+  "_": "per-photo settings of the cave openings of the Cappadocia film (see atelier/views/backlit_opening.py)",
+  "NA_IMG2336": {"graine": [0.35, 0.35], "seuil": 120, "vert": true},
+  "CL_P1010399": {"graine": [0.55, 0.35], "seuil": 75, "vert": true, "ferme": 101},
+  "LA3_DSCN2514": {"graine": [0.45, 0.36], "plein": false, "ouvre": 9},
+  "XA_cappadoce086": {"graine": [0.5, 0.45], "tenir": true},
+  "XA_cappadoce128": {"graine": [0.5, 0.4], "tenir": true},
+  "XA_cappadoce289": {"mode": "poly", "poly": [[0.27, 0.72], [0.27, 0.6], [0.31, 0.47], [0.4, 0.37], [0.5, 0.32], [0.58, 0.31], [0.68, 0.38], [0.76, 0.48], [0.82, 0.62], [0.82, 0.74]]},
+  "NA_IMG2357": {"mode": "sombre", "graine": [0.62, 0.5]},
+  "NA_IMG2358": {"graine": [0.42, 0.3], "seuil": 238, "ouvre": 5},
+  "LA5_DSCN2675": {"graine": [0.88, 0.45]},
+  "XA_cappadoce003": {"mode": "poly", "poly": [[0.1, 0.42], [0.345, 0.42], [0.345, 0.8], [0.1, 0.8]]},
+  "XA_cappadoce358": {"mode": "poly", "poly": [[0, 0.36], [0.15, 0.25], [0.37, 0.14], [0.62, 0.16], [0.78, 0.38], [0.78, 0.66], [0.7, 0.8], [0.45, 0.72], [0.2, 0.7], [0, 0.7]]},
+  "XA_cappadoce362": {"mode": "poly", "poly": [[0.19, 0], [0.42, 0], [0.62, 0.06], [0.76, 0.14], [0.74, 0.55], [0.72, 1], [0.2, 1], [0.19, 0.5]]}
+}

@@ -1,0 +1,257 @@
+"""The opening of a photo taken from inside, against the light: its mask, and views that dive through it into another photo.
+
+    opening_mask(a, c, q)   mask of the opening of the photo `a`, found by brightness, by darkness or from an outline
+    control_sheet(…)        every photo with its mask in red, to check the settings
+    DiveThrough             the opening first shows its own landscape, then another photo, and the camera rushes into it
+                            (the mask comes from `opening_mask`, with per-photo settings)
+    BacklitDive             the same idea with no setting: the largest bright area of the frame is the opening
+
+Per-photo settings `c` (all optional): mode "clair" (bright area, the default), "sombre" (dark area: a shaft) or "poly"
+(outline given by hand, refined by GrabCut); graine = (x, y) a point inside the opening; seuil = threshold (Otsu when
+absent); vert = True when dark green trees outside must count as outside; ouvre, ferme, rogne, flou = sizes of the
+cleaning steps (pixels of a photo 1600 wide); plein = False keeps the holes of the mask; poly = [(x, y)…]; and for the
+view: tenir = True (upright photo shown whole), centre = (x, y) of the framing, vise = (x, y) where the camera dives.
+"""
+
+import math
+
+import cv2
+import numpy as np
+
+from atelier.core import photos
+from atelier.core.engine import lisse
+from atelier.framing import window
+from atelier.maps import osm_raster
+
+
+def settings_of(region):
+    """{photo: settings} of the openings of a film already made: data/<region>/openings.json, else examples/regions/<region>/openings.json."""
+    return {n: c for n, c in osm_raster.settings(region, "openings.json").items() if not n.startswith("_")}
+
+
+def opening_mask(a, c, q=1.0):
+    """Mask (float 0..1, size of `a`) of the opening of the photo `a` with the settings `c`; q = width of `a` / 1600."""
+    h, w = a.shape[:2]
+    mode = c.get("mode", "clair")
+    if mode == "poly":
+        pts = np.int32([[x * w, y * h] for x, y in c["poly"]])
+        m0 = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(m0, [pts], 255)
+        k = int(26 * q) | 1
+        gc = np.full((h, w), cv2.GC_BGD, np.uint8)
+        gc[cv2.dilate(m0, np.ones((k, k), np.uint8)) > 0] = cv2.GC_PR_BGD
+        gc[m0 > 0] = cv2.GC_PR_FGD
+        gc[cv2.erode(m0, np.ones((k, k), np.uint8)) > 0] = cv2.GC_FGD
+        s = cv2.resize(a, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+        g2 = cv2.resize(gc, (w // 2, h // 2), interpolation=cv2.INTER_NEAREST)
+        cv2.grabCut(s, g2, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK)
+        m = cv2.resize(((g2 == cv2.GC_FGD) | (g2 == cv2.GC_PR_FGD)).astype(np.uint8) * 255, (w, h), interpolation=cv2.INTER_LINEAR)
+        m = (cv2.GaussianBlur(m, (0, 0), 3 * q) > 127).astype(np.uint8) * 255
+    else:
+        g = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY), (0, 0), 5 * q)
+        se = c.get("seuil")
+        if se is None:
+            se, _ = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        m = ((g > se) if mode == "clair" else (g < se)).astype(np.uint8) * 255
+        if c.get("vert"):  # the dark trees outside are green, the rock is brown
+            f = cv2.GaussianBlur(a, (0, 0), 4 * q).astype(np.float32)
+            m |= ((f[..., 1] > f[..., 2] * 1.06) & (f[..., 1] > f[..., 0] * 1.02) & (g > 12)).astype(np.uint8) * 255
+        k = int(c.get("ouvre", 21) * q) | 1
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    nb, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    if nb < 2:
+        return np.zeros((h, w), np.float32)
+    gx, gy = c.get("graine", (None, None))
+    i = lab[int(gy * h), int(gx * w)] if gx is not None else 0
+    if i == 0:
+        i = 1 + int(np.argmax(st[1:, 4]))
+    m = (lab == i).astype(np.uint8) * 255
+    if c.get("plein", True):
+        k = int(c.get("ferme", 31) * q) | 1
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        m = fill_holes(m)
+    k = int(c.get("rogne", 5) * q) | 1
+    m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    return cv2.GaussianBlur(m, (0, 0), c.get("flou", 2.2) * q).astype(np.float32) / 255
+
+
+def fill_holes(m):
+    """The mask `m` (uint8, 0 or 255) with its holes filled: what the outside cannot reach belongs to it."""
+    h2 = cv2.copyMakeBorder(m, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=0)
+    cv2.floodFill(h2, None, (0, 0), 255)
+    return m | cv2.bitwise_not(h2[1:-1, 1:-1])
+
+
+def control_sheet(ns, f, mask_of, read=None):
+    """Writes the image `f`: each photo of `ns` with its mask `mask_of(n)` in red, four per row."""
+    read = read or photos.photo
+    R = []
+    for n in ns:
+        a = read(n, 1600)
+        m = mask_of(n)
+        o = a.astype(np.float32)
+        o[..., 2] = o[..., 2] * (1 - 0.6 * m) + 255 * 0.6 * m
+        o[..., 1] *= 1 - 0.5 * m
+        h, w = a.shape[:2]
+        k = min(640 / w, 480 / h)
+        o = cv2.resize(o.astype(np.uint8), (int(w * k), int(h * k)), interpolation=cv2.INTER_AREA)
+        b = np.zeros((480, 640, 3), np.uint8)
+        b[: o.shape[0], : o.shape[1]] = o
+        cv2.putText(b, n, (6, 470), 0, 0.6, (0, 255, 255), 2)
+        R.append(b)
+    R += [R[0] * 0] * (-len(R) % 4)
+    cv2.imwrite(f, np.vstack([np.hstack(R[i : i + 4]) for i in range(0, len(R), 4)]), [1, 85])
+
+
+class _Dive:
+    def fit(s, n, W, H, z=1.0, ancre=None):
+        """the photo filling the frame"""
+        return window.fitted(n, W, H, z, ancre)
+
+    def finish(s, o):
+        return o
+
+    def label(s, o, t, re):
+        """the place name: t seconds into the shot, `re` seconds before it must be gone"""
+        return o
+
+    def base(s, W, H):
+        return None
+
+
+class DiveThrough(_Dive):
+    """Change of place by rushing into a real opening: the photo nr is taken from inside; its opening first shows its own landscape,
+    then that of nd, and the camera dives in until nd fills the screen (the next shot picks up nd with a straight cut, start zoom 1.0).
+
+    depart = when the other landscape appears (fraction of the shot). A look gives `settings(n)` and `opening(n)`, the
+    mask of the opening of nr (any size: it is brought to the size of the photo).
+    """
+
+    def __init__(s, nr, nd, ancre=None, depart=0.16, tr=None, fr=None):
+        s.nr, s.nd, s.ancre, s.depart, s.tr, s.fr = nr, nd, ancre, depart, tr, fr
+        s._c = {}
+
+    def settings(s, n):
+        return {}
+
+    def read(s, n, L):
+        return photos.photo(n, L)
+
+    def opening(s, n):
+        return opening_mask(s.read(n, 1600), s.settings(n))
+
+    def _prep(s, W, H):
+        if (W, H) not in s._c:
+            c = s.settings(s.nr)
+            L = int(max(W, H) * 2.0)
+            a = s.read(s.nr, L)
+            m = s.opening(s.nr)
+            h, w = a.shape[:2]
+            m = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR)
+            if c.get("tenir"):  # vertical photo: shown whole, the cave fades into black on the sides
+                S = H / h
+                tx, ty = (W - S * w) / 2, 0.0
+                bx = int(w * 0.9)
+                a = cv2.copyMakeBorder(a, 0, 0, bx, bx, cv2.BORDER_CONSTANT, value=[float(v) for v in (a[:, :8].mean((0, 1)) + a[:, -8:].mean((0, 1))) / 2])
+                xx = np.abs(np.arange(a.shape[1], dtype=np.float32) - a.shape[1] / 2)
+                fo = np.clip(1 - (xx - w * 0.40) / (w * 0.25), 0, 1) ** 1.6
+                a = (a * fo[None, :, None]).astype(np.uint8)
+                m = cv2.copyMakeBorder(m, 0, 0, bx, bx, cv2.BORDER_CONSTANT, value=0)
+                tx -= S * bx
+            else:
+                S = max(W / w, H / h)
+                cx, cy = c.get("centre", (0.5, 0.5))
+                tx = min(0, max(W - S * w, W / 2 - S * cx * w))
+                ty = min(0, max(H - S * h, H / 2 - S * cy * h))
+            M0 = np.float32([[S, 0, tx], [0, S, ty]])
+            m0 = cv2.warpAffine(m, M0, (W, H), flags=cv2.INTER_AREA)
+            dist = cv2.distanceTransform((m0 > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+            dist[: int(H * 0.06)] = 0
+            dist[int(H * 0.94) :] = 0
+            _, rmax, _, ctr = cv2.minMaxLoc(dist)
+            if c.get("vise"):
+                ctr = (c["vise"][0] * W, c["vise"][1] * H)
+                rmax = dist[int(ctr[1]), int(ctr[0])]
+            Zf = math.hypot(W, H) / 2 / max(rmax, 6.0) * 1.35
+            s._c = {(W, H): (a, m, M0, np.array(ctr, np.float32), Zf)}
+        return s._c[(W, H)]
+
+    def image(s, t, d, W, H, dessous=None):
+        a, m, M0, c, Zf = s._prep(W, H)
+        u = min(1.0, t / max(d, 0.1))
+        al = lisse((u - s.depart) / 0.14)
+        e = min(1.0, max(0.0, (u - s.depart - 0.06) / (0.93 - s.depart - 0.06)))
+        e = e**2.2 * (3 - 2 * e) if e < 1 else 1.0  # starts gently, rushes, settles
+        e = min(1.0, e)
+        z = math.exp(math.log(Zf) * e) * (1 + 0.05 * min(1.0, u / max(0.01, s.depart + 0.06)) * (1 - e))
+        ctr = np.array([W / 2, H / 2], np.float32)
+
+        def M(zz):
+            tx, ty = c + (ctr - c) * e - c * zz
+            A = np.float32([[zz, 0, tx], [0, zz, ty], [0, 0, 1]]) @ np.vstack([M0, [0, 0, 1]])
+            return A[:2].astype(np.float32)
+
+        fl = cv2.INTER_AREA if z * M0[0, 0] < 0.6 else cv2.INTER_LINEAR
+        rw = cv2.warpAffine(a, M(z), (W, H), flags=fl, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+        mw = cv2.warpAffine(m, M(z), (W, H), flags=fl, borderMode=cv2.BORDER_REPLICATE)
+        v = e * (1 - e) * 4  # speed: zoom blur on the rock
+        if v > 0.08:
+            for k in (1 + 0.035 * v, 1 + 0.07 * v):
+                rw += cv2.warpAffine(a, M(z * k), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            rw /= 3
+        if e >= 1:
+            mw[:] = 1.0
+        dd = s.fit(s.nd, W, H, 1.0 + 0.20 * (1 - e) ** 1.5, s.ancre)
+        zd = 1.0 + 0.20 * (1 - e) ** 1.5
+        dec = (c - ctr) * 0.45 * (1 - e) ** 1.5
+        dec = np.clip(dec, [-(zd - 1) / 2 * W, -(zd - 1) / 2 * H], [(zd - 1) / 2 * W, (zd - 1) / 2 * H])
+        if abs(dec[0]) + abs(dec[1]) > 0.5:
+            dd = cv2.warpAffine(dd, np.float32([[1, 0, dec[0]], [0, 1, dec[1]]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
+        dd = dd.astype(np.float32)
+        k = (mw * al)[..., None]
+        hal = cv2.GaussianBlur(mw, (0, 0), H / 30) * (1 - mw) * al  # the light from outside spills a little over the edge of the opening
+        rw = rw * (1.0 - 0.30 * e) + dd.mean((0, 1)) * 0.35 * hal[..., None]
+        o = np.clip(rw * (1 - k) + dd * k, 0, 255).astype(np.uint8)
+        return s.label(s.finish(o), t, (d - t) if u < 0.55 else 0.0)
+
+
+class BacklitDive(_Dive):
+    """Change of place through a real opening: the photo nr is taken from inside, against the light; its opening (the largest area
+    brighter than `seuil`) first shows its own landscape, then that of nd, and the camera rushes into it."""
+
+    def __init__(s, nr, nd, seuil=62, ancre=None):
+        s.nr, s.nd, s.seuil, s.ancre = nr, nd, seuil, ancre
+        s._c = {}
+
+    def _prep(s, W, H):
+        if (W, H) not in s._c:
+            r = s.fit(s.nr, W, H)
+            g = cv2.GaussianBlur(cv2.cvtColor(r, cv2.COLOR_BGR2GRAY), (0, 0), 6 * H / 720)
+            m = (g > s.seuil).astype(np.uint8) * 255
+            k = int(31 * H / 720) | 1
+            m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
+            n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+            m = (lab == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8) * 255
+            k = int(41 * H / 720) | 1
+            m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
+            m = fill_holes(m)
+            dist = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+            _, rmax, _, c = cv2.minMaxLoc(dist)
+            m = cv2.GaussianBlur(cv2.erode(m, np.ones((7, 7), np.uint8)), (0, 0), 2.5 * H / 720).astype(np.float32) / 255
+            s._c = {(W, H): (r, m, np.array(c, np.float32), math.hypot(W, H) / 2 / max(rmax, 8.0) * 1.6)}
+        return s._c[(W, H)]
+
+    def image(s, t, d, W, H, dessous=None):
+        r, m, c, Zf = s._prep(W, H)
+        u = min(1.0, t / max(d, 0.1))
+        a = lisse((u - 0.04) / 0.14)
+        e = min(1.0, max(0.0, (u - 0.18) / 0.80)) ** 2.4
+        z = math.exp(math.log(Zf) * e)
+        ctr = np.array([W / 2, H / 2], np.float32)
+        tx, ty = c + (ctr - c) * e - c * z
+        M = np.float32([[z, 0, tx], [0, z, ty]])
+        rw = cv2.warpAffine(r, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        mw = cv2.warpAffine(m, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., None] * a
+        dd = s.fit(s.nd, W, H, 1.22 - 0.22 * e, s.ancre)
+        sombre = 1.0 - 0.35 * e
+        return s.finish((rw * (1 - mw) * sombre + dd * mw).astype(np.uint8))

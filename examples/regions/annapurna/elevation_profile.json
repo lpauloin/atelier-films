@@ -1,0 +1,8 @@
+{
+  "trace": "trace.json",
+  "floor": 800,
+  "span": 7300,
+  "levels": [2000, 4000, 6000, 8000],
+  "summit": {"label": "ANNAPURNA  8 091 m", "altitude": 8091},
+  "labels": {"ANNAPURNA BASE CAMP": "CAMP DE BASE"}
+}
