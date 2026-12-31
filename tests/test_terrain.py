@@ -804,7 +804,9 @@ def test_niche_gallery_prepares_what_its_scene_reads(film):
         assert cv2.imread(d + "/end.jpg").shape[:2] == (1080, 1920), "the final photo, at least in full HD"
         relief = np.load(d + "/relief.npy")
         face = cv2.imread(d + "/rock_face.jpg")
-        assert relief.shape == (int(scene["HM"] * scene["PPM"]), int(scene["LM"] * scene["PPM"])) and relief.max() > 0.3, "the niches are hollowed in the relief"
+        assert relief.shape == (int(scene["HM"] * scene["PPM"]), int(scene["LM"] * scene["PPM"])) and relief.max() > 0.3, (
+            "the niches are hollowed in the relief"
+        )
         assert face.shape[0] > relief.shape[0] and face.std() > 5, "the painted rock, finer than the relief"
     finally:
         shutil.rmtree(d)
