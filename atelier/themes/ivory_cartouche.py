@@ -44,21 +44,13 @@ from atelier.themes import rock_windows
 from atelier.themes import carved_stone
 from atelier.themes import illuminated
 from atelier.themes import colour_plates
-from atelier.core.engine import lisse, sort, ecrire
-from atelier.core.photos import vue, cadre, IDX, D
+from atelier.core.engine import smooth, ease_out, write_text
+from atelier.core.photos import view, framing, IDX, D
 from atelier.themes.bright import vif
 from atelier.themes.illuminated import maj, C, PAPIER, ENCRE, SEPIA, poser, cartouche, forme_cartouche, pil_texte, larg_px, papier, poly
 from atelier.themes.carved_stone import Lampe
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
-ameliorer = enhance
-tropique = bright
-tuf = rock_windows
-roc = carved_stone
-mini = illuminated
-pote = colour_plates
 
 NU = set()  # photos left with their original light (already bright: the color grading would burn the skin)
 BRUT, TEINTE, CHAUD, SOIR, DOUX, ROUGE, OMBRE = set(), {}, {}, {}, {}, {}, {}
@@ -200,7 +192,7 @@ class Coup(Vue):
         h, w = a.shape[:2]
         cx, cy, z = beat_cuts.settling_steps(s.n, w / h, t, s.pas, s.tous, s.crans, s.ancre)
         garde(s.n, fen(w, h, W, H, cx, cy, z), "Coup")
-        return vif(vue(a, W, H, cx, cy, z))
+        return vif(view(a, W, H, cx, cy, z))
 
 
 class Nuit(Vue):
@@ -220,11 +212,11 @@ class Titre(illuminated.Titre):
         o, xc, T, yt = illuminated._titre(s.tr, s.fr, s.n, s.date, s.ancre, s.g, W, H)
         o = o.copy()
         hc = max(T, 0.07) * 1.75
-        o = ecrire(o, maj(s.tr), xc / W, 0.435 + hc / 2 + T * 0.22, T, "lum", coul=ENCRE, t=t - 0.10, sortie=9.0, inter=0.08, pas=0.022)
-        o = ecrire(o, s.fr, xc / W, yt / H + 0.085, 0.066, "ital", coul=C("#3a2416"), t=t - 0.30, sortie=9.0, pas=0.010)
+        o = write_text(o, maj(s.tr), xc / W, 0.435 + hc / 2 + T * 0.22, T, "lum", coul=ENCRE, t=t - 0.10, sortie=9.0, inter=0.08, pas=0.022)
+        o = write_text(o, s.fr, xc / W, yt / H + 0.085, 0.066, "ital", coul=C("#3a2416"), t=t - 0.30, sortie=9.0, pas=0.010)
         if s.date:
-            o = ecrire(o, s.date, xc / W, 0.908, 0.052, "bask", coul=C("#3a2416"), t=t - 0.50, sortie=9.0, inter=0.04, pas=0.006)
-        return engine.zoomer(o, 1.0 + 0.028 * min(1.0, t / max(d, 0.1)))
+            o = write_text(o, s.date, xc / W, 0.908, 0.052, "bask", coul=C("#3a2416"), t=t - 0.50, sortie=9.0, inter=0.04, pas=0.006)
+        return engine.zoomed(o, 1.0 + 0.028 * min(1.0, t / max(d, 0.1)))
 
 
 # ---------------------------------------------------------------- the painted map (from C), small names enlarged by 30 %
@@ -274,13 +266,13 @@ class Carte(illuminated.Carte):
         if s.titre:
             tu, fr, date, tx, ty = s.titre
             tt = t - s.qt * d
-            ee = sort(tt / 0.35, 3)
+            ee = ease_out(tt / 0.35, 3)
             if ee > 0:
                 img, m = illuminated._plaque(tu, fr, H, 0.056)
                 hh, ww = img.shape[:2]
                 o = poser(o, img, m, int(tx * W - ww / 2), int(ty * H - hh / 2 + (1 - ee) * H * 0.02), ee, ombre=0.45)
                 if date:
-                    e2 = sort((tt - 0.25) / 0.35, 3)
+                    e2 = ease_out((tt - 0.25) / 0.35, 3)
                     img2, m2 = illuminated._plaque(None, date, H, 0.044)
                     o = poser(o, img2, m2, int(tx * W - img2.shape[1] / 2), int(ty * H + hh / 2 - H * 0.012), e2, ombre=0.35)
         return o
@@ -315,7 +307,7 @@ class Refrain(_Look, print_shots.Snapshot):
         print_shots.Snapshot.__init__(s, n, tr, fr, pas, clic, ancre, z, ang)
 
     def table(s, u, W, H):
-        return engine.zoomer(illuminated._page_vide(W, H, 2), 1.0 + 0.02 * u).copy()
+        return engine.zoomed(illuminated._page_vide(W, H, 2), 1.0 + 0.02 * u).copy()
 
     def whole_print(s, W, H):
         return _tirage(s.n, int(H * 0.74), int(W * 0.86))

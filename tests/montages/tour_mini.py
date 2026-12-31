@@ -1,13 +1,13 @@
 """The mini style: the illuminated travel notebook (tiles, kilims, gilded cartouches, painted map), all drawn in code."""
 
-import projet
+from atelier import project
 import _assets
 
 # three friends on one photo, for the wall of tiles (a face per tile)
 _assets.visages("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
 
-from montage import P, Chapitre
-from mini import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.illuminated import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 PAS = 0.5
@@ -38,4 +38,4 @@ def film():
         P(Mur([(G, 0), (G, 1), (G, 2)], cols=3, rangs=2, pas=PAS, tr="Hepsi", fr="tous"), 6, "fondu", 0.6),
         P(Derviche(N[10], pas=PAS, tr="Semazen", fr="la ronde"), 6, "fondu", 0.6),
     ]
-    return [Chapitre("mini", "DEMO", 0, un, fin=0.5), Chapitre("mini 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("mini", "DEMO", 0, un, fin=0.5), Chapter("mini 2", "DEMO", 0, deux, fin=1.0)]

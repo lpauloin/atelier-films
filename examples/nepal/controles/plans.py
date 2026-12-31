@@ -1,6 +1,8 @@
 import sys;sys.path[:0]=['../atelier','../atelier/styles','.']
-import projet,montage,voyage
-L,S,T=montage.etaler(voyage.film())
+import voyage
+from atelier import project
+from atelier.core import montage
+L,S,T=montage.layout(voyage.film())
 if __name__=="__main__":
     for i,p in enumerate(L):
         v=p.vue;n=type(v).__name__;tr=p.tr if isinstance(p.tr,str) else type(p.tr).__name__

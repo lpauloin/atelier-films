@@ -7,20 +7,19 @@ import sys
 import numpy as np
 import pytest
 
-from atelier import project  # noqa: F401  (turns the French names on)
+from atelier import project  # noqa: F401
 from atelier.core import blends, engine, finishing, photos, settings, typeset, video_views
 
 # What `atelier.core.engine` exported when it was one module (the commit before the split): nothing may be lost,
-# because montages and themes do `from moteur import *` and reach for any of these names.
+# because montages and themes do `from atelier.core.engine import *` and reach for any of these names.
 PUBLIC = """
-BANDES Black Burst CINE CarteRelief Clip D Diorama Dolly EXTRA Ecran FINIR FPS Glisse Image ImageDraw ImageFont Noir POLICES Pano Photo RATIO Rafale
-ReliefMap Slide Split Travelling Video Visual Visuel bloom class_key couches cv2 dust ease_out eclat ecrire etiquette find_sun finir finish flou_dir
-fondre font functools glow glyph label largeur layers lettre lisse lumiere math motion_blur np os overlay pastille pin police poussiere project rayons
-rays smooth soleil_de sort subprocess text_width transition write_text zoomed zoomer
+BANDES Black Burst CINE Clip D Diorama Dolly EXTRA FINIR FPS Image ImageDraw ImageFont POLICES Pano Photo RATIO ReliefMap Slide Split Video Visual
+bloom class_key cv2 dust ease_out find_sun finish font functools glow glyph label layers math motion_blur np os overlay pin project rays smooth
+subprocess text_width transition write_text zoomed
 """.split()
 PRIVATE = """
-_couches _diorama _dust_seeds _ease_in_out _grain_frames _layers _map_frame _map_meta _pano _photo_size _pin_art _subject_box _track_frame _track_meta
-_va _video_lut _vignette _visual
+_diorama _dust_seeds _ease_in_out _grain_frames _layers _map_frame _map_meta _pano _photo_size _pin_art _subject_box _track_frame _track_meta _va
+_video_lut _vignette _visual
 """.split()
 HOOKS = ("FPS", "D", "POLICES", "EXTRA", "BANDES", "FINIR", "CINE", "RATIO")
 VIEWS = "Photo Slide Dolly Pano Black Split Burst Video Clip Visual Diorama ReliefMap".split()
@@ -53,8 +52,6 @@ def test_the_engine_hands_on_every_name_it_always_did():
     names = {}
     exec("from atelier.core.engine import *", names)
     assert sorted(n for n in names if n != "__builtins__") == sorted(PUBLIC), "`from engine import *` no longer gives the same names"
-    exec("from moteur import *", french := {})
-    assert all(french[name] is names[name] for name in PUBLIC)
 
 
 def test_the_hooks_are_listed_once():
@@ -88,32 +85,25 @@ def test_the_code_moved_but_the_objects_are_the_same():
 
 
 @pytest.mark.parametrize("name", HOOKS)
-def test_a_hook_is_one_variable_whatever_the_name_it_is_reached_by(name, restored):
-    import moteur
-
-    assert moteur is engine
-    first, second, third = object(), object(), object()
+def test_a_hook_is_one_variable_whatever_the_module_it_is_reached_by(name, restored):
+    first, second = object(), object()
     setattr(engine, name, first)
-    assert getattr(settings, name) is first and getattr(moteur, name) is first and getattr(engine, name) is first
-    setattr(moteur, name, second)
-    assert getattr(settings, name) is second and getattr(engine, name) is second
-    setattr(settings, name, third)
-    assert getattr(engine, name) is third and getattr(moteur, name) is third
+    assert getattr(settings, name) is first and getattr(engine, name) is first
+    setattr(settings, name, second)
+    assert getattr(engine, name) is second
 
 
 def test_assignment_statements_like_the_themes_write_them(restored):
-    import moteur
-
     engine.BANDES = 2.35
-    assert settings.BANDES == 2.35 and moteur.BANDES == 2.35
-    moteur.BANDES = 0
+    assert settings.BANDES == 2.35 and engine.BANDES == 2.35
+    engine.BANDES = 0
     assert settings.BANDES == 0 and engine.BANDES == 0
-    moteur.CINE, moteur.RATIO = True, 2.39
+    engine.CINE, engine.RATIO = True, 2.39
     assert (settings.CINE, settings.RATIO) == (True, 2.39)
     engine.POLICES["trial"] = engine.POLICES["rond"]
-    moteur.EXTRA.update(trial=lambda A, B, e: B)
+    engine.EXTRA.update(trial=lambda A, B, e: B)
     assert "trial" in settings.POLICES and "trial" in settings.EXTRA
-    assert engine.POLICES is settings.POLICES is moteur.POLICES and engine.EXTRA is settings.EXTRA
+    assert engine.POLICES is settings.POLICES and engine.EXTRA is settings.EXTRA
     engine.EXTRA = {"other": lambda A, B, e: A}  # a new dictionary instead of a new entry
     assert settings.EXTRA is engine.EXTRA and list(settings.EXTRA) == ["other"]
 
@@ -137,10 +127,8 @@ def test_bars_set_through_the_engine_are_drawn_by_the_finish(restored):
     assert wide[2] < photos.framing.__wrapped__("DEMO_0003", 16 / 9)[2], "between the bars, the subject cannot be zoomed as much"
 
 
-def test_a_finish_set_through_the_french_name_replaces_the_finish(restored):
-    import moteur
-
-    moteur.FINIR = lambda o, t: np.full_like(o, int(t))
+def test_a_finish_set_through_the_engine_replaces_the_finish(restored):
+    engine.FINIR = lambda o, t: np.full_like(o, int(t))
     assert finishing.finish(frame(), 7.0).tolist() == frame(7).tolist()
     assert engine.finish(frame(), 3.0).max() == 3
 
@@ -188,10 +176,10 @@ def test_a_theme_sets_the_engine_for_the_whole_process(film, env):
     """in its own process: the wide format and the transitions of a real theme, read where the engine now keeps them"""
     code = (
         "from atelier import project\n"
-        "import saga, moteur\n"
+        "from atelier.themes import dark_epic\n"
         "from atelier.core import engine, settings, finishing, blends\n"
         "import numpy as np\n"
-        "assert moteur is engine and settings.BANDES == engine.BANDES == 2.35, settings.BANDES\n"
+        "assert settings.BANDES == engine.BANDES == 2.35, settings.BANDES\n"
         "assert 'luma' in settings.EXTRA and settings.EXTRA is engine.EXTRA\n"
         "o = finishing.finish(np.full((90, 160, 3), 200, np.uint8))\n"
         "assert o[:10].max() == 0 and o[45].min() > 150\n"
@@ -232,7 +220,7 @@ def test_views_and_functions_survive_a_round_trip():
         copy = pickle.loads(pickle.dumps(view))
         assert type(copy) is type(view) and vars(copy).keys() == vars(view).keys()
     assert vars(pickle.loads(pickle.dumps(views[0]))) == vars(views[0])
-    for function in (engine.write_text, engine.transition, engine.glow, engine.finish, engine.ecrire, engine.zoomer):
+    for function in (engine.write_text, engine.transition, engine.glow, engine.finish, engine.zoomed):
         assert pickle.loads(pickle.dumps(function)) is function
 
 

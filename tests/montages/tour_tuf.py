@@ -4,9 +4,9 @@ It enhances the photos 7, 8 and 9 only; its other photos are declared BRUT (see 
 the folder of their enhanced photos).
 """
 
-import projet
-from montage import P, Chapitre
-from tuf import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.rock_windows import *
 
 N = [f"DEMO_{i:04d}" for i in range(7, 13)]
 BRUT.update(N[3:])
@@ -27,4 +27,4 @@ def film():
         P(Tirages([N[2]], lieu="Debout"), 4),
         P(Coup(N[4]), 4, "fondu", 0.6),
     ]
-    return [Chapitre("tuf", "DEMO", 0, un, fin=0.5), Chapitre("tuf 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("tuf", "DEMO", 0, un, fin=0.5), Chapter("tuf 2", "DEMO", 0, deux, fin=1.0)]

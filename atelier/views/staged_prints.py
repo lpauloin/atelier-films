@@ -9,8 +9,8 @@ import cv2
 import numpy as np
 
 from atelier.compose import easing
-from atelier.core.engine import lisse, sort
-from atelier.core.photos import coller
+from atelier.core.engine import smooth, ease_out
+from atelier.core.photos import paste
 from atelier.views import staging
 
 _RAILS = {}
@@ -40,7 +40,7 @@ class StandingPrints(staging.Staging):
         x = W / 2 - (tot + g * (len(T) - 1)) * k / 2
         b = s.beat(t)
         for i, a in enumerate(T):
-            e = 1.0 if i == 0 else sort((b - i * s.tous) * s.pas / 0.32 + 0.35, 3)
+            e = 1.0 if i == 0 else ease_out((b - i * s.tous) * s.pas / 0.32 + 0.35, 3)
             if e > 0:
                 s.lay(o, a, x + a.shape[1] * k / 2, H * (0.5 + (1 - e) * (1.1 if i % 2 else -1.1)), s.angs[i % 4] * (1 if len(T) > 1 else 0.5) + (1 - e) * 9, k)
             x += (a.shape[1] + g) * k
@@ -57,7 +57,7 @@ class BalanceBeam(staging.Staging):
         b = s.beat(t)
         o = s.backdrop(W, H, t, (s.turquoise, s.yellow, s.paper), nb=18, seed=7)
         an = s.amp * math.sin(math.pi * b / 2) * min(1, 0.35 + b / 8 if b > 0 else 0.35)
-        an += 9 * lisse((b - s.ch) / 1.2) if s.ch and b > s.ch else 0
+        an += 9 * smooth((b - s.ch) / 1.2) if s.ch and b > s.ch else 0
         th = math.radians(an)
         T = [s.print_of(n, int(s.ha * H)) for n in s.ns]
         tot = sum(a.shape[1] for a in T)
@@ -82,7 +82,7 @@ class BalanceBeam(staging.Staging):
                 v = (b - s.ch) * s.pas
                 u = u + np.array([0.25 * W * v, 2.2 * H * v * v])
                 r -= 150 * v
-            e_ = sort((b + 1 - i * 0.6) / 0.8, 3)
+            e_ = ease_out((b + 1 - i * 0.6) / 0.8, 3)
             s.lay(o, a, u[0], u[1] - (1 - e_) * H, r)
             x += a.shape[1] + g
         return o
@@ -97,18 +97,18 @@ class PhotoTrain(staging.Staging):
     def image(s, t, d, W, H, dessous=None):
         b = s.beat(t)
         g = 0.055 * W
-        z = 1 - (1 - s.ta) * lisse((b - 1) / max(1, s.es - 1))
+        z = 1 - (1 - s.ta) * smooth((b - 1) / max(1, s.es - 1))
         x = 0.0
         for k in range(s.es):
             u = b - k
-            x += 0 if u <= 0 else (0.012 + 0.010 * k) * W * (sort(u / 0.35, 3) - 0.55 * lisse((u - 0.35) / 0.5))
+            x += 0 if u <= 0 else (0.012 + 0.010 * k) * W * (ease_out(u / 0.35, 3) - 0.55 * smooth((u - 0.35) / 0.5))
         x0 = x
         pasw = W * s.ta + g
         u = (b - s.es) / s.tous
         if u > 0:
             k = int(u)
             f = u - k
-            m = k + lisse(min(1, f / 0.62)) + 0.012 * easing.damped_wobble((f - 0.62) * 2, 3, 6) * (f > 0.62)
+            m = k + smooth(min(1, f / 0.62)) + 0.012 * easing.damped_wobble((f - 0.62) * 2, 3, 6) * (f > 0.62)
             m = min(m, len(s.ns) - 1)
             x = x0 + m * pasw
         o = s.rails(W, H).copy()
@@ -129,7 +129,7 @@ class PhotoTrain(staging.Staging):
                 cv2.rectangle(o, (int(X) - bo, int(yh + v) - bo), (int(X) + hw + bo, int(yh + v) + hh + bo), s.brown, -1)
                 cv2.rectangle(o, (int(X) - bo // 2, int(yh + v) - bo // 2), (int(X) + hw + bo // 2, int(yh + v) + hh + bo // 2), s.yellow, max(1, bo // 3))
                 cv2.rectangle(o, (int(X) - int(g), ry - int(0.02 * H)), (int(X), ry - int(0.008 * H)), s.brown, -1)
-            coller(o, q, np.full(q.shape[:2], 255, np.uint8), int(X), int(yh + v))
+            paste(o, q, np.full(q.shape[:2], 255, np.uint8), int(X), int(yh + v))
             if z < 0.999:
                 r = 0.055 * H
                 for fx in (0.14, 0.30, 0.70, 0.86):

@@ -25,7 +25,7 @@ def render(film, env, tmp_path, sizes):
     copy = tmp_path / "demo"
     shutil.copytree(film, copy, symlinks=True)
     shutil.rmtree(copy / "work" / "bl", ignore_errors=True)
-    e = dict(env, PROJET=str(copy), ATELIER_PROJECT=str(copy))
+    e = dict(env, ATELIER_PROJECT=str(copy))
     r = subprocess.run([sys.executable, "-c", CODE.format(sizes=sizes)], cwd=copy, env=e, capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr[-2000:]
     return r.stdout

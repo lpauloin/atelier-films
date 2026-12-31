@@ -15,7 +15,6 @@ def test_landscape_is_reproducible():
     x, y, w, h = box
     assert 0 < x < x + w < 1 and 0 < y < y + h < 1
     assert mask[int((y + h / 3) * 1200), int((x + w / 2) * 1800)] == 255, "the mask covers the subject"
-    assert demo.paysage is demo.landscape and callable(demo.creer)
 
 
 def test_whole_film(film):

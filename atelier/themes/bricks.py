@@ -18,15 +18,12 @@ from atelier import project
 from PIL import Image, ImageDraw, ImageFont
 from atelier.core import engine
 from atelier.core import photos
-from atelier.core.engine import lisse, sort, D
+from atelier.core.engine import smooth, ease_out, D
 from atelier.text import glyphs
-from atelier.core.photos import photo, cadre, coller, FICH, IDX
+from atelier.core.photos import photo, framing, paste, FICH, IDX
 from atelier.views import clip_view, figurine_stage, full_frame, group_lineup, photo_mosaic, sequence, settled_prints, slow_push, speech
 
 # names from before the translation, for montages that star-import this module
-chemins = paths
-projet = project
-moteur = engine
 
 IPS = 30  # frames per second of the film and of the scenes (those of montage.py)
 A = paths.A
@@ -85,8 +82,8 @@ def etiquette(o, tx, t, coin="bg", tenue=3.1):
     """the plate comes down, settles, stays, then fades out"""
     H, W = o.shape[:2]
     p, m = _plaque(tuple(tx), W)
-    k = sort((t - 0.35) / 0.45) if t > 0.35 else 0
-    f = 1 - lisse((t - tenue) / 0.4)
+    k = ease_out((t - 0.35) / 0.45) if t > 0.35 else 0
+    f = 1 - smooth((t - tenue) / 0.4)
     if k <= 0 or f <= 0:
         return o
     x = round(W * 0.045) if "g" in coin else W - round(W * 0.045) - p.shape[1]
@@ -96,8 +93,8 @@ def etiquette(o, tx, t, coin="bg", tenue=3.1):
     mm = (m * a).astype(np.uint8)
     om = cv2.GaussianBlur(mm, (0, 0), W * 0.005)
     y1 = y - round((1 - k) * H * 0.05)
-    coller(o, np.zeros_like(p), (om * 0.45).astype(np.uint8), x + round(W * 0.003), y1 + round(W * 0.005))
-    return coller(o, p, mm, x, y1)
+    paste(o, np.zeros_like(p), (om * 0.45).astype(np.uint8), x + round(W * 0.003), y1 + round(W * 0.005))
+    return paste(o, p, mm, x, y1)
 
 
 # ---------- transition "briques" (bricks)
@@ -547,7 +544,7 @@ class Duel:
         w, h = round(s.LP * W), round(s.HP * H)
         fente = 1.0 * H
         j = s.e + 1.5
-        f = lisse((t - j) / 0.75)
+        f = smooth((t - j) / 0.75)
         if t >= j + 0.75:
             return s.fin.nu((t - j - 0.75) / max(0.1, d - 0.5 - j - 0.75), W, H)
         for c in (0, 1):
@@ -584,7 +581,7 @@ class Duel:
                         p, m = s._tenons(p, BLANC)
                 yy = round(y) - (p.shape[0] - h if f == 0 else 0)
                 if yy < H and yy + p.shape[0] > 0:
-                    coller(o, p, m, X, yy)
+                    paste(o, p, m, X, yy)
         k = t - s.e - 0.75
         for x, y, bw, bh, co, a, vx, r in s._mur(W, H, k):
             z = max(0.0, a)
@@ -607,7 +604,7 @@ class Duel:
                 M[:, 2] += (D_ / 2 - w1 / 2, D_ / 2 - h1 / 2)
                 q = cv2.warpAffine(q, M, (D_, D_))
                 m = cv2.warpAffine(m, M, (D_, D_))
-            coller(o, q, m, round(X - q.shape[1] / 2), round(Y - q.shape[0] / 2))
+            paste(o, q, m, round(X - q.shape[1] / 2), round(Y - q.shape[0] / 2))
         if s.da:
             o = etiquette(etiquette(o, s.da[0], t, "bg"), s.da[1], t - 0.8, "bd", 3.3)
         return o

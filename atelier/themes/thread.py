@@ -537,10 +537,6 @@ import subprocess
 from atelier.views import clip_view, speech
 
 # names from before the translation, for montages that star-import this module
-chemins = paths
-projet = project
-moteur = engine
-viet_c = popup_paper
 
 
 class Film(clip_view.CroppedClip):

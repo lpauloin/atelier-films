@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 from atelier.core import photos
 
 
@@ -40,7 +40,7 @@ class SideBySide:
         h = min(H * 0.94, (W * 0.97 - g * (k - 1)) / sum(r))
         X = (W - h * sum(r) - g * (k - 1)) / 2
         for i, (a, q) in enumerate(zip(A, r)):
-            e = sort((t - 0.05 - s.stagger * i) / 0.8, 3)
+            e = ease_out((t - 0.05 - s.stagger * i) / 0.8, 3)
             w = int(h * q)
             im = cv2.resize(a, (w, int(h)), interpolation=cv2.INTER_AREA)
             y = int((H - h) / 2 + (1 - e) * H * 0.98)

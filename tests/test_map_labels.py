@@ -94,7 +94,7 @@ def test_turned_keeps_the_size(film):
 
 
 def test_drawing_and_sticker(film):
-    """a transparent PNG of visuels/carte, and a cut-out photo of the film with its white edge; light_map keeps their former names"""
+    """a transparent PNG of visuels/carte, and a cut-out photo of the film with its white edge; light_map reaches both under private names"""
     from atelier.maps import light_map, markers
 
     folder = film + "/visuels/carte"
@@ -116,7 +116,7 @@ def test_drawing_and_sticker(film):
     image, mask = markers.sticker("DEMO_0003", 70)
     edge = max(3, 70 // 14)
     assert image.shape[0] == mask.shape[0] == 70 + 2 * edge and image.shape[:2] == mask.shape and mask.max() == 255
-    assert light_map._sticker is markers.sticker and light_map._drawing is markers.drawing and light_map._dessin is markers.drawing
+    assert light_map._sticker is markers.sticker and light_map._drawing is markers.drawing
 
 
 # ---------- relief

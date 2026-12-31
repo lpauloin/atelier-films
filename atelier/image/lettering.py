@@ -85,9 +85,6 @@ def build(text, output, weight=900, N=REFERENCE, spacing=0.09, slope=0.62, flat=
     return len(V), len(F), w / cap
 
 
-fabriquer = build  # old name
-
-
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier lettering", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("text", metavar="TEXT", help="the title")

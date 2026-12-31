@@ -128,9 +128,9 @@ def test_split_screen_fills_its_grid(names):
     assert np.array_equal(v.image(0.0, 4.0, W, H), prints.backdrop(names[2], W, H, 0.55, 7)), "first the blurred backdrop"
     done = v.image(2.0, 4.0, W, H)
     a = photos.photo(names[0], 1500)
-    cx, cy, _ = photos.cadre(names[0], a.shape[1] / a.shape[0])
+    cx, cy, _ = photos.framing(names[0], a.shape[1] / a.shape[0])
     g = max(2, int(H * 0.010))
-    panel = photos.vue(a, int(0.62 * W) - g, H - g, cx, cy, 1.03)
+    panel = photos.view(a, int(0.62 * W) - g, H - g, cx, cy, 1.03)
     assert differs(done[g // 2 : g // 2 + panel.shape[0], g // 2 : g // 2 + panel.shape[1]], panel) < 1
 
 
@@ -153,7 +153,7 @@ def test_stitched_pano_travels_its_width(film, names):
 
 def test_stepped_move_comes_closer_on_the_beat(names):
     n = names[0]
-    zm = photos.cadre(n, 1.5)[2]
+    zm = photos.framing(n, 1.5)[2]
     zooms = [full_frame.stepped_move(n, 1.5, t, 0.5, 2, (1.0, 1.2, 1.5))[2] for t in (0.25, 1.25, 2.25, 9.0)]
     assert zooms[0] == pytest.approx(1.0) and zooms[1] == pytest.approx(min(1.2, max(1.0, zm)))
     assert zooms[3] == pytest.approx(min(1.5, max(1.0, zm)) * (1 + 0.025 * 1.5)), "the last step keeps breathing, up to a point"

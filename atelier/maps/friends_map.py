@@ -25,7 +25,7 @@ import numpy as np
 
 from atelier.compose import paste
 from atelier.core import engine
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 from atelier.maps import map_camera, map_labels, markers, shading
 from atelier.maps.projection import View
 
@@ -208,7 +208,7 @@ class FriendsMap:
             return np.array([W, H], np.float32), 1.0  # no view given: the whole map
         if len(K) == 1:
             return K[0][1], K[0][2]
-        return map_camera.glide(K, p, lisse)
+        return map_camera.glide(K, p, smooth)
 
     def base(s, W, H):
         return None
@@ -229,7 +229,7 @@ class FriendsMap:
             return P_[i] + (P_[i + 1] - P_[i]) * (q - i)
 
         c, zz = s._camera(p, W, H)
-        ke = lisse((tb - t0 * 0.45) / (t0 * 0.9))  # the shot opens on the whole map
+        ke = smooth((tb - t0 * 0.45) / (t0 * 0.9))  # the shot opens on the whole map
         ens = np.array([W, H], np.float32)
         c = ens + (c - ens) * ke
         z = math.exp(math.log(zz) * ke)
@@ -258,7 +258,7 @@ class FriendsMap:
             markers.dot(o, q, max(2, int(H * 0.005)), s.CITY[0])
             s._name(o, nomv, q[0], q[1], H * 0.034, cote, 0.9, s.CITY[1], s.fonts[1])
         for genre, (la, lo), ta, et in s.decor:
-            ee = sort((tb - (s._arr(et, n, t0, t1) if et > 0 else 0.0) + 0.5) / 0.4, 3)
+            ee = ease_out((tb - (s._arr(et, n, t0, t1) if et > 0 else 0.0) + 0.5) / 0.4, 3)
             if ee > 0:
                 q = V(s.T(la, lo, W, H))
                 sketch(o, genre, q[0], q[1], H * 0.055 * ta * (z / 3.0) ** 0.5 * (0.4 + 0.6 * ee), s.BROWN, s.RED, s.CREAM, s.TEAL)
@@ -272,7 +272,7 @@ class FriendsMap:
                 cv2.line(o, tuple(np.int32(a + (b - a) * u0)), tuple(np.int32(a + (b - a) * u1)), s.RED, max(3, int(H * 0.0075)), cv2.LINE_AA)
         for j, e in enumerate(s.e):  # pinned prints (under the names)
             if len(e) > 4 and e[4] and p >= j - 0.02:
-                ee = sort((tb - s._arr(j, n, t0, t1)) / 0.45, 3)
+                ee = ease_out((tb - s._arr(j, n, t0, t1)) / 0.45, 3)
                 a = s.remember(("album", e[4], int(H * 0.21)), lambda: s.print_of(e[4], int(H * 0.21)), 14)
                 h, w = a.shape[:2]
                 q = V(P_[j]) + np.array(e[5], np.float32) * H

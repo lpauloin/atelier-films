@@ -15,8 +15,8 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core import engine
-from atelier.core.engine import D, sort
-from atelier.core.photos import cadre, photo
+from atelier.core.engine import D, ease_out
+from atelier.core.photos import framing, photo
 
 
 def cover(a, W, H, px, py, cx, cy, z):
@@ -73,7 +73,7 @@ class LiftedSubject:
         u = min(1.0, t / max(d, 0.1))
         b = s.punch(t)
         h, w = a.shape[:2]
-        cx, cy, zm = cadre(s.n, w / h)
+        cx, cy, zm = framing(s.n, w / h)
         z0, z1 = min(s.z[0], zm / 1.03), min(s.z[1], zm / 1.03)
         z0, z1 = max(1.0, z0), max(1.0, z1)
         if s.ancre:
@@ -88,7 +88,7 @@ class LiftedSubject:
         M = np.float32([[Sf, 0, X - Sf * cx * w], [0, Sf, Y - Sf * cy * h]])
         fg = cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR)
         al = cv2.warpAffine(m, M, (W, H), flags=cv2.INTER_LINEAR)
-        o = s.finish(engine.fondre(o, fg, al))
+        o = s.finish(engine.overlay(o, fg, al))
         if b > 0.02:
             o = cv2.convertScaleAbs(o, alpha=1 + 0.05 * b)
         return s.caption(o, t, d)
@@ -110,7 +110,7 @@ def _name(n):
     return os.path.splitext(os.path.basename(str(n)))[0]
 
 
-class SharpSubject(engine.Glisse):
+class SharpSubject(engine.Slide):
     """A subject featured WITHOUT moving it: it stays sharp, the background softens and darkens a little (depth of field), clean tracking move.
 
     No layers sliding over one another: no halo and no hole around the subject. Same arguments as `engine.Slide`.
@@ -122,7 +122,7 @@ class SharpSubject(engine.Glisse):
         lm = min(1.0, R / ar)
         hf = lambda l: l * ar / R  # noqa: E731, E741
         if m is None:
-            return engine.Glisse.fenetres(s, ar, R)
+            return engine.Slide.fenetres(s, ar, R)
         ys, xs = np.where(m > 128)
         H0, W0 = m.shape
         x0, x1, y0, y1 = xs.min() / W0, xs.max() / W0, ys.min() / H0, ys.max() / H0
@@ -142,11 +142,11 @@ class SharpSubject(engine.Glisse):
         return (A, B) if s.sens != "arriere" else (B, A)
 
     def image(s, t, d, W, H, dessous=None):
-        a = engine._couches(s.base(W, H))[0]
+        a = engine._layers(s.base(W, H))[0]
         h, w = a.shape[:2]
         A, B = s.fenetres(w / h, W / H)
         u = min(1.0, t / max(d, 0.1))
-        q = engine._va(u) if d > 3.2 else 0.72 * sort(u, 2.6) + 0.28 * u
+        q = engine._va(u) if d > 3.2 else 0.72 * ease_out(u, 2.6) + 0.28 * u
         x, y, l = (A[i] + (B[i] - A[i]) * q for i in range(3))  # noqa: E741
         S = W / (l * w)
         M = np.float32([[S, 0, -x * w * S], [0, S, -y * h * S]])

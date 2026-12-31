@@ -1,21 +1,21 @@
 """histoire.py: "Le rail en miniature", a film about a model railway. Durations in music beats."""
-from montage import *
-from clips import Passage
+from atelier.core.montage import *
+from atelier.video.clips import Passage
 BLANC = (214, 217, 219); CREME = (200, 214, 219)          # just under the highlight threshold: the titles do not bleed; ORANGE = (60, 130, 240)
-def feux(o, t, re): return eclat(o, .55, seuil=.80, rayon=.045, coul=(.55, .82, 1.))
-def nuit(o, t, re): return poussiere(feux(balai(o, t, re), t, re), t, .22, coul=(120, 180, 255))
+def feux(o, t, re): return bloom(o, .55, seuil=.80, rayon=.045, coul=(.55, .82, 1.))
+def nuit(o, t, re): return dust(feux(balai(o, t, re), t, re), t, .22, coul=(120, 180, 255))
 def titre(txt, y=.56, taille=.34, coul=BLANC, sous=None, retard=.3, x=.5):
     def f(o, t, re):
-        o = ecrire(o, txt, x, y, taille, "gros", coul, t=t - retard, sortie=re - .15, inter=.01)
-        return ecrire(o, sous, x, y + taille * .42 + .05, .034, "demi", coul, t=t - retard - .7, sortie=re - .15, inter=.35, pas=.02) if sous else o
+        o = write_text(o, txt, x, y, taille, "gros", coul, t=t - retard, sortie=re - .15, inter=.01)
+        return write_text(o, sous, x, y + taille * .42 + .05, .034, "demi", coul, t=t - retard - .7, sortie=re - .15, inter=.35, pas=.02) if sous else o
     return f
 def lignes(L, ombre=.45):
     """several lines over the image, easy to read: [(text, y, size, font, delay[, x])]"""
     def f(o, t, re):
         for l in L:
             txt, y, ta, po, rt = l[:5]; x = l[5] if len(l) > 5 else .5; g = po == "gros"; ta = ta if g else ta * 1.3; k = dict(t=t - rt, sortie=re - .2, inter=.03 if g else .14, pas=.03 if g else .02)
-            for dx, dy, al in ((.0030, .0050, .55), (.0012, .0022, .9)): o = ecrire(o, txt, x + dx * min(ta, .06) / .04, y + dy * min(ta, .06) / .04, ta, po, (8, 6, 4), alpha=al * (.6 if g else 1), **k)          # drop shadow
-            o = ecrire(o, txt, x, y, ta, po, BLANC, ombre=ombre, **k)
+            for dx, dy, al in ((.0030, .0050, .55), (.0012, .0022, .9)): o = write_text(o, txt, x + dx * min(ta, .06) / .04, y + dy * min(ta, .06) / .04, ta, po, (8, 6, 4), alpha=al * (.6 if g else 1), **k)          # drop shadow
+            o = write_text(o, txt, x, y, ta, po, BLANC, ombre=ombre, **k)
         return o
     return f
 def et(*fs):
@@ -45,7 +45,7 @@ class Volet:
 
 def depot():
     T = .632; D_ = ("depot", .75, .74)
-    return Chapitre("Le dépôt s'éveille", "TR1_b", 0, entree=7., plans=[
+    return Chapter("Le dépôt s'éveille", "TR1_b", 0, entree=7., plans=[
         vis("depot_lignes", 12, amb=(142803, 14, 6.), dessus=lignes([("QUELQUE PART EN FRANCE", .43, .046, "demi", 1.2), ("UN MATIN, AVANT L'AUBE", .52, .036, "demi", 2.4)], .7), grains=.2),
         dp(135349, "depot", 12, "avant", tr="fondu", dt=1.2, dessus=nuit),
         dp(135222, "depot", 8, "avant", force=.4, file=.2, voie=16.6, amb=(145012, 40), dessus=feux),
@@ -54,7 +54,7 @@ def depot():
         cl(142803, 40.6, 8, T, *D_, "fluide", tr="glisse", gain=3)], fin=1.6)
 def voyage():
     T = .469; C_ = ("campagne", .10, .62); A_ = ("alpes", .35, .66); TB = dict(z0=1.34, cy=.20)          # cropped: the edge of the table leaves the frame
-    return Chapitre("En voiture", "TR2_a", 0, [
+    return Chapter("En voiture", "TR2_a", 0, [
         vis("campagne", 12, tr="soleil", amb=(141854, 12)),
         cl(141854, 9, 22, T, *C_, "fluide", bp=40),
         dp(140050, "campagne", 8, "avant", tr="zoom", dt=.3), dp(140042, "campagne", 8, "droite"),
@@ -68,15 +68,15 @@ def voyage():
 def secret():
     T = .443; A_ = ("alpes", .35, .66)
     g = [(135222, "depot"), (135826, "depot"), (135616, "alpes"), (135640, "campagne"), (140042, "campagne"), (140029, "alpes")]
-    return Chapitre("Le secret", "TR3_b", 60, [
+    return Chapter("Le secret", "TR3_b", 60, [
         P(Volet(135643, "alpes", "droite", inverse=True), 12, "fondu", dt=.8), P(Volet(140050, "campagne", inverse=True), 8),
         cl(145734, 84, 18, T, None, 0, .7, "fluide", tr="zoom", dt=.3, bp=32),
         cl(145734, 97, 18, T, None, 0, .7, "fluide"),
         *[dp(h, d, 4, ("avant", "droite", "gauche")[i % 3], tr="zoom" if i == 0 else "coupe", dt=.3) for i, (h, d) in enumerate(g)],
         cl(145012, 54, 12, T, *A_, "fluide", tr="glisse", gain=-2, bp=24), cl(145012, 84, 14, T, *A_, "fluide", gain=-2), cl(141854, 57.5, 18, T, "campagne", .10, .62, "fluide", tr="glisse-", bp=28), P(Volet(135826, "depot"), 12, "fondu", dt=.6),
-        P(Ecran([(_tr(h, d, "avant", .6), (i % 2) / 2, (i // 2) / 2, .5, .5, i * T, "gdgd"[i]) for i, (h, d) in enumerate([(135349, "depot"), (135643, "alpes"), (140050, "campagne"), (135924, "depot")])]), 16),
+        P(Split([(_tr(h, d, "avant", .6), (i % 2) / 2, (i // 2) / 2, .5, .5, i * T, "gdgd"[i]) for i, (h, d) in enumerate([(135349, "depot"), (135643, "alpes"), (140050, "campagne"), (135924, "depot")])]), 16),
         dp(135924, "depot", 12, "avant", tr="fondu", dt=1., dessus=nuit),
         vis("depot", 28, amb=(142803, 14), dessus=lignes([("PRÉNOM,", .30, .15, "gros", .8), ("TOI QUI AIMES LES TRAINS, CELUI-CI T'ATTEND.", .46, .038, "demi", 2.4), ("VIENS LE FAIRE ROULER QUAND TU VEUX !", .54, .038, "demi", 4.4)], .0), grains=.2),
         vis("depot", 20, "arriere", amb=(142803, 14), dessus=lignes([("LA VOIE EST LIBRE", .40, .12, "gros", .8), ("AMICALEMENT  ·  PRÉNOM", .53, .038, "demi", 2.6)], .0), grains=.2),
-        P(Noir((6, 6, 8)), 8, "fondu", dt=1.5)], fin=4.)
+        P(Black((6, 6, 8)), 8, "fondu", dt=1.5)], fin=4.)
 def film(): return [depot(), voyage(), secret()]

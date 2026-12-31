@@ -25,14 +25,11 @@ from atelier.framing import face_guard, window
 from atelier.text import casing, glyphs, plates
 from atelier.maps import engraved_map
 from atelier.views import backlit_opening, engraved_title, lamp_light, pano_view, shadow_play, wall_frames
-from atelier.core.engine import lisse, sort, ecrire, largeur
-from atelier.core.photos import photo, vue, cadre, IDX, D
+from atelier.core.engine import smooth, ease_out, write_text, text_width
+from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.themes.bright import Plein, Coup, Sequence, vif, debout, flash
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
-ameliorer = enhance
 
 BRUT = set()  # photos that must not be enhanced
 
@@ -82,8 +79,8 @@ _texte = glyphs.written_mask  # _texte(W, H, s, x, y, T, pol, inter=0.0, centre=
 def _tablette(tr, fr, H):
     """small engraved tuff tablet: the Turkish name in capitals, the French translation below. -> (BGR image, alpha, shadow)"""
     T1, T2 = 0.052, 0.046
-    w1 = largeur(maj(tr), "lum", T1, 0.08) * H if tr else 0
-    w2 = largeur(fr, "roc_it", T2) * H if fr else 0
+    w1 = text_width(maj(tr), "lum", T1, 0.08) * H if tr else 0
+    w2 = text_width(fr, "roc_it", T2) * H if fr else 0
     mg = int(H * 0.028)
     w = int(max(w1, w2) + 2 * mg + H * 0.01)
     h = int(H * ((T1 * 1.25 if tr else 0) + (T2 * 1.22 if fr else 0)) + 1.5 * mg)
@@ -119,7 +116,7 @@ def tablette(o, tr, fr, t, re, x=0.04, y=0.945):
     e = plates.presence(t, re, 0.30, 0.45, 0.3)
     if e <= 0:
         return o
-    x0, y0 = int(x * W), int(y * H - h + (1 - sort((t - 0.30) / 0.45, 3)) * H * 0.03)
+    x0, y0 = int(x * W), int(y * H - h + (1 - ease_out((t - 0.30) / 0.45, 3)) * H * 0.03)
     return plates.lay_float(o, p, al, x0, y0, e, int(H * 0.010))
 
 

@@ -15,7 +15,7 @@ import wave
 import numpy as np
 import pytest
 
-from atelier import compat, demo
+from atelier import demo
 from atelier.audio import mix, levels, rhythm, voices
 
 RHYTHM_KEYS = {"dur", "bpm", "temps", "mesures", "db", "grave", "force"}
@@ -178,7 +178,7 @@ def test_rhythm_user_errors(tmp_path, run, env):
     r = subprocess.run(
         [sys.executable, "-m", "atelier.audio.rhythm"],
         cwd=good,
-        env=dict(env, PROJET=good, ATELIER_PROJECT=good, PATH=str(nothing)),
+        env=dict(env, ATELIER_PROJECT=good, PATH=str(nothing)),
         capture_output=True,
         text=True,
     )
@@ -198,7 +198,7 @@ def test_nothing_runs_at_import(tmp_path, env):
         "atelier.audio.voices",
         "atelier.audio.lipsync",
     ]
-    e = {k: v for k, v in env.items() if k not in ("PROJET", "ATELIER_PROJECT")}
+    e = {k: v for k, v in env.items() if k not in ("ATELIER_PROJECT",)}
     r = subprocess.run(
         [sys.executable, "-c", "import sys; sys.argv[1:] = ['--bogus']; import " + ", ".join(modules)], cwd=tmp_path, env=e, capture_output=True, text=True
     )
@@ -207,15 +207,6 @@ def test_nothing_runs_at_import(tmp_path, env):
     for m in modules[3:]:
         h = subprocess.run([sys.executable, "-m", m, "-h"], cwd=tmp_path, env=e, capture_output=True, text=True)
         assert h.returncode == 0 and h.stdout.startswith("usage: atelier "), m
-
-
-def test_french_names_still_resolve(tmp_path, run):
-    """The names from before the translation still lead to the same tools, as modules and as commands."""
-    french = ["rythme", "niveaux", "volumes", "mixage", "voix", "synchro"]
-    assert [compat.full_name(name) for name in french] == [f"atelier.audio.{name}" for name in ("rhythm", "levels", "loudness", "mix", "voices", "lipsync")]
-    assert run("niveaux", "nothing.mp4").stderr == run("levels", "nothing.mp4").stderr != ""
-    folder = film_folder(tmp_path / "old_names", PIECE=(8, 120))
-    assert run("--dossier", folder, "rythme").returncode == 0 and "PIECE" in rhythm_of(folder), "the French command and its --dossier option"
 
 
 # ---------------------------------------------------------------- levels and loudness

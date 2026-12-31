@@ -118,6 +118,3 @@ def inpaint(img, T, graine=1):
     o = img.copy()
     o[ys, xs] = (s / pp[:, None]).astype(np.uint8)
     return o
-
-
-remplir = inpaint

@@ -16,7 +16,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 
 
 def lozenge(o, x, y, r, coul):
@@ -28,7 +28,7 @@ def lozenge(o, x, y, r, coul):
 def growing_rule(o, x, y, l, t, ep, coul):
     """A bar from (x, y), l wide when complete and ep thick (at least 2 pixels), that grows during 0.7 s; t = seconds since it started; -> o."""
     H, W = o.shape[:2]
-    e = sort(t / 0.7, 3)
+    e = ease_out(t / 0.7, 3)
     if e > 0:
         cv2.rectangle(o, (int(x * W), int(y * H)), (int((x + l * e) * W), int(y * H + max(2, ep * H))), coul, -1)
     return o
@@ -42,7 +42,7 @@ def ornate_rule(o, cx, y, l, t, coul, reste=None, thickness=(2, 0.003), sizes=(0
     of the middle and end lozenges, fractions of the height.
     """
     H, W = o.shape[:2]
-    e = sort(t / 0.8, 3)
+    e = ease_out(t / 0.8, 3)
     if reste is not None:
         e = e * min(1.0, max(0.0, reste / 0.3))
     if e <= 0:

@@ -30,15 +30,9 @@ def photo_print(n, h):
     return paste.with_border(cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA), max(3, round(h * 0.022)), (236, 241, 244))
 
 
-tirage = photo_print
-
-
 def place_print(o, I, cx, cy, ang, z=1.0, ombre=0.45, flou=0.0):
     """Print I centered on (cx, cy), in pixels, turned by ang degrees; z: scale; ombre: strength of its shadow; flou: vertical motion blur, in pixels."""
     return paste.place_print(o, I, cx, cy, ang, z, ombre, flou)
-
-
-pose = place_print
 
 
 @functools.lru_cache(4)
@@ -57,9 +51,6 @@ def mist(k, W, H):
     o = np.roll(o[: H * 2], 0, 0)
     o = (o - o.min()) / (o.max() - o.min())
     return o
-
-
-nuees = mist
 
 
 class Jumps:
@@ -205,9 +196,6 @@ class Jumps:
         return o
 
 
-Sauts = Jumps
-
-
 class Bridge:
     """The suspension bridge (suspension_bridge.py, transparent frames in work/3d/P_pont) in front of a real photo of a valley.
 
@@ -287,6 +275,3 @@ class Bridge:
         R = A * (1 - w) + B * w
         al = np.maximum(R[..., 3:], 1e-3)
         return np.dstack([np.clip(R[..., :3] * 255 / al, 0, 255), R[..., 3]])
-
-
-Pont = Bridge

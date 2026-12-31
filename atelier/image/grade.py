@@ -37,7 +37,6 @@ from PIL import Image, ImageOps
 from atelier.core import photos
 
 MANUAL, STRENGTH, HAZE = {}, {}, set()
-MANU, FORCE, BRUME = MANUAL, STRENGTH, HAZE  # old names
 
 LUMA = np.float32((0.114, 0.587, 0.299))  # weights of blue, green and red in the light of a point
 DEFAULT_STRENGTH = 0.60  # share of the colour cast removed when nothing is said for the photo
@@ -56,16 +55,10 @@ def _to_screen(f):
     return np.power(np.maximum(f, 0), 1 / 2.2)
 
 
-_lin, _dev = _to_light, _to_screen  # old names
-
-
 def shoulder(x, k=0.80):
     """Above k, light rounds off towards 1 without ever reaching it: sky and snow keep their texture."""
     d = 1 - k
     return np.where(x > k, k + d * (1 - np.exp(-(np.maximum(x, k) - k) / d)), x)
-
-
-epaule = shoulder  # old name
 
 
 def _reduction(n):
@@ -114,9 +107,6 @@ def measure(n):
     y0 = cv2.cvtColor((f * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY)
     net = float(np.percentile(np.abs(cv2.Laplacian(y0, cv2.CV_32F)), 96))
     return g, float(lo), float(me), float(hi), net
-
-
-mesures = measure  # old name (same cache)
 
 
 def _levels(f, lo, me, hi):
@@ -185,8 +175,6 @@ def grade(a, n):
     f = _sharpen(f, net)
     return (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
 
-
-mieux = grade  # old name
 
 # the plug: importing this module is enough to grade every photo of the film (see the documentation at the top)
 photos.MIEUX = grade

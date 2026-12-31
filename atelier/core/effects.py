@@ -21,7 +21,7 @@ import cv2, numpy as np, math
 from atelier import project
 from PIL import Image, ImageDraw, ImageFont
 from atelier.core import photos
-from atelier.core.photos import photo, view, paste, vue, coller, IDX  # noqa: F401  (vue, coller: former names, still importable from here)
+from atelier.core.photos import photo, view, paste, IDX  # noqa: F401  (vue, coller: former names, still importable from here)
 
 BLACK = (30, 24, 22)
 YELLOW = (40, 200, 250)
@@ -31,7 +31,6 @@ BLUE = (147, 56, 0)
 SKY = (215, 175, 90)
 PAPER = (175, 215, 235)
 WHITE = (246, 248, 250)
-NOIR, JAUNE, ROUGE, BLEU, CIEL, PAPIER, BLANC = BLACK, YELLOW, RED, BLUE, SKY, PAPER, WHITE  # the former French names
 _FONTS = {
     "titre": ("/System/Library/Fonts/Supplemental/Impact.ttf", 0),
     "bd": ("/System/Library/Fonts/MarkerFelt.ttc", 0),
@@ -58,17 +57,11 @@ def fit_font(n, txt, T, larg):
     return f if f.getlength(txt) <= larg else font(n, T * larg / f.getlength(txt))
 
 
-ajuste = fit_font
-
-
 def draw_text(o, txt, cx, y, f, coul=BLACK):
     """Write txt on o in font f and color coul (BGR), centered on cx, its top at y."""
     im = Image.fromarray(o)
     ImageDraw.Draw(im).text((cx, y), txt, coul[::-1], font=f, anchor="ma")
     o[:] = np.array(im)
-
-
-ecrire = draw_text
 
 
 def text_mask(txt, f, esp=0, contour=0):
@@ -86,16 +79,10 @@ def text_mask(txt, f, esp=0, contour=0):
     return np.array(im)
 
 
-texte_masque = text_mask
-
-
 def mask_of(n, a):
     """The cut-out mask of photo n (work/masques/n.png), at the size of image a."""
     m = cv2.imread(f"{project.D}/work/masques/{n}.png", 0)
     return cv2.resize(m, (a.shape[1], a.shape[0]))
-
-
-masque_de = mask_of
 
 
 def subject(n, larg=1800, ouvre=0):
@@ -108,9 +95,6 @@ def subject(n, larg=1800, ouvre=0):
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ouvre, ouvre))) if ouvre else m
     x, y, w, h = cv2.boundingRect((m > 100).astype(np.uint8))
     return a[y : y + h, x : x + w], m[y : y + h, x : x + w]
-
-
-sujet = subject
 
 
 def place(o, a, m, cx, bas, haut, contour=0, plat=None):
@@ -126,9 +110,6 @@ def place(o, a, m, cx, bas, haut, contour=0, plat=None):
     paste(o, a if plat is None else np.full_like(a, plat), m, x, y)
 
 
-pose = place
-
-
 def caption_box(o, txt, x, y, T, fond=(150, 235, 255)):
     """Comic-strip caption: txt in a bordered box, top-left corner at (x, y), text size T, background fond."""
     f = font("bdl", T)
@@ -139,15 +120,9 @@ def caption_box(o, txt, x, y, T, fond=(150, 235, 255)):
     draw_text(o, txt, x + w // 2, y + int(T * 0.22), f)
 
 
-cartouche = caption_box
-
-
 def panel_border(o, W, H):
     """Black border of a comic-strip panel, all around the frame."""
     cv2.rectangle(o, (0, 0), (W - 1, H - 1), BLACK, 14)
-
-
-case = panel_border
 
 
 def speech_bubble(o, txt, cx, cy, T, vers):
@@ -167,9 +142,6 @@ def speech_bubble(o, txt, cx, cy, T, vers):
     ImageDraw.Draw(im).text((cx, cy), txt, BLACK[::-1], font=f, anchor="mm")
     o[:] = np.array(im)
     return o
-
-
-bulle = speech_bubble
 
 
 def onomatopoeia(o, txt, cx, cy, T, ang=-12, coul=RED, t=1.0):
@@ -192,9 +164,6 @@ def onomatopoeia(o, txt, cx, cy, T, ang=-12, coul=RED, t=1.0):
     return o
 
 
-onomatopee = onomatopoeia
-
-
 def halftone(a, pas=7):
     """Comic-strip look: flat colors, halftone dots in the shadows, edging shifted in red and in blue."""
     b = cv2.bilateralFilter(a, 9, 60, 9)
@@ -214,9 +183,6 @@ def halftone(a, pas=7):
     q[..., 2] = np.roll(q[..., 2], 3, 1)
     q[..., 0] = np.roll(q[..., 0], -3, 1)
     return q
-
-
-trame = halftone
 
 
 def window_letters(t, W, H, mot, n, sous="", fond=YELLOW, bandes=(BLUE, RED)):
@@ -253,9 +219,6 @@ def window_letters(t, W, H, mot, n, sous="", fond=YELLOW, bandes=(BLUE, RED)):
     return o if k <= 0 else cv2.addWeighted(o, 1 - k, p, k, 0)
 
 
-lettres_fenetres = window_letters
-
-
 def out_of_frame(t, W, H, n, fen=(0.30, 0.30, 0.98, 0.98), fond=BLUE):
     """A print laid askew: the head and the shoulders stick out past its edge. fen: the window (x0, y0, x1, y1 as fractions of the photo) kept inside the print."""
     a = photo(n, 1800)
@@ -287,9 +250,6 @@ def out_of_frame(t, W, H, n, fen=(0.30, 0.30, 0.98, 0.98), fond=BLUE):
     return o
 
 
-hors_cadre = out_of_frame
-
-
 def spotlight(t, W, H, n, sauf=(), rythme=1.4, ouvre=None):
     """The spotlight goes and finds each friend, one after the other.
 
@@ -316,9 +276,6 @@ def spotlight(t, W, H, n, sauf=(), rythme=1.4, ouvre=None):
     return (o * (0.45 + 0.55 * np.maximum(k, lum)[..., None])).astype(np.uint8)
 
 
-poursuite = spotlight
-
-
 def foliage(t, W, H, n, f):
     """A landscape (photo n) behind real leaves of the jungle, cut out from its photos (photo f): they part like a curtain."""
     u = min(1.0, t / 3.0)
@@ -338,9 +295,6 @@ def foliage(t, W, H, n, f):
     return o
 
 
-feuillage = foliage
-
-
 def binoculars(t, W, H, n, titre="", lignes=()):
     """Mock wildlife documentary: observation sheet, view through binoculars."""
     cx, cy, _ = photos.framing(n, 1.33)
@@ -357,9 +311,6 @@ def binoculars(t, W, H, n, titre="", lignes=()):
     return o
 
 
-jumelles = binoculars
-
-
 def flat_color(W, H, n, fond=YELLOW, txt="", eau=False):
     """The scenery disappears into a plain color, the subject keeps its true colors, outlined in black."""
     o = np.full((H, W, 3), fond, np.uint8)
@@ -373,9 +324,6 @@ def flat_color(W, H, n, fond=YELLOW, txt="", eau=False):
         caption_box(o, txt, 34, 30, H * 0.05)
     panel_border(o, W, H)
     return o
-
-
-aplat = flat_color
 
 
 def wanted_poster(W, H, n, titre="RECHERCHÉ", motif="", mot="RÉCOMPENSE", prime=""):
@@ -416,9 +364,6 @@ def wanted_poster(W, H, n, titre="RECHERCHÉ", motif="", mot="RÉCOMPENSE", prim
     return o
 
 
-avis = wanted_poster
-
-
 def sunset(W, H, n, mot="FIN"):
     """The end: a true silhouette (taken from its photo) in front of a drawn sun."""
     yy = np.linspace(0, 1, H)[:, None, None]
@@ -434,6 +379,3 @@ def sunset(W, H, n, mot="FIN"):
     draw_text(o, mot, W // 2, int(H * 0.845), font("slab", H * 0.11), (255, 235, 120))
     panel_border(o, W, H)
     return o
-
-
-couchant = sunset

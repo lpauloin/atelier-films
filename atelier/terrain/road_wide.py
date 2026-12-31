@@ -37,7 +37,6 @@ D = paths.DATA + "/route/"
 D2 = paths.DATA + "/route2/"
 WIDTH = 0.13  # km: width of the road, at the scale of the bus
 GAP = 0.24  # km: smallest distance between two neighbouring passes of the road (two hairpins)
-LARG, ECART = WIDTH, GAP  # former names
 ELEVATION_FROM = {"route2": "route"}  # a road that takes the original elevation, the frame and the ground image of another one
 START = {"route2": "Birethanti"}  # the stage where the road starts; before it there is a trail, which is not widened
 
@@ -48,9 +47,6 @@ def smooth(A, sg):
     g = np.exp(-0.5 * (np.arange(-n, n + 1) / sg) ** 2)
     g /= g.sum()
     return np.stack([np.convolve(np.pad(A[:, i], n, mode="edge"), g, "valid") for i in range(A.shape[1])], 1)
-
-
-lis = smooth
 
 
 def spread(A, tours=350, ec=GAP + 0.06, m0=7, m1=420):
@@ -79,9 +75,6 @@ def spread(A, tours=350, ec=GAP + 0.06, m0=7, m1=420):
     return B
 
 
-ouvrir = spread
-
-
 def tight_spots(B, l=GAP, m0=8, m1=420):
     """Return the passes of the road B that are still too close: [(km from the start, distance to the neighbouring pass)] where it is under l km."""
     return [
@@ -89,9 +82,6 @@ def tight_spots(B, l=GAP, m0=8, m1=420):
         for i in range(0, len(B) - m0)
         if np.hypot(*(B[i + m0 : i + m1] - B[i]).T).min() < l
     ]
-
-
-serre = tight_spots
 
 
 def carve(h, c, B, z=None):
@@ -120,9 +110,6 @@ def carve(h, c, B, z=None):
     u = np.clip((dm - (WIDTH / 2 + 0.03)) / 0.13, 0, 1)
     w = 1 - u * u * (3 - 2 * u)
     return (h * (1 - w) + zz * 1000 * w).astype(np.float32), z
-
-
-tailler = carve
 
 
 def widen(reg, elevations):

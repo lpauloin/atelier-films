@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 import pytest
 
-from atelier import compat, paths
+from atelier import paths
 from atelier.video import analyze, clips, backdrop, backdrop_photos, stabilize, shake, videos
 from atelier.video import sound_analysis as video_sound
 
@@ -119,7 +119,7 @@ def test_nothing_runs_at_import(tmp_path, env):
         "atelier.video.shake",
         "atelier.video.backdrop_photos",
     ]
-    e = {k: v for k, v in env.items() if k not in ("PROJET", "ATELIER_PROJECT")}
+    e = {k: v for k, v in env.items() if k not in ("ATELIER_PROJECT",)}
     r = subprocess.run(
         [sys.executable, "-c", "import sys; sys.argv[1:] = ['--bogus']; import " + ", ".join(libraries + tools)],
         cwd=tmp_path,
@@ -132,14 +132,6 @@ def test_nothing_runs_at_import(tmp_path, env):
     for m in tools:
         h = subprocess.run([sys.executable, "-m", m, "-h"], cwd=tmp_path, env=e, capture_output=True, text=True)
         assert h.returncode == 0 and h.stdout.startswith("usage: atelier "), m
-
-
-def test_french_names_still_resolve(run):
-    """The names from before the translation still lead to the same tools, as modules and as commands."""
-    french = {"analyse": "analyze", "stabiliser": "stabilize", "tremblement": "shake", "preparer": "prepare_clips", "decor": "backdrop"}
-    french.update({"decor_photos": "backdrop_photos", "son": "sound_analysis"})
-    assert {name: compat.full_name(name) for name in french} == {name: f"atelier.video.{english}" for name, english in french.items()}
-    assert run("analyse", "nothing.mp4").stderr == run("analyze", "nothing.mp4").stderr != ""
 
 
 # ---------------------------------------------------------------- analysis
@@ -332,14 +324,13 @@ def test_shake_of_the_clips(film, made_clips, run):
 
 
 def test_contact_sheet_of_the_clips(film, made_clips, run):
-    """`--contact-sheet` (and the old `--planche`): before and after side by side, three clips per row"""
+    """`--contact-sheet`: before and after side by side, three clips per row"""
     sheet = film + "/work/clips_planche_0.jpg"
-    for option in ("--contact-sheet", "--planche"):
-        if os.path.exists(sheet):
-            os.remove(sheet)
-        r = run("videos", option)
-        assert r.returncode == 0 and r.stdout.startswith("written: ") and sheet in r.stdout, r.stderr
-        assert cv2.imread(sheet).shape == (270, 3 * 960, 3)
+    if os.path.exists(sheet):
+        os.remove(sheet)
+    r = run("videos", "--contact-sheet")
+    assert r.returncode == 0 and r.stdout.startswith("written: ") and sheet in r.stdout, r.stderr
+    assert cv2.imread(sheet).shape == (270, 3 * 960, 3)
 
 
 def test_clip_list_user_errors(film, made_clips, run, tmp_path):
@@ -398,7 +389,6 @@ def test_passage(film, originals):
     assert tripod.base() == film + "/work/video/111111_0a932b7f"
     assert clips.Passage("111111", 1.0, 2, mode="tripod", lissage=1.0).base() == tripod.base(), "English and French mode names give the same folder"
     assert clips.Passage("111111", 0.5, 3, decor="alps").base() == p.base() and clips.Passage("111111", 0.5, 3, decor="alps").folder() != p.folder()
-    assert clips.preparer_tous is clips.prepare_all, "the engine calls the French name"
 
 
 def test_clips_of_a_montage_are_prepared(film, originals, run):

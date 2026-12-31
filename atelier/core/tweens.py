@@ -19,16 +19,10 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-lisse = smooth
-
-
 def ease_out(x, k=4):
     """Ease out from 0 to 1 (x clamped to 0..1); the larger k, the faster the start."""
     x = min(1.0, max(0.0, x))
     return 1 - (1 - x) ** k  # arrives fast, settles gently
-
-
-sort = ease_out
 
 
 def ease_in_out(u):

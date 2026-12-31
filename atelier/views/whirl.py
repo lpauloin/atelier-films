@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from atelier.core import engine, photos
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 
 
 class WhirlingPrint:
@@ -36,17 +36,17 @@ class WhirlingPrint:
     def image(s, t, d, W, H, dessous=None):
         u = min(1.0, t / max(d, 0.1))
         K = s.pattern(int(W * 1.3), int(H * 1.3))
-        o = cv2.convertScaleAbs(engine.zoomer(K[int(H * 0.15) : int(H * 0.15) + H, int(W * 0.15) : int(W * 0.15) + W], 1.02 + 0.05 * u), alpha=s.dim)
+        o = cv2.convertScaleAbs(engine.zoomed(K[int(H * 0.15) : int(H * 0.15) + H, int(W * 0.15) : int(W * 0.15) + W], 1.02 + 0.05 * u), alpha=s.dim)
         a = s.print_of(H)
         h, w = a.shape[:2]
         ang = -360 * s.tours * engine._va(u)
         k = 1 + 0.05 * abs(math.sin(t / s.pas * math.pi))
-        e = sort(t / 0.5, 3)
-        M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, k * (0.6 + 0.4 * e) * (1 + 0.45 * lisse((u - 0.86) / 0.14)))
+        e = ease_out(t / 0.5, 3)
+        M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, k * (0.6 + 0.4 * e) * (1 + 0.45 * smooth((u - 0.86) / 0.14)))
         M[0, 2] += W / 2 - w / 2
         M[1, 2] += H / 2 - h / 2
         al = cv2.warpAffine(np.full((h, w), 255, np.uint8), M, (W, H), flags=cv2.INTER_LINEAR)
         sh = cv2.GaussianBlur(cv2.warpAffine(np.full((h, w), 255, np.uint8), M + np.float32([[0, 0, H * 0.008], [0, 0, H * 0.018]]), (W, H)), (0, 0), H * 0.016)
         o = (o * (1 - 0.55 * sh[..., None].astype(np.float32) / 255)).astype(np.uint8)
-        photos.coller(o, cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR), al, 0, 0)
+        photos.paste(o, cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR), al, 0, 0)
         return s.label(o, t, d - t)

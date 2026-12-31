@@ -1,8 +1,8 @@
 """Le style saga (conte sombre, format large)."""
 
-import projet
-from montage import P, Chapitre
-from saga import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.dark_epic import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -18,4 +18,4 @@ def film():
         P(Plein(N[3], haut=True), 4, "zoom", 0.6),
         P(Plein(N[7], tilt=(0.3, 0.7)), 4, "glisse", 0.6),
     ]
-    return [Chapitre("saga", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("saga", "DEMO", 0, plans, fin=1.0)]

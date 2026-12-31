@@ -18,7 +18,7 @@ import numpy as np
 
 from atelier.compose.recent import frozen
 from atelier.core import engine
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 from atelier.framing import window
 from atelier.views.look_hooks import LookHooks
 
@@ -154,13 +154,13 @@ class NicheWall(LookHooks):
         o = vide.copy()
         for i, (pl, mf) in enumerate(pleins):
             ti = tb - (s.depart + i * s.tous) * s.pas
-            e = sort(ti / 0.30, 2)
+            e = ease_out(ti / 0.30, 2)
             if e <= 0:
                 continue
             fl = max(0.0, 1 - ti / 0.22) * 0.35
             k = (mf * e)[..., None]
             o = o * (1 - k) + (pl + (255 - pl) * fl) * k
-        o = engine.zoomer(np.clip(o, 0, 255).astype(np.uint8), 1.0 + 0.025 * min(1.0, t / max(d, 0.1)))
+        o = engine.zoomed(np.clip(o, 0, 255).astype(np.uint8), 1.0 + 0.025 * min(1.0, t / max(d, 0.1)))
         return s.caption(o, tb - 0.1, d - t - 0.25, **s.caption_at())
 
 

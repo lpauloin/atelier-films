@@ -2,8 +2,8 @@
 import sys,json,math,os,numpy as np
 sys.path[:0]=['../atelier','../atelier/styles','.','work/t']
 import cv2;from plans import L
-from trajet import _figee
-from rouleau import ss
+from atelier.terrain.flight import _figee
+from atelier.terrain.scroll import ss
 RM,HM_,XM,ESP,F=2.6,8.4,8.6,19.,24.;larg=2*math.pi/3*.88;R=RM*1.012;l=larg*R;hp=l/(16/9);zh=HM_-1.5;nr=int(zh//hp);gap=(zh-nr*hp)/(nr+1);assert nr==2
 class Pan:
     """panel k (0-2), row j (0 bottom, 1 top) of prayer wheel n, side sx"""
@@ -29,10 +29,10 @@ def meme(nom,ia,n,sx,ja,jb,kb,tours,cote,loin=9.6,N=200,haut=0.,**kw):
         th=cote*b;ct=np.array([sx*XM,A.y]);p=ct+(R+D)*np.array([dx*math.cos(th),math.sin(th)]);v=ct+np.array([dx*R*(1-b),b*1.6*np.sign(cote)*-1]);return [p[0],p[1],z+haut*b,v[0],v[1],z+b*.35]
     ecrire(nom,ia,A,B,N,cam,tr,**kw)
 def vers(p,a,el=0.):return [p[0]+10*math.cos(a)*math.cos(el),p[1]+10*math.sin(a)*math.cos(el),p[2]+10*math.sin(el)]
-from trajet import courbe
+from atelier.terrain.flight import curve
 def grue(K,N):
     """smoothed path, exact start and end; keys: frame, x, y, z, heading, tilt"""
-    C=np.array([courbe(K,j) for j in range(N+1)]);g_=np.exp(-.5*(np.arange(-30,31)/10.)**2);g_/=g_.sum()
+    C=np.array([curve(K,j) for j in range(N+1)]);g_=np.exp(-.5*(np.arange(-30,31)/10.)**2);g_/=g_.sum()
     def cam(i):w=min(1.,i/16,(N-i)/16);w=w*w*(3-2*w);q=C[i]*(1-w)+w*sum(g_[a+30]*C[min(N,max(0,i+a))] for a in range(-30,31));return [*q[:3],*vers(q[:3],q[3],q[4])]
     return cam
 if __name__=="__main__":

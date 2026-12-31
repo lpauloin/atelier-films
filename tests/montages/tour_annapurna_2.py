@@ -2,7 +2,7 @@
 
 import math
 
-import projet
+from atelier import project
 import _assets
 
 _assets.suite("visuels/suites/demo_vol", 70)
@@ -12,10 +12,10 @@ _assets.donnees(
     "work/donnees/annapurna/trace.json",
     dict(jours=[dict(trace=_PAS[:101]), dict(trace=_PAS[101:])], lieux={"Le village": _PAS[40], "Le col": _PAS[120], "Le camp": _PAS[195]}, sommets={}),
 )
-projet.DONNEES = projet.DATA = projet.D + "/work/donnees"  # both the French and the English name
+project.DATA = project.D + "/work/donnees"
 
-from montage import P, Chapitre
-from annapurna import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.bare import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -35,4 +35,4 @@ def film():
         P(Large(N[9], sens=-1, x0=0.2, x1=0.9), 4, "fondu", 0.6),
         P(Cote(N[8], N[3], debut=0.5), 4, "fondu", 0.6),
     ]
-    return [Chapitre("annapurna 2", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("annapurna 2", "DEMO", 0, plans, fin=1.0)]

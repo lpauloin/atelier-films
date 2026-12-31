@@ -49,10 +49,10 @@ The same idea with drawings, in the miniature style: `styles/kapa.py`, class `Tr
 import cv2
 import numpy as np
 
-from atelier.core.engine import ecrire, largeur
-from atelier.core.photos import coller
+from atelier.core.engine import write_text, text_width
+from atelier.core.photos import paste
 from atelier.maps import map_labels, markers, route_line as route
-from atelier.maps.light_map import PAPER_HALO, PAPER_INK, WHITE, LightMap, french_keywords
+from atelier.maps.light_map import PAPER_HALO, PAPER_INK, WHITE, LightMap
 
 # ---------- colours (blue, green, red)
 RED = np.array((42, 58, 168), np.float32)  # the route, the stage dots
@@ -83,9 +83,8 @@ class RouteMap(LightMap):
 
     forme = "carte"  # kind of shot, read by the checks on the variety of shots
 
-    @french_keywords(etapes="stages", jours="days", jour="day", quand="when", pale="faded", cotes="sides", titre_en="title_at", courbe="curve")
     def __init__(self, stages, days, day, when=(0.12, 0.62), faded=0.45, sides=None, title_at=(0.05, 0.11), curve=0.10, **options):
-        if "papier" not in options:
+        if "paper" not in options:
             options.setdefault("paper", True)
         if "marge" not in options:
             options.setdefault("margin", 0.16)
@@ -117,14 +116,14 @@ class RouteMap(LightMap):
     def _name(self, W, H, e, p):
         """the name e written on the paper near the dot p: (mask of the pale halo, mask of the letters), from 0 to 1"""
         T = NAME_SIZE
-        l = largeur(e, "bask", T) * H
+        l = text_width(e, "bask", T) * H
         c = self.sides.get(e, "d")
         dx = H * 0.030
         x = map_labels.beside(p[0], l, c, dx)
         y = p[1] + {"d": 0.014, "g": 0.014, "h": -0.030, "b": 0.056}[c] * H
         x = min(max(x, 0.02 * W), W * 0.98 - l)
         y = min(max(y, 0.06 * H), 0.97 * H)
-        m = ecrire(np.zeros((H, W, 3), np.uint8), e, x / W, y / H, T, "bask", centre=False)[..., :1]
+        m = write_text(np.zeros((H, W, 3), np.uint8), e, x / W, y / H, T, "bask", centre=False)[..., :1]
         h = map_labels.halo(m, int(H * 0.012) | 1, H * 0.005).astype(np.float32)[..., None] / 255
         return np.clip(h * 1.5, 0, 1) * 0.85, m.astype(np.float32) / 255
 
@@ -135,11 +134,11 @@ class RouteMap(LightMap):
         for name, (la, lo), ta, *_ in self.decor:
             b, g = markers.drawing(name, max(8, int(H * ta)))
             p = T0([la], [lo])[0]
-            coller(o, b, g, int(p[0] - b.shape[1] / 2), int(p[1] - b.shape[0] / 2))
+            paste(o, b, g, int(p[0] - b.shape[1] / 2), int(p[1] - b.shape[0] / 2))
         for txt, (la, lo), *where in self.labels:
             p = T0([la], [lo])[0]
             colour = SEA_INK if where and where[0] in ("sea", "mer") else COUNTRY_INK
-            o = ecrire(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, "ital", coul=colour, inter=0.06)
+            o = write_text(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, "ital", coul=colour, inter=0.06)
         return o
 
     def _prepare(self, W, H):
@@ -212,8 +211,5 @@ class RouteMap(LightMap):
             x, y = self.title_at
             for txt, (font, size, dy) in zip(self.days[self.day][:3], DAY_TITLE):
                 if txt:
-                    o = ecrire(o, txt, x, y + dy, size, font, coul=INK, inter=0.05 if font == "lum" else 0.0, centre=False)
+                    o = write_text(o, txt, x, y + dy, size, font, coul=INK, inter=0.05 if font == "lum" else 0.0, centre=False)
         return o
-
-
-Itineraire = RouteMap  # former name

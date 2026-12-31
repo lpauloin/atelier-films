@@ -1,5 +1,5 @@
 """carte_vn.py: the stages of the trip for the embroidered map (coordinates from the BRIEF)."""
-from viet_a import Carte
+from atelier.themes.lacquer_silk import Carte
 # motifs: 0 sampan, 1 moped, 2 lotus, 3 locomotive, 4 waterfall, 5 elephant, 6 pagoda, 7 turtle, 8 coffee; positions in 1280 x 720
 E = [
     dict(vi="Hồ Chí Minh", court="Hồ Chí Minh", pos=(10.776, 106.700), loupe=True, deux=True, nom=(124, 38), noml=(-22, -24), motifs=[(1, 1035, 462, 104)]),

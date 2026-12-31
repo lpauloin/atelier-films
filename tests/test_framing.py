@@ -30,7 +30,7 @@ def test_visible_window_is_what_view_shows(film):
     a = np.zeros((300, 400, 3), np.uint8)
     a[:, :, 0] = np.linspace(0, 255, 400, dtype=np.uint8)[None, :]
     x0, _, x1, _ = window.visible_window(400, 300, 160, 90, 0.3, 0.5, 1.6)
-    v = photos.vue(a, 160, 90, 0.3, 0.5, 1.6)
+    v = photos.view(a, 160, 90, 0.3, 0.5, 1.6)
     assert abs(float(v[45, 0, 0]) - 255 * x0) < 4 and abs(float(v[45, -1, 0]) - 255 * x1) < 4
 
 
@@ -108,14 +108,14 @@ def test_styles_keep_their_guards(film, env):
         "import _assets\n"
         "_assets.visages('DEMO_0012', [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11)])\n"
         "from atelier.framing import face_guard as g\n"
-        "import kapa, pote, viet_a, viet_b, roc, viet_c\n"
-        "assert kapa.ALERTES is g.registry('kapa') and pote.ALERTES is g.registry('pote') and kapa.ALERTES is not pote.ALERTES\n"
-        "assert viet_a.ALERTES is g.registry('viet_a') and viet_b.ALERTES is g.registry('viet_b')\n"
-        "assert (kapa.GARDE.left, kapa.GARDE.top, pote.GARDE.left, pote.GARDE.top) == (0.12, 0.32, 0.10, 0.30)\n"
-        "assert len(kapa.boites('DEMO_0012')) == 2\n"
-        "kapa.garde('DEMO_0012', (0.25, 0.0, 1.0, 1.0), 'here'); pote.garde('DEMO_0012', (0.0, 0.45, 1.0, 1.0), 'there')\n"
-        "assert len(kapa.ALERTES) == 1 and len(pote.ALERTES) == 2 and all(a.startswith('visage coupé DEMO_0012') for a in kapa.ALERTES | pote.ALERTES)\n"
-        "assert roc.visages_coupes('DEMO_0012', 0.25, 0.0, 1.0, 1.0) == [[0.22, 0.42, 0.07, 0.11]]\n"
+        "from atelier.themes import ivory_cartouche, colour_plates, lacquer_silk, painted_poster, carved_stone, popup_paper\n"
+        "assert ivory_cartouche.ALERTES is g.registry('kapa') and colour_plates.ALERTES is g.registry('pote') and ivory_cartouche.ALERTES is not colour_plates.ALERTES\n"
+        "assert lacquer_silk.ALERTES is g.registry('viet_a') and painted_poster.ALERTES is g.registry('viet_b')\n"
+        "assert (ivory_cartouche.GARDE.left, ivory_cartouche.GARDE.top, colour_plates.GARDE.left, colour_plates.GARDE.top) == (0.12, 0.32, 0.10, 0.30)\n"
+        "assert len(ivory_cartouche.boites('DEMO_0012')) == 2\n"
+        "ivory_cartouche.garde('DEMO_0012', (0.25, 0.0, 1.0, 1.0), 'here'); colour_plates.garde('DEMO_0012', (0.0, 0.45, 1.0, 1.0), 'there')\n"
+        "assert len(ivory_cartouche.ALERTES) == 1 and len(colour_plates.ALERTES) == 2 and all(a.startswith('visage coupé DEMO_0012') for a in ivory_cartouche.ALERTES | colour_plates.ALERTES)\n"
+        "assert carved_stone.visages_coupes('DEMO_0012', 0.25, 0.0, 1.0, 1.0) == [[0.22, 0.42, 0.07, 0.11]]\n"
         "print(len(g.all_alerts()))\n"
     )
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True, timeout=300)

@@ -49,7 +49,6 @@ MAIN_RIVERS = {
     "Daraudi Khola",
     "Modi Khola",
 }
-GRAND = MAIN_RIVERS  # former name
 HALF_WIDTH = 0.013  # km: a river is 26 m wide…
 HALF_WIDTH_MAIN = 0.034  # … a main one, 68 m
 TOO_SHORT = 0.06  # km: a shorter stretch is not drawn
@@ -89,9 +88,6 @@ def fit_to_road(q, P, B, tn, hw):
         w = np.convolve(np.pad((d < m * 2).astype(float), 12, mode="edge"), np.ones(25) / 25, "valid")[:, None]
         q = q * (1 - w) + smooth(q, 3) * w
     return q, True
-
-
-accorder = fit_to_road
 
 
 def lay_rivers(reg):

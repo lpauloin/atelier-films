@@ -38,7 +38,7 @@ def single_views(view):
     """Return the views of a shot: those in the cells of a split screen (engine.Ecran), else the view itself."""
     from atelier.core import engine
 
-    if isinstance(view, engine.Ecran):
+    if isinstance(view, engine.Split):
         return [v for cell in view.cases for v in single_views(cell[0])]
     return [view]
 
@@ -78,7 +78,7 @@ def cut_face(view, name):
     if not faces:
         return None
     aspect = record["w"] / record["h"]
-    cx, cy, max_zoom = photos.cadre(name, aspect)
+    cx, cy, max_zoom = photos.framing(name, aspect)
     if view.ancre:
         cx, cy = view.ancre
     zoom = max(1.0, view.z[1] if view.ancre else min(view.z[1] + ZOOM_OVERSHOOT, max_zoom))
@@ -113,7 +113,7 @@ def problems(shots):
                 if (shot.t1 - shot.t0 + SHOT_OVERLAP) * view.vitesse > view.duree + VIDEO_MARGIN:
                     found.append(f"video too short {name} {shot.chap}")
                 continue
-            if not isinstance(view, (Plein, Heros)) or isinstance(shot.vue, engine.Ecran):
+            if not isinstance(view, (Plein, Heros)) or isinstance(shot.vue, engine.Split):
                 continue
             cut = cut_face(view, name)
             if cut:

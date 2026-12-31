@@ -48,9 +48,6 @@ def dust(o, t, force, coul=(150, 205, 255), g=3):
     return cv2.add(o, cv2.merge([cv2.multiply(c, k / 255) for k in coul]))
 
 
-poussiere = dust
-
-
 def glow(o, x, y, force, coul=(70, 150, 255), r=0.75):
     """Soft sun glow (additive screen blend); x, y as fractions, r = radius."""
     H, W = o.shape[:2]
@@ -61,18 +58,12 @@ def glow(o, x, y, force, coul=(70, 150, 255), r=0.75):
     return cv2.add(o, cv2.multiply(g, cv2.bitwise_not(o), scale=1 / 255))
 
 
-lumiere = glow
-
-
 def find_sun(o):
     """Position (x, y as fractions) and strength of the brightest source of the frame."""
     p = cv2.resize(o, (96, 54), interpolation=cv2.INTER_AREA).astype(np.float32)
     Y = cv2.GaussianBlur(p.max(2), (0, 0), 3)
     _, v, _, (x, y) = cv2.minMaxLoc(Y)
     return x / 96, y / 54, v / 255
-
-
-soleil_de = find_sun
 
 
 def bloom(o, force=0.5, seuil=0.72, rayon=0.035, coul=(0.72, 0.88, 1.0)):
@@ -84,9 +75,6 @@ def bloom(o, force=0.5, seuil=0.72, rayon=0.035, coul=(0.72, 0.88, 1.0)):
     g = cv2.GaussianBlur(p, (0, 0), rayon * H / 4) * 0.6 + cv2.GaussianBlur(p, (0, 0), rayon * H / 1.3) * 0.4
     g = cv2.resize((np.clip(g * np.array(coul, np.float32) * force, 0, 1) * 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_LINEAR)
     return cv2.add(o, cv2.multiply(g, cv2.bitwise_not(o), scale=1 / 255))
-
-
-eclat = bloom
 
 
 def rays(o, x=None, y=None, force=0.7, t=0.0, seuil=0.62, long=0.55, coul=(0.62, 0.84, 1.0)):
@@ -114,6 +102,3 @@ def rays(o, x=None, y=None, force=0.7, t=0.0, seuil=0.62, long=0.55, coul=(0.62,
     p = p * np.exp(-d * 1.15)[..., None]
     g = cv2.resize((np.clip(p * np.array(coul, np.float32) * force * 2.2, 0, 1) * 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_CUBIC)
     return cv2.add(o, cv2.multiply(g, cv2.bitwise_not(o), scale=1 / 255))
-
-
-rayons = rays

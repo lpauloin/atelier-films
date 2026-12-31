@@ -73,8 +73,8 @@ A transition can also be a callable object that uses the content of both photos 
 ```python
 from atelier.core.transitions import Through, Neighbor
 
-P(Vue("IMG_2"), 7, Through(), 1.8)                 # fly through the photo along its depth
-P(Vue("IMG_3"), 7, Neighbor("droite", "fond"), 1.8)   # pull back: the next photo stands beside it
+P(Vue("IMG_2"), 7, Through(), 1.8)  # fly through the photo along its depth
+P(Vue("IMG_3"), 7, Neighbor("droite", "fond"), 1.8)  # pull back: the next photo stands beside it
 ```
 
 Three or four different transitions are enough for a film; beyond that it "jumps all over the place".
@@ -84,11 +84,14 @@ Three or four different transitions are enough for a film; beyond that it "jumps
 ```python
 from atelier.core.engine import write_text
 
+
 def place(name):
     def over(o, t, left):
         write_text(o, name, 0.06, 0.90, 0.05, "gros", t=t, sortie=left, centre=False)
         return o
+
     return over
+
 
 P(Photo("IMG_0420"), 8, dessus=place("REINE"))
 ```
@@ -104,10 +107,14 @@ preview and glued to the edge in 4K.
 
 ```python
 class Polaroid:
-    def __init__(s, n): s.n = n
-    def base(s, W, H): return None                      # optional preparation, called before rendering
-    def image(s, t, d, W, H, dessous=None):             # t: seconds since the shot began; d: shot length
-        a = photos.photo(s.n, W)                        # the graded photo, long side W
+    def __init__(s, n):
+        s.n = n
+
+    def base(s, W, H):
+        return None  # optional preparation, called before rendering
+
+    def image(s, t, d, W, H, dessous=None):  # t: seconds since the shot began; d: shot length
+        a = photos.photo(s.n, W)  # the graded photo, long side W
         return photos.view(a, W, H, *photos.center(s.n), 1 + 0.05 * t / d)
 ```
 

@@ -37,9 +37,6 @@ def font(nom, t):
     return F
 
 
-police = font
-
-
 @functools.lru_cache(400)
 def glyph(c, nom, taille, coul):
     """One letter in font `nom` at `taille` pixels: its coverage (0-255) and its advance width (kept in memory)."""
@@ -49,9 +46,6 @@ def glyph(c, nom, taille, coul):
     im = Image.new("L", (w + 8, h), 0)
     ImageDraw.Draw(im).text((4, 4), c, 255, font=f)
     return np.array(im), f.getlength(c)
-
-
-lettre = glyph
 
 
 def write_text(o, texte, x, y, taille, nom="gros", coul=(255, 255, 255), t=9.0, sortie=9.0, inter=0.0, alpha=1.0, centre=True, pas=0.035, ombre=0.0):
@@ -92,16 +86,10 @@ def write_text(o, texte, x, y, taille, nom="gros", coul=(255, 255, 255), t=9.0, 
     return o
 
 
-ecrire = write_text
-
-
 def text_width(texte, nom, taille, inter=0.0):
     """Width of a text in font `nom`, in the unit of `taille` (a fraction of the frame height); inter = extra letter spacing."""
     f = font(nom, 200)
     return (sum(f.getlength(c) for c in texte) / 200 + inter * (len(texte) - 1)) * taille
-
-
-largeur = text_width
 
 
 def label(o, texte, t, reste, W, H, cote="g"):
@@ -120,9 +108,6 @@ def label(o, texte, t, reste, W, H, cote="g"):
     r = o[b : b + max(2, round(0.0032 * H)), X : X + int(l * W * e)]
     r[:] = (r * (1 - a) + np.array((60, 150, 245)) * a).astype(np.uint8)
     return o
-
-
-etiquette = label
 
 
 @functools.lru_cache(64)
@@ -182,6 +167,3 @@ def pin(o, texte, x, y, e=1.0, taille=0.052, sous=None):
     r = r * (1 - al[sl][..., None] * op) + rgb[sl] * op
     o[y0:y1, x0:x1] = np.clip(r + 0.5, 0, 255).astype(np.uint8)
     return o
-
-
-pastille = pin

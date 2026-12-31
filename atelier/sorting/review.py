@@ -39,7 +39,7 @@ def shots(L, T):
 
     def draw(numbered):
         i, p = numbered
-        a, b = (cv2.resize(montage.image(L, T, p.t0 + (p.t1 - p.t0) * u, 1280, 720), (400, 225), interpolation=cv2.INTER_AREA) for u in MOMENTS)
+        a, b = (cv2.resize(montage.frame(L, T, p.t0 + (p.t1 - p.t0) * u, 1280, 720), (400, 225), interpolation=cv2.INTER_AREA) for u in MOMENTS)
         text = f"{i} {p.t0:.0f}s {p.t1 - p.t0:.1f}s {view_name(p)[:12]} {getattr(p.vue, 'sens', '')} tr={p.tr}"
         return contact_sheet.banner(np.hstack([a, b]), text, 17, scale=0.42)
 

@@ -57,11 +57,10 @@ from PIL import Image, ImageDraw
 
 from atelier import paths
 from atelier.core import engine
-from atelier.core.engine import lisse
-from atelier.core.photos import FICH, _bruit, coller, photo, vue
+from atelier.core.engine import smooth
+from atelier.core.photos import FICH, _noise, paste, photo, view
 from atelier.maps import coastlines, map_labels, markers, route_line as route
 from atelier.maps.figures import FIGURES_DIR, silhouette
-from atelier.maps.light_map import french_keywords
 from atelier.maps.projection import EARTH_RADIUS, AzimuthalEquidistant, View  # noqa: F401  (EARTH_RADIUS: former name of this module)
 
 FILM_TRIP = "sea_chart.json"  # in the film folder: the trip, when `configure` is not called
@@ -259,7 +258,6 @@ def trip():
     return _TRIP
 
 
-@french_keywords(lieux="places", surimp="overlays", centre="center")
 def configure(places=None, overlays=None, center=None, kraken=0, title=None):
     """Set the trip of the film (see the instructions at the top), and forget what was computed for the former one.
 
@@ -281,9 +279,6 @@ def configure(places=None, overlays=None, center=None, kraken=0, title=None):
         (old.kraken if old else None) if kraken == 0 else kraken,
         title if title is not None else (old.title if old else ""),
     )
-
-
-configurer = configure  # former name
 
 
 def project(lat, lon):
@@ -322,7 +317,7 @@ def __getattr__(name):
 @functools.lru_cache(2)
 def _parchment(W, H):
     """texture of the map: a worn skin, lighter or darker (a factor around 1)"""
-    b = 1 + (_bruit(W, H, 21, 160) - 0.5) * 0.30 + (_bruit(W, H, 22, 30) - 0.5) * 0.14 + (_bruit(W, H, 23, 5) - 0.5) * 0.07
+    b = 1 + (_noise(W, H, 21, 160) - 0.5) * 0.30 + (_noise(W, H, 22, 30) - 0.5) * 0.14 + (_noise(W, H, 23, 5) - 0.5) * 0.07
     return b.astype(np.float32)
 
 
@@ -331,7 +326,7 @@ def _inverse_smooth(f):
     a, b = 0.0, 1.0
     for _ in range(30):
         m = (a + b) / 2
-        if lisse(m) < f:
+        if smooth(m) < f:
             a = m
         else:
             b = m
@@ -342,7 +337,7 @@ def _inverse_smooth(f):
 @functools.lru_cache(40)
 def _name_masks(txt, T):
     """a name in capitals T pixels high: (mask of the letters, mask of the halo, width of the text)"""
-    f = engine.police("lum", T)
+    f = engine.font("lum", T)
     e = T * 0.10  # space added between letters
     w = int(sum(f.getlength(c) + e for c in txt) + T * 1.6)
     h = int(T * 2.4)
@@ -366,8 +361,8 @@ def write_name(o, txt, p, k, left=False):
     x = int(map_labels.beside(p[0], lg, "l" if left else "r", dx) - T * 0.8)  # the mask has a margin of 0.8 T on the left
     x = min(max(x, int(0.02 * W)), int(0.98 * W) - m.shape[1])
     y = int(p[1] - T * 1.25)
-    coller(o, np.full((m.shape[0], m.shape[1], 3), NAME_HALO, np.uint8), cv2.convertScaleAbs(halo, alpha=0.88 * k), x, y)
-    coller(o, np.full((m.shape[0], m.shape[1], 3), 255, np.uint8), cv2.convertScaleAbs(m, alpha=k), x, y)
+    paste(o, np.full((m.shape[0], m.shape[1], 3), NAME_HALO, np.uint8), cv2.convertScaleAbs(halo, alpha=0.88 * k), x, y)
+    paste(o, np.full((m.shape[0], m.shape[1], 3), 255, np.uint8), cv2.convertScaleAbs(m, alpha=k), x, y)
     xa = p[0] + (-1 if left else 1) * H * 0.012
     xb = p[0] + (-1 if left else 1) * (dx - H * 0.008)
     cv2.line(o, (int(xa), int(p[1])), (int(xb), int(p[1])), tuple(int(c * k) for c in WHITE), max(1, int(H * 0.0022)), cv2.LINE_AA)
@@ -542,8 +537,8 @@ def draw_figure(o, name, pos, h, angle=None, mirror=False, t=None):
         rim = cv2.warpAffine(rim, M, (S, S), flags=cv2.INTER_LINEAR)
     x, y = int(pos[0] - m.shape[1] / 2), int(pos[1] - m.shape[0] / 2)
     markers.drop_shadow(o, m, x + int(h * 0.10), y + int(h * 0.14), h * 0.05, 0.5, FIGURE_SHADOW)
-    coller(o, np.full(a.shape, FIGURE_EDGE, np.uint8), rim, x, y)
-    coller(o, np.full(a.shape, FIGURE_INK, np.uint8), m, x, y)
+    paste(o, np.full(a.shape, FIGURE_EDGE, np.uint8), rim, x, y)
+    paste(o, np.full(a.shape, FIGURE_INK, np.uint8), m, x, y)
     if name == "luge" and t is not None:
         _wind(o, m, pos, y, h, mirror, t)
     return True
@@ -701,14 +696,14 @@ class SeaMap:
         P1, P2 = journey.path
         tt, ff = journey.pace
         # how far the two tracks have gone, and the framing
-        q1 = float(np.interp(lisse((u - 0.05) / 0.60), tt, ff))  # fraction of the long journey drawn
-        q2 = lisse((u - 0.82) / 0.14)  # fraction of the last leg
-        zo = lisse((u - 0.64) / 0.20)  # moving in towards the arrival
+        q1 = float(np.interp(smooth((u - 0.05) / 0.60), tt, ff))  # fraction of the long journey drawn
+        q2 = smooth((u - 0.82) / 0.14)  # fraction of the last leg
+        zo = smooth((u - 0.64) / 0.20)  # moving in towards the arrival
         tr1, h1 = route.cut(P1, max(q1, 1e-3))
         tr2, h2 = route.cut(P2, max(q2, 1e-3))
         band = W / engine.BANDES  # height visible between the black bars of the wide format
-        dep = 1 - lisse(u / 0.14)
-        arr = lisse((u - 0.88) / 0.12)
+        dep = 1 - smooth(u / 0.14)
+        arr = smooth((u - 0.88) / 0.12)
         scale = band / (
             (WIDE_VIEW * (1 - zo) + ARRIVAL_VIEW * zo) * (1 - 0.62 * dep) * (1 - 0.42 * arr)
         )  # pixels per km: close at the start, back, then a final push in
@@ -749,7 +744,7 @@ class SeaMap:
                 raise ValueError(f"overlay: '{n}' is not a place of the map ({', '.join(journey.places)})")
             a = min(1.0, max(0.0, (u - app[n] + 0.03) / 0.05)) * min(1.0, max(0.0, (app[n] + 0.12 - u) / 0.05))
             if a > 0 and ph in FICH:
-                o = cv2.addWeighted(o, 1 - 0.24 * a, look.grade(vue(photo(ph, int(W * 1.3)), W, H, 0.5, 0.5, 1.04 + 0.04 * u), 0.8), 0.24 * a, 0)
+                o = cv2.addWeighted(o, 1 - 0.24 * a, look.grade(view(photo(ph, int(W * 1.3)), W, H, 0.5, 0.5, 1.04 + 0.04 * u), 0.8), 0.24 * a, 0)
 
         # the places already reached: a dot, and their name (the last one is written on the left of its dot)
         for n in journey.places:
@@ -768,6 +763,3 @@ class SeaMap:
         cx, cy, r = _compass_rose(o, W, H, look)
         o = look.write(o, "N", cx / W - 0.006, cy / H - r / H - 0.012, 0.030, "lum", t - 0.3, re - 0.2, inter=0, pas=0.02, ombre=0.3)
         return o
-
-
-Carte = SeaMap  # former name

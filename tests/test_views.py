@@ -123,15 +123,15 @@ def test_styles_keep_their_page_views(film, env):
     out = in_a_style(
         film,
         env,
-        "import banquise, grimoire\n"
+        "from atelier.themes import white_page, parchment\n"
         "from atelier.views import page_sheet\n"
         "from atelier.core import engine\n"
-        "for st in (banquise, grimoire):\n"
+        "for st in (white_page, parchment):\n"
         "    for name, base in (('Fiche', page_sheet.PhotoPage), ('Pose', page_sheet.CutoutPage), ('Titre', page_sheet.TitlePage)):\n"
         "        cls = getattr(st, name)\n"
         "        assert issubclass(cls, base) and engine.class_key(cls) == name and cls.__module__ == st.__name__\n"
         "    assert callable(st.poser) and callable(st.mot)\n"
-        "print(banquise.Titre('A', 'b').image(1.0, 4.0, 160, 90).shape)\n",
+        "print(white_page.Titre('A', 'b').image(1.0, 4.0, 160, 90).shape)\n",
     )
     assert out.strip() == "(90, 160, 3)"
 
@@ -143,7 +143,7 @@ def a_photo():
 
 def test_clamped_move_caps_the_zoom_on_the_subject(film):
     n = a_photo()
-    cx, cy, zm = photos.cadre(n, 1.5)
+    cx, cy, zm = photos.framing(n, 1.5)
     assert full_frame.clamped_move(n, 1.5, 0.0, (1.0, 1.08)) == (cx, cy, 1.0)
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 50.0))[2] == pytest.approx(max(1.0, zm)), "never beyond the zoom that crops the subject"
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 50.0), ancre=(0.3, 0.6)) == (0.3, 0.6, 9.0), "a forced centre frees the zoom up to anchor_zoom"
@@ -155,7 +155,7 @@ def test_clamped_move_caps_the_zoom_on_the_subject(film):
 
 def test_clamped_move_pan_and_tilt(film):
     n = a_photo()
-    cx, cy, _ = photos.cadre(n, 1.5)
+    cx, cy, _ = photos.framing(n, 1.5)
     assert full_frame.clamped_move(n, 1.5, 0.5, (1.02, 1.3), pan=(0.2, 0.8)) == (pytest.approx(0.5), cy, 1.02), "a pan keeps the starting zoom"
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 1.3), tilt=(0.7, 0.3)) == (cx, pytest.approx(0.3), 1.0)
     assert full_frame.clamped_move(n, 1.5, 1.0, (1.0, 1.3), pan=(0.2, 0.8), tilt=(0.7, 0.3))[1] == cy, "by default the pan hides the tilt"
@@ -191,9 +191,9 @@ def test_soft_centre_move_pushes_or_sweeps(film):
     n = a_photo()
     a = photos.photo(n, 480)
     still = full_frame.soft_centre_move(a, n, 2.0, 0.5, 160, 90, (1.0, 1.0), ancre=(0.5, 0.5), settle=0.0)
-    assert np.array_equal(still, photos.vue(a, 160, 90, 0.5, 0.5, 1.0))
+    assert np.array_equal(still, photos.view(a, 160, 90, 0.5, 0.5, 1.0))
     off = full_frame.soft_centre_move(a, n, 2.0, 0.5, 160, 90, (1.5, 1.5), ancre=(1.0, 0.5), settle=0.0)
-    assert np.array_equal(off, photos.vue(a, 160, 90, 0.85, 0.5, 1.5)), "the centre is brought 70 % of the way from the middle"
+    assert np.array_equal(off, photos.view(a, 160, 90, 0.85, 0.5, 1.5)), "the centre is brought 70 % of the way from the middle"
     wide = np.zeros((100, 400, 3), np.uint8)
     wide[:, :, 1] = np.linspace(0, 255, 400, dtype=np.uint8)[None, :]
     start, end = (full_frame.soft_centre_move(wide, n, 0.0, u, 160, 90, (1.0, 1.1)) for u in (0.0, 1.0))
@@ -240,17 +240,18 @@ def test_styles_keep_their_full_frame_views(film, env):
         env,
         "from atelier.core import engine\n"
         "from atelier.views import full_frame as f\n"
-        "import tropique, mini, kapa, viet_a, banquise, grimoire, viet_c, fil_a, brique_b, temps_c, roc, tuf, pote\n"
-        "for st, name, base in ((tropique, 'Plein', f.ClampedFrame), (mini, 'Plein', f.ClampedFrame), (kapa, 'Vue', f.ClampedFrame), (viet_a, 'Vue', f.ClampedFrame),\n"
-        "        (roc, 'Vue', tropique.Plein), (tuf, 'Vue', tropique.Plein), (pote, 'Vu', tropique.Plein), (banquise, 'Plein', f.SoftCentreFrame),\n"
-        "        (grimoire, 'Plein', f.SoftCentreFrame), (viet_c, 'Tirage', f.WindowFrame), (fil_a, 'Tirage', viet_c.Tirage), (brique_b, 'Plein', f.WindowFrame),\n"
-        "        (temps_c, 'Plein', f.WindowFrame)):\n"
+        "from atelier.themes import bright, illuminated, ivory_cartouche, lacquer_silk, white_page, parchment, popup_paper, thread, bricks, light_writing\n"
+        "from atelier.themes import carved_stone, rock_windows, colour_plates\n"
+        "for st, name, base in ((bright, 'Plein', f.ClampedFrame), (illuminated, 'Plein', f.ClampedFrame), (ivory_cartouche, 'Vue', f.ClampedFrame), (lacquer_silk, 'Vue', f.ClampedFrame),\n"
+        "        (carved_stone, 'Vue', bright.Plein), (rock_windows, 'Vue', bright.Plein), (colour_plates, 'Vu', bright.Plein), (white_page, 'Plein', f.SoftCentreFrame),\n"
+        "        (parchment, 'Plein', f.SoftCentreFrame), (popup_paper, 'Tirage', f.WindowFrame), (thread, 'Tirage', popup_paper.Tirage), (bricks, 'Plein', f.WindowFrame),\n"
+        "        (light_writing, 'Plein', f.WindowFrame)):\n"
         "    cls = getattr(st, name)\n"
         "    assert issubclass(cls, base) and engine.class_key(cls) == name and cls.__module__ == st.__name__, (st, name)\n"
-        "v = kapa.Vue('DEMO_0001', pan=(0.3, 0.7), pas=0.5)\n"
+        "v = ivory_cartouche.Vue('DEMO_0001', pan=(0.3, 0.7), pas=0.5)\n"
         "assert v.forme == 'plein' and len(v.fenetres(160, 90)) == 3 and v.cadrage(0.0, 300, 200)[2] == 1.0\n"
-        "assert viet_a.Vue('DEMO_0001', pan=(0.3, 0.7)).forme == 'Travelling' and temps_c.Plein('DEMO_0001').ancre == (0.5, 0.5)\n"
-        "print(tropique.Plein('DEMO_0001', lieu='ici').image(1.0, 4.0, 160, 90).shape, viet_c.Tirage('DEMO_0002').image(1.0, 4.0, 160, 90).shape)\n",
+        "assert lacquer_silk.Vue('DEMO_0001', pan=(0.3, 0.7)).forme == 'Travelling' and light_writing.Plein('DEMO_0001').ancre == (0.5, 0.5)\n"
+        "print(bright.Plein('DEMO_0001', lieu='ici').image(1.0, 4.0, 160, 90).shape, popup_paper.Tirage('DEMO_0002').image(1.0, 4.0, 160, 90).shape)\n",
     )
     assert out.strip() == "(90, 160, 3) (90, 160, 3)"
 
@@ -339,14 +340,14 @@ def test_styles_keep_their_sequence_views(film, env):
         "_assets.suite('visuels/seq_test', 8, 160, 90, 1, debut=0)\n"
         "from atelier.core import engine\n"
         "from atelier.views import sequence as q\n"
-        "import annapurna, tropique, viet_a, viet_c, brique_b, temps_c, fil_briques\n"
-        "for st, name in ((annapurna, 'Suite'), (tropique, 'Sequence'), (viet_a, 'Suite'), (viet_c, 'Suite'), (brique_b, 'Suite'), (temps_c, 'Suite'), (fil_briques, 'Morceau')):\n"
+        "from atelier.themes import bare, bright, lacquer_silk, popup_paper, bricks, light_writing, thread_bricks\n"
+        "for st, name in ((bare, 'Suite'), (bright, 'Sequence'), (lacquer_silk, 'Suite'), (popup_paper, 'Suite'), (bricks, 'Suite'), (light_writing, 'Suite'), (thread_bricks, 'Morceau')):\n"
         "    cls = getattr(st, name)\n"
         "    assert issubclass(cls, q.FrameSequence) and engine.class_key(cls) == name and cls.__module__ == st.__name__, (st, name)\n"
-        "assert (annapurna.Suite.rounding, tropique.Sequence.rounding, viet_a.Suite.rounding, viet_c.Suite.rounding) == ('round', 'floor', 'floor', 'half_up')\n"
-        "assert (viet_c.Suite.large, brique_b.Suite.large, temps_c.Suite.large, fil_briques.Morceau.large) == ('ignore', 'optional', 'required', 'required')\n"
-        "assert viet_c._nb('seq_test') == brique_b.nb('seq_test') == temps_c.nb(engine.D + '/visuels/seq_test') == len(tropique._suite('seq_test')) == 8\n"
-        "assert temps_c.nb(engine.D + '/visuels/nothing') == 0 and brique_b.grand('seq_test', 3840) == 'seq_test'\n"
-        "print(viet_c.Suite('seq_test').image(1.0, 4.0, 160, 90).shape, fil_briques.Morceau('seq_test').image(1.0, 4.0, 160, 90).shape)\n",
+        "assert (bare.Suite.rounding, bright.Sequence.rounding, lacquer_silk.Suite.rounding, popup_paper.Suite.rounding) == ('round', 'floor', 'floor', 'half_up')\n"
+        "assert (popup_paper.Suite.large, bricks.Suite.large, light_writing.Suite.large, thread_bricks.Morceau.large) == ('ignore', 'optional', 'required', 'required')\n"
+        "assert popup_paper._nb('seq_test') == bricks.nb('seq_test') == light_writing.nb(engine.D + '/visuels/seq_test') == len(bright._suite('seq_test')) == 8\n"
+        "assert light_writing.nb(engine.D + '/visuels/nothing') == 0 and bricks.grand('seq_test', 3840) == 'seq_test'\n"
+        "print(popup_paper.Suite('seq_test').image(1.0, 4.0, 160, 90).shape, thread_bricks.Morceau('seq_test').image(1.0, 4.0, 160, 90).shape)\n",
     )
     assert out.strip() == "(90, 160, 3) (90, 160, 3)"

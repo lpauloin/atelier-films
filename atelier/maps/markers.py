@@ -18,7 +18,7 @@ import numpy as np
 
 from atelier import project
 from atelier.core import effects
-from atelier.core.photos import coller
+from atelier.core.photos import paste
 
 WHITE = (255, 255, 255)
 
@@ -46,7 +46,7 @@ def drawing(name, h):
 @functools.lru_cache(8)
 def sticker(name, h):
     """Return the cut-out photo `name` as a sticker of height h: (image on a white background, mask including the white edge)."""
-    a, m = effects.sujet(name, 1600)
+    a, m = effects.subject(name, 1600)
     k = h / a.shape[0]
     a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     m = cv2.resize(m, (a.shape[1], a.shape[0]))
@@ -56,7 +56,7 @@ def sticker(name, h):
     g = cv2.dilate(cv2.threshold(m, 100, 255, 0)[1], cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (p, p)))
     g = cv2.GaussianBlur(g, (0, 0), 1.2)
     b = np.full_like(a, 255)
-    coller(b, a, m, 0, 0)
+    paste(b, a, m, 0, 0)
     return b, g
 
 
@@ -69,4 +69,4 @@ def turned(image, mask, degrees, background=WHITE):
 def drop_shadow(image, mask, x, y, sigma, opacity, colour=(0, 0, 0)):
     """Paint the shadow of a mask into the image, its top-left corner at (x, y): the mask blurred by `sigma`, in `colour`, at `opacity`."""
     shadow = cv2.convertScaleAbs(cv2.GaussianBlur(mask, (0, 0), sigma), alpha=opacity)
-    coller(image, np.full(mask.shape[:2] + (3,), colour, np.uint8), shadow, x, y)
+    paste(image, np.full(mask.shape[:2] + (3,), colour, np.uint8), shadow, x, y)

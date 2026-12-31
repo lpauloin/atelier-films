@@ -14,8 +14,6 @@ from atelier.themes import carved_stone
 from atelier.themes.carved_stone import cad, pierre, _bruit, ROUGE, visages_coupes, fenetre_de
 
 # names from before the translation, for montages that star-import this module
-projet = project
-roc = carved_stone
 
 PPM = 80  # relief points per meter
 HM = 3.3  # height of the rock face (m)

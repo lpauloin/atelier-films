@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from atelier.compose import paste
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 
 
 def pleated_curtain(W, H, colour=(36, 31, 143), trim=None):
@@ -31,7 +31,7 @@ def curtain(A, B, e, half):
     """The stage curtain closes on A then opens on B. half = one half of the curtain (see `pleated_curtain`), its inner edge on the right."""
     H, W = A.shape[:2]
     lw = half.shape[1]
-    f = lisse(e / 0.42) if e < 0.5 else 1 - lisse((e - 0.58) / 0.42)
+    f = smooth(e / 0.42) if e < 0.5 else 1 - smooth((e - 0.58) / 0.42)
     o = (A if e < 0.5 else B).copy()
     k = int(lw * f)
     if k > 0:
@@ -55,7 +55,7 @@ def clapperboard(A, B, e, slat):
     h = int(0.15 * H)
     b = slat(W, h)
     u = min(1, e / f) ** 2.2
-    v = lisse((e - f) / (1 - f)) if e > f else 0
+    v = smooth((e - f) / (1 - f)) if e > f else 0
     o = (A if e < f else B).copy()
     if e >= f:
         q = int(0.02 * H * _ringing((e - f) * 1.2, 5, 6))

@@ -38,7 +38,7 @@ def test_staging_answers_plainly(names, film):
     s.pas = 0.5
     assert s.beat(0.25) == 0 and s.beat(1.25) == 2 and s.base(W, H) is None
     assert s.framing(names[0], 300, 200, W, H, (0.2, 0.3)) == (0.2, 0.3, 9.0), "a forced centre frees the zoom"
-    assert s.framing(names[0], 300, 200, W, H) == photos.cadre(names[0], 1.5)
+    assert s.framing(names[0], 300, 200, W, H) == photos.framing(names[0], 1.5)
     assert (s.flat(8, 4, (1, 2, 3), 7) == (1, 2, 3)).all() and (s.backdrop(8, 4, 0.0) == staging.NIGHT).all()
     assert (s.backdrop(8, 4, 0.0, ((9, 9, 9), (1, 1, 1)), seed=3) == 9).all()
     p = s.print_of(names[0], 100)

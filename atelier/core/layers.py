@@ -21,7 +21,7 @@ Former French names, still valid: chemin_photo (photo_path), charge (load), masq
 
 import glob
 import cv2, numpy as np, os, json, hashlib
-from atelier.core.inpaint import inpaint, remplir  # noqa: F401  (remplir: former name, still importable from here)
+from atelier.core.inpaint import inpaint  # noqa: F401  (remplir: former name, still importable from here)
 from atelier.project import D
 
 C = D + "/work/couches"  # created by the first `prepare` that writes: importing this module touches nothing
@@ -42,9 +42,6 @@ def photo_path(n):
     return f
 
 
-chemin_photo = photo_path
-
-
 def load(n):
     """The original image (BGR); FileNotFoundError if it is missing or unreadable."""
     f = photo_path(n)
@@ -54,16 +51,10 @@ def load(n):
     return a
 
 
-charge = load
-
-
 def mask(n, forme):
     """The cut-out mask of photo n (work/masques/<n>.png), resized to `forme` = (height, width); None if there is none."""
     m = cv2.imread(f"{D}/work/masques/{os.path.basename(str(n)).rsplit('.', 1)[0]}.png", 0)
     return None if m is None else (m if m.shape == forme else cv2.resize(m, forme[::-1], interpolation=cv2.INTER_LINEAR))
-
-
-masque = mask
 
 
 def _expose(a, m=None, lum=None, chaud=0.0, force=1.0):
@@ -109,9 +100,6 @@ def measure_saturation(o):
     return float(np.percentile((q.max(2) - q.min(2)) / (q.max(2) + 0.05), 75))
 
 
-mesure_sat = measure_saturation
-
-
 def grade(a, m=None, lum=None, chaud=0.0, force=1.0):
     """Gentle white balance on the neutral areas (clouds, rock, mist), exposure, then saturation brought towards a common value."""
     p = cv2.resize(a, (240, max(1, int(240 * a.shape[0] / a.shape[1]))), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
@@ -129,9 +117,6 @@ def grade(a, m=None, lum=None, chaud=0.0, force=1.0):
         Yo = (f @ np.array([0.114, 0.587, 0.299], np.float32))[..., None]
         o = np.clip(Yo + (f - Yo) * k + 0.5, 0, 255).astype(np.uint8)
     return o
-
-
-etalonner = grade
 
 
 def crop(n, a, m, rapport, cadre):
@@ -153,9 +138,6 @@ def crop(n, a, m, rapport, cadre):
             y = np.clip(t - 0.10 * H if b - t > 0.8 * H else (t + b) / 2 - 0.53 * H, 0, h - H)
             x = np.clip((g + d) / 2 - l / 2, 0, w - l)
     return int(x), int(y), int(l), int(H)
-
-
-cadrer = crop
 
 
 def prepare(n, cadre=None, rapport=16 / 9, L=4608, lum=None, chaud=0.0, force=1.0, plat=False):
@@ -199,6 +181,3 @@ def read(b):
     a = cv2.imread(b + "_a.jpg")
     f = cv2.imread(b + "_f.jpg") if os.path.exists(b + "_f.jpg") else None
     return a, f, cv2.imread(b + "_m.png", 0) if f is not None else None
-
-
-lire = read

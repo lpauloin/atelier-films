@@ -5,13 +5,13 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 
 
 def drum(A, B, e, metal=(40, 120, 190), hoop=(45, 135, 205)):
     """The frame at progress e (0 -> 1) between images A and B; `metal` (BGR) shows between the images, `hoop` rims the top and the bottom."""
     H, W = A.shape[:2]
-    u = lisse(e)
+    u = smooth(e)
     c = math.sin(math.pi * e) ** 0.7
     th = u * math.pi * 0.56
     x = np.linspace(-1, 1, W, dtype=np.float32)

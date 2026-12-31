@@ -57,9 +57,6 @@ def tile(n, e):
     return cv2.resize(read_tile(n, e, [paths.DATA + "/route/", paths.DATA + "/annapurna/"]), (TILE_SIDE, TILE_SIDE), interpolation=cv2.INTER_AREA)
 
 
-tuile = tile
-
-
 def remove_clouds(t, h):
     """Return the image t with low clouds (bright, grey) replaced by the colour of their surroundings: otherwise they look like snow.
 
@@ -85,9 +82,6 @@ def remove_clouds(t, h):
     b = acc / np.maximum(w, 1e-3)[..., None] + np.random.default_rng(1).normal(0, 3, t.shape)
     k2 = cv2.GaussianBlur(k, (0, 0), 4)[..., None]
     return np.clip(a * k2 + b * (1 - k2), 0, 255).astype(np.uint8)
-
-
-sans_nuages = remove_clouds
 
 
 def prepare(R):

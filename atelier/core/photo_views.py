@@ -89,9 +89,6 @@ def _layers(b):
     return a, f, m, an
 
 
-_couches = _layers
-
-
 class Slide(Photo):
     """Camera move across a whole photo: the 16:9 window travels ("droite" right, "gauche" left, "haut" up, "bas" down) or moves in / out
     ("avant" / "arriere"). cy: vertical position of the window from 0 (top) to 1 (bottom); cx: horizontal position from 0 (left) to 1 (right)."""
@@ -137,9 +134,6 @@ class Slide(Photo):
         M = np.float32([[S, 0, -x * w * S], [0, S, -y * h * S]])
         o = cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_AREA if S < 0.6 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         return dessous(o, None) if dessous else o
-
-
-Glisse = Slide
 
 
 def _photo_size(n):
@@ -194,9 +188,6 @@ class Dolly(Photo):
         return overlay(
             o, cv2.warpAffine(a, A, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), cv2.warpAffine(m, A, (W, H), flags=cv2.INTER_LINEAR)
         )
-
-
-Travelling = Dolly
 
 
 @functools.lru_cache(60)

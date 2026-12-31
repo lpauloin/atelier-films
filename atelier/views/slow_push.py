@@ -29,7 +29,7 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core.engine import D
-from atelier.core.photos import cadre, photo
+from atelier.core.photos import framing, photo
 from atelier.framing import face_guard, window
 from atelier.views import full_frame
 
@@ -54,7 +54,7 @@ class SlidingPush(full_frame.WindowFrame):
     def fenetre(s, z, e=0.0):
         """visible rectangle as a fraction of the photo"""
         ap = window.aspect(s.n)
-        cx, cy = s.c or cadre(s.n, ap)[:2]
+        cx, cy = s.c or framing(s.n, ap)[:2]
         w = min(1.0, 16 / 9 / ap) / z
         h = min(1.0, ap * 9 / 16) / z
         return full_frame.clamp_window(cx + s.d[0] * e, cy + s.d[1] * e, w, h)
@@ -96,7 +96,7 @@ def cover_window(n, ap=16 / 9, z=1.0, c=None):
     """Rectangle (x, y, w, h), as a fraction of photo n, of proportions `ap`, zoom z, centred on c or on the subject."""
     a = photo(n, 1600)
     r = a.shape[1] / a.shape[0]
-    cx, cy = c or cadre(n, r)[:2]
+    cx, cy = c or framing(n, r)[:2]
     w, h = min(1.0, ap / r) / z, min(1.0, r / ap) / z
     return full_frame.clamp_window(cx, cy, w, h)
 
@@ -179,7 +179,7 @@ def limited_window(n, z, c=None, d=(0, 0), e=0.0, ap=None, lim=(0.0, 0.0, 1.0, 1
     z = zoom; c = centre (the subject by default); d = drift as a fraction of the photo, of which the part e is done.
     """
     ap = ap or window.aspect(n)
-    cx, cy = c or cadre(n, ap)[:2]
+    cx, cy = c or framing(n, ap)[:2]
     L, H = lim[2] - lim[0], lim[3] - lim[1]
     w = min(L, H * 16 / 9 / ap) / z
     h = w * ap * 9 / 16

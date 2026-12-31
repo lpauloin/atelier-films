@@ -111,9 +111,6 @@ def create(folder, photos=12, seconds=40, bpm=120, seed=1):
     return folder
 
 
-paysage, musique = landscape, music  # French names from before the translation
-
-
 def creer(dossier, photos=12, secondes=40, bpm=120, graine=1):
     return create(dossier, photos, secondes, bpm, graine)
 

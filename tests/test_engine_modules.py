@@ -81,7 +81,7 @@ def test_curves_start_at_zero_and_end_at_one():
     assert tweens.smooth(0.5) == pytest.approx(0.5) and tweens.ease_in_out(0.5) == pytest.approx(0.5)
     assert tweens.ease_out(0.25) > 0.25 > tweens.smooth(0.25), "ease_out starts fast, smooth starts gently"
     assert tweens.ease_out(0.2, 8) > tweens.ease_out(0.2, 2), "the larger k, the faster the start"
-    assert tweens.lisse is tweens.smooth and tweens.sort is tweens.ease_out and tweens._va is tweens._ease_in_out is tweens.ease_in_out
+    assert tweens._va is tweens._ease_in_out is tweens.ease_in_out
 
 
 # ---------- view_keys
@@ -227,7 +227,6 @@ def test_default_finish_is_a_light_grain(monkeypatch):
     assert np.array_equal(o, finishing.finish(grey(120), 6 / 30)) and not np.array_equal(o, finishing.finish(grey(120), 1 / 30)), (
         "six frames of grain, in a loop"
     )
-    assert finishing.finir is finishing.finish
 
 
 def test_cinema_finish(monkeypatch):
@@ -254,7 +253,6 @@ def test_overlay_goes_through_the_mask():
     mask[80:120, 100:200] = 128
     o = blends.overlay(back.copy(), front, mask)
     assert o[60, 150, 0] == 200 and o[10, 10, 0] == 10 and 100 < o[100, 150, 0] < 110
-    assert blends.fondre is blends.overlay
 
 
 def test_motion_blur_and_zoom():
@@ -294,7 +292,7 @@ def test_black():
     assert o.shape == (18, 32, 3) and o[0, 0].tolist() == [14, 12, 10]
     under = screen_views.Black((1, 2, 3)).image(0, 1, 32, 18, lambda frame, _: frame + 1)
     assert under[0, 0].tolist() == [2, 3, 4], "the drawing under the subject is applied"
-    assert view_keys.class_key(screen_views.Black) == "Noir" and screen_views.Noir is screen_views.Black
+    assert view_keys.class_key(screen_views.Black) == "Noir"
 
 
 def test_split_screen():
@@ -308,7 +306,7 @@ def test_split_screen():
     settled = view.image(3.0, 4.0, 200, 100)
     assert settled[50, 104].tolist() == [0, 0, 200] and settled[50, 100].tolist() == [9, 9, 9]
     assert left.asked[-1] == (3.0, 99, 100) and right.asked[-1] == (2.0, 99, 100), "each view gets its own clock and the size of its panel"
-    assert view_keys.class_key(view) == "Ecran" and screen_views.Ecran is screen_views.Split
+    assert view_keys.class_key(view) == "Ecran"
 
 
 def test_panel_box():
@@ -335,7 +333,7 @@ def test_burst_changes_on_its_instants():
     seen = [int(view.image(t, 2.0, 8, 8)[0, 0, 0]) for t in (0.0, 0.49, 0.5, 0.99, 1.0, 5.0)]
     assert seen == [1, 1, 2, 2, 3, 3]
     assert int(screen_views.Burst([Plain((1, 1, 1))], [0.5]).image(0.0, 1.0, 8, 8)[0, 0, 0]) == 1, "before the first instant, the first view"
-    assert view_keys.class_key(view) == "Rafale" and screen_views.Rafale is screen_views.Burst
+    assert view_keys.class_key(view) == "Rafale"
 
 
 # ---------- photo_views (on the demo film)
@@ -477,7 +475,7 @@ def test_visual_with_depth(folder):
     side = depth_views.Visual("hills", horizon=0.5, sens="gauche", force=1.5)
     assert not np.array_equal(side.image(0.0, 4.0, W, H), side.image(4.0, 4.0, W, H))
     assert view.image(1.0, 4.0, W, H, lambda frame, _: frame * 0).max() == 0
-    assert view_keys.class_key(view) == "Visuel" and depth_views.Visuel is depth_views.Visual
+    assert view_keys.class_key(view) == "Visuel"
 
 
 def diorama_files(folder, name):
@@ -532,7 +530,7 @@ def test_relief_map(folder):
     assert white(last)[:, W // 2 :].sum() > 100 and white(last)[:, : W // 2].sum() == 0, "then the second one, which stays to the end"
     assert view.image(1.4, 4.0, W, H, lambda frame, _: frame * 0)[4, 4].max() == 0
     assert relief_view._map_meta("alps")["ecran"] == screen
-    assert view_keys.class_key(view) == "CarteRelief" and relief_view.CarteRelief is relief_view.ReliefMap
+    assert view_keys.class_key(view) == "CarteRelief"
 
 
 # ---------- nothing is created by an import
@@ -541,7 +539,7 @@ def test_relief_map(folder):
 def test_importing_the_engine_writes_nothing(tmp_path, env):
     film = demo.create(str(tmp_path / "fresh"), photos=2, seconds=4)
     shutil.rmtree(film + "/work/couches", ignore_errors=True)  # the demo comes with the folder
-    own = dict(env, PROJET=film, ATELIER_PROJECT=film)
+    own = dict(env, ATELIER_PROJECT=film)
     code = "from atelier.core import engine, montage, photos, layers; import os; print(os.path.exists(layers.C)); layers.prepare('DEMO_0001', L=128); print(os.path.exists(layers.C))"
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=own, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
@@ -555,15 +553,11 @@ def test_a_folder_that_is_not_a_film_is_left_untouched(tmp_path, env, run):
     r = run("--folder", str(stranger), "verify", cwd=str(tmp_path))
     assert "Traceback" not in r.stderr and sorted(os.listdir(stranger)) == ["notes.txt"], "no work/ folder in a folder that holds no film"
     code = "from atelier import project; print(project.is_film(project.D))"
-    r = subprocess.run(
-        [sys.executable, "-c", code], cwd=str(tmp_path), env=dict(env, PROJET=str(stranger), ATELIER_PROJECT=str(stranger)), capture_output=True, text=True
-    )
+    r = subprocess.run([sys.executable, "-c", code], cwd=str(tmp_path), env=dict(env, ATELIER_PROJECT=str(stranger)), capture_output=True, text=True)
     assert r.stdout.strip() == "False" and sorted(os.listdir(stranger)) == ["notes.txt"]
     started = tmp_path / "started"
     (started / "originaux").mkdir(parents=True)
-    r = subprocess.run(
-        [sys.executable, "-c", code], cwd=str(tmp_path), env=dict(env, PROJET=str(started), ATELIER_PROJECT=str(started)), capture_output=True, text=True
-    )
+    r = subprocess.run([sys.executable, "-c", code], cwd=str(tmp_path), env=dict(env, ATELIER_PROJECT=str(started)), capture_output=True, text=True)
     assert r.stdout.strip() == "True" and (started / "work").is_dir(), "a film gets its work/ folder: the tools write straight into it"
 
 

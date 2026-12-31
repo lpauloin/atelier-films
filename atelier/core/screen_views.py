@@ -28,9 +28,6 @@ class Black:
         return dessous(o, None) if dessous else o
 
 
-Noir = Black
-
-
 def panel_box(x, y, w, h, gap, W, H):
     """The pixels (X0, Y0, X1, Y1) of a panel given as fractions of a W x H screen; half of `gap` pixels is taken off each side that touches another panel."""
     X0 = round(x * W + (gap / 2 if x > 0.001 else 0))
@@ -69,9 +66,6 @@ class Split:
         return dessous(o, None) if dessous else o
 
 
-Ecran = Split
-
-
 class Burst:
     """A series of frames cut on the beats: the animal comes alive. temps = instants (s) of each change."""
 
@@ -84,6 +78,3 @@ class Burst:
         i = max(0, sum(1 for x in s.t if x <= t + 1e-4) - 1)
         i = min(i, len(s.v) - 1)
         return s.v[i].image(t, d, W, H, dessous)
-
-
-Rafale = Burst

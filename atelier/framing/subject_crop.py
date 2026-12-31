@@ -1,6 +1,6 @@
 """A photo cropped on its subject, with the window handed to a face check."""
 
-from atelier.core.photos import cadre, vue
+from atelier.core.photos import framing, view
 from atelier.framing import window
 
 
@@ -11,9 +11,9 @@ def subject_crop(a, n, W, H, z=1.0, ancre=None, check=None):
     a face guard.
     """
     h, w = a.shape[:2]
-    cx, cy, _ = cadre(n, w / h)
+    cx, cy, _ = framing(n, w / h)
     if ancre:
         cx, cy = ancre
     if check:
         check(window.visible_window(w, h, W, H, cx, cy, z))
-    return vue(a, W, H, cx, cy, z)
+    return view(a, W, H, cx, cy, z)

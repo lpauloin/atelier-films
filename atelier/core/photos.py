@@ -25,7 +25,7 @@ from atelier import project  # noqa: F401  (imported first: it sets the film of 
 import cv2, numpy as np, functools, json, math, os
 from PIL import Image, ImageOps
 from atelier.core import engine
-from atelier.core.engine import lisse, sort, ecrire, largeur, D  # noqa: F401  (handed on to the styles that do `from atelier.core.photos import *`)
+from atelier.core.engine import smooth, ease_out, write_text, text_width, D  # noqa: F401  (handed on to the styles that do `from atelier.core.photos import *`)
 
 
 def _listdir(d):
@@ -79,9 +79,6 @@ def soft_grade(a):
     return (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-etalon = soft_grade
-
-
 @functools.lru_cache(10)
 def photo(n, L):
     """The graded photo n, upright, long side L pixels (kept in memory). A visual "V_x" is not graded; `MIEUX`, when set, replaces the grading."""
@@ -115,16 +112,10 @@ def subject(n):
     return tuple(b)
 
 
-sujet = subject
-
-
 def center(n):
     """The center (x, y) of the subject of photo n, as fractions of the image."""
     x, y, w, h = subject(n)
     return x + w / 2, y + h / 2
-
-
-centre = center
 
 
 def view(a, W, H, cx=0.5, cy=0.5, z=1.0, my=0):
@@ -141,9 +132,6 @@ def view(a, W, H, cx=0.5, cy=0.5, z=1.0, my=0):
     )
 
 
-vue = view
-
-
 def paste(o, img, m, x, y):
     """Paste img on o through its mask m (0-255), top-left corner at (x, y); what falls outside o is clipped, not refused. Returns o."""
     H, W = o.shape[:2]
@@ -158,17 +146,11 @@ def paste(o, img, m, x, y):
     return o
 
 
-coller = paste
-
-
 def mask(w, h, pts):
     """A w x h mask (0-255) of the polygon `pts`, with smooth edges."""
     m = np.zeros((h, w), np.uint8)
     cv2.fillPoly(m, [np.int32(np.round(np.array(pts) * 16))], 255, lineType=cv2.LINE_AA, shift=4)
     return m
-
-
-masque = mask
 
 
 @functools.lru_cache(8)
@@ -189,16 +171,10 @@ def cutout(n, h):
     return a, m, o
 
 
-detoure = cutout
-
-
 def _noise(W, H, g, ech):
     """A smooth random field (0-1) of W x H, seed g, grain size `ech` pixels."""
     r = np.random.default_rng(g)
     return cv2.resize(r.random((max(2, H // ech), max(2, W // ech))).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
-
-
-_bruit = _noise
 
 
 @functools.lru_cache(6)
@@ -208,17 +184,11 @@ def _ink_field(W, H, g=11):
     return (np.sqrt(x * x + y * y) / 1.42 * 0.62 + _noise(W, H, g, max(8, W // 28)) * 0.30 + _noise(W, H, g + 1, max(4, W // 110)) * 0.08).astype(np.float32)
 
 
-_tache = _ink_field
-
-
 def ink_mask(W, H, e, g=11):
     """Mask of ink spreading from the center (0-255) as e goes from 0 to 1, and its fringe."""
     v = _ink_field(W, H, g)
     x = np.clip((e * 1.12 - v) / 0.05, 0, 1)
     return (x * 255).astype(np.uint8), (np.clip(1 - np.abs(x - 0.5) * 2, 0, 1) * 255).astype(np.uint8)
-
-
-tache = ink_mask
 
 
 @functools.lru_cache(400)
@@ -247,6 +217,3 @@ def framing(n, ap):
     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(1, x1), min(1, y1)
     band = min(1.0, ap / (engine.BANDES or 1.778))
     return (x0 + x1) / 2, (y0 + y1) / 2, max(1.0, min(band / max(0.05, y1 - y0), 1 / max(0.05, x1 - x0)))
-
-
-cadre = framing

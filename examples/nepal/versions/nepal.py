@@ -1,14 +1,14 @@
 """nepal.py: the complete film. The scale model opens, the flyover goes on; Kathmandu is the temple, its gate opens onto the mountain; the trek, the mist, the wall at dawn, the way back, Kathmandu again, and the Eiffel towers."""
-import projet
-from montage import P, Chapitre
-from annapurna import *
-import annapurna as an
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.bare import *
+from atelier.themes import bare as an
 from montagne import compteur, tours
 OR = (120, 205, 255)
 def ph(n, T, tr="coupe", dt=.5, sens="avant", l=None, **k): return P(Vue(n, sens, **k), T, tr, dt, dessus=lieu(*l) if l else None)
 def su(n, T, tr="fondu", dt=.8, **k): return P(Suite(n, **k), T, tr, dt)
 def ha(n, T, tr="monte", dt=.7, l=None): return P(Haut(n), T, tr, dt, dessus=lieu(*l) if l else None)
-def titre(o, t): return poser(o.copy(), "KATMANDOU", .5, .72, .15, OR, lisse((t - 1.4) / 1.1) * lisse((6.4 - t) / .9), "c", CIN) if 1.4 < t < 6.4 else o
+def titre(o, t): return poser(o.copy(), "KATMANDOU", .5, .72, .15, OR, smooth((t - 1.4) / 1.1) * smooth((6.4 - t) / .9), "c", CIN) if 1.4 < t < 6.4 else o
 def kt(n): return (n, None, CIN, OR)
 MUR = """L_DSCF8748 L_DSCF9371 L_DSCF9377 L_DSCF9399 L_DSCF9405 L_DSCF9417 L_DSCF8726
 L_DSCF9446 L_DSCF9459 L_DSCF9376 L_DSCF9475 L_DSCF9429 L_DSCF9366 L_DSCF9438
@@ -30,4 +30,4 @@ def film():
           ph("L_DSCF9431", 6, "moulin", 1.0, "droite", kt("PASHUPATINATH")), ph("L_DSCF9422", 5), ph("L_DSCF9410", 5, "moulin", .9), ph("L_DSCF9421", 5), ph("L_DSCF9372", 6, "moulin", 1.0, "avant", kt("DURBAR SQUARE")), ph("L_DSCF9370", 5), ph("L_DSCF9378", 5, "moulin", .9), P(Cote("L_DSCF9437", "S_IMG_1886", "L_DSCF9457"), 7, "fondu", .5),
           ph("L_DSCF9444", 6, "moulin", 1.0, "avant", kt("PATAN")), ph("L_DSCF9448", 5), ph("S_P1070693", 5), ph("L_DSCF9455", 5, "moulin", .9, "arriere"), ph("L_DSCF9466", 5), ph("L_DSCF9468", 5, "moulin", .9), P(Mur(MUR, 6, 16, 35), 17, "fondu", .8), su("moulin1", 12), ph("S_P1070650", 6, "moulin", .9), su("drapeaux", 9), ph("L_DSCF9406", 6, "monte", .7, "monte")]
     G = [su("tours", 25, "nuage", 2.0, texte=tours)]
-    return [Chapitre("ouverture", "NP1a", 0, A, 1.2), Chapitre("katmandou", "NP6b", 1, K1, 1.6, .3), Chapitre("route", "NP2a", 2, B, 1.2), Chapitre("brume", "NP3a", 2, C, 2.0, .6), Chapitre("mur", "NP1b", 38, E, 1.4, .3), Chapitre("retour", "NP7a", 1, F, 1.6, .2), Chapitre("temples", "NP6a", 1, K2, 1.6, .3), Chapitre("tours", "NP1a", 56, G, 2.5, .2)]
+    return [Chapter("ouverture", "NP1a", 0, A, 1.2), Chapter("katmandou", "NP6b", 1, K1, 1.6, .3), Chapter("route", "NP2a", 2, B, 1.2), Chapter("brume", "NP3a", 2, C, 2.0, .6), Chapter("mur", "NP1b", 38, E, 1.4, .3), Chapter("retour", "NP7a", 1, F, 1.6, .2), Chapter("temples", "NP6a", 1, K2, 1.6, .3), Chapter("tours", "NP1a", 56, G, 2.5, .2)]

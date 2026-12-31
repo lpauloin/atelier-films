@@ -1,9 +1,9 @@
 """Les cartes de trajet : carte claire sur papier, puis itinéraire en pointillés."""
 
-import projet
-from montage import P, Chapitre
-from carte_claire import CarteClaire
-from itineraire import Itineraire
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.maps.light_map import LightMap
+from atelier.maps.itinerary import RouteMap
 
 ETAPES = [
     ("Lyon", (45.76, 4.84), None, False),
@@ -16,8 +16,8 @@ JOURS = [("MARSEILLE", "le port", "3 mai", 0, 1), ("NICE", "la baie", "4 mai", 1
 
 def film():
     plans = [
-        P(CarteClaire(ETAPES, "Vers le sud", papier=True), 16),
-        P(Itineraire(ETAPES, JOURS, 0), 10, "fondu", 0.8),
-        P(Itineraire(ETAPES, JOURS, "tout"), 14, "fondu", 0.8),
+        P(LightMap(ETAPES, "Vers le sud", paper=True), 16),
+        P(RouteMap(ETAPES, JOURS, 0), 10, "fondu", 0.8),
+        P(RouteMap(ETAPES, JOURS, "tout"), 14, "fondu", 0.8),
     ]
-    return [Chapitre("cartes", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("cartes", "DEMO", 0, plans, fin=1.0)]

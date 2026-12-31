@@ -31,7 +31,7 @@ from atelier.core import engine
 from atelier.core import photos
 from PIL import Image, ImageDraw, ImageFont
 from atelier.core.engine import D
-from atelier.core.photos import photo, cadre, IDX, FICH
+from atelier.core.photos import photo, framing, IDX, FICH
 from atelier.compose import additive, easing, spline
 from atelier.text import glyphs, strokes
 from atelier.framing import window
@@ -40,9 +40,6 @@ from atelier.grading import film_grain, looks, optics
 from atelier.textures import night_lights
 
 # names from before the translation, for montages that star-import this module
-chemins = paths
-projet = project
-moteur = engine
 
 engine.BANDES = 0
 CACHE = D + "/work/temps"

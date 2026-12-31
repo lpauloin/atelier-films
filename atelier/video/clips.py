@@ -204,6 +204,3 @@ def prepare_all(P):
     cut_out(P)
     with ProcessPoolExecutor(6) as ex:
         list(ex.map(compose_clip, {p.folder(): p for p in P}.values()))
-
-
-preparer_tous = prepare_all  # French name, used by the engine

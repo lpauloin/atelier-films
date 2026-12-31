@@ -17,7 +17,7 @@ import functools
 import cv2
 import numpy as np
 
-from atelier.core.photos import photo, vue  # bound at import, as the themes had them (`transitions.depth` swaps the reader of the photos module for a while)
+from atelier.core.photos import photo, view  # bound at import, as the themes had them (`transitions.depth` swaps the reader of the photos module for a while)
 from atelier.textures import vignette
 
 
@@ -44,7 +44,7 @@ def storm(o, k=1.0):
 @functools.lru_cache(8)
 def night_backdrop(n, W, H, k=0.42):
     """Page background: the photo `n` blurred, graded by `storm` and dimmed to `k`."""
-    a = vue(photo(n, 1400), W // 6, H // 6, 0.5, 0.45, 1.08)
+    a = view(photo(n, 1400), W // 6, H // 6, 0.5, 0.45, 1.08)
     a = cv2.GaussianBlur(a, (0, 0), 5)
     a = cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC)
     return (storm(a, 1.0) * k).astype(np.uint8)

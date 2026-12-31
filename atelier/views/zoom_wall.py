@@ -6,14 +6,14 @@ import cv2
 import numpy as np
 
 from atelier.core import photos
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 
 
 def tile(n, w, h):
     """The photo `n` cropped to w x h around its subject."""
     a = photos.photo(n, int(w * 1.2))
-    cx, cy, _ = photos.cadre(n, a.shape[1] / a.shape[0])
-    return photos.vue(a, w, h, cx, cy)
+    cx, cy, _ = photos.framing(n, a.shape[1] / a.shape[0])
+    return photos.view(a, w, h, cx, cy)
 
 
 @functools.lru_cache(2)
@@ -53,7 +53,7 @@ class ZoomWall:
         c = lambda i: (g + (i % s.col) * (T + g) + T / 2, g + (i // s.col) * (h + g) + h / 2)  # noqa: E731
         z0 = W / T
         zf = max(W / MW, H / MH) * 1.0
-        a, b = lisse(u / 0.46), lisse((u - 0.56) / 0.44)
+        a, b = smooth(u / 0.46), smooth((u - 0.56) / 0.44)
         (x0, y0), (x1, y1) = c(s.de), c(s.vers)
         X, Y = MW / 2, MH / 2
         if u < 0.51:

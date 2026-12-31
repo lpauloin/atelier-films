@@ -53,7 +53,6 @@ SETTINGS = "road_map.json"  # in data/<road>/, else in examples/regions/<road>/
 D = paths.DATA + "/route/"  # former name; `draw_map` asks paths.DATA again, so that it follows ATELIER_DATA at any time
 METRES_PER_PIXEL = 14.0
 FONT = "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"  # a macOS font
-POL = FONT  # former name
 
 # paper tints by altitude (blue, green, red) and contour lines
 LEVELS = [0, 400, 900, 1600, 2400, 3300, 4500, 9000]
@@ -108,17 +107,10 @@ def write_text(o, t, x, y, T, ang, coul=(45, 40, 38), halo=(250, 252, 253), dx=0
     map_labels.write_rotated(o, t, x, y, T, ang, FONT, coul, halo, dx, cen)
 
 
-ecrire = write_text
-
-
 def place_name(t, road=DEFAULT_ROAD):
     """Return the name to write for an OpenStreetMap place (its tags), in capitals, as the film of this road writes it; None if it has none in Latin letters."""
     s = settings(road)
     return osm_raster.place_name(t, s.get("renames"), s.get("drop", ()))
-
-
-nom = place_name
-vif = vivid
 
 
 def px(la, lo, x0=None, y1=None, m=None):

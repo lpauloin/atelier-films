@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from atelier.core import engine
-from atelier.core.engine import D, lisse
+from atelier.core.engine import D, smooth
 from atelier.core import photos
 
 
@@ -29,7 +29,7 @@ class PanoSweep:
         h, w = a.shape[:2]
         S = H / h * 1.01
         u = t / d
-        u = 0.5 * u + 0.5 * lisse(u)
+        u = 0.5 * u + 0.5 * smooth(u)
         u = u if s.sens > 0 else 1 - u
         return cv2.warpAffine(
             a,

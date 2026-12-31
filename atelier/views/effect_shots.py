@@ -19,11 +19,11 @@ class _Shot:
 class WindowLetters(_Shot):
     """Title in window letters: the landscape shows through the word, then we enter a letter (the next shot can be the same photo, as a straight cut)."""
 
-    def __init__(s, mot, n, sous="", fond=effects.JAUNE, bandes=(effects.BLEU, effects.ROUGE)):
+    def __init__(s, mot, n, sous="", fond=effects.YELLOW, bandes=(effects.BLUE, effects.RED)):
         s.mot, s.n, s.sous, s.fond, s.bandes = mot, n, sous, fond, bandes
 
     def image(s, t, d, W, H, dessous=None):
-        return effects.lettres_fenetres(5.0 * min(1.0, t / max(d - 0.75, 0.1)), W, H, s.mot, s.n, s.sous, s.fond, s.bandes)
+        return effects.window_letters(5.0 * min(1.0, t / max(d - 0.75, 0.1)), W, H, s.mot, s.n, s.sous, s.fond, s.bandes)
 
 
 class FollowSpot(_Shot):
@@ -35,17 +35,17 @@ class FollowSpot(_Shot):
     def image(s, t, d, W, H, dessous=None):
         nb = max(1, len(IDX[s.n]["visages"]) - len(s.sauf))
         r = max(0.7, (d - 2.2) / nb)
-        return s.caption(effects.poursuite(t, W, H, s.n, s.sauf, rythme=r, ouvre=nb * r), t, d)
+        return s.caption(effects.spotlight(t, W, H, s.n, s.sauf, rythme=r, ouvre=nb * r), t, d)
 
 
 class OutOfFrame(_Shot):
     """Portrait: the print arrives, the head and shoulders stick out of it (needs work/masques/<n>.png); fen = the print, fond = its backdrop colour."""
 
-    def __init__(s, n, fen=(0.30, 0.30, 0.98, 0.98), fond=effects.BLEU, dit=None, lieu=None, haut=False):
+    def __init__(s, n, fen=(0.30, 0.30, 0.98, 0.98), fond=effects.BLUE, dit=None, lieu=None, haut=False):
         s.n, s.fen, s.fond, s.dit, s.lieu, s.haut = n, fen, fond, dit, lieu, haut
 
     def image(s, t, d, W, H, dessous=None):
-        return s.caption(engine.zoomer(effects.hors_cadre(t, W, H, s.n, s.fen, s.fond), 1.30 + 0.04 * min(1.0, t / max(d, 0.1))), t, d)
+        return s.caption(engine.zoomed(effects.out_of_frame(t, W, H, s.n, s.fen, s.fond), 1.30 + 0.04 * min(1.0, t / max(d, 0.1))), t, d)
 
 
 class Binoculars(_Shot):
@@ -55,4 +55,4 @@ class Binoculars(_Shot):
         s.n, s.titre, s.lignes = n, titre, lignes
 
     def image(s, t, d, W, H, dessous=None):
-        return effects.jumelles(t, W, H, s.n, s.titre if t > 0.6 else "", s.lignes[: max(0, int((t - 1.2) / 1.1) + 1)] if t > 1.2 else ())
+        return effects.binoculars(t, W, H, s.n, s.titre if t > 0.6 else "", s.lignes[: max(0, int((t - 1.2) / 1.1) + 1)] if t > 1.2 else ())

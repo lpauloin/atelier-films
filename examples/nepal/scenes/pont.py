@@ -51,6 +51,7 @@ nA=int(TA*FPS);nB=int((SAUTS[-1][0]+SAUTS[-1][2]/2)*FPS)               # top of 
 json.dump({"N":N,"x":NX.tolist(),"z":Z.tolist(),"tirages":TI,"images":IM,"larg":LG,"haut":HT,"camera":[[n,*map(float,c)] for n,c in enumerate(cam)],"entree":nA,"sortie":nB,"coinsA":coins(TI[nA][0],nA),"coinsB":coins(TI[nB][4],nB),"soleil":[62,46,4.2]},open("work/scenes/P_pont.json","w"));print(N,nA,nB,"débattement",U.min().round(2),U.max().round(2),np.round(coins(TI[nB][4],nB),2).tolist())
 if __name__=="__main__":
     import sys;sys.path[:0]=["../atelier","../atelier/styles","."]
-    import projet,cv2,couleurs;from annapurna import Vue
+    import cv2, couleurs
+    from atelier import project;from atelier.themes.bare import Vue
     for i in IM:
         a=Vue(i).image(.25,3.,1280,720);f=a.astype(np.float32)/255;g=f.mean(2,keepdims=True);a=(np.clip(g+(f-g)*1.45,0,1)**1.42*255).astype(np.uint8);b=13;cv2.imwrite(f"work/scenes/tx_{i}.jpg",cv2.copyMakeBorder(a,b,b,b,b,cv2.BORDER_CONSTANT,value=(236,241,244)),[1,94])

@@ -18,7 +18,7 @@ def picture(seed=0):
 
 def test_enhanced_is_computed_once_and_kept(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(enhance, "mieux", lambda a, n: calls.append(n) or (255 - a))
+    monkeypatch.setattr(enhance, "improve", lambda a, n: calls.append(n) or (255 - a))
     a, folder = picture(), str(tmp_path / "mieux")
     first = enhance_cache.enhanced(a, "IMG_1", folder)
     assert np.array_equal(first, 255 - a) and calls == ["IMG_1"]
@@ -29,9 +29,9 @@ def test_enhanced_is_computed_once_and_kept(tmp_path, monkeypatch):
 
 
 def test_enhanced_leaves_raw_photos_to_the_gentle_grading(tmp_path, monkeypatch):
-    monkeypatch.setattr(enhance, "mieux", lambda a, n: 1 / 0)
+    monkeypatch.setattr(enhance, "improve", lambda a, n: 1 / 0)
     a, folder = picture(1), str(tmp_path / "mieux")
-    assert np.array_equal(enhance_cache.enhanced(a, "IMG_2", folder, {"IMG_2"}), photos.etalon(a))
+    assert np.array_equal(enhance_cache.enhanced(a, "IMG_2", folder, {"IMG_2"}), photos.soft_grade(a))
     assert not os.path.exists(folder), "nothing is written for a raw photo"
 
 
@@ -39,7 +39,7 @@ def test_temporary_file_is_private_to_the_process(tmp_path, monkeypatch):
     """Two render processes that enhance the same photo at the same time must not share a temporary file."""
     written = []
     real = enhance_cache.cv2.imwrite
-    monkeypatch.setattr(enhance, "mieux", lambda a, n: a)
+    monkeypatch.setattr(enhance, "improve", lambda a, n: a)
     monkeypatch.setattr(enhance_cache.cv2, "imwrite", lambda f, *a: written.append(f) or real(f, *a))
     enhance_cache.enhanced(picture(), "IMG_3", str(tmp_path))
     assert len(written) == 1 and f".{os.getpid()}." in os.path.basename(written[0])

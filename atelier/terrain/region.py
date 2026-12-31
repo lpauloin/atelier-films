@@ -42,19 +42,6 @@ from atelier.maps.projection import UTMFrame, utm, zone_meridian  # noqa: F401  
 VARIABLE = "ATELIER_REGION"
 DEFAULT = "annapurna"
 KEYS = ("origin", "meridian", "frame", "step", "stages", "days", "return_days", "summits", "satellite", "same_frame_as", "metres_per_degree")
-# the same keys in French are accepted too
-FRENCH_KEYS = {
-    "origine": "origin",
-    "meridien": "meridian",
-    "cadre": "frame",
-    "pas": "step",
-    "etapes": "stages",
-    "jours": "days",
-    "retour": "return_days",
-    "sommets": "summits",
-    "repere": "same_frame_as",
-    "metres_par_degre": "metres_per_degree",
-}
 
 # The regions of the Nepal film, exactly as they were hard-coded in the tools. The data already computed
 # (data/annapurna, data/route, data/route2) depends on them to the metre: do not change them.
@@ -316,7 +303,6 @@ def load(name=None):
                 raise SystemExit(f"{f} is not a readable JSON file: {e}") from None
             if not isinstance(d, dict):
                 raise SystemExit(f"{f} must hold a JSON object; possible keys: {', '.join(KEYS)}")
-            d = {FRENCH_KEYS.get(k, k): v for k, v in d.items()}
             if set(d) - set(KEYS):
                 raise SystemExit(f"{f}: unknown keys {sorted(set(d) - set(KEYS))}; possible keys: {', '.join(KEYS)}")
         elif name in _NEPAL:
@@ -354,7 +340,7 @@ def write_check_image(name, image):
     """Write the check image work/t/<name> in the current film folder and say so; do nothing outside a film folder."""
     import cv2
 
-    film = os.path.abspath(os.environ.get("ATELIER_PROJECT") or os.environ.get("PROJET") or os.getcwd())
+    film = os.path.abspath(os.environ.get("ATELIER_PROJECT") or os.getcwd())
     if not os.path.isdir(film + "/work"):
         print(f"no check image: {film} is not a film folder (no work/)")
         return None

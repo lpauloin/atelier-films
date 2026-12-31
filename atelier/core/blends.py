@@ -34,25 +34,16 @@ def overlay(o, fg, al):
     return o
 
 
-fondre = overlay
-
-
 def motion_blur(o, n, vert=False):
     """Blur along one direction over n pixels: horizontal, or vertical when `vert`."""
     n = int(n) | 1
     return o if n < 3 else cv2.blur(o, (1, n) if vert else (n, 1))
 
 
-flou_dir = motion_blur
-
-
 def zoomed(o, z):
     """The frame enlarged z times around its center (edges mirrored)."""
     H, W = o.shape[:2]
     return cv2.warpAffine(o, np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H / 2 * (1 - z)]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
-
-
-zoomer = zoomed
 
 
 def transition(A, B, e, genre):

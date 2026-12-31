@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from atelier.core.photos import coller
+from atelier.core.photos import paste
 
 
 class SettledPrints:
@@ -55,14 +55,14 @@ class SettledPrints:
             sg = W * (0.004 + 0.02 * k)
             p = round(sg * 3)
             om = cv2.GaussianBlur(cv2.copyMakeBorder(m, p, p, p, p, cv2.BORDER_CONSTANT, value=0), (0, 0), sg)
-            coller(
+            paste(
                 o,
                 np.zeros((*om.shape, 3), np.uint8),
                 (om * 0.5).astype(np.uint8),
                 X - p + round(W * (0.004 + 0.015 * k)),
                 Y - p + round(W * (0.006 + 0.03 * k)),
             )
-            coller(o, i, m, X, Y)
+            paste(o, i, m, X, Y)
         if z > 1:
             o = cv2.warpAffine(o, np.float32([[z, 0, (1 - z) * W / 2], [0, z, (1 - z) * H / 2]]), (W, H), flags=cv2.INTER_LINEAR)
         return s.label(o, t0) if s.lieu else o

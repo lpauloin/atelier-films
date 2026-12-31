@@ -1,4 +1,4 @@
-"""The core: rhythm read on demand, shots laid on the beats, frames, transitions, photo tools, former French names."""
+"""The core: rhythm read on demand, shots laid on the beats, frames, transitions, photo tools, the names the core hands on."""
 
 import os
 import subprocess
@@ -123,138 +123,134 @@ def test_written_text():
     assert engine.text_width("ATELIER", "gros", 0.2) > engine.text_width("A", "gros", 0.2) > 0
 
 
-FORMER_NAMES = {
-    engine: {
-        "lisse": "smooth",
-        "sort": "ease_out",
-        "police": "font",
-        "fondre": "overlay",
-        "Noir": "Black",
-        "Ecran": "Split",
-        "Rafale": "Burst",
-        "lettre": "glyph",
-        "ecrire": "write_text",
-        "largeur": "text_width",
-        "etiquette": "label",
-        "poussiere": "dust",
-        "lumiere": "glow",
-        "finir": "finish",
-        "flou_dir": "motion_blur",
-        "zoomer": "zoomed",
-        "Visuel": "Visual",
-        "Travelling": "Dolly",
-        "soleil_de": "find_sun",
-        "eclat": "bloom",
-        "rayons": "rays",
-        "Glisse": "Slide",
-        "pastille": "pin",
-        "CarteRelief": "ReliefMap",
-        "_va": "_ease_in_out",
-        "_couches": "_layers",
-    },
-    montage: {
-        "Chapitre": "Chapter",
-        "etaler": "layout",
-        "plan_image": "shot_frame",
-        "passage": "blend",
-        "image": "frame",
-        "charger": "load",
-        "vues": "views",
-        "preparer": "prepare",
-        "son": "mix_audio",
-        "planche": "contact_sheet",
-        "rendre": "render",
-    },
-    photos: {
-        "etalon": "soft_grade",
-        "sujet": "subject",
-        "centre": "center",
-        "vue": "view",
-        "coller": "paste",
-        "masque": "mask",
-        "detoure": "cutout",
-        "tache": "ink_mask",
-        "cadre": "framing",
-        "_bruit": "_noise",
-        "_tache": "_ink_field",
-    },
-    layers: {
-        "chemin_photo": "photo_path",
-        "charge": "load",
-        "masque": "mask",
-        "mesure_sat": "measure_saturation",
-        "etalonner": "grade",
-        "cadrer": "crop",
-        "lire": "read",
-    },
-    inpaint: {"remplir": "inpaint"},
-    transitions: {
-        "Traverse": "Through",
-        "Voisine": "Neighbor",
-        "preparer": "prepare",
-        "calculer": "compute",
-        "cle": "key",
-        "prof": "depth",
-        "poser": "place_quad",
-    },
-    effects: {
-        "NOIR": "BLACK",
-        "JAUNE": "YELLOW",
-        "ROUGE": "RED",
-        "BLEU": "BLUE",
-        "CIEL": "SKY",
-        "PAPIER": "PAPER",
-        "BLANC": "WHITE",
-        "_P": "_FONTS",
-        "F": "font",
-        "ajuste": "fit_font",
-        "ecrire": "draw_text",
-        "texte_masque": "text_mask",
-        "masque_de": "mask_of",
-        "sujet": "subject",
-        "pose": "place",
-        "cartouche": "caption_box",
-        "case": "panel_border",
-        "bulle": "speech_bubble",
-        "onomatopee": "onomatopoeia",
-        "trame": "halftone",
-        "lettres_fenetres": "window_letters",
-        "hors_cadre": "out_of_frame",
-        "poursuite": "spotlight",
-        "feuillage": "foliage",
-        "jumelles": "binoculars",
-        "aplat": "flat_color",
-        "avis": "wanted_poster",
-        "couchant": "sunset",
-    },
+NAMES = {  # what montages and themes reach for, module by module
+    engine: [
+        "smooth",
+        "ease_out",
+        "font",
+        "overlay",
+        "Black",
+        "Split",
+        "Burst",
+        "glyph",
+        "write_text",
+        "text_width",
+        "label",
+        "dust",
+        "glow",
+        "finish",
+        "motion_blur",
+        "zoomed",
+        "Visual",
+        "Dolly",
+        "find_sun",
+        "bloom",
+        "rays",
+        "Slide",
+        "pin",
+        "ReliefMap",
+        "_ease_in_out",
+        "_layers",
+    ],
+    montage: [
+        "Chapter",
+        "layout",
+        "shot_frame",
+        "blend",
+        "frame",
+        "load",
+        "views",
+        "prepare",
+        "mix_audio",
+        "contact_sheet",
+        "render",
+    ],
+    photos: [
+        "soft_grade",
+        "subject",
+        "center",
+        "view",
+        "paste",
+        "mask",
+        "cutout",
+        "ink_mask",
+        "framing",
+        "_noise",
+        "_ink_field",
+    ],
+    layers: [
+        "photo_path",
+        "load",
+        "mask",
+        "measure_saturation",
+        "grade",
+        "crop",
+        "read",
+    ],
+    inpaint: ["inpaint"],
+    transitions: [
+        "Through",
+        "Neighbor",
+        "prepare",
+        "compute",
+        "key",
+        "depth",
+        "place_quad",
+    ],
+    effects: [
+        "BLACK",
+        "YELLOW",
+        "RED",
+        "BLUE",
+        "SKY",
+        "PAPER",
+        "WHITE",
+        "_FONTS",
+        "font",
+        "fit_font",
+        "draw_text",
+        "text_mask",
+        "mask_of",
+        "subject",
+        "place",
+        "caption_box",
+        "panel_border",
+        "speech_bubble",
+        "onomatopoeia",
+        "halftone",
+        "window_letters",
+        "out_of_frame",
+        "spotlight",
+        "foliage",
+        "binoculars",
+        "flat_color",
+        "wanted_poster",
+        "sunset",
+    ],
 }
-GAGS_FORMER_NAMES = {"Sauts": "Jumps", "Pont": "Bridge", "tirage": "photo_print", "pose": "place_print", "nuees": "mist"}
-PAIRS = [(module, french, english) for module, names in FORMER_NAMES.items() for french, english in names.items()]
+GAGS_NAMES = ["Jumps", "Bridge", "photo_print", "place_print", "mist"]
+PAIRS = [(module, name) for module, names in NAMES.items() for name in names]
 
 
-@pytest.mark.parametrize("module,french,english", PAIRS, ids=[f"{m.__name__.rsplit('.', 1)[1]}.{f}" for m, f, _ in PAIRS])
-def test_former_french_name_is_the_same_object(module, french, english):
-    assert getattr(module, french) is getattr(module, english)
+@pytest.mark.parametrize("module,name", PAIRS, ids=[f"{m.__name__.rsplit('.', 1)[1]}.{n}" for m, n in PAIRS])
+def test_name_is_there(module, name):
+    assert hasattr(module, name)
 
 
-def test_engine_names_reach_the_montage_in_both_languages():
-    """a montage that does `from montage import *` gets the engine too, under the old names and the new ones"""
-    for french, english in FORMER_NAMES[engine].items():
-        if not french.startswith("_"):
-            assert getattr(montage, french) is getattr(engine, english) is getattr(montage, english)
+def test_engine_names_reach_the_montage():
+    """a montage that does `from atelier.core.montage import *` gets the engine too"""
+    for name in NAMES[engine]:
+        if not name.startswith("_"):
+            assert getattr(montage, name) is getattr(engine, name)
     for hook in ("POLICES", "EXTRA", "BANDES", "FINIR", "FPS", "D"):
         assert hasattr(engine, hook)
     for hook in ("MIEUX", "FICH", "IDX", "ROT"):
         assert hasattr(photos, hook)
 
 
-def test_former_french_names_of_the_gags(film, env):
+def test_names_of_the_gags(film, env):
     """in its own process: the gags import a style, and a style sets the engine for the whole process"""
-    code = (
-        "from atelier.core import gags\n"
-        + "".join(f"assert gags.{f} is gags.{e}\n" for f, e in GAGS_FORMER_NAMES.items())
-        + "print(gags.Jumps.nom_cle, gags.Bridge.nom_cle)"
-    )
+    code = "from atelier.core import gags\n" + "".join(f"gags.{name}\n" for name in GAGS_NAMES) + "print(gags.Jumps.nom_cle, gags.Bridge.nom_cle)"
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
     assert r.stdout.split() == ["Sauts", "Pont"]
@@ -278,17 +274,10 @@ def test_renamed_classes_keep_their_former_name_as_key():
     assert transitions.key(engine.Photo("DEMO_0002")) == "Photo--DEMO_0002"
 
 
-@pytest.mark.parametrize(
-    "arguments",
-    [
-        ["--preview", "--sheet", "--mute", "--chapter", "0,2", "--output", "x.mp4", "--montage", "tour_moteur", "--processes", "3"],
-        ["--apercu", "--planche", "--muet", "--chapitre", "0,2", "--sortie", "x.mp4", "--film", "tour_moteur", "--processus", "3"],
-    ],
-    ids=["english", "french"],
-)
-def test_command_line_options_in_both_languages(arguments, monkeypatch):
+def test_command_line_options(monkeypatch):
     calls = []
     monkeypatch.setattr(montage, "render", lambda *a: calls.append(a))
+    arguments = ["--preview", "--sheet", "--mute", "--chapter", "0,2", "--output", "x.mp4", "--montage", "tour_moteur", "--processes", "3"]
     assert montage.main(arguments) == 0
     assert calls == [("tour_moteur", [0, 2], True, "x.mp4", True, 3, True)]
 
@@ -297,16 +286,7 @@ def test_command_line_help_is_in_english(capsys):
     with pytest.raises(SystemExit):
         montage.main(["--help"])
     shown = capsys.readouterr().out
-    assert "--preview" in shown and "--apercu" in shown and "one frame per shot" in shown
-
-
-def test_french_names_still_resolve(run):
-    """The modules of the core and the commands, by their names from before the translation."""
-    from atelier import compat
-
-    french = {"moteur": "engine", "couches": "layers", "remplir": "inpaint", "effets": "effects", "passages": "transitions"}
-    assert {name: compat.full_name(name) for name in french} == {name: f"atelier.core.{english}" for name, english in french.items()}
-    assert run("--montage", "nowhere", "planche").stderr == run("--montage", "nowhere", "sheet").stderr != ""
+    assert "--preview" in shown and "one frame per shot" in shown
 
 
 def test_contact_sheet_from_the_command_line(film, run):
@@ -322,7 +302,5 @@ def test_montage_not_found(run):
 
 def test_without_rhythm_the_message_says_what_to_do(tmp_path, env):
     film = demo.create(str(tmp_path / "no_rhythm"), photos=2, seconds=4)
-    r = subprocess.run(
-        [sys.executable, "-m", "atelier", "--direct", "sheet"], cwd=film, env=dict(env, PROJET=film, ATELIER_PROJECT=film), capture_output=True, text=True
-    )
+    r = subprocess.run([sys.executable, "-m", "atelier", "--direct", "sheet"], cwd=film, env=dict(env, ATELIER_PROJECT=film), capture_output=True, text=True)
     assert r.returncode != 0 and "atelier rhythm" in r.stderr and "Traceback" not in r.stderr

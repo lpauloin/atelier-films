@@ -47,9 +47,6 @@ class Visual:
         return dessous(o, None) if dessous else o
 
 
-Visuel = Visual
-
-
 @functools.lru_cache(3)
 def _visual(n):
     return cv2.imread(f"{settings.D}/visuels/{n}_4k.jpg")

@@ -8,7 +8,7 @@ Put `caffeinate -i` in front of the command so that the Mac does not go to sleep
               the scenario must hold "duree" (seconds); "tranche" is the number of frames per Blender run
               (80 by default, 40 for a heavy scene)
   --frames    a trial: render only these frames, into work/hd/essai_<nom>, and measure the time per frame.
-              Do it BEFORE leaving for the night. (`--images` is the former name of this option.)
+              Do it BEFORE leaving for the night.
 
 Writes visuels/<nom>_4k/0000.jpg … in the film folder (1920 x 1080, 24 samples: enough for a 4K film), and a copy
 of each scenario at 30 frames per second in work/hd/.
@@ -45,9 +45,6 @@ def is_complete(f):
     with open(f, "rb") as h:
         h.seek(-2, 2)
         return h.read() == b"\xff\xd9"
-
-
-bonne = is_complete
 
 
 def render(sequences, frames=None):
@@ -91,7 +88,7 @@ def render(sequences, frames=None):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier night_render", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("list", metavar="LIST.json", help="the sequences to render")
-    p.add_argument("--frames", "--images", metavar="N,N…", help="trial: render only these frames and measure the time")
+    p.add_argument("--frames", metavar="N,N…", help="trial: render only these frames and measure the time")
     a = p.parse_args(argv)
     if not os.path.isfile(a.list):
         raise SystemExit(f"list of sequences not found: {os.path.abspath(a.list)}")

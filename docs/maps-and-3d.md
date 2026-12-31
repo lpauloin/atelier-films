@@ -31,6 +31,7 @@ STAGES = [
     ("Ajaccio", (41.93, 8.74), None, True),  # 4th value: by plane or by boat, drawn dashed
 ]
 
+
 def film():
     labels = [("FRANCE", (45.0, 3.0)), ("MEDITERRANEAN", (42.6, 6.0), "sea")]
     alps = [([(45.9, 6.9), (44.5, 6.6), (44.0, 7.3)], 1.0, 0.8)]  # ridge line, height 0..1, width in degrees
@@ -50,6 +51,7 @@ from atelier.maps.itinerary import RouteMap
 
 STAGES = [("Lyon", (45.76, 4.84)), ("Marseille", (43.30, 5.37)), ("Nice", (43.70, 7.27)), ("Ajaccio", (41.93, 8.74))]
 DAYS = [("MARSEILLE", "the harbour", "May 3", 0, 1), ("NICE", "the bay", "May 4", 1, 2), ("AJACCIO", "the island", "May 5", 2, 3)]
+
 
 def film():
     shots = [
@@ -75,6 +77,7 @@ sea_chart.configure(
     kraken=(66.0, 2.0, 600.0),  # the sea monster: latitude, longitude, width in km; None for none
     title="Along the coast",
 )
+
 
 def film():
     return [Chapter("the route", "DEMO", 0, [P(sea_chart.SeaMap(), 24)])]

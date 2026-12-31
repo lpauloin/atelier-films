@@ -16,7 +16,7 @@ import numpy as np
 from atelier.compose import paste
 from atelier.compose.recent import frozen
 from atelier.core import engine
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 from atelier.framing import window
 from atelier.views.look_hooks import LookHooks
 
@@ -52,7 +52,7 @@ class Snapshot(LookHooks):
         s.n, s.tr, s.fr, s.pas, s.clic, s.ancre, s.z, s.ang = n, tr, fr, pas, clic, ancre, z, ang
 
     def table(s, u, W, H):
-        return engine.zoomer(s.backdrop(s.n, W, H, 0.50, 7), 1.02 + 0.04 * u)
+        return engine.zoomed(s.backdrop(s.n, W, H, 0.50, 7), 1.02 + 0.04 * u)
 
     def whole_print(s, W, H):
         a = s.print_of(s.n, int(H * 0.76))
@@ -67,7 +67,7 @@ class Snapshot(LookHooks):
         u = min(1.0, t / max(d, 0.1))
         if tb < tc and tc > 0:
             return s.finish(s.crop(s.n, W, H, s.z * (1.0 + s.push * max(0.0, tb) / tc), s.ancre, "Refrain"))
-        e = sort((tb - tc) / 0.30, 3)
+        e = ease_out((tb - tc) / 0.30, 3)
         a = s.whole_print(W, H)
         h, w = a.shape[:2]
         o = s.table(u, W, H)
@@ -100,7 +100,7 @@ class SidePrint(LookHooks):
 
     def image(s, t, d, W, H, dessous=None):
         u = min(1.0, t / max(d, 0.1))
-        o = engine.zoomer(s.backdrop(s.n, W, H, 0.62, 6), 1.03 + 0.06 * u)
+        o = engine.zoomed(s.backdrop(s.n, W, H, 0.62, 6), 1.03 + 0.06 * u)
         a = s.print_of(s.n, int(H * s.haut))
         h, w = a.shape[:2]
         sg = 1 if s.cote == "d" else -1
@@ -127,11 +127,11 @@ class AlbumSpread(LookHooks):
         tb = t - 0.25
         u = min(1.0, t / max(d, 0.1))
         n = len(s.ns)
-        o = engine.zoomer(s.backdrop(s.fond, W, H, 0.46, 8), 1.02 + 0.05 * u)
+        o = engine.zoomed(s.backdrop(s.fond, W, H, 0.46, 8), 1.02 + 0.05 * u)
         cols = (n + 1) // 2
         hp = int(min(H * 0.34, W * 0.96 / cols * 0.72))
         for i, x in enumerate(s.ns):
-            e = sort((tb - i * s.pas * s.tous) / 0.6, 3)
+            e = ease_out((tb - i * s.pas * s.tous) / 0.6, 3)
             if e <= 0:
                 continue
             r, c = (0, i) if i < cols else (1, i - cols)
@@ -191,8 +191,8 @@ class BoothStrip(LookHooks):
             else:
                 f = max(0.0, 1 - ti / 0.25)
                 bande[b : b + fh, x0 : x0 + fw] = cv2.addWeighted(a, 1 - f, np.full_like(a, 255), f, 0) if f > 0 else a
-        o = engine.zoomer(s.backdrop(s.fond, W, H, 0.50, 7), 1.02 + 0.05 * u)
-        e = sort(t / 0.35, 3)
+        o = engine.zoomed(s.backdrop(s.fond, W, H, 0.50, 7), 1.02 + 0.05 * u)
+        e = ease_out(t / 0.35, 3)
         M = cv2.getRotationMatrix2D((bw / 2, bh / 2), s.ang, 1 + 0.02 * u)
         M[0, 2] += W / 2 - bw / 2
         M[1, 2] += H * 0.43 - bh / 2 + (1 - e) * H

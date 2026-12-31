@@ -1,8 +1,10 @@
 """scenes.py: the 3D scenes of this film (photos, sets, paths, cameras) for styles/viet_c.py. Durations come from the music beats: (music, beats)."""
-import projet, json, os, math, subprocess
-import viet_c as V, cutout_drawings as d
-from viet_c import D, Tirage
-import carte_claire
+import json, os, math, subprocess
+from atelier import project
+import cutout_drawings as d
+from atelier.themes import popup_paper as V
+from atelier.themes.popup_paper import D, Tirage
+from atelier.maps import light_map
 R = json.load(open(D + "/work/rythme.json")); d.DOSSIER[0] = D + "/visuels/papier"
 TEMPS = dict(couv=("VN2a", 16), carte1=("VN1b", 10), mekong=("VN1b", 10), volets=("VN1b", 10), folio=("VN2a", 13), carte2=("VN3b", 15), cascade=("VN3b", 14), gare=("VN3b", 15), lac=("VN7b", 14), roue=("VN7b", 15), carte3=("VN8b", 9), iles=("VN8b", 9), leporello=("VN8b", 11), ferme=("VN8b", 10))
 ORDRE = list(TEMPS)
@@ -22,7 +24,7 @@ CARTES = dict(
     carte3=dict(c=(10.72, 107.75, .385), route=[("avion", [BMT, (11.9, 107.6), (11.2, 107.0), HCM[2:]]), ("avion", [HCM[2:], (10.0, 107.2), (9.2, 107.1), (8.69, 106.605)])],
                 lieux=[("Buôn Ma Thuột", "les hauts plateaux", *BMT, .62, -.10, .16, .15), (*HCM, -.70, .06, .16, 0), ("Côn Đảo", "l'archipel", 8.69, 106.605, -.66, .02, .18, 1)], deja=[[HCM[2:], (10.95, 107.1), (11.64, 107.745), (11.75, 108.35), (11.94, 108.44), (12.41, 108.18), BMT]], rose=(1.72, .10, .24), decor=[("palmier", 12.3, 104.6, .30), ("ile", 8.95, 109.4, .30), ("sampan", 9.6, 103.2, .24), ("sampan", 10.1, 110.6, .22)]))
 def carte(n, du):
-    C = CARTES[n]; la, lo, k = C["c"]; A = [[(float(a), float(b)) for a, b in q] for q in carte_claire._anneaux(la - 2.2 / k, la + 2.2 / k, lo - 3.4 / k, lo + 3.4 / k)]; lg = [sum(math.dist(a, b) for a, b in zip(P[:-1], P[1:])) ** .6 for g, P in C["route"]]; t, T = 1.0, []; tot = du - 2.0
+    C = CARTES[n]; la, lo, k = C["c"]; A = [[(float(a), float(b)) for a, b in q] for q in light_map._anneaux(la - 2.2 / k, la + 2.2 / k, lo - 3.4 / k, lo + 3.4 / k)]; lg = [sum(math.dist(a, b) for a, b in zip(P[:-1], P[1:])) ** .6 for g, P in C["route"]]; t, T = 1.0, []; tot = du - 2.0
     for l in lg: e = tot * l / sum(lg); T.append((t, t + e * .94)); t += e
     E = [x[:7] + (x[7] if isinstance(x[7], float) else T[x[7]][1] - .12,) for x in C["lieux"]]; page, che = d.carte(A, la, lo, k, C["route"], .062, C["deja"], E, decor=C.get("decor", ()), rose=C.get("rose")); return page, [dict(genre=c["genre"], P=c["P"], t0=a, t1=b) for c, (a, b) in zip(che, T)]
 VUE_CARTE = [[0, -2.35, 3.75], [0, .03, .0], 37]

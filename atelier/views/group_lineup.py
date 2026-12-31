@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.photos import coller
+from atelier.core.photos import paste
 from atelier.views import slow_push
 from atelier.wipes import mosaic_flip
 
@@ -80,7 +80,7 @@ class StudLineUp:
                 return s.ph
             o = mosaic_flip.studs(o, s.ph, e, s.nx)  # the people stay sharp in front of the wave
             for x0, i, m in s.L:
-                coller(o, i, m, x0, 0)
+                paste(o, i, m, x0, 0)
             return o
         for r, i in enumerate(s.o):
             u = (t - s.a - r * s.p) / 0.5
@@ -88,7 +88,7 @@ class StudLineUp:
                 continue
             x0, im, m = s.L[i]
             y = -(1 - u / 0.62) * (1 + u / 0.62) * H * 1.05 if u < 0.62 else -H * 0.035 * math.sin(math.pi * (u - 0.62) / 0.38) if u < 1 else 0
-            coller(o, im, m, x0, round(y))
+            paste(o, im, m, x0, round(y))
         return o
 
     def base(s, W, H):

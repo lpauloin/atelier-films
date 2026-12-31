@@ -1,8 +1,8 @@
 """Le style tropique (clair, plein écran) et ses écrans vifs."""
 
-import projet
-from montage import P, Chapitre
-from tropique import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.bright import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -19,4 +19,4 @@ def film():
         P(HorsCadre(N[5]), 6, "feuilles", 0.8),
         P(Jumelles(N[7], "LE BALLON", ["rouge", "rond"]), 6, "fondu", 0.6),
     ]
-    return [Chapitre("tropique", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("tropique", "DEMO", 0, plans, fin=1.0)]

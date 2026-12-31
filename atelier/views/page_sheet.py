@@ -25,8 +25,8 @@ from typing import Callable
 import cv2
 import numpy as np
 
-from atelier.core.engine import sort
-from atelier.core.photos import centre, coller, detoure, masque, photo, vue
+from atelier.core.engine import ease_out
+from atelier.core.photos import center, paste, cutout, mask, photo, view
 
 
 @dataclass(frozen=True)
@@ -90,13 +90,13 @@ def place_cutout(o, n, h, x, y, mirror=False, shadow=(150, 135, 118), strength=0
 
     Its soft shadow (colour `shadow`, opacity `strength`) is laid first, slightly to the right.
     """
-    a, m, om = detoure(n, int(h))
+    a, m, om = cutout(n, int(h))
     if mirror:
         a, m, om = a[:, ::-1], m[:, ::-1], om[:, ::-1]
     hh, w = a.shape[:2]
     oh, ow = om.shape[:2]
-    coller(o, np.full((oh, ow, 3), shadow, np.uint8), cv2.convertScaleAbs(om, alpha=strength), int(x - ow / 2 + hh * 0.03), int(y - oh / 2 - hh * 0.01))
-    return coller(o, a, m, int(x - w / 2), int(y - hh))
+    paste(o, np.full((oh, ow, 3), shadow, np.uint8), cv2.convertScaleAbs(om, alpha=strength), int(x - ow / 2 + hh * 0.03), int(y - oh / 2 - hh * 0.01))
+    return paste(o, a, m, int(x - w / 2), int(y - hh))
 
 
 class PhotoPage:
@@ -142,7 +142,7 @@ class CutoutPage:
 
     def image(s, t, d, W, H, dessous=None):
         o = s.look.page(W, H, s.g)
-        e = sort(t / s.entry, 3)
+        e = ease_out(t / s.entry, 3)
         u = t / max(d, 0.1)
         sg = 1 if s.cote == "d" else -1
         xc = 0.5 + sg * (s.stand + 0.34 * (1 - e) - s.drift * u)
@@ -172,7 +172,7 @@ class TitlePage:
         o = s.look.page(W, H, s.g)
         o = s.heading(o, t, d - t, W, H)
         if s.animal:
-            e = sort((t - s.entry[0]) / s.entry[1], 3)
+            e = ease_out((t - s.entry[0]) / s.entry[1], 3)
             o = s.look.cutout(o, s.animal, s.h * H, W * (s.slide[0] - s.slide[1] * e - 0.012 * t / max(d, 1)), H * s.ground)
         return o
 
@@ -210,14 +210,14 @@ class Shards:
             rt, rb = (W - mx, W - mx) if i == n - 1 else (X[i + 1] + sl / 2 - gp / 2, X[i + 1] - sl / 2 - gp / 2)
             x0, x1 = int(min(lt, lb)), int(max(rt, rb))
             bw = x1 - x0
-            e = sort((t - s.stagger * i) / 0.65, 4)
+            e = ease_out((t - s.stagger * i) / 0.65, 4)
             if e <= 0:
                 continue
-            cx, cy = s.anc.get(nm) or centre(nm)
-            p = vue(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.03 + 0.05 * u)
-            m = masque(bw, bh, [(lt - x0, 0), (rt - x0, 0), (rb - x0, bh), (lb - x0, bh)])
+            cx, cy = s.anc.get(nm) or center(nm)
+            p = view(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.03 + 0.05 * u)
+            m = mask(bw, bh, [(lt - x0, 0), (rt - x0, 0), (rb - x0, bh), (lb - x0, bh)])
             dy = int((1 - e) * H * (1 if i % 2 else -1))
-            o = coller(o, p, m, x0, int(my) + dy)
+            o = paste(o, p, m, x0, int(my) + dy)
         return o
 
 
@@ -265,7 +265,7 @@ class PlateRow:
             e = (t - s.stagger * i) / s.reveal
             if e <= 0:
                 continue
-            cx, cy = s.anc.get(nm) or centre(nm)
-            p = s.finish(vue(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.02 + 0.05 * u))
+            cx, cy = s.anc.get(nm) or center(nm)
+            p = s.finish(view(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.02 + 0.05 * u))
             o = s.lay(o, p, int(mx + i * (bw + gp)), y0, e, i, H)
         return s.legend(o, t, d) if s.leg else o

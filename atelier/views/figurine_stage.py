@@ -6,7 +6,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.photos import coller
+from atelier.core.photos import paste
 
 
 class FixedSet:
@@ -90,7 +90,7 @@ class HoppingGroups:
         om = cv2.GaussianBlur(cv2.resize(m, (W // 4, H // 4)), (0, 0), W / 260)
         om = cv2.resize(cv2.warpAffine(om, np.float32([[1, 0, W / 700], [0, 1, H / 300]]), (W // 4, H // 4)), (W, H))
         o = (o * (1 - om[..., None] / 255.0 * 0.28)).astype(np.uint8)
-        return coller(o, a, m, 0, 0)
+        return paste(o, a, m, 0, 0)
 
     def image(s, t, d, W, H, dessous=None):
         t = max(0.0, t - 0.25)

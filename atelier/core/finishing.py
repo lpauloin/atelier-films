@@ -70,6 +70,3 @@ def finish(o, t=0.0):
     o[:b] = 0
     o[H - b :] = 0
     return o
-
-
-finir = finish

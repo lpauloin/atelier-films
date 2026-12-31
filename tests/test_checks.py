@@ -28,20 +28,19 @@ import cv2
 import numpy as np
 import pytest
 
-from atelier import compat, demo
+from atelier import demo
 from atelier.checks import _common, compare, inspect, shot_test, flicker, cuts, proof_sheet, proof_film, sequences_check, verify
 
 TOOLS = ["verify", "inspect", "compare", "flicker", "proof_sheet", "proof_film", "cuts", "sequences_check", "shot_test"]
-FRENCH = ["verifier", "controler", "comparer", "lumiere", "relire", "relire_film", "raccords", "series", "essai_plans"]  # their names before the translation
 READ_A_FILM = ["compare", "flicker", "proof_film", "cuts"]
 READ_THE_MONTAGE = ["verify", "inspect", "sequences_check", "proof_sheet", "shot_test"]
 
 TRAPPED_MONTAGES = {
     "faces": '''
 """faces at the edge of the frame, a missing photo and a missing mask, a video too short, a music too short"""
-import projet
-from montage import P, Chapitre
-from saga import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.dark_epic import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -57,13 +56,13 @@ def film():
         P(Plein(N[8] + ".jpg"), 2),
         P(Film(N[0], 0, 1.0), 4),
     ]
-    return [Chapitre("faces", "DEMO", 0, shots, fin=1.0), Chapitre("second", "DEMO", 10, [P(Plein(N[9]), 60), P(Plein(N[2]), 1)])]
+    return [Chapter("faces", "DEMO", 0, shots, fin=1.0), Chapter("second", "DEMO", 10, [P(Plein(N[9]), 60), P(Plein(N[2]), 1)])]
 ''',
     "sequences": '''
 """a 3D sequence shown twice, a transition that is an object"""
-import projet
-from montage import P, Chapitre
-from tropique import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.bright import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -75,34 +74,33 @@ class Wipe:
 
 def film():
     shots = [P(Plein(N[1]), 4), P(Sequence("vol"), 2, "fondu", 0.5), P(Plein(N[2]), 4, Wipe(), 0.8), P(Sequence("vol"), 2)]
-    return [Chapitre("sequences", "DEMO", 0, shots, fin=1.0)]
+    return [Chapter("sequences", "DEMO", 0, shots, fin=1.0)]
 ''',
     "bands": '''
-"""a view of the saga style in a full-screen film: the last style imported sets moteur.BANDES to 0"""
-import projet
-from montage import P, Chapitre
-import saga
-import tropique
+"""a view of the saga style in a full-screen film: the last style imported sets engine.BANDES to 0"""
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes import dark_epic, bright
 
 
 def film():
-    return [Chapitre("bands", "DEMO", 0, [P(saga.Plein("DEMO_0003"), 4), P(tropique.Plein("DEMO_0004"), 4)], fin=1.0)]
+    return [Chapter("bands", "DEMO", 0, [P(dark_epic.Plein("DEMO_0003"), 4), P(bright.Plein("DEMO_0004"), 4)], fin=1.0)]
 ''',
     "kapa_trial": '''
 """the kapa style reports by itself the faces cut off during the movement"""
-import projet
-from montage import P, Chapitre
-from kapa import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.ivory_cartouche import *
 
 
 def film():
-    return [Chapitre("kapa", "DEMO", 0, [P(Vue("DEMO_0003"), 4), P(Vue("DEMO_0004"), 4, "fondu", 0.5), P(Vue("DEMO_0006"), 4)], fin=1.0)]
+    return [Chapter("kapa", "DEMO", 0, [P(Vue("DEMO_0003"), 4), P(Vue("DEMO_0004"), 4, "fondu", 0.5), P(Vue("DEMO_0006"), 4)], fin=1.0)]
 ''',
     "broken": '''
 """a view that fails: the render would stop there"""
-import projet
-from montage import P, Chapitre
-from saga import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.dark_epic import *
 
 
 class Odd:
@@ -111,13 +109,13 @@ class Odd:
 
 
 def film():
-    return [Chapitre("broken", "DEMO", 0, [P(Odd(), 4), P(Plein("DEMO_0003"), 4)], fin=1.0)]
+    return [Chapter("broken", "DEMO", 0, [P(Odd(), 4), P(Plein("DEMO_0003"), 4)], fin=1.0)]
 ''',
     "grey": '''
 """two shots with a missing file (a 3D sequence not rendered yet)"""
-import projet
-from montage import P, Chapitre
-from saga import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.dark_epic import *
 
 
 class Missing:
@@ -126,16 +124,16 @@ class Missing:
 
 
 def film():
-    return [Chapitre("grey", "DEMO", 0, [P(Missing(), 4), P(Missing(), 4), P(Plein("DEMO_0003"), 4)], fin=1.0)]
+    return [Chapter("grey", "DEMO", 0, [P(Missing(), 4), P(Missing(), 4), P(Plein("DEMO_0003"), 4)], fin=1.0)]
 ''',
     "one_shot": """
-import projet
-from montage import P, Chapitre
-from saga import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.dark_epic import *
 
 
 def film():
-    return [Chapitre("alone", "DEMO", 0, [P(Plein("DEMO_0003"), 8)], fin=1.0)]
+    return [Chapter("alone", "DEMO", 0, [P(Plein("DEMO_0003"), 8)], fin=1.0)]
 """,
 }
 FACES = {  # boxes (x, y, width, height) added to the index of the trapped film
@@ -151,9 +149,7 @@ FACES = {  # boxes (x, y, width, height) added to the index of the trapped film
 def trapped(tmp_path_factory, env):
     """A second demo film, full of faults to find."""
     folder = demo.create(str(tmp_path_factory.mktemp("checks") / "trapped"))
-    subprocess.run(
-        [sys.executable, "-m", "atelier.audio.rhythm"], cwd=folder, env=dict(env, PROJET=folder, ATELIER_PROJECT=folder), check=True, capture_output=True
-    )
+    subprocess.run([sys.executable, "-m", "atelier.audio.rhythm"], cwd=folder, env=dict(env, ATELIER_PROJECT=folder), check=True, capture_output=True)
     records = [json.loads(line) for line in open(folder + "/work/index.jsonl")]
     for record in records:
         record["visages"] = FACES.get(record["f"][:-4], [])
@@ -211,7 +207,7 @@ def shot(t0, t1, view=None, tr="coupe", dt=0.5):
 
 def test_nothing_runs_at_import(tmp_path, env):
     """In an empty folder, without a film: importing the tools reads nothing, writes nothing, prints nothing."""
-    without_film = {k: v for k, v in env.items() if k not in ("PROJET", "ATELIER_PROJECT")}
+    without_film = {k: v for k, v in env.items() if k not in ("ATELIER_PROJECT",)}
     code = "import " + ", ".join(f"atelier.checks.{name}" for name in [*TOOLS, "_common"])
     r = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=without_film, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
@@ -237,12 +233,6 @@ def test_unknown_option(name, capsys):
     with pytest.raises(SystemExit) as stop:
         importlib.import_module(f"atelier.checks.{name}").main(["--whatever"])
     assert stop.value.code == 2 and f"atelier {name}" in capsys.readouterr().err
-
-
-def test_french_names_still_resolve(run):
-    """The names from before the translation still lead to the same tools, as modules and as commands."""
-    assert [compat.full_name(name) for name in FRENCH] == [f"atelier.checks.{name}" for name in TOOLS]
-    assert run("--montage", "tour_saga", "verifier").stdout == run("--montage", "tour_saga", "verify").stdout != ""
 
 
 # ---------------------------------------------------------------- verify

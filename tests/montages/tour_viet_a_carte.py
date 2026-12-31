@@ -1,14 +1,14 @@
 """The viet_a style, its embroidered map: the land is filled with stitches inside the real coastline (donnees/cotes, as
 tour_cartes), the red thread is sewn from stop to stop. The silk and the sheet of motifs are drawn stand-ins."""
 
-import projet
+from atelier import project
 import _assets
 
 _assets.image("visuels/soie.png", 1344, 756, 12)  # the silk of the map
 _assets.planche("visuels/motifs.png")  # nine motifs on white, three per row
 
-from montage import P, Chapitre
-from viet_a import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.lacquer_silk import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -36,4 +36,4 @@ def film():
         P(CarteSoie(SUD, 3, 6, titres=[("Tây Nguyên", "les plateaux")] * 3), 6, "fondu", 0.6),
         P(Vue(N[1]), 4, "fondu", 0.6),
     ]
-    return [Chapitre("viet_a carte", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("viet_a carte", "DEMO", 0, plans, fin=1.0)]

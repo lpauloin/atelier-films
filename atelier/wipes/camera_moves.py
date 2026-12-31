@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from atelier.core import engine
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 
 
 def whip(A, B, e, vertical=False, sign=1):
@@ -17,7 +17,7 @@ def whip(A, B, e, vertical=False, sign=1):
     v = math.sin(math.pi * e)
     n = H if vertical else W
     k = int(round(x * n))
-    A, B = engine.flou_dir(A, v * n * 0.05, vertical), engine.flou_dir(B, v * n * 0.05, vertical)
+    A, B = engine.motion_blur(A, v * n * 0.05, vertical), engine.motion_blur(B, v * n * 0.05, vertical)
     o = np.empty_like(A)
     if vertical:
         if sign > 0:
@@ -34,16 +34,16 @@ def whip(A, B, e, vertical=False, sign=1):
 
 def zoom_through(A, B, e):
     """The camera goes through A, which dissolves into B arriving from slightly too close."""
-    x = lisse(e)
+    x = smooth(e)
     return cv2.addWeighted(
-        engine.zoomer(A, 1 + 0.55 * x**1.6), 1 - lisse((e - 0.25) / 0.5), engine.zoomer(B, 1.18 - 0.18 * sort(e, 3)), lisse((e - 0.25) / 0.5), 0
+        engine.zoomed(A, 1 + 0.55 * x**1.6), 1 - smooth((e - 0.25) / 0.5), engine.zoomed(B, 1.18 - 0.18 * ease_out(e, 3)), smooth((e - 0.25) / 0.5), 0
     )
 
 
 def sun_glare(A, B, e, colour=(90, 175, 255)):
     """A dissolve under a warm, soft glare that crosses the frame."""
-    o = cv2.addWeighted(A, 1 - lisse(e), B, lisse(e), 0)
-    return engine.lumiere(o, 0.15 + 0.7 * e, 0.25, 0.75 * math.sin(math.pi * e), colour, 1.0)
+    o = cv2.addWeighted(A, 1 - smooth(e), B, smooth(e), 0)
+    return engine.glow(o, 0.15 + 0.7 * e, 0.25, 0.75 * math.sin(math.pi * e), colour, 1.0)
 
 
 def spin(A, B, e, turn=150, push=1.6):
@@ -52,7 +52,7 @@ def spin(A, B, e, turn=150, push=1.6):
     turn = degrees turned by each image at the cut (half of it, eased); push = extra zoom at the cut.
     """
     H, W = A.shape[:2]
-    x = lisse(e)
+    x = smooth(e)
     if e < 0.5:
         M = cv2.getRotationMatrix2D((W / 2, H / 2), -turn * (x * 2) ** 2 * 0.5, 1 + push * x * 2 * x * 2)
         o = cv2.warpAffine(A, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)

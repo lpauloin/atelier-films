@@ -21,8 +21,8 @@ import cv2, numpy as np, functools, math, os, subprocess
 from atelier.core import engine
 from atelier.text import captions
 from atelier.core import effects
-from atelier.core.engine import lisse, sort, ecrire, largeur, D
-from atelier.core.photos import photo, vue, coller, cadre, IDX, FICH
+from atelier.core.engine import smooth, ease_out, write_text, text_width, D
+from atelier.core.photos import photo, view, framing, IDX, FICH
 from atelier.grading import looks
 from atelier.compose import paste
 from atelier.framing import window
@@ -30,8 +30,6 @@ from atelier.views import effect_shots, filmstrip, pano_view, prints, split_scre
 from atelier.views import clip_view, full_frame, sequence
 
 # names from before the translation, for montages that star-import this module
-moteur = engine
-effets = effects
 
 engine.BANDES = 0
 FEUILLE = None
@@ -132,7 +130,7 @@ class Film(clip_view.StabilisedClip):
         s.n, s.debut, s.duree, s.vitesse, s.dit, s.lieu, s.haut, s.cy = n, debut, duree, vitesse, dit, lieu, haut, cy
 
     def image(s, t, d, W, H, dessous=None):
-        return _txt(s, vif(vue(s.raw(t), W, H, 0.5, s.cy, 1.0)), t, d)
+        return _txt(s, vif(view(s.raw(t), W, H, 0.5, s.cy, 1.0)), t, d)
 
 
 # ---------- transitions
@@ -178,7 +176,7 @@ class Vrac(_Look, prints.ThrownPrints):
 
 
 # ---------- lively transitions
-_C3 = (effects.JAUNE, effects.BLEU, effects.ROUGE)
+_C3 = (effects.YELLOW, effects.BLUE, effects.RED)
 
 
 def iris(A, B, e):
@@ -222,7 +220,7 @@ flash = accents.white_flash
 
 
 def zoomer_(o, z):
-    return engine.zoomer(o, z)
+    return engine.zoomed(o, z)
 
 
 engine.EXTRA.update(flash=flash)

@@ -121,9 +121,6 @@ def improve(a, n=None):
     return cv2.addWeighted(o, 1.10, cv2.GaussianBlur(o, (0, 0), 1.4), -0.10, 0)
 
 
-mieux = improve  # old name, used by styles
-
-
 def _grain(o):
     """Return the noise of the image: median of the fine detail in the luminance; above 0.011 deconvolution would bring out the grain on skin."""
     y = cv2.cvtColor(cv2.resize(o, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_NEAREST), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
@@ -203,8 +200,8 @@ def check_sheet(names):
         photos.photo.cache_clear()
         a = photos.photo(n, 1400)
         b = improve(a, n)
-        cx, cy, _ = photos.cadre(n, 640 / 480)
-        R.append(np.hstack([photos.vue(a, 640, 480, cx, cy), photos.vue(b, 640, 480, cx, cy)]))
+        cx, cy, _ = photos.framing(n, 640 / 480)
+        R.append(np.hstack([photos.view(a, 640, 480, cx, cy), photos.view(b, 640, 480, cx, cy)]))
     C = 2
     R += [np.zeros_like(R[0])] * (-len(R) % C)
     output = project.D + "/work/ameliore_controle.jpg"

@@ -17,7 +17,6 @@ import numpy as np
 
 from atelier.terrain.flight import Flight, _figee, _scene, eye
 
-Trajet, oeil = Flight, eye  # former names
 MATCHING_POINTS = 80  # below this, the alignment of the photo on the 3D view is not reliable
 
 
@@ -63,9 +62,6 @@ def sheet(q, p, phi, c, W, H):
     return np.float32(U), np.float32(V), ok & (t > 0) & (n_ < 0) & (np.abs(ang) < 1.5)
 
 
-feuille = sheet
-
-
 def lay(o, I, U, V, ok, larg, al, bord):
     """Return the image o with the photo I laid at the coordinates (U, V): light border, resolution matched to the distance.
 
@@ -89,9 +85,6 @@ def lay(o, I, U, V, ok, larg, al, bord):
     f = f * i_[..., None] + np.float32((214, 226, 234)) * (1 - i_[..., None])
     a = np.clip((ei + b * bord) / ec + 0.5 + (1 - bord), 0, 1) * ok * al
     return np.clip(o * (1 - a[..., None]) + f * a[..., None], 0, 255).astype(np.uint8)
-
-
-poser = lay
 
 
 class Scroll(Flight):
@@ -140,9 +133,6 @@ class Scroll(Flight):
                 B = s.ap.vue.image(0.25, s.ap.t1 - s.ap.t0 + 0.5, W, H)
                 o = cv2.addWeighted(B, a, o, 1 - a, 0)
         return o
-
-
-Rouleau = Scroll
 
 
 class Align:
@@ -196,6 +186,3 @@ class Align:
         wb = w * (0.001 + mb)
         wa += (1 - mb) * ma * (w < 1) * 0
         return np.clip((a * wa[..., None] + b * wb[..., None]) / (wa + wb)[..., None], 0, 255).astype(np.uint8)
-
-
-Cale = Align

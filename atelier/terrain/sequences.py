@@ -87,15 +87,9 @@ def build(nom, ims, ips=15, L=1920, H=1080, folder=None):
     return d
 
 
-fabriquer = build
-
-
 def read_frames(dos, a=0, b=10**9):
     """Return the rendered frames iNNNN.jpg of the folder `dos` with a <= NNNN < b, in order."""
     return [cv2.imread(f) for f in sorted(glob.glob(dos + "/i*.jpg")) if a <= int(f[-8:-4]) < b]
-
-
-lire = read_frames
 
 
 def main(argv=None):

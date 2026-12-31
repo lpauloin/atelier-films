@@ -35,8 +35,6 @@ from atelier import paths
 from atelier.terrain import region
 from atelier.terrain.flight import eye, ground
 
-sol = ground  # former name, still imported from here by some scripts
-oeil = eye
 
 TRAIL_STEP = 0.04  # km between two points of the trail
 ROAD_STEP = 0.1  # km between two points of a road
@@ -53,7 +51,6 @@ DISPLAYED_NAMES = {"Annapurna Base Camp": "CAMP DE BASE"}  # text drawn in the f
 
 GOLD = (70, 185, 255)  # the walked trail (blue, green, red)
 LIGHT_GOLD = (150, 228, 255)  # its core, lighter
-OR, CLAIR = GOLD, LIGHT_GOLD
 
 
 def __getattr__(name):
@@ -156,9 +153,6 @@ def road_ground(x, y, reg="route"):
     return float(cv2.remap(h, np.float32([[(x - x0) / p]]), np.float32([[(y1 - y) / p]]), 1)[0, 0])
 
 
-solr = road_ground
-
-
 def _h(reg=None):
     """Return (altitudes in km, step, x of the west edge, y of the north edge): the elevation of the road `reg`, or of the massif (one sample out of two)."""
     if not is_road(reg):
@@ -185,9 +179,6 @@ def project(q, P, W, H):
     z = d @ f
     zz = np.maximum(z, 1e-3)
     return np.stack([W / 2 + W * k * (d @ r) / zz, H / 2 - W * k * (d @ u) / zz], 1), z
-
-
-projeter = project
 
 
 def draw(o, q, s, etapes=(), retour=False, al=1.0, devant=1.0, aller=False, trou=None, evite=None):
@@ -305,9 +296,6 @@ def draw(o, q, s, etapes=(), retour=False, al=1.0, devant=1.0, aller=False, trou
     return o
 
 
-dessiner = draw
-
-
 def follow(a, b, sa, sb, N, retour=False, haut=1.35, loin=2.6, vise=1.3, cote=0.5, lisse_=1.1, f=26.0, i0=0.20, i1=0.80):
     """Return dense camera keys (one every 3 frames): the camera leaves photo a, follows the trail over the walker's shoulder, and enters photo b.
 
@@ -353,16 +341,10 @@ def follow(a, b, sa, sb, N, retour=False, haut=1.35, loin=2.6, vise=1.3, cote=0.
     return K
 
 
-suivre = follow
-
-
 def walker_position(x, sa, sb):
     """Return where the walker is (km) at fraction x of the flight: still at the start and at the end, easing in and out."""
     u = min(1.0, max(0.0, (x - 0.10) / 0.78))
     return sa + (sb - sa) * (u * u * (3 - 2 * u))
-
-
-marche = walker_position
 
 
 def shaded_preview(q, W=480, H=270, reg=None):
@@ -387,6 +369,3 @@ def shaded_preview(q, W=480, H=270, reg=None):
     s = np.clip(0.62 + (dx * 0.8 + dy * 0.5) / p * 0.5, 0.1, 1)
     c = np.where((a > 4.8)[..., None], (240, 235, 230), np.where((a > 3.2)[..., None], (70, 90, 130), (60, 105, 70))) * s[..., None]
     return np.where((vu & (t < 45))[..., None], c, (225, 190, 150)).astype(np.uint8)
-
-
-ombrage = shaded_preview

@@ -67,6 +67,6 @@ class SwayingParade:
                     H * 0.012,
                 )
                 o = (o * (1 - 0.40 * sh[..., None].astype(np.float32) / 255)).astype(np.uint8)
-                photos.coller(o, cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR), al, 0, 0)
+                photos.paste(o, cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_LINEAR), al, 0, 0)
             x += w + gap
         return s.plate(o, t, d, W, H, hk)

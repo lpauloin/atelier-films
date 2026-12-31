@@ -1,12 +1,12 @@
 """bus.py: the two bus flights -> work/scenes/V_bus1.json, V_bus2.json"""
 import sys;sys.path[:0]=["../atelier","../atelier/styles"];import json,copy,math,numpy as np
-from chemin import trace,solr as _solr,_h;REG="route";solr=lambda x,y:_solr(x,y,REG);from trajet import dirv,F0;import trajets
+from atelier.terrain.trail import trace, road_ground as _solr, _h;REG="route";solr=lambda x,y:_solr(x,y,REG);from atelier.terrain.flight import heading, F0;import trajets
 P,S,L=trace("route");T=.26;import os;LIS=float(os.environ.get("LIS",12));CAP=float(os.environ.get("CAP",4));CAM=float(os.environ.get("CAM",5));VI=float(os.environ.get("VI",.45))                                             # length of the bus in km
 g=np.exp(-.5*(np.arange(-60,61)/LIS)**2);g/=g.sum();G=np.stack([np.convolve(np.pad(P[:,i],60,mode="edge"),g,"valid") for i in range(3)],1)   # smoothed driving line
 at=lambda A,s:np.array([np.interp(s,S,A[:,i]) for i in range(3)]);e=lambda x:(lambda u:u*u*u*(u*(6*u-15)+10))(min(1.,max(0.,x)))
 def photo(s,az,dz,l,titre=None,alt=None,dec=0.,ou=None):
-    q=at(G,s) if ou is None else np.array([*ou,0.]);v=dirv(az);q=q+np.array([-v[1],v[0],0])*dec;d_=P[:,:2]-q[:2];i_=int(np.hypot(*d_.T).argmin());e_=float(np.hypot(*d_[i_]));u_=-d_[i_]/(e_+1e-6);q=q+np.r_[u_,0]*max(0,.38-e_);z=solr(q[0],q[1]);return dict(c=[float(q[0]),float(q[1]),round(z+dz,3)],az=az,l=l,titre=titre,alt=alt,pied=[float(q[0]),float(q[1]),z])
-def plein(p):return np.array(p["c"])+dirv(p["az"])*p["l"]*26/36
+    q=at(G,s) if ou is None else np.array([*ou,0.]);v=heading(az);q=q+np.array([-v[1],v[0],0])*dec;d_=P[:,:2]-q[:2];i_=int(np.hypot(*d_.T).argmin());e_=float(np.hypot(*d_[i_]));u_=-d_[i_]/(e_+1e-6);q=q+np.r_[u_,0]*max(0,.38-e_);z=solr(q[0],q[1]);return dict(c=[float(q[0]),float(q[1]),round(z+dz,3)],az=az,l=l,titre=titre,alt=alt,pied=[float(q[0]),float(q[1]),z])
+def plein(p):return np.array(p["c"])+heading(p["az"])*p["l"]*26/36
 def pour(r):
     global P,S,L,G,REG
     REG=r
@@ -21,8 +21,8 @@ def vol(nom,sa,sb,N,A,B,etapes,debut=None,loin=2.1,haut=.95,arret=.86,suite=None
         pos.append([float(b[0]),float(b[1]),float(z+.007+.007*cah*abs(math.sin(n*.75))),cap,.045*cah*math.sin(n*.75+.6),.05*cah*math.sin(n*.41),float(s/(T*.062))])
         l=np.array([t[1],-t[0]]);cote=.7*math.sin(x*math.pi*1.4+.4);p=np.r_[w[:2]-t*loin+l*cote,w[2]+haut];p[2]=max(p[2],max(solr(*(p[:2]+(w[:2]-p[:2])*u)) for u in(0,.12,.25,.4))+.50);c=np.r_[w[:2]+t*1.7,w[2]+.15]*(1-VI)+np.r_[b[:2],z+.05]*VI;f=F0
         if debut is not None:y=1-e((x-.03)/.27);p=p*(1-y)+np.array(debut[0])*y;c=c*(1-y)+np.array(debut[1])*y
-        if A:y=1-e(x/.36);q0=plein(A)+dirv(A["az"])*3.0*A["l"]*e(x/.20)+np.array([0,0,.5])*e(x/.2);p=p*(1-y)+q0*y;c=c*(1-y)+np.array(A["c"])*y
-        if B:y=e((x-.68)/.26);q0=plein(B)+dirv(B["az"])*3.2*B["l"]*(1-e((x-.80)/.20))+np.array([0,0,.4])*(1-e((x-.8)/.2));p=p*(1-y)+q0*y;c=c*(1-y)+np.array(B["c"])*y
+        if A:y=1-e(x/.36);q0=plein(A)+heading(A["az"])*3.0*A["l"]*e(x/.20)+np.array([0,0,.5])*e(x/.2);p=p*(1-y)+q0*y;c=c*(1-y)+np.array(A["c"])*y
+        if B:y=e((x-.68)/.26);q0=plein(B)+heading(B["az"])*3.2*B["l"]*(1-e((x-.80)/.20))+np.array([0,0,.4])*(1-e((x-.8)/.2));p=p*(1-y)+q0*y;c=c*(1-y)+np.array(B["c"])*y
         if survol:p[2]+=survol*math.exp(-((x-.15)/.055)**2)
         K.append([n,*map(float,p),*map(float,c),f])
     r=np.array(K);q=r.copy();gg=np.exp(-.5*(np.arange(-24,25)/cam_)**2);gg/=gg.sum()

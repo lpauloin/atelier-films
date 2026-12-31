@@ -7,8 +7,8 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core import photos
-from atelier.core.engine import lisse
-from atelier.core.photos import coller
+from atelier.core.engine import smooth
+from atelier.core.photos import paste
 from atelier.views import staging
 
 
@@ -75,14 +75,14 @@ class CinemaHall(staging.Staging):
             e[:] = cv2.resize(im, (e.shape[1], e.shape[0]), interpolation=cv2.INTER_AREA)
             ri = photos.photo(s.n, L)[int(s.r[1] * h) : int(s.r[3] * h), int(s.r[0] * w) : int(s.r[2] * w)]
             fond = np.zeros((ry1 - ry0, rx1 - rx0, 3), np.uint8)
-            coller(o, fond, np.full(fond.shape[:2], 255, np.uint8), rx0, ry0)
-            coller(o, e, np.full(e.shape[:2], 255, np.uint8), xa, ya)
+            paste(o, fond, np.full(fond.shape[:2], 255, np.uint8), rx0, ry0)
+            paste(o, e, np.full(e.shape[:2], 255, np.uint8), xa, ya)
             lg = max(1, int((rx1 - rx0) / 2 * (1 - 0.93 * ouv)))
             if ouv < 0.999 or av < 0.98:
                 for g in (0, 1):
                     m = ri[:, : ri.shape[1] // 2] if g == 0 else ri[:, ri.shape[1] // 2 :]
                     m = np.clip(cv2.resize(m, (lg, ry1 - ry0), interpolation=cv2.INTER_AREA) * (dim + lum * 0.35), 0, 255).astype(np.uint8)
-                    coller(o, m, np.full(m.shape[:2], 255, np.uint8), rx0 if g == 0 else rx1 - lg, ry0)
+                    paste(o, m, np.full(m.shape[:2], 255, np.uint8), rx0 if g == 0 else rx1 - lg, ry0)
         if im is not None and av < 0.9 and nuit > 0.1:  # the beam of the projector, with its dust
             y_, x_ = H // 2, W // 2
             m = np.zeros((y_, x_), np.float32)
@@ -124,8 +124,8 @@ class WallProjection(staging.Staging):
         y = int((y0 + y1) / 2 * H - h / 2)
         x = int(x0 * W)
         im = s.c.image(t, d, W, H)
-        e = lisse(b / 1.5)
-        av = lisse((b - s.av[0]) / (s.av[1] - s.av[0]))
+        e = smooth(b / 1.5)
+        av = smooth((b - s.av[0]) / (s.av[1] - s.av[0]))
         p = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32)
         mu = A[y : y + h, x : x + w]
         g = mu.mean(2, keepdims=True)
@@ -142,10 +142,10 @@ class WallProjection(staging.Staging):
             M = np.float32([[k, 0, W / 2 - cx * k], [0, k, H / 2 - cy * k]])
             o = cv2.warpAffine(o, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             c = np.float32([[k * w / W, 0, x * k + M[0, 2]], [0, k * h / H, y * k + M[1, 2]]])
-            o = coller(
+            o = paste(
                 o,
                 cv2.warpAffine(im, c, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE),
-                cv2.convertScaleAbs(cv2.warpAffine(np.full((H, W), 255, np.uint8), c, (W, H)), alpha=lisse(av * 1.5 - 0.4)),
+                cv2.convertScaleAbs(cv2.warpAffine(np.full((H, W), 255, np.uint8), c, (W, H)), alpha=smooth(av * 1.5 - 0.4)),
                 0,
                 0,
             )

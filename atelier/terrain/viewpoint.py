@@ -84,9 +84,6 @@ def fit(f, p, ech, n=40):
     return c, p
 
 
-ajuster = fit
-
-
 def altitude(x, y):
     """Return the terrain altitude in km at the points (x, y) in km (numbers or arrays), interpolated; 0 outside the elevation model."""
     h, P, X0, Y1 = region.load().elevation_km()
@@ -108,9 +105,6 @@ def ridge(x, y, z, az):
     return np.arctan(t.max(1)), RANGES[t.argmax(1)]
 
 
-crete = ridge
-
-
 def skyline(im, threshold=None):
     """Return, for each column of the image, the first row that is no longer sky; `threshold`: see THRESHOLD."""
     threshold = THRESHOLD if threshold is None else threshold
@@ -127,9 +121,6 @@ def skyline(im, threshold=None):
             ref = ref * 0.9 + l[i] * 0.1  # the sky changes slowly from top to bottom: the reference follows it
         y[c] = i
     return cv2.medianBlur(y.astype(np.float32)[None], 5)[0]
-
-
-ciel = skyline
 
 
 def focal_length(path):

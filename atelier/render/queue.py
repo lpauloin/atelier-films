@@ -210,9 +210,5 @@ def main(argv=None):
     sys.exit(STOPPED_BY_WATCHDOG if stopped else code if code >= 0 else 128 - code)
 
 
-# French names from before the translation
-PLACES, REGISTRE, JOURNAL, SEUIL, CODE_COUPE = SLOTS, REGISTRY, LOG, THRESHOLD, STOPPED_BY_WATCHDOG
-file_de, film_de, vivant, registre, a_qui_le_tour, sonde, mesure = queue_of, film_of, alive, registry, whose_turn, probe, measure
-
 if __name__ == "__main__":
     main()

@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 from atelier.compose import easing
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 
 
 def shutters(A, B, e, n=7):
@@ -15,7 +15,7 @@ def shutters(A, B, e, n=7):
     H, W = A.shape[:2]
     o = A.copy()
     for i in range(n):
-        k = int(H * sort((e * 1.55 - i * 0.55 / (n - 1)), 3))
+        k = int(H * ease_out((e * 1.55 - i * 0.55 / (n - 1)), 3))
         x0, x1 = W * i // n, W * (i + 1) // n
         if k <= 0:
             continue
@@ -42,7 +42,7 @@ def slat_blind(A, B, e, n=20, wood=(120, 186, 222), back=(30, 48, 66), cords=(70
     wood = colour (BGR) of a slat seen edge-on, back = what shows between the slats, cords = the four strings.
     """
     H, W = A.shape[:2]
-    vie = lisse(min(e, 1 - e) / 0.16)
+    vie = smooth(min(e, 1 - e) / 0.16)
     Y = np.linspace(0, H, n + 1).round().astype(int)
     o = np.zeros_like(A)
     o[:] = back

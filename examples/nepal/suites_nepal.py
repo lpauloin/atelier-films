@@ -1,6 +1,6 @@
 """prepares all the 3D image sequences of the film; suites_nepal.py [name…]"""
 import sys;sys.path.insert(0,"../atelier")
-import cv2,glob,numpy as np;from suites import fabriquer,lire
+import cv2,glob,numpy as np;from atelier.terrain.sequences import build, read_frames
 N=set(sys.argv[1:]);v=lambda n:not N or n in N
 LEVE=np.clip(((np.arange(256)/255.)**.97)*255,0,255).astype(np.uint8);leve=lambda I:[cv2.LUT(a,LEVE) for a in I]   # valleys slightly brighter: the trail and the relief are readable
 def dore(V):                                                           # the title in 3D gold (standing_title.py), laid down with its shadow; the bottom of the letters rises out of the mist; it dissolves when the camera reaches it
@@ -16,67 +16,68 @@ def dore(V):                                                           # the tit
         c=M[...,:3];g=cv2.GaussianBlur(np.maximum(c-190,0)*A[...,None],(0,0),w/110)*(1-u);o[k]=np.clip(a*(1-T)+c*T+g*.55,0,255).astype(np.uint8)      # soft glow around the highlights
     return o
 def ouverture():                                                       # the scale model (0-420) becomes the real mountain: same camera, uneven front coming down from the summit
-    M=leve(lire("work/3d/O_maquette"));V=dore(leve(lire("work/3d/W_nu",0,206)+lire("work/3d/W_ville",206,454)));J,a,b=150,154,196;h,w=M[0].shape[:2]   # frame 300 of the scale model = frame 0 of the flight
+    M=leve(read_frames("work/3d/O_maquette"));V=dore(leve(read_frames("work/3d/W_nu",0,206)+read_frames("work/3d/W_ville",206,454)));J,a,b=150,154,196;h,w=M[0].shape[:2]   # frame 300 of the scale model = frame 0 of the flight
     r=np.random.default_rng(3);g=sum(cv2.resize(r.random((k*9//16+2,k)).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)/k**.6 for k in (6,14,40,120));g=(g-g.min())/(g.max()-g.min());f=np.linspace(0,1,h,dtype=np.float32)[:,None]*.75+g*.25;o=M[:a]
     for i in range(a,b):
         u=(i-a+1)/(b-a+1)*1.4-.2;m=np.clip((u-f)/.34+.5,0,1);m=(m*m*(3-2*m))[...,None];x=M[min(i,len(M)-1)]*(1-m)+V[i-J]*m;o.append(np.clip(x,0,255).astype(np.uint8))
     return o+V[b-J:]
-if "ouverture" in N:fabriquer("ouverture",ouverture())
-if v("paroi"):fabriquer("paroi",lire("work/essais/f_envol2")[54:156])
+if "ouverture" in N:build("ouverture",ouverture())
+if v("paroi"):build("paroi",read_frames("work/essais/f_envol2")[54:156])
 def attendre(f):                                                       # a scene that is still rendering
     import os,time
     while not os.path.exists(f):time.sleep(5)
     time.sleep(3)
 if "sud" in N:                                                           # the relief blends into the real photo, at the same framing (camera settled from frame 215 on)
-    attendre("work/3d/A_sud2/i0240.jpg");A=lire("work/3d/A_sud",0,150)+lire("work/3d/A_sud2",150,242);Q=lire("work/3d/A_sud");o=[]
+    attendre("work/3d/A_sud2/i0240.jpg");A=read_frames("work/3d/A_sud",0,150)+read_frames("work/3d/A_sud2",150,242);Q=read_frames("work/3d/A_sud");o=[]
     for i,a in enumerate(A):
         u=np.clip((i*2-207)/22,0,1);u=u*u*(3-2*u);x=a if u==0 else cv2.addWeighted(a,1-u,Q[i],u,0);h,w=x.shape[:2];z=1.075;o.append(cv2.warpAffine(x,np.float32([[z,0,-.022*w],[0,z,-.03*h]]),(w,h),flags=cv2.INTER_CUBIC))
-    fabriquer("sud",o)
+    build("sud",o)
 if "gorge" in N:attendre("work/3d/A_gorge2/i0250.jpg")
 for n,d,k in (("gorge","work/3d/A_gorge2",15),("fin","work/3d/A_fin",15),("tours","work/3d/F_tours",15),("arrivee","work/essais/f_tem3:0:280",15),("moulin1","work/3d/C_moulin1",13),("ville","work/3d/C_ville",13),("moulin2","work/3d/C_moulin2",13),("montee","work/3d/C_montee",13),("drapeaux","work/3d/C_drapeaux",13),("porte","work/essais/f_tem3:410:720",13)):
     if v(n):
-        q=d.split(":");I=lire(q[0],*[int(x) for x in q[1:]])
+        q=d.split(":");I=read_frames(q[0],*[int(x) for x in q[1:]])
         if n in("tours","moulin2"):                                    # highlights held back: sky and snow keep their texture
             t=np.arange(256)/255.;C=np.clip((t**1.22*.90)*255,0,255).astype(np.uint8);I=[cv2.LUT(a,C) for a in I]
-        fabriquer(n,I,k)
+        build(n,I,k)
 # ---- the flights of the continuous journey (work/scenes/trajets.py)
 import os
 VOLS=("depart","chhomrong","himalaya","abc","ghandruk","pokhara","ville2")
-if "V_ville" in N:fabriquer("V_ville",ouverture())
+if "V_ville" in N:build("V_ville",ouverture())
 for n in VOLS:
-    if "V_"+n in N:fabriquer("V_"+n,leve(lire("work/3d/W_"+n+("2" if n=="abc" else ""))))
+    if "V_"+n in N:build("V_"+n,leve(read_frames("work/3d/W_"+n+("2" if n=="abc" else ""))))
 if "V_landruk" in N:                                                   # leaving the camp, then the approach to Annapurna South, which blends into the real photo
-    A=lire("work/3d/W_landruk",0,222);Q=lire("work/3d/A_sud",80,242);o=[]
+    A=read_frames("work/3d/W_landruk",0,222);Q=read_frames("work/3d/A_sud",80,242);o=[]
     for k,a in enumerate(A):
         i=k*2+20;u=np.clip((i-207)/22,0,1);u=u*u*(3-2*u);x=a if u==0 else cv2.addWeighted(a,1-u,Q[k-30],u,0);w_=np.clip((i-90)/100,0,1);w_=w_*w_*(3-2*w_);h,w=x.shape[:2];z=1+.075*w_;o.append(cv2.warpAffine(x,np.float32([[z,0,-.022*w*w_],[0,z,-.03*h*w_]]),(w,h),flags=cv2.INTER_CUBIC))
-    fabriquer("V_landruk",leve(o))
-if "V_fin" in N:t=(np.arange(256)/255.)**1.12;t=t-.050*np.sin(2*np.pi*t);C=np.clip(t*.98*255,0,255).astype(np.uint8);fabriquer("V_fin",[cv2.LUT(a,C) for a in lire("work/3d/W_fin")])
+    build("V_landruk",leve(o))
+if "V_fin" in N:t=(np.arange(256)/255.)**1.12;t=t-.050*np.sin(2*np.pi*t);C=np.clip(t*.98*255,0,255).astype(np.uint8);build("V_fin",[cv2.LUT(a,C) for a in read_frames("work/3d/W_fin")])
 def fini(I):                                                           # sharpness and local contrast: the 3D as sharp as the photos
     o=[]
     for a in I:f=a.astype(np.float32);b=cv2.GaussianBlur(f,(0,0),1.1);g=cv2.GaussianBlur(f,(0,0),22);o.append(np.clip(f+.45*np.clip(f-b,-22,22)+.12*(f-g),0,255).astype(np.uint8))
     return o
 for n in ("V_bus1","V_bus2","V_chhomrongb","V_himalayab","V_abcb","V_ghandrukb","V_pokharab","V_ville2b","R_ville","R_montee","R_porte","R_moulin1","R_moulin2"):
-    if n in N:fabriquer(n,fini(lire("work/3d/"+n)),30 if os.path.exists(f"work/3d/{n}/i0001.jpg") else 15)
+    if n in N:build(n,fini(read_frames("work/3d/"+n)),30 if os.path.exists(f"work/3d/{n}/i0001.jpg") else 15)
 if "V_landrukb" in N:                                                  # the end joins the real Annapurna South, at the framing of the next photo
-    A=fini(lire("work/3d/V_landrukb"));o=[]
+    A=fini(read_frames("work/3d/V_landrukb"));o=[]
     for k,a in enumerate(A):
         n=k*2;i=int(round((240-(270-n)*.8)/2))*2;w_=np.clip((n-203)/42,0,1);w_=w_*w_*(3-2*w_);u=np.clip((n-240)/22,0,1);u=u*u*(3-2*u);h,w=a.shape[:2];x=a
         if u>0:q=cv2.resize(cv2.imread(f"work/3d/A_sud/i{min(240,i):04d}.jpg"),(w,h),interpolation=cv2.INTER_CUBIC);x=cv2.addWeighted(a,1-u,q,u,0)
         z=1+.075*w_;o.append(cv2.warpAffine(x,np.float32([[z,0,-.022*w*w_],[0,z,-.03*h*w_]]),(w,h),flags=cv2.INTER_CUBIC))
-    fabriquer("V_landrukb",o,15)
+    build("V_landrukb",o,15)
 if "chemins" in N:                                                     # the landscapes behind the photos: the map or the mountain, with the path and the "we are here" dot
-    import projet;from trajet import Trajet,_scene;os.makedirs("visuels/fonds",exist_ok=True)
+    from atelier import project;from atelier.terrain.flight import Flight, _scene;os.makedirs("visuels/fonds",exist_ok=True)
     for f,n,i in (("bus1","V_bus1",150),("camp","V_landrukb",60),("landruk","V_chhomrongb",76),("chhomrong","V_himalayab",60),("himalaya","V_abcb",60),("descente","V_ghandrukb",130),("ghandruk","V_pokharab",70),("lac","V_pokharab",156)):
         if not os.path.exists(f"work/3d/{n}/i{i:04d}.jpg"):print("fond pas prêt",f);continue
-        T=Trajet(n);S=dict(T.scenario(),etapes=[None,None]);a=cv2.resize(cv2.imread(f"work/3d/{n}/i{i:04d}.jpg"),(1920,1080),interpolation=cv2.INTER_CUBIC);cv2.imwrite(f"visuels/fonds/{f}.jpg",T.dessiner(a,i,1920,1080,S),[1,95])
+        T=Flight(n);S=dict(T.scenario(),etapes=[None,None]);a=cv2.resize(cv2.imread(f"work/3d/{n}/i{i:04d}.jpg"),(1920,1080),interpolation=cv2.INTER_CUBIC);cv2.imwrite(f"visuels/fonds/{f}.jpg",T.dessiner(a,i,1920,1080,S),[1,95])
 if "fonds" in N:
     os.makedirs("visuels/fonds",exist_ok=True)
     for n in VOLS+("landruk",):F=sorted(glob.glob(f"visuels/suites/V_{n}/*.jpg"));cv2.imwrite(f"visuels/fonds/{n}.jpg",cv2.imread(F[int(len(F)*(.62 if n=="landruk" else .97))]))
-    import projet,photos
-    for n,p in(("ville","L_DSCF8744"),("mur","L_DSCF9170"),("lac","L_DSCF9341"),("temples","L_DSCF9382")):cv2.imwrite(f"visuels/fonds/{n}.jpg",photos.vue(photos.photo(p,2400),1920,1080))
+    from atelier import project
+    from atelier.core import photos
+    for n,p in(("ville","L_DSCF8744"),("mur","L_DSCF9170"),("lac","L_DSCF9341"),("temples","L_DSCF9382")):cv2.imwrite(f"visuels/fonds/{n}.jpg",photos.view(photos.photo(p,2400),1920,1080))
 
 if "exactes" in N:                                                     # frames rendered at the exact instants of the film (work/scenes/exactes.py and .sh)
-    import shutil;from pellicule import pellicule
+    import shutil;from atelier.image.film_look import pellicule
     for n in ("ville2b","bus2","pokharab","bus1"):
         M=[float(x) for x in open(f"work/scenes/E_{n}.txt")];d=f"visuels/exactes/V_{n}";shutil.rmtree(d,ignore_errors=True);os.makedirs(d);c=0
         for j,x in enumerate(M):
@@ -84,7 +85,7 @@ if "exactes" in N:                                                     # frames 
             if a is not None:cv2.imwrite(f"{d}/{round(x*100):05d}.jpg",pellicule(fini([a])[0]),[1,94]);c+=1
         print("exactes",n,c,"sur",len(M))
 if "impaires" in N:                                                    # the interpolated frames of the fast passages give way to the real ones
-    from pellicule import pellicule
+    from atelier.image.film_look import pellicule
     for n in ("R_montee","R_porte"):
         for f in sorted(glob.glob(f"work/3d/impaires/{n}/i*.jpg")):
             i=int(f[-8:-4]);q=f"visuels/suites/{n}/{i+1:05d}.jpg";assert os.path.exists(q);cv2.imwrite(q,pellicule(fini([cv2.imread(f)])[0]),[1,94])

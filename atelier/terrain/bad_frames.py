@@ -3,7 +3,7 @@
     atelier bad_frames SCENE [--show] [--folder work/3d]
 
   SCENE      name of the scene: its rendered frames are <folder>/SCENE/iNNNN.jpg
-  --show     only list the suspect frames with their score; move nothing (`--voir` is the former name)
+  --show     only list the suspect frames with their score; move nothing
   --folder   where the scenes are, in the film folder (default: the ROUT variable, else work/3d)
 
 Each frame is compared with its neighbours: a frame much darker than those around it has lost its ground; a frame
@@ -85,7 +85,7 @@ def with_chunk_ends(files, R):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier bad_frames", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("scene", metavar="SCENE", help="name of the scene")
-    p.add_argument("--show", "--voir", action="store_true", help="only list the suspect frames; move nothing")
+    p.add_argument("--show", action="store_true", help="only list the suspect frames; move nothing")
     p.add_argument(
         "--folder", default=os.environ.get("ROUT", "work/3d"), help="folder of the scenes, in the film folder (default: the ROUT variable, else work/3d)"
     )

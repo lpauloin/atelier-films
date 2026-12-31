@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from atelier import paths, project
 from atelier.compose import paste
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 from atelier.maps import markers
 from atelier.maps.projection import View
 
@@ -162,7 +162,7 @@ class CutoutRoute:
 
     def appear(s, u):
         """how far the plate of the stop reached has grown at progress u"""
-        return sort(min(1.0, max(0.0, u)), 3)
+        return ease_out(min(1.0, max(0.0, u)), 3)
 
     def finish(s, o):
         return o
@@ -182,7 +182,7 @@ class CutoutRoute:
             o[H - b :] = band
             o[H - b - max(3, int(H * 0.007)) : H - b] = s.line
         P = [tuple(view(places[n])) for n in route[: s.i + 1]]
-        e = lisse((t - 0.35) / max(0.6, d - 1.5))
+        e = smooth((t - 0.35) / max(0.6, d - 1.5))
         g = max(3, int(H * 0.008))
         for j in range(len(P) - 2):
             leg_dashes(o, P[j], P[j + 1], 1.0, g, s.line)

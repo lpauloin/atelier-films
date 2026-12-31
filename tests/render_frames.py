@@ -10,12 +10,12 @@ import numpy as np
 
 
 def images(module, largeur=480):
-    import montage
+    from atelier.core import montage
 
-    L, S, T = montage.etaler(montage.charger(module, None))
+    L, S, T = montage.layout(montage.load(module, None))
     hauteur = largeur * 9 // 16
     try:
-        montage.preparer(L, largeur, hauteur, 2)
+        montage.prepare(L, largeur, hauteur, 2)
     except Exception as e:  # noqa: BLE001
         print("preparation:", type(e).__name__, e)
     instants = []
@@ -27,7 +27,7 @@ def images(module, largeur=480):
     out = {"_duree": np.float64(T), "_plans": np.int64(len(L))}
     for nom, t in instants:
         try:
-            out[nom] = montage.image(L, T, min(t, T - 0.01), largeur, hauteur)
+            out[nom] = montage.frame(L, T, min(t, T - 0.01), largeur, hauteur)
         except Exception as e:  # noqa: BLE001
             out[nom] = np.array(f"{type(e).__name__}: {e}"[:200])
     return out
@@ -37,6 +37,6 @@ if __name__ == "__main__":
     try:
         from atelier import project  # noqa: F401
     except ImportError:  # the old flat layout (used once to make the first references)
-        import projet  # noqa: F401
+        from atelier import project  # noqa: F401
 
     np.savez_compressed(sys.argv[2], **images(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 480))

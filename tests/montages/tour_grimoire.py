@@ -2,5 +2,5 @@
 
 import tour_papier
 
-tour_papier.STYLE = "grimoire"
+tour_papier.STYLE = "parchment"
 film = tour_papier.film

@@ -120,22 +120,9 @@ def test_light_map_relief_rivers_labels(tour, light):
     assert (labels != bare).any(axis=2).sum() > 100, "the labels are written"
 
 
-@needs_coastline
-def test_light_map_french_names_still_work(tour, light):
-    """a montage written before the translation gives the same image"""
-    rhone = [[(45.76, 4.84), (44.9, 4.85), (43.9, 4.8), (43.4, 4.75)]]
-    labels = [("FRANCE", (45.0, 3.0)), ("MER", (42.6, 6.0), "sea")]
-    english = light.LightMap(tour.ETAPES, title="Sud", paper=True, rivers=rhone, labels=labels, margin=0.3, max_zoom=5, size=0.2)
-    french = light.CarteClaire(
-        tour.ETAPES, titre="Sud", papier=True, fleuves=rhone, mentions=[labels[0], ("MER", (42.6, 6.0), "mer")], marge=0.3, zmax=5, taille=0.2
-    )
-    for u in (0.05, 0.5):
-        assert np.array_equal(english.image(LENGTH * u, LENGTH, W, H), french.image(LENGTH * u, LENGTH, W, H))
-    with pytest.raises(TypeError, match="title or titre"):
-        light.LightMap(tour.ETAPES, title="a", titre="b")
+def test_light_map_refuses_an_unknown_option(tour, light):
     with pytest.raises(TypeError):
         light.LightMap(tour.ETAPES, papyrus=True)
-    assert light._anneaux is light._rings and light._dessin is light._drawing
 
 
 @needs_coastline
@@ -208,25 +195,15 @@ def test_route_map_days_and_whole_trip(tour, route):
     # the background is the same from one appearance to the next: far from the route and the title, nothing changes
     bottom = (slice(int(0.9 * H), H), slice(0, int(0.3 * W)))
     assert np.array_equal(days[0][bottom], days[2][bottom]) and np.array_equal(days[0][bottom], end[bottom])
-    assert np.array_equal(route.Itineraire(tour.ETAPES, tour.JOURS, "tout").image(LENGTH, LENGTH, W, H), end), 'former names: Itineraire, "tout"'
 
 
 @needs_coastline
 def test_route_map_options(tour, route):
     base = route.RouteMap(tour.ETAPES, tour.JOURS, 1).image(LENGTH, LENGTH, W, H)
-    pairs = (
-        ("sides", {"Nice": "l"}, "cotes", {"Nice": "g"}),
-        ("title_at", (0.6, 0.8), "titre_en", (0.6, 0.8)),
-        ("curve", 0.3, "courbe", 0.3),
-        ("faded", 0.9, "pale", 0.9),
-        ("paper", False, "papier", False),
-    )
-    for english, value, french, french_value in pairs:
-        other = route.RouteMap(tour.ETAPES, tour.JOURS, 1, **{english: value}).image(LENGTH, LENGTH, W, H)
-        assert other.shape == base.shape and not np.array_equal(other, base), f"{english} must change the image"
-        assert np.array_equal(route.RouteMap(tour.ETAPES, tour.JOURS, 1, **{french: french_value}).image(LENGTH, LENGTH, W, H), other), (
-            f"{french}: former name of {english}"
-        )
+    options = {"sides": {"Nice": "l"}, "title_at": (0.6, 0.8), "curve": 0.3, "faded": 0.9, "paper": False}
+    for name, value in options.items():
+        other = route.RouteMap(tour.ETAPES, tour.JOURS, 1, **{name: value}).image(LENGTH, LENGTH, W, H)
+        assert other.shape == base.shape and not np.array_equal(other, base), f"{name} must change the image"
     early, late = (route.RouteMap(tour.ETAPES, tour.JOURS, 1, when=q).image(LENGTH * 0.4, LENGTH, W, H) for q in ((0.0, 0.3), (0.5, 0.4)))
     assert near(early, route.RED, 30) > near(late, route.RED, 30), "when = (start, length) of the drawing"
 
@@ -236,24 +213,6 @@ def test_route_map_clear_errors(tour, route):
         route.RouteMap(tour.ETAPES, tour.JOURS, 3)
     with pytest.raises(ValueError, match="stages 2 to 9"):
         route.RouteMap(tour.ETAPES, [("FAR", "", "", 2, 9)], 0)
-
-
-# ---------- the names from before the translation
-
-
-def test_french_names_still_resolve(run):
-    from atelier import compat
-
-    french = {
-        "carte": "sea_chart",
-        "carte_claire": "light_map",
-        "itineraire": "itinerary",
-        "figures_prep": "figures",
-        "carte_routiere": "road_map",
-        "carte_topo": "topo_map",
-    }
-    assert {name: compat.full_name(name) for name in french} == {name: f"atelier.maps.{english}" for name, english in french.items()}
-    assert run("figures_prep", "--help").stdout == run("figures", "--help").stdout != ""
 
 
 # ---------- missing data
@@ -294,13 +253,9 @@ images = [v.image(t, 15.0, 480, 270) for t in (0.5, 7.0, 14.5)]
 r["shapes"] = [list(i.shape) + [str(i.dtype)] for i in images]
 r["red"] = [int((np.abs(i.astype(int) - (32, 41, 118)).max(axis=2) < 30).sum()) for i in images]
 r["moves"] = bool((images[0] != images[1]).any())
-r["former"] = bool(sea_chart.Carte is sea_chart.SeaMap and sea_chart.configurer is sea_chart.configure)
-sea_chart.configurer(lieux={"Bergen": (60.39, 5.32), "Trondheim": (63.43, 10.40), "Bodø": (67.28, 14.40)}, centre=(64.0, 10.0), kraken=None)
-r["places"] = list(sea_chart.PLACES)
-french = sea_chart.Carte("").image(5.0, 10.0, 480, 270)
 sea_chart.configure(places={"Bergen": (60.39, 5.32), "Trondheim": (63.43, 10.40), "Bodø": (67.28, 14.40)}, center=(64.0, 10.0), kraken=None)
-r["same"] = bool(np.array_equal(french, sea_chart.SeaMap("").image(5.0, 10.0, 480, 270)))
-r["other"] = list(french.shape)
+r["places"] = list(sea_chart.PLACES)
+r["other"] = list(sea_chart.SeaMap("").image(5.0, 10.0, 480, 270).shape)
 r["path"] = [len(p) for p in sea_chart.path()]
 try:
     sea_chart.configure(places={"Bergen": (60.39, 5.32), "Bodø": (67.28, 14.40)})
@@ -324,7 +279,6 @@ def test_sea_map(film, env):
     assert v["shapes"] == [[270, 480, 3, "uint8"]] * 3 and v["moves"]
     assert v["red"][0] < v["red"][1], f"the red track gets longer: {v['red']}"
     assert "drakkar" in v["terrain"] and "charrette" in v["terrain"], "land and sea on the northern route"
-    assert v["former"] and v["same"], "former French names give the same map"
     assert v["places"] == ["Bergen", "Trondheim", "Bodø"] and v["other"] == [270, 480, 3]
     assert v["path"] == [60, 24], "one leg of 60 points up to the last place but one, then the last leg"
     assert "three places" in v["error"]
@@ -339,7 +293,7 @@ engine.BANDES = 16 / 9
 written = []
 def write(image, text, x, y, size, font, t, remaining, **options):
     written.append(text)
-    return engine.ecrire(image, text, x, y, size, font, coul=(0, 255, 255), t=t, sortie=remaining, **options)
+    return engine.write_text(image, text, x, y, size, font, coul=(0, 255, 255), t=t, sortie=remaining, **options)
 look = sea_chart.Look(pale=(0, 255, 0), ice=(255, 0, 0), write=write, grade=lambda image, strength: image)
 fjords = sea_chart.Trip({"Bergen": (60.39, 5.32), "Trondheim": (63.43, 10.40), "Bodø": (67.28, 14.40)}, title="Fjords")
 north = sea_chart.Trip({"Oslo": (59.91, 10.75), "Tromsø": (69.65, 18.96), "Hammerfest": (70.66, 23.68), "Nordkapp": (71.17, 25.78)}, center=(66.0, 17.0))
@@ -412,7 +366,7 @@ def test_figures_writes_its_files(env, tmp_path):
     """run outside a film: it writes the JSON and the SVG in --output, and nothing anywhere else"""
     output, elsewhere = tmp_path / "figures", tmp_path / "elsewhere"
     elsewhere.mkdir()
-    no_film = {k: v for k, v in env.items() if k not in ("PROJET", "ATELIER_PROJECT")}
+    no_film = {k: v for k, v in env.items() if k not in ("ATELIER_PROJECT",)}
     r = subprocess.run(
         [sys.executable, "-m", "atelier.maps.figures", "luge", "--output", str(output)],
         env=no_film,

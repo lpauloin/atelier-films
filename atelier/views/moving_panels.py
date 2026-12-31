@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 from atelier.core.photos import IDX
 from atelier.views import shaken, staging
 
@@ -23,7 +23,7 @@ class PushedPartition(staging.Staging):
             return shaken.shake(a, (b - s.fin) * s.pas + 0.01, 0.016)
         a = s.read(s.n, s.read_width(W))
         k = int(max(0, b))
-        f = sort((max(0, b) - k) * s.pas / 0.22, 4)
+        f = ease_out((max(0, b) - k) * s.pas / 0.22, 4)
         c0, c1 = s.c[max(0, min(k, len(s.c)) - 1)], s.c[min(k, len(s.c) - 1)]
         x = int(W * (c0 + (c1 - c0) * f))
         o = np.zeros((H, W, 3), np.uint8)
@@ -43,7 +43,7 @@ class PushedPartition(staging.Staging):
         o[:, :x] = moitie(*s.g, x, W * 0.5, x - W * 0.5)  # the first one moves back with the partition: his head stays whole
         fd = s.flat(W, H, s.orange, 44)
         e = int(0.012 * W)
-        u = sort((b - s.tour) * s.pas / 0.25, 4) if b > s.tour else 0
+        u = ease_out((b - s.tour) * s.pas / 0.25, 4) if b > s.tour else 0
         X = int(W - (W - x) * u)
         o[:, x:] = fd[:, x:]
         if X < W:

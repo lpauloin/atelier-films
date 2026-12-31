@@ -21,7 +21,6 @@ atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
 FILM = os.path.join(_TMP, "demo")  # the title of the default montage is the name of the folder: it must stay "demo"
 ENV = dict(
     os.environ,
-    PROJET=FILM,
     ATELIER_PROJECT=FILM,
     PYTHONPATH=ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""),
     ATELIER_REGISTRE=_TMP + "/registre.json",
@@ -36,7 +35,7 @@ for f in os.listdir(HERE + "/montages"):
     if f.endswith(".py"):
         shutil.copy(f"{HERE}/montages/{f}", FILM)
 subprocess.run([sys.executable, "-m", "atelier.audio.rhythm"], cwd=FILM, env=ENV, check=True, capture_output=True)
-os.environ.update(PROJET=FILM, ATELIER_PROJECT=FILM, ATELIER_REGISTRE=ENV["ATELIER_REGISTRE"], ATELIER_JOURNAL=ENV["ATELIER_JOURNAL"])
+os.environ.update(ATELIER_PROJECT=FILM, ATELIER_REGISTRE=ENV["ATELIER_REGISTRE"], ATELIER_JOURNAL=ENV["ATELIER_JOURNAL"])
 os.environ.pop("ATELIER_MONTAGE", None)
 
 import pytest  # noqa: E402

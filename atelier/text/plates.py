@@ -19,8 +19,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
-from atelier.core.engine import sort
-from atelier.core.photos import coller
+from atelier.core.engine import ease_out
+from atelier.core.photos import paste
 from atelier.text import glyphs
 
 
@@ -30,7 +30,7 @@ def presence(t, re, delay=0.0, rise=0.35, fall=0.25, pad=0.0, power=3):
 
     t = seconds since the shot (or the group of shots) began, re = seconds left; pad = seconds granted beyond the end.
     """
-    return sort((t - delay) / rise, power) * min(1.0, max(0.0, (re + pad) / fall))
+    return ease_out((t - delay) / rise, power) * min(1.0, max(0.0, (re + pad) / fall))
 
 
 def corner(W, H, w, h, cote="g", haut=False, y=None, e=1.0, slide=0.03, left=0.030, right=0.970, top=0.045, bottom=0.955, centre="c"):
@@ -104,8 +104,8 @@ def shadow_paste(o, img, m, x, y, border, sigma, strength, dx, dy, opacity=None)
     opacity scales the mask of the plate itself (None: as it is).
     """
     s = cv2.GaussianBlur(cv2.copyMakeBorder(m, border, border, border, border, cv2.BORDER_CONSTANT, value=0), (0, 0), sigma)
-    coller(o, np.zeros((*s.shape, 3), np.uint8), cv2.convertScaleAbs(s, alpha=strength), x + dx, y + dy)
-    return coller(o, img, m if opacity is None else cv2.convertScaleAbs(m, alpha=opacity), x, y)
+    paste(o, np.zeros((*s.shape, 3), np.uint8), cv2.convertScaleAbs(s, alpha=strength), x + dx, y + dy)
+    return paste(o, img, m if opacity is None else cv2.convertScaleAbs(m, alpha=opacity), x, y)
 
 
 def corner_label(o, plate, t, re, cote="g", haut=False, y=None, timing=(0.0, 0.35, 0.25, 0.0), ombre=0.35, **where):
@@ -173,7 +173,7 @@ def band(o, txt, t, re, coul, x=0.045, y=0.90, taille=0.064, shadow=(0, 0, 0), b
     x = left edge, y = bottom edge (fractions); taille = size of the text; coul, shadow, border = BGR; ink = colour of the
     letters, RGB; nom = a font of `glyphs.SYSTEM_FONTS`.
     """
-    e = min(sort((t - 0.3) / 0.35, 3), max(0.0, re / 0.25))
+    e = min(ease_out((t - 0.3) / 0.35, 3), max(0.0, re / 0.25))
     if e <= 0 or not txt:
         return o
     H, W = o.shape[:2]

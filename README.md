@@ -94,10 +94,11 @@ All commands run from the film folder. `atelier tools` lists every tool, `atelie
 from atelier.core.montage import P, Chapter
 from atelier.themes.bright import Plein, Lettres, Mosaique
 
+
 def film():
     opening = [
-        P(Lettres("NORWAY", "IMG_0412", "summer 2024"), 8),          # title card: 8 beats
-        P(Plein("IMG_0420", lieu="Reine"), 4, "luma", 0.8),         # full-frame photo, 0.8 s transition in
+        P(Lettres("NORWAY", "IMG_0412", "summer 2024"), 8),  # title card: 8 beats
+        P(Plein("IMG_0420", lieu="Reine"), 4, "luma", 0.8),  # full-frame photo, 0.8 s transition in
         P(Mosaique(["IMG_0431", "IMG_0433", "IMG_0440"]), 8, "bandes", 0.6),
     ]
     return [Chapter("Opening", "TRACK1", 0, opening)]

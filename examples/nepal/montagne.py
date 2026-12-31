@@ -1,16 +1,16 @@
 """montagne.py: version 1. The scale model opens, becomes the real mountain, the flyover goes on; everything ends on the Eiffel towers."""
-import projet
-from montage import P, Chapitre
-from annapurna import *
-import annapurna as an
-R = json.load(open(projet.D + "/work/rythme.json")); BL, RO = (255, 255, 255), (70, 80, 255)
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.bare import *
+from atelier.themes import bare as an
+R = json.load(open(project.D + "/work/rythme.json")); BL, RO = (255, 255, 255), (70, 80, 255)
 mille = lambda z: f"{z:,} m".replace(",", " ")
 def compteur(o, t):                                                    # 0-6.2 s: the mountain grows; the figure follows the real height of the plates
-    n = t * 30; z = 8091 if n >= 180 else int(round(np.interp(n, [0, 185], [2900, 8200]) / 10) * 10); return poser(o.copy(), mille(min(z, 8091)), .045, .06, .16, BL, min(1, t / .5) * lisse((8.6 - t) / .8)) if t < 8.6 else o
+    n = t * 30; z = 8091 if n >= 180 else int(round(np.interp(n, [0, 185], [2900, 8200]) / 10) * 10); return poser(o.copy(), mille(min(z, 8091)), .045, .06, .16, BL, min(1, t / .5) * smooth((8.6 - t) / .8)) if t < 8.6 else o
 def tours(o, t):                                                       # towers: frame 200, one every 10 frames
     n = t * 30; k = int(np.clip((n - 200) // 10 + 1, 0, 12)); o = o.copy()
-    if k: a = lisse((n - 200) / 8); o = poser(o, str(k), .045, .05, .21, RO, a); o = poser(o, "TOURS EIFFEL" if k > 1 else "TOUR EIFFEL", .045 + (.052 if k < 10 else .098), .066, .085, BL, a)
-    z = lisse((n - 330) / 16); return poser(poser(o, "ANNAPURNA  8 091 m", .955, .06, .085, BL, z, "d"), "CAMP DE BASE  4 130 m", .955, .86, .085, BL, z, "d")
+    if k: a = smooth((n - 200) / 8); o = poser(o, str(k), .045, .05, .21, RO, a); o = poser(o, "TOURS EIFFEL" if k > 1 else "TOUR EIFFEL", .045 + (.052 if k < 10 else .098), .066, .085, BL, a)
+    z = smooth((n - 330) / 16); return poser(poser(o, "ANNAPURNA  8 091 m", .955, .06, .085, BL, z, "d"), "CAMP DE BASE  4 130 m", .955, .86, .085, BL, z, "d")
 def ph(n, T, tr="coupe", dt=.5, sens="avant", l=None, **k): return P(Vue(n, sens, **k), T, tr, dt, dessus=lieu(*l) if l else None)
 def film():
     A = [P(Suite("ouverture", texte=compteur), 34)]                                                                                   # 23.7 s
@@ -20,4 +20,4 @@ def film():
     E = [ph("L_DSCF9151", 7, "nuage", 2.2, "droite"), P(Suite("paroi"), 10, "nuage", 1.6), P(Large("L_DSCF9170"), 8, "fondu", .8), ph("L_DSCF9160", 5), ph("L_DSCF9180", 5, "coupe", .5, "arriere"), ph("L_DSCF9159", 5), ph("L_DSCF9185", 5, "fondu", .7, "monte"), ph("L_DSCF9190", 5), ph("L_DSCF9192", 6)]
     F = [P(Suite("fin"), 19, "nuage", 1.6), ph("L_DSCF9197", 6), ph("L_DSCF9200", 6, "fondu", .6), ph("L_DSCF9217", 6), ph("L_DSCF9218", 6, "glisse", .5), ph("L_DSCF9228", 6, "fondu", .7, "monte"), ph("L_DSCF9249", 6), ph("L_DSCF9251", 6, "coupe", .5, "droite"), ph("L_DSCF9263", 6, "monte", .6), ph("S_P1070481", 6, cy=.0), ph("L_DSCF9287", 6), ph("L_DSCF9295", 6, "fondu", .7, "avant", ("GHANDRUK", "2 022 m")), ph("L_DSCF9291", 6), ph("S_P1070565", 6), ph("L_DSCF9307", 6, "fondu", .7, "droite"), ph("L_DSCF9311", 6), P(Profil(Vue("L_DSCF9309", "gauche"), 11.0, [("Australian Camp", .12), ("Landruk", .12), ("Chhomrong", .12), ("Bamboo", .20), ("Deurali", .12), ("Annapurna Base Camp", .12), ("Ghandruk", .12), ("Birethanti", .12)]), 20, "fondu", .7), ph("L_DSCF9346", 7, "nuage", 1.4, "avant", ("POKHARA",)), ph("L_DSCF9333", 6), ph("S_P1070629", 6), ph("L_DSCF9341", 7, "fondu", .8, "droite")]
     G = [P(Suite("tours", texte=tours), 25, "nuage", 2.0)]
-    return [Chapitre("ouverture", "NP1a", 0, A, .8), Chapitre("route", "NP2a", 2, B, 1.2), Chapitre("brume", "NP3a", 2, C, 2.0, .6), Chapitre("mur", "NP1b", 38, E, 1.4, .3), Chapitre("retour", "NP7a", 1, F, 1.6, .2), Chapitre("tours", "NP1a", 56, G, 2.5, .2)]
+    return [Chapter("ouverture", "NP1a", 0, A, .8), Chapter("route", "NP2a", 2, B, 1.2), Chapter("brume", "NP3a", 2, C, 2.0, .6), Chapter("mur", "NP1b", 38, E, 1.4, .3), Chapter("retour", "NP7a", 1, F, 1.6, .2), Chapter("tours", "NP1a", 56, G, 2.5, .2)]

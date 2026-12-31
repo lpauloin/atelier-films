@@ -71,7 +71,7 @@ def try_batch(batch):
         shot = film.shots[number]
         for second in moments(shot):
             try:
-                frame = montage.image(film.shots, film.duration, second, WIDTH, HEIGHT)
+                frame = montage.frame(film.shots, film.duration, second, WIDTH, HEIGHT)
                 assert frame.shape == (HEIGHT, WIDTH, 3), frame.shape
             except Exception as error:  # anything that would stop the render is collected
                 errors.append((number, round(second, 2), _common.class_name(shot.vue), repr(error), *traceback.format_exc().splitlines()[-3:-1]))

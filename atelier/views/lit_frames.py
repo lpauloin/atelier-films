@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 
 from atelier.compose.easing import smootherstep
-from atelier.core.photos import cadre, photo
+from atelier.core.photos import framing, photo
 from atelier.framing import window
 from atelier.views import clip_view, slow_push
 
@@ -52,7 +52,7 @@ def tile(n, w, h, c, z):
 
 def any_tile(n, w, h, c, z, t):
     """The tile of a photo (its name), framed on its subject when c is not given, or of a clip t seconds into it."""
-    return tile(n, w, h, c or cadre(n, window.aspect(n))[:2], z) if isinstance(n, str) else n.tuile(max(0, t), w, h, c, z)
+    return tile(n, w, h, c or framing(n, window.aspect(n))[:2], z) if isinstance(n, str) else n.tuile(max(0, t), w, h, c, z)
 
 
 class LitFrames:
@@ -130,7 +130,7 @@ class StreakingStrip(LitFrames):
             di = min(1, abs(C[i] - x) / (0.55 * W))
             q = 1 - 0.07 * di
             w, h = ws[i] * q, hh * q
-            lay_lit(o, tile(nm, round(ws[i]), round(hh), c or cadre(nm, window.aspect(nm))[:2], 1.0), X + (ws[i] - w) / 2, (H - h) / 2, w, h, 1 - 0.5 * di)
+            lay_lit(o, tile(nm, round(ws[i]), round(hh), c or framing(nm, window.aspect(nm))[:2], 1.0), X + (ws[i] - w) / 2, (H - h) / 2, w, h, 1 - 0.5 * di)
         k = int(abs(x1 - x0)) | 1
         o = cv2.blur(o, (k, 1), borderType=cv2.BORDER_REPLICATE) if k > 2 else o  # exact motion blur of a horizontal move
         return np.clip(o, 0, 255).astype(np.uint8)

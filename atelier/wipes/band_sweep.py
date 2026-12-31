@@ -4,8 +4,8 @@ import cv2
 import numpy as np
 
 from atelier.core import effects
-from atelier.core.engine import lisse
-from atelier.core.photos import coller
+from atelier.core.engine import smooth
+from atelier.core.photos import paste
 
 
 def _band_at(A, B, p, strip):
@@ -28,7 +28,7 @@ def frieze(A, B, e, strip, width=0.075):
     """
     H, W = A.shape[:2]
     bw = int(H * width)
-    return _band_at(A, B, int(-bw + (W + 2 * bw) * lisse(e)), strip(H, bw))
+    return _band_at(A, B, int(-bw + (W + 2 * bw) * smooth(e)), strip(H, bw))
 
 
 def cloth_band(A, B, e, strip, reverse=False, width=0.07):
@@ -38,7 +38,7 @@ def cloth_band(A, B, e, strip, reverse=False, width=0.07):
     """
     H, W = A.shape[:2]
     bw = int(W * width)
-    k = int(lisse(e) * (W + bw)) - bw
+    k = int(smooth(e) * (W + bw)) - bw
     f = strip(H, bw)
     if not reverse:
         return _band_at(A, B, k, f)
@@ -60,7 +60,7 @@ def carpet_roll(A, B, e, strip, width=0.15):
     H, W = A.shape[:2]
     bw = int(W * width)
     K = strip(H, bw)
-    x = int(-bw + (W + bw) * lisse(e))
+    x = int(-bw + (W + bw) * smooth(e))
     xs = np.linspace(-1, 1, bw, dtype=np.float32)
     cyl = (0.45 + 0.65 * np.sqrt(np.clip(1 - xs * xs, 0, 1)))[None, :, None]
     o = _band_at(A, B, x, np.clip(K * cyl, 0, 255).astype(np.uint8))
@@ -80,7 +80,7 @@ def colour_bands(A, B, e, colours=(effects.YELLOW, effects.BLUE, effects.RED)):
     H, W = A.shape[:2]
     bw = W * 0.14
     X = np.arange(W, dtype=np.float32)[None] + np.arange(H, dtype=np.float32)[:, None] * 0.32
-    p = -H * 0.32 + (W + H * 0.32 + 3 * bw) * lisse(e)
+    p = -H * 0.32 + (W + H * 0.32 + 3 * bw) * smooth(e)
     o = A.copy()
     o[X < p - 3 * bw] = B[X < p - 3 * bw]
     for i, c in enumerate(colours):
@@ -106,9 +106,9 @@ def brush(A, B, e, coat, colours):
     H, W = A.shape[:2]
     X = np.arange(W)[None].astype(np.float32)
     o = A.copy()
-    f = (lisse(e) * 1.62 - 0.1) * W
+    f = (smooth(e) * 1.62 - 0.1) * W
     for i, c in enumerate((*colours, None)):
         l = (f - i * 0.15 * W + ragged_edge(H, 3 + i) * 0.10 * W)[:, None]  # noqa: E741
         m = (np.clip((l - X) / 3, 0, 1) * 255).astype(np.uint8)
-        coller(o, B if c is None else coat(W, H, c, 11 + i), m, 0, 0)
+        paste(o, B if c is None else coat(W, H, c, 11 + i), m, 0, 0)
     return o

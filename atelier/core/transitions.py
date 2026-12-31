@@ -21,7 +21,7 @@ cle (key), prof (depth), poser (place_quad). `ME` is the folder of the depth map
 import cv2, numpy as np, math, os, sys, functools
 from atelier import project
 from atelier.compose import paste
-from atelier.core.engine import class_key, smooth, lisse, D  # noqa: F401  (lisse: former name of smooth, still importable from here)
+from atelier.core.engine import class_key, smooth, D  # noqa: F401  (lisse: former name of smooth, still importable from here)
 
 ME = D + "/visuels/profondeur/"
 
@@ -32,9 +32,6 @@ def key(v):
     The class goes by its `class_key`: a class renamed to English keeps the files written under its former name.
     """
     return "-".join(str(x) for x in (class_key(v), getattr(v, "nom", ""), getattr(v, "n", ""), *(getattr(v, "ns", None) or ())))
-
-
-cle = key
 
 
 def prepare(film):
@@ -52,9 +49,6 @@ def prepare(film):
             cv2.imwrite(ME + k + ".jpg", a.vue.image(a.t1 - a.t0 + 0.25, a.t1 - a.t0 + 0.5, 1400, 788))
             K.append(k)
     compute(K, True)
-
-
-preparer = prepare
 
 
 def compute(noms, images=False):
@@ -86,9 +80,6 @@ def compute(noms, images=False):
         d = np.float32(0.55 * e + 0.45 * l)
         cv2.imwrite(ME + n + ".png", np.uint8(np.clip(d, 0, 1) * 255))
         print(n, flush=True)
-
-
-calculer = compute
 
 
 @functools.lru_cache(12)
@@ -146,9 +137,6 @@ def depth(vue, t, d, W, H):
     return cv2.GaussianBlur(r, (0, 0), W / 900).astype(np.float32) / 255
 
 
-prof = depth
-
-
 def zoom(a, z, cx=0.5, cy=0.5):
     """Frame a enlarged z times around the point (cx, cy), given as fractions (edges mirrored)."""
     h, w = a.shape[:2]
@@ -179,9 +167,6 @@ class Through:
         om = cv2.resize(cv2.GaussianBlur(cv2.resize(m, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), W / 420), (W, H))
         b *= (1 - 0.42 * om * (1 - x))[..., None]  # the shadow of the foregrounds on the next photo
         return np.clip(a * m[..., None] + b * (1 - m[..., None]), 0, 255).astype(np.uint8)
-
-
-Traverse = Through
 
 
 @functools.lru_cache(12)
@@ -236,15 +221,9 @@ class Neighbor:
         return o
 
 
-Voisine = Neighbor
-
-
 def place_quad(o, I, c, ombre=0.5, bord=0.010):
     """Photo I laid on the quadrilateral c (top-left, top-right, bottom-right, bottom-left), light edging (bord), soft shadow behind (ombre)."""
     return paste.place_quad(o, I, c, ombre, bord)
-
-
-poser = place_quad
 
 
 def main(argv=None):

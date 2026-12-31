@@ -36,15 +36,9 @@ def heading(az):
     return np.array([math.sin(a), math.cos(a), 0.0])
 
 
-dirv = heading
-
-
 def full_frame_position(p, f=F0):
     """Return the place from which the panel p fills the screen exactly, for a focal length f."""
     return np.array(p["c"], float) + heading(p["az"]) * p["l"] * f / 36
-
-
-plein = full_frame_position
 
 
 def _relief():
@@ -55,9 +49,6 @@ def _relief():
 def ground(x, y):
     """Return the ground altitude in km at the point (x, y) in km, in the current region."""
     return region.load().ground(x, y)
-
-
-sol = ground
 
 
 def curve(K, t, mono=True):
@@ -80,9 +71,6 @@ def curve(K, t, mono=True):
     return (2 * u**3 - 3 * u * u + 1) * y[i] + (u**3 - 2 * u * u + u) * hh * m[i] + (3 * u * u - 2 * u**3) * y[i + 1] + (u**3 - u * u) * hh * m[i + 1]
 
 
-courbe = curve
-
-
 def flight_keys(a, b, n, haut=1.0, cote=0.0, recul=1.7, loin=3.4):
     """Return the camera keys of a flight of n frames: panel a full screen -> pull back -> fly over -> panel b full screen.
 
@@ -103,9 +91,6 @@ def flight_keys(a, b, n, haut=1.0, cote=0.0, recul=1.7, loin=3.4):
     return [[round(f * n), *map(float, q), *map(float, c), F0] for f, q, c in pts]
 
 
-chemin = flight_keys
-
-
 def hidden_frames(p, K, n0, n1):
     """Return the frames from n0 to n1 (one out of three) where a ridge hides the panel p from the camera of keys K."""
     r = []
@@ -118,9 +103,6 @@ def hidden_frames(p, K, n0, n1):
     return r
 
 
-voir = hidden_frames
-
-
 def eye(q):
     """Camera q = [x, y, z, target x, y, z, focal length] -> (position, forward, right, up, focal length / 36)."""
     q = np.asarray(q, float)
@@ -129,9 +111,6 @@ def eye(q):
     r = np.cross(f, [0, 0, 1.0])
     r /= np.linalg.norm(r)
     return q[:3], f, r, np.cross(r, f), q[6] / 36
-
-
-oeil = eye
 
 
 def point(q, p, W, H):
@@ -163,9 +142,6 @@ def panel_map(q, p, W, H):
     U = pt(dr, q0) / l + 0.5
     V = 0.5 - pt(np.array([0, 0, 1.0]), q0) / ht
     return np.float32(U), np.float32(V), t > 0
-
-
-carte = panel_map
 
 
 @functools.lru_cache(16)
@@ -210,9 +186,6 @@ def between(a, b, f):
         q = cv2.remap(b, X + (1 - f) * u[..., 0], Y + (1 - f) * u[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         o = np.clip(o * (1 - m) + q * m, 0, 255).astype(np.uint8)
     return o
-
-
-entre = between
 
 
 class Flight:
@@ -291,8 +264,8 @@ class Flight:
             s_ = c["s"][i0] + (c["s"][i1] - c["s"][i0]) * (n - int(n))
             al = min(1.0, max(0.0, (n - c.get("des", -99)) / 12))
             if c.get("suite") is not None and n > c["suite"]:
-                o = ch.dessiner(o, q, 0.0, c.get("etapes2", ("Annapurna Base Camp",)), devant=min(1.0, (n - c["suite"]) / 60))
-            o = ch.dessiner(
+                o = ch.draw(o, q, 0.0, c.get("etapes2", ("Annapurna Base Camp",)), devant=min(1.0, (n - c["suite"]) / 60))
+            o = ch.draw(
                 o,
                 q,
                 s_,
@@ -313,9 +286,6 @@ class Flight:
                 n0 = S.get("enseigne", (0.50 if S.get("repli") else 0.30) * N)
                 o = draw_sign(o, q, p, W, H, min(1.0, max(0.0, (n - n0) / 14)))
         return o
-
-
-Trajet = Flight
 
 
 @functools.lru_cache(16)
@@ -375,9 +345,9 @@ _F = {}
 
 def _figee(p, fin, W, H):
     """Return the neighbouring photo, frozen on the exact image where we leave it or come back to it."""
-    from atelier.core.transitions import cle
+    from atelier.core.transitions import key
 
-    k = (cle(p.vue), p.t0, fin, W)
+    k = (key(p.vue), p.t0, fin, W)
     if k not in _F:
         if len(_F) > 6:
             _F.clear()
@@ -427,9 +397,6 @@ def draw_panel(o, I, q, p, W, H):
     return o
 
 
-panneau = draw_panel
-
-
 def draw_sign(o, q, p, W, H, al):
     """Return the image o with the name and altitude above the panel p and a stem down to the trail; it fades as we enter the photo."""
     import cv2
@@ -459,6 +426,3 @@ def draw_sign(o, q, p, W, H, al):
     y = min(0.80, max(0.03, Y / H - 0.095))
     o = poser(o.copy(), p["titre"], x0, y, T, (255, 255, 255), al)
     return poser(o, p["alt"], x0 + w(p["titre"]) + 0.010, y, T, (96, 208, 255), al) if p.get("alt") else o
-
-
-enseigne = draw_sign

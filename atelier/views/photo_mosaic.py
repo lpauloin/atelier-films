@@ -6,8 +6,8 @@ import os
 import cv2
 import numpy as np
 
-from atelier.core.engine import D, lisse
-from atelier.core.photos import cadre, photo
+from atelier.core.engine import D, smooth
+from atelier.core.photos import framing, photo
 from atelier.views import clip_view, slow_push
 
 
@@ -35,7 +35,7 @@ def thumbnail(n, w, folder):
         return slow_push.cut(n, w, h)
     a = small(n, folder)
     r = a.shape[1] / a.shape[0]
-    cx, cy = cadre(n, r)[:2]
+    cx, cy = framing(n, r)[:2]
     q = min(1.0, 16 / 9 / r), min(1.0, r * 9 / 16)
     x, y = min(max(cx - q[0] / 2, 0), 1 - q[0]), min(max(cy - q[1] / 2, 0), 1 - q[1])
     a = a[round(y * a.shape[0]) : round((y + q[1]) * a.shape[0]), round(x * a.shape[1]) : round((x + q[0]) * a.shape[1])]
@@ -119,7 +119,7 @@ class PhotoMosaic:
     def image(s, t, d, W, H, dessous=None):
         t0 = max(0.0, t - 0.25)
         u = min(1.0, max(0.0, (t0 - s.w) / s.r))
-        e = 0.55 * u * u * (3 - 2 * u) + 0.45 * lisse(u)
+        e = 0.55 * u * u * (3 - 2 * u) + 0.45 * smooth(u)
         z = s.k ** (1 - e)
         T = W * z / s.k
         if u <= 0:
@@ -143,9 +143,9 @@ class PhotoMosaic:
                     else reduced_centre(a, f, W, H)
                 )
                 break
-        v = lisse((u - 0.45) / 0.55) * 0.60
+        v = smooth((u - 0.45) / 0.55) * 0.60
         q = max(0.0, min(1.0, (t0 - s.w - s.r - 0.2) / s.net))
-        q = lisse(q)
+        q = smooth(q)
         v = v + (1 - v) * q
         if v > 0:
             g = s.b.nu(max(0.0, (t0 - s.w - s.r) / max(0.1, d - 0.5 - s.w - s.r)) * 1.0, W, H)

@@ -57,21 +57,20 @@ import cv2, numpy as np, functools, math, subprocess, os  # noqa: F401
 import sys as _sys
 import types as _types
 from PIL import Image, ImageDraw, ImageFont  # noqa: F401
-from atelier.core import layers
+from atelier.core import layers  # noqa: F401  (handed on to the themes that star-import the engine)
 from atelier.core import settings as _settings
-from atelier.core.tweens import smooth, lisse, ease_out, sort, _ease_in_out, _va  # noqa: F401
+from atelier.core.tweens import smooth, ease_out, _ease_in_out, _va  # noqa: F401
 from atelier.core.view_keys import class_key  # noqa: F401
-from atelier.core.typeset import font, police, glyph, lettre, write_text, ecrire, text_width, largeur, label, etiquette, pin, pastille, _pin_art  # noqa: F401
-from atelier.core.lighting import dust, poussiere, glow, lumiere, find_sun, soleil_de, bloom, eclat, rays, rayons, _dust_seeds  # noqa: F401
-from atelier.core.finishing import finish, finir, _vignette, _grain_frames  # noqa: F401
-from atelier.core.blends import overlay, fondre, motion_blur, flou_dir, zoomed, zoomer, transition  # noqa: F401
-from atelier.core.photo_views import Photo, Slide, Glisse, Dolly, Travelling, Pano, _layers, _couches, _subject_box, _photo_size, _pano  # noqa: F401
-from atelier.core.screen_views import Black, Noir, Split, Ecran, Burst, Rafale  # noqa: F401
+from atelier.core.typeset import font, glyph, write_text, text_width, label, pin, _pin_art  # noqa: F401
+from atelier.core.lighting import dust, glow, find_sun, bloom, rays, _dust_seeds  # noqa: F401
+from atelier.core.finishing import finish, _vignette, _grain_frames  # noqa: F401
+from atelier.core.blends import overlay, motion_blur, zoomed, transition  # noqa: F401
+from atelier.core.photo_views import Photo, Slide, Dolly, Pano, _layers, _subject_box, _photo_size, _pano  # noqa: F401
+from atelier.core.screen_views import Black, Split, Burst  # noqa: F401
 from atelier.core.video_views import Video, Clip, _video_lut  # noqa: F401
-from atelier.core.depth_views import Visual, Visuel, Diorama, _visual, _diorama, _track_frame, _track_meta  # noqa: F401
-from atelier.core.relief_view import ReliefMap, CarteRelief, _map_frame, _map_meta  # noqa: F401
+from atelier.core.depth_views import Visual, Diorama, _visual, _diorama, _track_frame, _track_meta  # noqa: F401
+from atelier.core.relief_view import ReliefMap, _map_frame, _map_meta  # noqa: F401
 
-couches = layers  # French name: montages and styles that do `from moteur import *` use it
 
 cv2.setNumThreads(2)
 

@@ -33,7 +33,6 @@ GOLD = np.float32(
         (1, 255, 240, 180),
     ]
 )  # (height, red, green, blue), from bottom to top: a dark horizon in the middle, like a metal reflecting the sky and the ground
-OR = GOLD  # old name
 WARM_WHITE = np.float32([215, 245, 255])  # colour of the glint (blue, green, red)
 GLOW = np.float32([90, 170, 220])  # colour of the glow the glint leaves around the letters
 GLINT_WIDTH = 0.045  # half-width of the glint, as a fraction of the width of the word
@@ -65,6 +64,3 @@ def gild(img, M, u):
     o = o * (1 - a[..., None]) + np.minimum(c, 255) * a[..., None]
     e = cv2.GaussianBlur(a[..., None] * g, (0, 0), w / 160)
     return np.clip(o + e[..., None] * GLOW * 0.6, 0, 255).astype(np.uint8)
-
-
-dorer = gild  # old name

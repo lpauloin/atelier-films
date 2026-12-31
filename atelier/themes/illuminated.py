@@ -27,14 +27,11 @@ from atelier.views import flip_tiles, framed_page, full_frame, medallions, parad
 from atelier.framing import window
 from atelier.compose import spline, subpixel
 from atelier.maps import painted_map, pictograms
-from atelier.core.engine import lisse, sort, ecrire, largeur
-from atelier.core.photos import photo, vue, cadre, IDX, D
+from atelier.core.engine import smooth, ease_out, write_text, text_width
+from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.themes.bright import Mosaique, Vrac, Coup, vif, debout
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
-ameliorer = enhance
 
 BRUT = set()  # photos that must not be enhanced
 
@@ -685,10 +682,10 @@ class Carte(painted_map.PaintedMap):
 @functools.lru_cache(40)
 def _fit(n, w, h, z=1.0, ancre=None):
     a = photo(n, int(max(max(w, h) * 1.5, 1400)))
-    cx, cy, zm = cadre(n, a.shape[1] / a.shape[0])
+    cx, cy, zm = framing(n, a.shape[1] / a.shape[0])
     if ancre:
         cx, cy = ancre
-    return vif(vue(a, w, h, cx, cy, z))
+    return vif(view(a, w, h, cx, cy, z))
 
 
 ratio = window.file_aspect  # ratio(n): width / height of the original file, turned as its EXIF says
@@ -925,11 +922,11 @@ class Titre:
         o = o.copy()
         re = d - t
         hc = max(T, 0.07) * 1.75
-        o = ecrire(o, maj(s.tr), xc / W, 0.435 + hc / 2 + T * 0.22, T, "lum", coul=ENCRE, t=t - 0.15, sortie=9.0, inter=0.08, pas=0.035)
-        o = ecrire(o, s.fr, xc / W, yt / H + 0.085, 0.066, "ital", coul=C("#3a2416"), t=t - 0.55, sortie=9.0, pas=0.014)
+        o = write_text(o, maj(s.tr), xc / W, 0.435 + hc / 2 + T * 0.22, T, "lum", coul=ENCRE, t=t - 0.15, sortie=9.0, inter=0.08, pas=0.035)
+        o = write_text(o, s.fr, xc / W, yt / H + 0.085, 0.066, "ital", coul=C("#3a2416"), t=t - 0.55, sortie=9.0, pas=0.014)
         if s.date:
-            o = ecrire(o, s.date, xc / W, 0.905, 0.040, "bask", coul=SEPIA, t=t - 0.9, sortie=9.0, inter=0.04, pas=0.008)
-        return engine.zoomer(o, 1.0 + 0.028 * min(1.0, t / max(d, 0.1)))
+            o = write_text(o, s.date, xc / W, 0.905, 0.040, "bask", coul=SEPIA, t=t - 0.9, sortie=9.0, inter=0.04, pas=0.008)
+        return engine.zoomed(o, 1.0 + 0.028 * min(1.0, t / max(d, 0.1)))
 
 
 def _rond_photo(n, r, cx, cy, k):
@@ -990,7 +987,7 @@ class Medaillons(medallions.MedallionRow):
     def plate(s, o, t, d, W, H):
         if s.tr or s.fr:
             img, al = _plaque(s.tr, s.fr, H, 0.056)
-            e = sort((t - 0.2) / 0.4)
+            e = ease_out((t - 0.2) / 0.4)
             o = poser(o, img, al, W / 2 - img.shape[1] / 2, H * 0.955 - img.shape[0], e)
         return o
 
@@ -1026,8 +1023,8 @@ class Semse:
         o = _semse_page(s.n, s.cx, s.cy, s.k, W, H, "m").copy()
         if s.tr or s.fr:
             img, al = _plaque(s.tr, s.fr, H, 0.064)
-            o = poser(o, img, al, W * 0.775 - img.shape[1] / 2, H * 0.50 - img.shape[0] / 2, sort((t - 0.5) / 0.5))
-        return engine.zoomer(o, 1.0 + 0.05 * min(1.0, t / max(d, 0.1)))
+            o = poser(o, img, al, W * 0.775 - img.shape[1] / 2, H * 0.50 - img.shape[0] / 2, ease_out((t - 0.5) / 0.5))
+        return engine.zoomed(o, 1.0 + 0.05 * min(1.0, t / max(d, 0.1)))
 
 
 # ---------------------------------------------------------------- the finale: frieze of friends, wall of tiles, ring of heads
@@ -1057,7 +1054,7 @@ class Frise(parade.SwayingParade):
     def plate(s, o, t, d, W, H, hk):
         if s.tr or s.fr:
             img, al = _plaque(s.tr, s.fr, H, 0.056)
-            e = sort((t - 0.3) / 0.4) * min(1.0, max(0.0, (d - t - 1.2) / 0.3)) if d > 4 else sort((t - 0.3) / 0.4)
+            e = ease_out((t - 0.3) / 0.4) * min(1.0, max(0.0, (d - t - 1.2) / 0.3)) if d > 4 else ease_out((t - 0.3) / 0.4)
             o = poser(o, img, al, W / 2 - img.shape[1] / 2, H - hk * 0.5 - img.shape[0] / 2, e)
         return o
 
@@ -1086,7 +1083,7 @@ class Mur(flip_tiles.FlipWall):
     def plate(s, o, t, W, H, n):
         if s.tr or s.fr:
             img, al = _plaque(s.tr, s.fr, H, 0.066)
-            e = sort((t - 0.35 - n * s.pas * s.tous - 0.2) / 0.35)
+            e = ease_out((t - 0.35 - n * s.pas * s.tous - 0.2) / 0.35)
             o = poser(o, img, al, W / 2 - img.shape[1] / 2, H / 2 - img.shape[0] / 2, e, 0.6)
         return o
 

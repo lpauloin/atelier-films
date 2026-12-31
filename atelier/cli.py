@@ -16,9 +16,6 @@
 Options, before the command: `--folder FILM` (default: the current folder), `--montage MODULE`
 (the file that defines film(); `story` by default), `--direct` (skip the job queue).
 Heavy jobs go through the queue and the watchdog of `atelier queue`.
-
-The French command names from before the translation still work: nouveau, rythme, planche, apercu,
-verifier, controler, outils, outil, etat, seul, detourer.
 """
 
 import argparse
@@ -28,27 +25,16 @@ import shutil
 import subprocess
 import sys
 
-from atelier import __version__, compat, paths
+from atelier import __version__, paths
 
 PY = sys.executable
-FRENCH_COMMANDS = {
-    "nouveau": "new",
-    "rythme": "rhythm",
-    "planche": "sheet",
-    "apercu": "preview",
-    "outils": "tools",
-    "outil": "tool",
-    "etat": "doctor",
-    "seul": "queue",
-    "detourer": "matte",
-}
 LIGHT = ("verify", "inspect", "loudness", "levels", "sequences_check")  # quick tools: no need to queue
 
 
 def tools():
     """{name: (full module name, first line of its docstring)} for every module of the package"""
     r = {}
-    for name, full in sorted(compat.modules().items()):
+    for name, full in sorted(paths.modules().items()):
         path = paths.A + "/" + full.split(".", 1)[1].replace(".", "/") + ".py"
         try:
             doc = ast.get_docstring(ast.parse(open(path, encoding="utf-8").read())) or ""
@@ -64,8 +50,8 @@ def run(command, direct=False):
 
 
 def module(name, arguments=(), direct=False):
-    """Run an Atelier tool by its short name (`verify`, or the French `verifier`) or its full module name."""
-    full = compat.full_name(name)
+    """Run an Atelier tool by its short name (`verify`) or its full module name."""
+    full = paths.full_name(name)
     if not full.startswith("atelier."):
         raise SystemExit(f"unknown tool: {name}\n`atelier tools` lists them")
     return run([PY, "-m", full, *arguments], direct)
@@ -138,13 +124,13 @@ def doctor():
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version=f"atelier {__version__}")
-    p.add_argument("--folder", "--dossier", dest="folder", help="film folder (default: the current folder, or ATELIER_PROJECT)")
+    p.add_argument("--folder", dest="folder", help="film folder (default: the current folder, or ATELIER_PROJECT)")
     p.add_argument("--montage", help="montage module, without .py (default: story)")
     p.add_argument("--direct", action="store_true", help="do not go through the job queue")
     p.add_argument("command", nargs="?")
     p.add_argument("arguments", nargs=argparse.REMAINDER)
     a = p.parse_args(argv)
-    c, rest, direct = FRENCH_COMMANDS.get(a.command, a.command), a.arguments, a.direct
+    c, rest, direct = a.command, a.arguments, a.direct
     if c is None:
         print(__doc__)
         return 0
@@ -172,10 +158,10 @@ def main(argv=None):
     if c == "queue":
         return subprocess.run(paths.QUEUE + rest).returncode
 
-    film = os.path.abspath(a.folder or os.environ.get("ATELIER_PROJECT") or os.environ.get("PROJET") or os.getcwd())
+    film = os.path.abspath(a.folder or os.environ.get("ATELIER_PROJECT") or os.getcwd())
     if not os.path.isdir(film):
         raise SystemExit(f"film folder not found: {film}")
-    os.environ["ATELIER_PROJECT"] = os.environ["PROJET"] = film
+    os.environ["ATELIER_PROJECT"] = film
     if a.montage:
         os.environ["ATELIER_MONTAGE"] = a.montage[:-3] if a.montage.endswith(".py") else a.montage
     os.chdir(film)
@@ -202,7 +188,7 @@ def main(argv=None):
         if not rest:
             raise SystemExit("usage: atelier tool NAME [arguments]   (list: atelier tools)")
         return module(rest[0], rest[1:], direct)
-    full = compat.full_name(c)
+    full = paths.full_name(c)
     if full.startswith("atelier."):
         return module(c, rest, direct or full.rsplit(".", 1)[1] in LIGHT)
     raise SystemExit(f"unknown command: {c}\n\n{__doc__}")

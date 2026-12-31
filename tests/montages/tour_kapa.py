@@ -1,13 +1,13 @@
 """The kapa style: roc, pote and mini merged into one graphic family (ivory cartouches, painted map, rock niches)."""
 
-import projet
+from atelier import project
 import _assets
 
 # three friends on one photo: the reframings of kapa are checked against the faces of the index
 _assets.visages("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
 
-from montage import P, Chapitre
-from kapa import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.ivory_cartouche import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 PAS = 0.5
@@ -55,4 +55,4 @@ def film():
         P(Fin(N[0], noir=1.5), 4, "fondu", 0.6),
         P(Noir(), 1),
     ]
-    return [Chapitre("kapa", "DEMO", 0, un, fin=0.5), Chapitre("kapa 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("kapa", "DEMO", 0, un, fin=0.5), Chapter("kapa 2", "DEMO", 0, deux, fin=1.0)]

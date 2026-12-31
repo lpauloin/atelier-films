@@ -104,7 +104,7 @@ def test_ink_and_written_mask():
 # ---------------------------------------------------------------- captions
 def test_writer_carries_the_defaults_of_a_look(monkeypatch):
     calls = []
-    monkeypatch.setattr(captions, "ecrire", lambda o, *a, **k: calls.append((a, k)) or o)
+    monkeypatch.setattr(captions, "write_text", lambda o, *a, **k: calls.append((a, k)) or o)
     mot = captions.writer("lum", 0.06, (1, 2, 3), 0.04, ombre=0.5)
     mot("o", "txt", 0.1, 0.2, 0.05)
     assert calls[-1] == (("txt", 0.1, 0.2, 0.05, "lum"), dict(coul=(1, 2, 3), t=9.0, sortie=9.0, inter=0.06, centre=False, pas=0.04, ombre=0.5))
@@ -124,12 +124,12 @@ def test_drop_cap_enlarges_and_colours_the_first_letter():
     captions.drop_cap(write, flat(), "Once", 0.1, 0.5, 0.06, 2.0, 3.0, FONT, 2.0, (0, 0, 200))
     (first, x0, T0, t0, c0), (rest, x1, T1, t1, c1) = calls
     assert (first, rest) == ("O", "nce") and T0 == 0.12 and T1 == 0.06 and c0 == (0, 0, 200) and c1 is None
-    assert t1 == pytest.approx(1.88) and x1 == pytest.approx(0.1 + engine.largeur("O", FONT, 0.12) * H / W + 0.004)
+    assert t1 == pytest.approx(1.88) and x1 == pytest.approx(0.1 + engine.text_width("O", FONT, 0.12) * H / W + 0.004)
 
 
 def test_spoken_lines_stack_and_follow_each_other(monkeypatch):
     calls = []
-    monkeypatch.setattr(captions, "ecrire", lambda o, s, x, y, T, nom, **k: calls.append((s, y, k["t"], k["sortie"])) or o)
+    monkeypatch.setattr(captions, "write_text", lambda o, s, x, y, T, nom, **k: calls.append((s, y, k["t"], k["sortie"])) or o)
     captions.spoken("o", ["one", "two"], 3.0, 2.0)
     assert calls == [("one", pytest.approx(0.915 - 0.074 * 1.2), pytest.approx(2.4), 1.85), ("two", 0.915, pytest.approx(1.3), 1.85)]
     calls.clear()
@@ -139,7 +139,7 @@ def test_spoken_lines_stack_and_follow_each_other(monkeypatch):
 
 def test_corner_name_and_two_languages(monkeypatch):
     calls = []
-    monkeypatch.setattr(captions, "ecrire", lambda o, s, *a, **k: calls.append((s, a, k)) or o)
+    monkeypatch.setattr(captions, "write_text", lambda o, s, *a, **k: calls.append((s, a, k)) or o)
     captions.corner_name("o", "le camp", 1.0, 2.0)
     assert calls[-1][0] == "LE CAMP" and calls[-1][2]["t"] == 0.6 and calls[-1][2]["sortie"] == 1.9 and calls[-1][2]["centre"] is False
     calls.clear()

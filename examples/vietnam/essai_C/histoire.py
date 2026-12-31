@@ -1,7 +1,8 @@
 """histoire.py: film C, "the animated book". Each shot lasts a number of music beats; the 3D scenes come from scenes.py (same duration, same photos at the joins)."""
-import projet, os, sys
-from montage import P, Chapitre
-from viet_c import Tirage, Suite, Herbier, Kaleido, Ondule
+import os, sys
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.popup_paper import Tirage, Suite, Herbier, Kaleido, Ondule
 from scenes import TEMPS, FIN, nom, D
 def sc(n, tr="coupe", dt=.5): return P(Suite(n, FIN.get(n)), TEMPS[n][1], tr, dt)                              # 3D scene
 def fi(n, T, z=1.05, d=(0, 0)): v = FIN[n]; return P(Tirage(v.n, (1.003, z), d, c=v.c), T)                      # the photo the camera has just entered
@@ -19,4 +20,4 @@ def film():
     dao = [sc("carte3"), sc("iles"), fi("iles", 4), ph("811", 4, z=(1.0, 1.03)), ph("817", 5, z=(1.0, 1.02))]
     mer = [he(("859",), 6, "trou", .8), ph("865", 4, d=GL), ph("860", 5), he(("872", "875", "878"), 10), ph("862", 5, z=AR), ph("846", 5), he(("788",), 5, sens=-1), ph("841", 5, z=AR), ph("842", 6, c=(.455, .5), z=(1.0, 1.02)), he(("891",), 5)]
     fin = [ph("893", 5, z=(1.0, 1.06)), ph("903", 3), ph("972", 3, z=AR), sc("leporello"), ph("983", 3), ph("992", 4), sc("ferme")]
-    return [Chapitre("Saïgon", "VN2a", 4, saigon), Chapitre("Mékong", "VN1b", 0, mekong), Chapitre("Soir", "VN2a", 33, soir), Chapitre("Đà Lạt", "VN3b", 14, dalat), Chapitre("Hauts plateaux", "VN7b", 4, hauts), Chapitre("Côn Đảo", "VN8b", 8, dao, fin=1.6), Chapitre("La mer", "VN5b", 9, mer), Chapitre("Adieux", "VN8b", 16, fin, fin=6.)]
+    return [Chapter("Saïgon", "VN2a", 4, saigon), Chapter("Mékong", "VN1b", 0, mekong), Chapter("Soir", "VN2a", 33, soir), Chapter("Đà Lạt", "VN3b", 14, dalat), Chapter("Hauts plateaux", "VN7b", 4, hauts), Chapter("Côn Đảo", "VN8b", 8, dao, fin=1.6), Chapter("La mer", "VN5b", 9, mer), Chapter("Adieux", "VN8b", 16, fin, fin=6.)]

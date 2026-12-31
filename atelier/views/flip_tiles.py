@@ -85,4 +85,4 @@ class FlipWall:
             else:
                 o[yy : yy + S, xx : xx + S] = face
         o = s.plate(o, t, W, H, n)
-        return engine.zoomer(o, 1.0 + 0.02 * min(1.0, t / max(d, 0.1)))
+        return engine.zoomed(o, 1.0 + 0.02 * min(1.0, t / max(d, 0.1)))

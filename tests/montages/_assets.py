@@ -4,15 +4,15 @@ The demo film only holds twelve drawn photos, their masks, an index and one musi
 frame sequences normally rendered in Blender, decor images, prepared video frames, panoramas, face boxes...
 This module draws stand-ins for them inside the film folder, deterministically (everything comes from a seed).
 
-A tour calls what it needs at import time, right after `import projet` and BEFORE importing a style: styles list
+A tour calls what it needs at import time, right after `from atelier import project` and BEFORE importing a style: styles list
 `visuels/` and read the index when they are imported.
 
-    import projet
+    from atelier import project
     import _assets
 
     _assets.suite("visuels/demo_seq", 60)
-    from montage import P, Chapitre
-    from tropique import *
+    from atelier.core.montage import P, Chapter
+    from atelier.themes.bright import *
 
 Rules kept here:
 - idempotent: what already exists is left alone;
@@ -29,11 +29,11 @@ import subprocess
 
 import cv2
 import numpy as np
-import projet  # the flat names of the montages: the tour has imported `projet` before this module
+from atelier import project  # the tour has imported it before this module
 
 from atelier import demo
 
-D = projet.D
+D = project.D
 
 
 def _fichier(chemin):
@@ -55,7 +55,7 @@ def _poser(f, a, qualite=90):
 
 def dessin(graine=0, largeur=640, hauteur=360):
     """a drawn landscape (BGR) with its balloon, the box of the balloon (fractions) and its mask"""
-    a, boite, masque = demo.paysage(graine, largeur, hauteur, 7)  # (number, width, height, seed)
+    a, boite, masque = demo.landscape(graine, largeur, hauteur, 7)  # (number, width, height, seed)
     return a, boite, masque
 
 
@@ -242,7 +242,7 @@ def suite(dossier, n=60, largeur=640, hauteur=360, graine=0, nom="{:04d}.jpg", d
 
 
 def video(nom, debut, duree, n=75, largeur=640, hauteur=360, graine=0):
-    """the prepared frames of a video excerpt, as `moteur.Video.prep` leaves them: work/video/<nom>_<debut>_<duree>/00001.jpg… + ok"""
+    """the prepared frames of a video excerpt, as `engine.Video.prep` leaves them: work/video/<nom>_<debut>_<duree>/00001.jpg… + ok"""
     return suite(f"work/video/{nom}_{debut:g}_{duree:g}", n, largeur, hauteur, graine, nom="{:05d}.jpg", temoin="ok")
 
 
@@ -306,7 +306,7 @@ def visages(nom, boites):
     To call once the other assets exist (it imports `photos`, which lists visuels/), and before any view is built.
     Use a photo that no other shot of the tour shows: its framing changes.
     """
-    import photos
+    from atelier.core import photos
 
     photos.IDX[nom] = dict(photos.IDX.get(nom, {}), visages=[list(b) for b in boites])
-    photos.cadre.cache_clear()
+    photos.framing.cache_clear()

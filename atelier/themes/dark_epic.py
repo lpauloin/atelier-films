@@ -6,9 +6,9 @@ Transitions: luma (the light breaks through), brise (the ice shatters), aile (a 
 import cv2, numpy as np, functools, math, unicodedata
 from atelier.core import engine
 from atelier.text import captions, casing
-from atelier.core.engine import lisse, sort, ecrire, largeur, D
-from atelier.core.photos import photo, vue, sujet, centre, coller, masque, cadre, _bruit, tache
-from atelier.core.photos import _bruit
+from atelier.core.engine import smooth, ease_out, write_text, text_width, D
+from atelier.core.photos import photo, view, subject, center, paste, mask, framing, _noise, ink_mask
+from atelier.core.photos import _noise
 from atelier.compose import easing, ornaments
 from atelier.views import cutout_hero, full_frame
 from atelier.grading import looks
@@ -82,7 +82,7 @@ class Heros(cutout_hero.LiftedSubject):
         H, W = o.shape[:2]
         re = d - t
         if s.nom:
-            x = 0.050 if s.cote == "g" else 0.95 - largeur(s.nom, "lum", 0.080, 0.08) * H / W
+            x = 0.050 if s.cote == "g" else 0.95 - text_width(s.nom, "lum", 0.080, 0.08) * H / W
             y = 0.49 if s.bas else 0.0
             o = mot(o, runes(s.nom), x + 0.002, 0.205 + y, 0.038 - 0.006 * bool(y), "rune", t - 0.4, re - 0.1, inter=0.10, coul=GLACE, pas=0.03)
             o = mot(o, s.nom, x, 0.300 + y - 0.02 * bool(y), 0.080 - 0.016 * bool(y), "lum", t - 0.6, re - 0.1, inter=0.08)
@@ -103,7 +103,7 @@ class Recit:
         s.n, s.l, s.T = n, lignes, T
 
     def image(s, t, d, W, H, dessous=None):
-        o = engine.zoomer(nuit(s.n, W, H), 1.0 + 0.05 * min(1.0, t / max(d, 0.1)))
+        o = engine.zoomed(nuit(s.n, W, H), 1.0 + 0.05 * min(1.0, t / max(d, 0.1)))
         re = d - t
         n = len(s.l)
         y0 = 0.5 - (n - 1) * s.T * 0.62
@@ -121,8 +121,8 @@ class Titre:
     def image(s, t, d, W, H, dessous=None):
         u = min(1.0, t / max(d, 0.1))
         re = d - t
-        o = sombre(vue(photo(s.n, int(W * 1.5)), W, H, s.ancre[0], s.ancre[1], 1.0 + 0.09 * u), 1.0)
-        o = (o * (0.50 + 0.25 * lisse(t / 3))).astype(np.uint8)
+        o = sombre(view(photo(s.n, int(W * 1.5)), W, H, s.ancre[0], s.ancre[1], 1.0 + 0.09 * u), 1.0)
+        o = (o * (0.50 + 0.25 * smooth(t / 3))).astype(np.uint8)
         o = mot(o, runes(s.gros), 0.5, 0.420, 0.150, "rune", t - 0.6, re - 0.3, inter=0.16, coul=GLACE, pas=0.16, centre=True, ombre=0)
         o = filet(o, 0.5, 0.470, 0.30, t - 2.4, re)
         o = mot(o, s.gros, 0.5, 0.640, 0.135, "lum", t - 2.8, re - 0.3, inter=0.22, pas=0.09, centre=True, ombre=0)
@@ -138,10 +138,10 @@ class Chap:
         s.n, s.titre, s.sous, s.num = n, titre, sous, num
 
     def image(s, t, d, W, H, dessous=None):
-        o = engine.zoomer(nuit(s.n, W, H, 0.5), 1.0 + 0.05 * min(1.0, t / max(d, 0.1)))
+        o = engine.zoomed(nuit(s.n, W, H, 0.5), 1.0 + 0.05 * min(1.0, t / max(d, 0.1)))
         re = d - t
         o = mot(o, runes(s.titre), 0.5, 0.345, 0.048, "rune", t - 0.2, re - 0.1, inter=0.12, coul=GLACE, pas=0.03, centre=True, ombre=0)
-        T = min(0.112, 0.112 * 0.84 / (largeur(s.titre, "lum", 0.112, 0.12) * H / W))
+        T = min(0.112, 0.112 * 0.84 / (text_width(s.titre, "lum", 0.112, 0.12) * H / W))
         o = mot(o, s.titre, 0.5, 0.545, T, "lum", t - 0.6, re - 0.1, inter=0.12, pas=0.05, centre=True, ombre=0)
         o = filet(o, 0.5, 0.610, 0.30, t - 1.2, re)
         if s.sous:
@@ -152,7 +152,7 @@ class Chap:
 def tri(ns, pas, sens=("h", "b", "h", "b"), **k):
     """three or four vertical strips that drop into place, one per beat"""
     n = len(ns)
-    return engine.Ecran([(Plein(nm, serre=1.0, pas=pas, **k), i / n, 0, 1 / n, 1, i * pas, sens[i]) for i, nm in enumerate(ns)], fond=(8, 6, 4), j=0.004)
+    return engine.Split([(Plein(nm, serre=1.0, pas=pas, **k), i / n, 0, 1 / n, 1, i * pas, sens[i]) for i, nm in enumerate(ns)], fond=(8, 6, 4), j=0.004)
 
 
 # ---------- transitions
@@ -173,7 +173,6 @@ from atelier.core.photos import FICH
 from atelier.views import clip_view
 
 # names from before the translation, for montages that star-import this module
-moteur = engine
 
 
 class Film(clip_view.StabilisedClip):
@@ -187,7 +186,7 @@ class Film(clip_view.StabilisedClip):
     def image(s, t, d, W, H, dessous=None):
         a = s.raw(t)
         o = sombre(
-            vue(a, W, H, 0.5, s.cy, 1.0, int((H - W / engine.BANDES) / 2) if abs(W / H - 16 / 9) < 0.02 else 0), s.k
+            view(a, W, H, 0.5, s.cy, 1.0, int((H - W / engine.BANDES) / 2) if abs(W / H - 16 / 9) < 0.02 else 0), s.k
         )  # cy < .5: the image goes down under the bottom band to keep the heads
         if s.dit:
             o = dire(o, s.dit, t, d - t, 0.26 + (len(s.dit) - 1) * 0.08 if s.haut else 0.780)

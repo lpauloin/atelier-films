@@ -24,8 +24,8 @@ from atelier.core import engine
 from atelier.core import photos
 from atelier.maps import light_map, board_game_map
 from atelier.compose import spline
-from atelier.core.engine import lisse, sort, D
-from atelier.core.photos import coller, IDX
+from atelier.core.engine import smooth, ease_out, D
+from atelier.core.photos import IDX
 from atelier.compose import paste, array_cache, cover_mark, easing, white_cutout
 from atelier.framing import faces_whole
 from atelier.textures import pigment
@@ -35,9 +35,6 @@ from atelier.views import burst, moving_panels, projected, registered, shaken, s
 from atelier.grading import per_photo
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
-carte_claire = light_map
 
 SUP = "/System/Library/Fonts/Supplemental/"
 engine.BANDES = 0
@@ -289,7 +286,7 @@ def billet(o, vn, fr, jour, mois, t, re, coin="bg"):
     """the ticket comes out of the slot (edge of the screen), settles, leaves again. coin (corner): b/h (bottom, top) + g/d (left, right)"""
     H, W = o.shape[:2]
     a, m = _billet(vn, fr, jour, mois, H)
-    e = sort(t / 0.45, 4) * (1 - lisse((0.32 - re) / 0.32) if re < 0.32 else 1)
+    e = ease_out(t / 0.45, 4) * (1 - smooth((0.32 - re) / 0.32) if re < 0.32 else 1)
     if e <= 0:
         return o
     h, w = a.shape[:2]
@@ -307,7 +304,7 @@ def suite(plans, vn, fr, jour, mois="mai", coin="bg", debut=0.35, coins=None):
 def enseigne(o, vn, fr, t, y=0.45, T=0.17, coul=ROUGE, coulf=NUIT, pas=0.05, x=0.5):
     """large painted title: Vietnamese letters that drop one by one, French underneath"""
     H, W = o.shape[:2]
-    F = engine.police("titre", int(T * H))
+    F = engine.font("titre", int(T * H))
     tot = F.getlength(vn.upper())
     X = x * W - tot / 2
     for i, c in enumerate(vn.upper()):
@@ -324,7 +321,7 @@ def enseigne(o, vn, fr, t, y=0.45, T=0.17, coul=ROUGE, coulf=NUIT, pas=0.05, x=0
         X += F.getlength(c)
     if fr:
         a, m = lettrage(fr, "corpsi", int(T * 0.46 * H), coulf)
-        u = lisse((t - len(vn) * pas - 0.1) / 0.4)
+        u = smooth((t - len(vn) * pas - 0.1) / 0.4)
         if u > 0:
             poser(o, a, m, x * W, (y + T * 0.85) * H, a.shape[0], 0, u)
     return o
@@ -477,10 +474,10 @@ class Affiche:
             cv2.fillPoly(
                 vi, [np.int32([((px - 0.5) * z * W + W / 2, (py - 0.55) * z * H + H * 0.55) for px, py in [(0, 1.1), *s.v, (1, 1.1)]])], 255, cv2.LINE_AA
             )
-            o = coller(T, o, vi, 0, 0)
+            o = photos.paste(T, o, vi, 0, 0)
         if b > s.ti:
             enseigne(o, s.vn, s.fr, (b - s.ti) * s.pas, y=0.305, T=0.18)
-        p = lisse(b / s.pe) if s.pe else 1
+        p = smooth(b / s.pe) if s.pe else 1
         if p < 1:
             bl = _aplat(W, H, CREME, 5)
             m = np.zeros((H, W), np.uint8)
@@ -497,7 +494,7 @@ class Affiche:
                 for i in range(n)
                 if p * n * 0.75 > i * 0.62
             ]
-            o = coller(bl.copy(), o, cv2.GaussianBlur(m, (0, 0), 2), 0, 0)
+            o = photos.paste(bl.copy(), o, cv2.GaussianBlur(m, (0, 0), 2), 0, 0)
         return o
 
 

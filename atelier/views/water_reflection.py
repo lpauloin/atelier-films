@@ -7,8 +7,8 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core import engine
-from atelier.core.engine import lisse
-from atelier.core.photos import cadre, vue
+from atelier.core.engine import smooth
+from atelier.core.photos import framing, view
 from atelier.views import staging
 
 
@@ -25,11 +25,11 @@ class RisingReflection(staging.Staging):
     def image(s, t, d, W, H, dessous=None):
         u = min(1.0, t / max(d, 0.1))
         a = s.read(s.n, int(W * 1.4))
-        cx, cy, zm = cadre(s.n, a.shape[1] / a.shape[0])
+        cx, cy, zm = framing(s.n, a.shape[1] / a.shape[0])
         cx, cy = s.ancre or (cx, cy)
-        im = vue(a, W, H, cx, cy, 1.0 + 0.03 * u)
+        im = view(a, W, H, cx, cy, 1.0 + 0.03 * u)
         s.check(s.n, cx, cy, 1.03, W, H)
-        e = engine._va((u - s.eau) / s.monte) if hasattr(engine, "_va") else lisse((u - s.eau) / s.monte)
+        e = engine._va((u - s.eau) / s.monte) if hasattr(engine, "_va") else smooth((u - s.eau) / s.monte)
         e = min(1.0, max(0.0, e if 0 <= (u - s.eau) / s.monte <= 1 else float(u > s.eau)))
         o = np.empty_like(im)
         Y, X = np.mgrid[0:H, 0:W].astype(np.float32)

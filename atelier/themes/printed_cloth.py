@@ -5,8 +5,9 @@ Framing helpers: taille, visages, sujet, cadrage, coupe. The style registers its
 
 import cv2, numpy as np, os, math, functools, subprocess, json
 from PIL import Image, ImageDraw
+from atelier.core import engine
 from atelier.core.engine import *
-from atelier.core.engine import _couches, _va
+from atelier.core.engine import _layers, _va
 from atelier.views import clip_view, freeze_print
 from atelier.themes import cloth_motifs
 from atelier.text import glyphs, plates
@@ -14,12 +15,11 @@ from atelier.compose import easing, paste, stickers
 from atelier.framing import subject_box
 from atelier.views import collage as collage_view, cutout_hero, face_mosaic, prints, tile_wall
 from atelier.maps import cutout_map
-from atelier.themes.cloth_motifs import LAT, MAN, LAG, IND, FEU, CRE, NOI
+from atelier.themes.cloth_motifs import LAT, MAN, LAG, IND, FEU, PAP, NOI
 from atelier.grading import looks
 from atelier.textures import vignette
 
 # names from before the translation, for montages that star-import this module
-lamba = cloth_motifs
 
 NOMS = {os.path.splitext(f)[0]: f for f in os.listdir(D + "/originaux")}
 
@@ -36,7 +36,7 @@ pop = easing.pop  # pop(u): a sticker appearing: grows fast, overshoots a little
 
 def bandeau(o, txt, t, re, coul=IND, x=0.045, y=0.90, taille=0.064):
     """place name: solid label plate, cream letters, slides in from the left; always inside the frame"""
-    return plates.band(o, txt, t, re, coul, x, y, taille, NOI, CRE)
+    return plates.band(o, txt, t, re, coul, x, y, taille, NOI, PAP)
 
 
 class Vid(clip_view.PreparedClip):
@@ -54,15 +54,15 @@ class Carton:
         o[:] = s.coul
         b = int(H * 0.11)
         f = cloth_motifs.bande(W, b, s.k)
-        e = sort(t / 0.4, 3)
+        e = ease_out(t / 0.4, 3)
         g = max(3, int(H * 0.008))
         dx = int((1 - e) * W)
         yb = int(-b + e * b)
         o[max(0, yb) : yb + b] = np.roll(f, -dx, 1)[max(0, -yb) :]
         o[H - b - yb : H - max(0, yb)] = np.roll(f[::-1], dx, 1)[: b + min(0, yb) if yb < 0 else b]
         if e > 0.98:
-            o[b : b + g] = CRE
-            o[H - b - g : H - b] = CRE
+            o[b : b + g] = PAP
+            o[H - b - g : H - b] = PAP
         for i, (n, cx, cy, hh, an) in enumerate(s.els):  # jerky motion, like cut-out paper
             o = stickers.pop_sticker(o, lambda n=n: cloth_motifs.element(n), cx, cy, hh, an, t, 0.35, 0.16 * i, 0.30, (3.0, 9, i * 2), 1.1, 0.35)
         x = s.tx if s.tx is not None else (0.5 if not s.els else 0.36)
@@ -71,9 +71,9 @@ class Carton:
         u = (t - 0.18) / 0.28
         if u > 0:
             st = texte_st(mots, T, s.ct, NOI)
-            o = cloth_motifs.poser(o, st, x, 0.47 + 0.03 * (1 - sort(u, 3)), st[0].shape[0] / H * pop(u), 0, 0)
+            o = cloth_motifs.poser(o, st, x, 0.47 + 0.03 * (1 - ease_out(u, 3)), st[0].shape[0] / H * pop(u), 0, 0)
         if s.sous and t > 0.6:
-            st = texte_st(s.sous, int(H * 0.066), CRE, None, "din")
+            st = texte_st(s.sous, int(H * 0.066), PAP, None, "din")
             a = min(1.0, (t - 0.6) / 0.25)
             o = cloth_motifs.poser(o, (st[0] * a, st[1] * a), x, 0.635, st[0].shape[0] / H, 0, 0)
         return cloth_motifs.finir(o)
@@ -87,7 +87,7 @@ class Collage(collage_view.StickerCollage):
         o[:] = s.coul
         b = int(H * 0.09)
         o[H - b :] = cloth_motifs.bande(W, b, s.k)
-        o[H - b - max(3, int(H * 0.008)) : H - b] = CRE
+        o[H - b - max(3, int(H * 0.008)) : H - b] = PAP
         return o
 
     def sticker_of(s, n):
@@ -104,7 +104,7 @@ class Collage(collage_view.StickerCollage):
 
 @functools.lru_cache(24)
 def _sujet(n):
-    a = couches.etalonner(cv2.imread(f"{D}/originaux/{F(n)}"))
+    a = layers.grade(cv2.imread(f"{D}/originaux/{F(n)}"))
     m = cv2.imread(f"{D}/work/masques/{n}.png", 0)
     e = 1600 / max(a.shape[:2])
     if e < 1:
@@ -117,9 +117,9 @@ def _sujet(n):
 def _tirage(n, hp):
     a = cv2.imread(f"{D}/originaux/{F(n)}")
     e = hp / a.shape[0]
-    a = couches.etalonner(cv2.resize(a, None, fx=e, fy=e, interpolation=cv2.INTER_AREA if e < 1 else cv2.INTER_LANCZOS4))
+    a = layers.grade(cv2.resize(a, None, fx=e, fy=e, interpolation=cv2.INTER_AREA if e < 1 else cv2.INTER_LANCZOS4))
     a = cv2.addWeighted(a, 1.15, cv2.GaussianBlur(a, (0, 0), 1.3), -0.15, 0)
-    return stickers.as_print(a, int(0.028 * hp), CRE)
+    return stickers.as_print(a, int(0.028 * hp), PAP)
 
 
 class Tirages(prints.PoppedPrints):
@@ -132,7 +132,7 @@ class Tirages(prints.PoppedPrints):
         o[:] = s.coul
         b = int(H * 0.07)
         o[:b] = cloth_motifs.bande(W, b, s.k)
-        o[b : b + max(3, int(H * 0.007))] = CRE
+        o[b : b + max(3, int(H * 0.007))] = PAP
         return o
 
     def size_of(s, n):
@@ -161,15 +161,15 @@ def _fond(W, H, coul, k=1, haut=False):
     g = max(3, int(H * 0.007))
     if haut:
         o[:b] = cloth_motifs.bande(W, b, k)
-        o[b : b + g] = CRE
+        o[b : b + g] = PAP
     else:
         o[H - b :] = cloth_motifs.bande(W, b, k)
-        o[H - b - g : H - b] = CRE
+        o[H - b - g : H - b] = PAP
     return o
 
 
 def _cadre(a, mg=0.022):
-    return stickers.as_print(a, int(mg * a.shape[0]), CRE)
+    return stickers.as_print(a, int(mg * a.shape[0]), PAP)
 
 
 class Souvenir(freeze_print.FreezePrint, Vid):
@@ -214,13 +214,13 @@ def _ile(W, H, S, cx, cy, coul):
 
 def _etiq(o, txt, x, y, T, coul=IND, e=1.0):
     """label plate centred above the point (x, y) px; stays inside the frame"""
-    return cutout_map.plate(o, txt, x, y, T, coul, e, _din, CRE, NOI)
+    return cutout_map.plate(o, txt, x, y, T, coul, e, _din, PAP, NOI)
 
 
 class Route(cutout_map.CutoutRoute):
     """map of the journey: the island in cut-out paper, the route already travelled as a dotted line, today's leg is drawn and the vehicle moves to the stop, whose name pops up"""
 
-    sea, line, dark, reached, plate_left, plate_reached = LAG, CRE, NOI, MAN, IND, LAT
+    sea, line, dark, reached, plate_left, plate_reached = LAG, PAP, NOI, MAN, IND, LAT
     font = staticmethod(_din)
 
     def stops(s):
@@ -275,7 +275,7 @@ def coupe(n, R, zoom=1.12):
     return subject_box.may_cut(sujet(n), w / h, R, zoom)
 
 
-def mur(specs, pas=0.4, fond=CRE, j=0.007):
+def mur(specs, pas=0.4, fond=PAP, j=0.007):
     """full-screen wall of images: specs = [(photo, x, y, w, h, direction of the tracking move, side it arrives from)]; the tiles are revealed one after the other; each tile stays framed on the faces"""
     return tile_wall.revealed_wall(specs, pas, fond, j, cadrage, sujet, F)
 
@@ -290,7 +290,7 @@ def _tuile(n, tw, th, part):
         o[:] = MAN
         return cloth_motifs.poser(o, cloth_motifs.element("planche1_0"), 0.5, 0.52, 0.78, 0, 0.3)
     n, box = n if isinstance(n, tuple) else (n, None)  # (photo, (cx, cy, face height) in pixels): one particular face in a group photo
-    return couches.etalonner(face_mosaic.face_crop(cv2.imread(f"{D}/originaux/{F(n)}"), visages(n), tw, th, part, box))
+    return layers.grade(face_mosaic.face_crop(cv2.imread(f"{D}/originaux/{F(n)}"), visages(n), tw, th, part, box))
 
 
 class Mosaique(face_mosaic.FaceWall):
@@ -308,8 +308,7 @@ class Mosaique(face_mosaic.FaceWall):
 
 
 # ---------- this style registers itself in the engine: round font, soft look, cloth transitions
-moteur_ = __import__("moteur")
-moteur_.POLICES["gros"] = moteur_.POLICES["rond"]
+engine.POLICES["gros"] = engine.POLICES["rond"]
 
 
 _look = looks.gentle_curve
@@ -322,7 +321,7 @@ def _vig15(W, H):
 _finir = looks.gentle  # the finish of this look: gentle curve, slightly cool shadows, slightly warm highlights, light vignette
 
 
-moteur_.FINIR = _finir
+engine.FINIR = _finir
 
 
 from atelier.wipes import accents, band_sweep, camera_moves, page_moves, through
@@ -348,4 +347,4 @@ def _pagne(A, B, e, genre):
 
 
 for _g in ("frise", "frise-", "eclair", "eclair2", "tombe"):
-    moteur_.EXTRA[_g] = (lambda g: lambda A, B, e: _pagne(A, B, e, g))(_g)
+    engine.EXTRA[_g] = (lambda g: lambda A, B, e: _pagne(A, B, e, g))(_g)

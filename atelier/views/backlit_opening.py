@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 
 from atelier.core import photos
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 from atelier.framing import window
 from atelier.maps import osm_raster
 
@@ -179,7 +179,7 @@ class DiveThrough(_Dive):
     def image(s, t, d, W, H, dessous=None):
         a, m, M0, c, Zf = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
-        al = lisse((u - s.depart) / 0.14)
+        al = smooth((u - s.depart) / 0.14)
         e = min(1.0, max(0.0, (u - s.depart - 0.06) / (0.93 - s.depart - 0.06)))
         e = e**2.2 * (3 - 2 * e) if e < 1 else 1.0  # starts gently, rushes, settles
         e = min(1.0, e)
@@ -244,7 +244,7 @@ class BacklitDive(_Dive):
     def image(s, t, d, W, H, dessous=None):
         r, m, c, Zf = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
-        a = lisse((u - 0.04) / 0.14)
+        a = smooth((u - 0.04) / 0.14)
         e = min(1.0, max(0.0, (u - 0.18) / 0.80)) ** 2.4
         z = math.exp(math.log(Zf) * e)
         ctr = np.array([W / 2, H / 2], np.float32)

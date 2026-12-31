@@ -27,7 +27,6 @@ is not mixed again: it is `son.m4a`, kept next to the segments. The fingerprint 
 is updated: after a patch, `atelier final` keeps every segment instead of rendering everything again. So it is up
 to you to know that the correction only touches the segments rendered again.
 
-`--voir` is the former name of `--preview`, still accepted.
 """
 
 import argparse
@@ -48,11 +47,11 @@ def preview(module, t0, t1, file, segment_frames=final.SEGMENT_FRAMES):
     from atelier.core import montage
     from atelier.sheets import contact_sheet
 
-    shots, _, length = montage.etaler(montage.charger(module, None))
+    shots, _, length = montage.layout(montage.load(module, None))
     if not 0 <= t0 <= t1 < length:
         raise SystemExit(f"moments {t0:g} to {t1:g}: the film goes from 0 to {length:.1f} s")
-    montage.preparer(shots, 1280, 720, 4)
-    images = [cv2.resize(montage.image(shots, length, t, 1280, 720), (640, 360)) for t in np.linspace(t0, t1, 9)]
+    montage.prepare(shots, 1280, 720, 4)
+    images = [cv2.resize(montage.frame(shots, length, t, 1280, 720), (640, 360)) for t in np.linspace(t0, t1, 9)]
     contact_sheet.write(file, contact_sheet.grid(images, 3))
     return int(t0 * montage.FPS) // segment_frames, int(t1 * montage.FPS) // segment_frames
 
@@ -63,7 +62,7 @@ def patch(a, b, name, module, w=final.WIDTH, h=final.HEIGHT, folder=None, segmen
     from atelier.core import montage
 
     folder = folder or final.segments_folder(w, h)
-    shots, _, length = montage.etaler(montage.charger(module, None))
+    shots, _, length = montage.layout(montage.load(module, None))
     frames = round(length * montage.FPS)
     plan = final.segments(frames, w, h, module, folder, segment_frames)
     if not 0 <= a <= b < len(plan):
@@ -76,7 +75,7 @@ def patch(a, b, name, module, w=final.WIDTH, h=final.HEIGHT, folder=None, segmen
             "or a duration has changed. It is a job for `atelier final`"
         )
 
-    montage.preparer(shots, w, h, processes)
+    montage.prepare(shots, w, h, processes)
     for s in plan[a : b + 1]:
         montage.segment(s)
         n = final.frame_count(s[8])
@@ -104,7 +103,6 @@ def main(argv=None):
     p.add_argument("numbers", nargs="*", type=int, metavar="A [B]", help="first and last segments to render again")
     p.add_argument(
         "--preview",
-        "--voir",
         nargs=3,
         metavar=("T0", "T1", "FILE.jpg"),
         help="nine trial images between two moments (seconds), without rendering anything again",

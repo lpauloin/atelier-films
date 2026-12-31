@@ -59,8 +59,8 @@ import numpy as np
 
 from atelier import paths, project
 from atelier.core import engine
-from atelier.core.engine import ecrire, lisse, sort
-from atelier.core.photos import coller
+from atelier.core.engine import write_text, smooth, ease_out
+from atelier.core.photos import paste
 from atelier.maps import coastlines, map_labels, markers, route_line as route, shading
 from atelier.maps.projection import Equirectangular, View
 
@@ -100,24 +100,6 @@ ARRIVAL = 0.86  # the figure and the names fade, the camera moves back
 ZONE_MARGIN = coastlines.ZONE_MARGIN  # degrees kept around the requested zone when a continent is cut
 
 
-def french_keywords(**names):
-    """decorator: the function also accepts these former French keyword names (`french_name="english_name"`)"""
-
-    def wrap(function):
-        @functools.wraps(function)
-        def call(*args, **keywords):
-            for french, english in names.items():
-                if french in keywords:
-                    if english in keywords:
-                        raise TypeError(f"{function.__qualname__}: give {english} or {french}, not both")
-                    keywords[english] = keywords.pop(french)
-            return function(*args, **keywords)
-
-        return call
-
-    return wrap
-
-
 # the coastline reader, the drawings and the stickers are shared with the other maps; their names here are kept for the montages and the styles
 coastline_file = coastlines.coastline_file
 coastline_polygons = coastlines.land_polygons
@@ -143,14 +125,14 @@ def _name_on_paper(o, txt, x, y, a):
     """stage name written on the map itself, in serif letters, with a pale halo so that it stays readable over the relief"""
     H, W = o.shape[:2]
     T = NAME_SIZE_PAPER
-    l = engine.largeur(txt, "bask", T) * H
+    l = engine.text_width(txt, "bask", T) * H
     xc = min(max(x, l / 2 + 0.02 * W), W - l / 2 - 0.02 * W)
     yb = y + 0.078 * H
     r = int(T * H * 0.5)
     if yb + r > H or a <= 0:
         return o
     x0, x1, y0, y1 = int(max(0, xc - l / 2 - 2 * r)), int(min(W, xc + l / 2 + 2 * r)), int(max(0, yb - T * H - 2 * r)), int(min(H, yb + 2 * r))
-    m = ecrire(np.zeros((H, W, 3), np.uint8), txt, xc / W, yb / H, T, "bask")[y0:y1, x0:x1, 0]
+    m = write_text(np.zeros((H, W, 3), np.uint8), txt, xc / W, yb / H, T, "bask")[y0:y1, x0:x1, 0]
     halo = (np.clip(map_labels.halo(m, r // 2 * 2 + 1, r * 0.45, ellipse=True).astype(np.float32) / 255 * 1.5, 0, 1) * 0.88 * a)[..., None]
     letters = (m.astype(np.float32) / 255 * a)[..., None]
     z = o[y0:y1, x0:x1].astype(np.float32)
@@ -163,7 +145,7 @@ def _name_in_box(o, txt, x, y, a):
     """stage name in a rounded white box, dark text"""
     H, W = o.shape[:2]
     T = NAME_SIZE
-    l = engine.largeur(txt, "rond", T) * H
+    l = engine.text_width(txt, "rond", T) * H
     h = int(T * H * 1.5)
     w = int(l + T * H * 1.1)
     x0 = int(min(max(x - w / 2, 0.01 * W), W - w - 0.01 * W))
@@ -176,7 +158,7 @@ def _name_in_box(o, txt, x, y, a):
     cv2.circle(c, (x0 + r, y0 + r), r, WHITE, -1, cv2.LINE_AA)
     cv2.circle(c, (x0 + w - r, y0 + r), r, WHITE, -1, cv2.LINE_AA)
     o[:] = cv2.addWeighted(o, 1 - a, c, a, 0)
-    return ecrire(o, txt, (x0 + w / 2) / W, (y0 + h * 0.70) / H, T, "rond", coul=BOX_INK, alpha=a)
+    return write_text(o, txt, (x0 + w / 2) / W, (y0 + h * 0.70) / H, T, "rond", coul=BOX_INK, alpha=a)
 
 
 def _stage_name(o, txt, x, y, a, paper=False):
@@ -187,7 +169,6 @@ def _stage_name(o, txt, x, y, a, paper=False):
 class LightMap:
     """the map of a trip: the whole trip first, then the camera frames each leg in turn and moves back at the end"""
 
-    @french_keywords(etapes="stages", titre="title", marge="margin", taille="size", mentions="labels", zmax="max_zoom", papier="paper", fleuves="rivers")
     def __init__(self, stages, title="", margin=0.22, size=0.15, labels=(), relief=(), decor=(), max_zoom=3.6, paper=False, rivers=()):
         if len(stages) < 2:
             raise ValueError("a travel map needs at least two stages: [(name, (latitude, longitude)), …]")
@@ -257,7 +238,7 @@ class LightMap:
         pw /= pw.sum()
         z = math.exp(sum(math.log(Z[i]) * pw[i] for i in range(n)))
         c = sum(Mi[i] * pw[i] for i in range(n))
-        g = lisse(u / 0.14) * (1 - lisse((u - 0.84) / 0.16))
+        g = smooth(u / 0.14) * (1 - smooth((u - 0.84) / 0.16))
         z = math.exp(math.log(z) * g)
         c = c * g + np.array([W / 2, H / 2]) * (1 - g)
         return c, z
@@ -265,11 +246,11 @@ class LightMap:
     def _draw_decor(self, o, V, T0, q, u, z, H):
         """the small drawings put on the map: each one pops up when the track gets near its stage"""
         for name, (la, lo), ta, i in self.decor:
-            k = sort((q - i + 0.9) / 0.25, 3) if u > START else 0.0
+            k = ease_out((q - i + 0.9) / 0.25, 3) if u > START else 0.0
             if k > 0:
                 b, gm = _drawing(name, max(8, int(H * ta * z**0.45 * (0.4 + 0.6 * k))))
                 p = V(T0([la], [lo]))[0]
-                coller(o, b, gm, int(p[0] - b.shape[1] / 2), int(p[1] - b.shape[0] / 2))
+                paste(o, b, gm, int(p[0] - b.shape[1] / 2), int(p[1] - b.shape[0] / 2))
 
     def _write_labels(self, o, V, T0, W, H):
         """the names of countries and seas, as long as they are in the frame; returns the image"""
@@ -282,7 +263,7 @@ class LightMap:
                 font, colour, alpha = "lum", (SEA_INK_PAPER if at_sea else COUNTRY_INK_PAPER), 1.0
             else:  # tone on tone: the colour of the background, darkened
                 font, colour, alpha = "rond", tuple(int(x * 0.52) for x in (self.sea if at_sea else self.land)), 0.9
-            o = ecrire(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, font, coul=colour, inter=0.25, alpha=alpha)
+            o = write_text(o, txt, p[0] / W, p[1] / H, LABEL_SIZE, font, coul=colour, inter=0.25, alpha=alpha)
         return o
 
     def _draw_rivers(self, o, V, T0, W, H):
@@ -318,7 +299,7 @@ class LightMap:
         for i in range(len(self.stages)):
             a = (q - i + 0.12) if i else t * 2
             if a > 0 and -50 < PV[i][0] < W + 50 and -50 < PV[i][1] < H + 50:
-                k = sort(a / 0.3, 3)
+                k = ease_out(a / 0.3, 3)
                 markers.dot(o, PV[i], int(H * DOT_RADIUS * k), TRACK, int(H * DOT_HALO_RADIUS * k))
 
     def _write_stage_names(self, o, PV, q, u, t, d, W, H):
@@ -329,7 +310,7 @@ class LightMap:
             if i < n and q > i + 0.92 and np.hypot(*(PV[i] - PV[i + 1])) < 0.16 * H:
                 continue  # two stages close to each other: the name of the previous one goes away, so that they do not overlap
             if a > 0 and e[0] and abs(i - q) < 1.6 and 0.04 * W < PV[i][0] < 0.96 * W and 0.08 * H < PV[i][1] < 0.90 * H:
-                opacity = min(1.0, a / 0.4) * (1 - lisse((u - ARRIVAL) / 0.05)) * min(1.0, max(0.0, 1.6 - abs(i - q)) / 0.3)
+                opacity = min(1.0, a / 0.4) * (1 - smooth((u - ARRIVAL) / 0.05)) * min(1.0, max(0.0, 1.6 - abs(i - q)) / 0.3)
                 o = _stage_name(o, e[0], PV[i][0], PV[i][1], opacity, self.paper)
         return o
 
@@ -348,7 +329,7 @@ class LightMap:
         bb, gg = markers.turned(b, gm, ang)
         x, y = int(tip[0] - b.shape[1] / 2), int(tip[1] - b.shape[0] * (0.5 if is_drawing else 0.98))  # a drawing is centred on the tip, a photo stands on it
         markers.drop_shadow(o, gg, x + int(H * 0.006), y + int(H * 0.010), H * 0.006, 0.4)
-        coller(o, bb, gg, x, y)
+        paste(o, bb, gg, x, y)
 
     def image(self, t, d, W, H, dessous=None):
         """the image of the map t seconds after the start of a shot of d seconds, W x H pixels"""
@@ -356,7 +337,7 @@ class LightMap:
         T0, zone = self._projection(W, H)
         P = T0([e[1][0] for e in self.stages], [e[1][1] for e in self.stages])  # the stages, in map pixels
         n = len(P) - 1
-        q = min(n - 1e-6, lisse((u - START) / TRAVEL) * n)  # how far the track has gone, counted in legs
+        q = min(n - 1e-6, smooth((u - START) / TRAVEL) * n)  # how far the track has gone, counted in legs
         c, z = self._camera(P, q, u, W, H)
 
         V = View(c, z, W, H)
@@ -373,10 +354,7 @@ class LightMap:
         if self.title:
             title = self.title.upper()
             visible = min(d - t, d * 0.16 - t) - 0.2  # the title goes away before the camera moves in
-            o = ecrire(
+            o = write_text(
                 o, title, 0.045, 0.11, TITLE_SIZE, "lum" if self.paper else "rond", coul=BOX_INK, t=t - 0.3, sortie=visible, inter=0.10, centre=False, pas=0.03
             )
         return o
-
-
-CarteClaire = LightMap  # former name

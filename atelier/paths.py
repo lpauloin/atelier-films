@@ -4,8 +4,6 @@
 - `ROOT`: the repository, which also holds `blender/`, `data/`, `template/`, `examples/`;
 - `DATA`: elevation, textures, skies, downloaded models. Large (several GB), outside the Git repository.
   Move it with the `ATELIER_DATA` environment variable.
-
-The French names used before the translation (RACINE, DONNEES, POLICES, MODELE, SEUL, donnee) are kept as aliases.
 """
 
 import os
@@ -13,7 +11,7 @@ import sys
 
 A = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(A)
-DATA = os.path.abspath(os.environ.get("ATELIER_DATA") or os.environ.get("ATELIER_DONNEES") or ROOT + "/data")
+DATA = os.path.abspath(os.environ.get("ATELIER_DATA") or ROOT + "/data")
 FONTS = A + "/fonts"
 THEMES = A + "/themes"
 STYLES = THEMES  # name from before the reorganization
@@ -32,8 +30,24 @@ def data_file(*parts, must_exist=True):
     return f
 
 
-RACINE, DONNEES, POLICES, MODELE, SEUL = ROOT, DATA, FONTS, TEMPLATE, QUEUE
+def modules():
+    """{short name: full name} of every module of the package, read from its folders"""
+    t = {}
+    for sub in sorted(os.listdir(A)):
+        d = os.path.join(A, sub)
+        if sub.endswith(".py") and not sub.startswith("_"):
+            t[sub[:-3]] = f"atelier.{sub[:-3]}"
+        elif os.path.isfile(d + "/__init__.py"):
+            for f in sorted(os.listdir(d)):
+                if f.endswith(".py") and not f.startswith("_"):
+                    if f[:-3] in t:
+                        raise ImportError(f"two Atelier modules are named '{f[:-3]}': {t[f[:-3]]} and atelier.{sub}.{f[:-3]}")
+                    t[f[:-3]] = f"atelier.{sub}.{f[:-3]}"
+    return t
 
 
-def donnee(*morceaux, existe=True):
-    return data_file(*morceaux, must_exist=existe)
+def full_name(name):
+    """`engine` or `atelier.core.engine` -> `atelier.core.engine`; an unknown name is returned as is"""
+    if name.startswith("atelier."):
+        return name
+    return modules().get(name, name)

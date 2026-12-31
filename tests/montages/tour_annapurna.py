@@ -1,8 +1,8 @@
 """Le style annapurna : photos plein cadre, verticales parcourues, panorama, mur de photos, lieux."""
 
-import projet
-from montage import P, Chapitre
-from annapurna import *
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes.bare import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -16,4 +16,4 @@ def film():
         P(Large(N[2]), 6, "fondu", 0.8),
         P(Mur(N, 4, 4, 9), 8, "fondu", 0.8),
     ]
-    return [Chapitre("annapurna", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("annapurna", "DEMO", 0, plans, fin=1.0)]

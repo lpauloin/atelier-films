@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from atelier.core import engine
-from atelier.core.photos import coller
+from atelier.core.photos import paste
 
 
 def _mix(A, B, m):
@@ -76,8 +76,6 @@ class Layer:
     def done(s):
         z = lambda a, i=cv2.INTER_AREA: cv2.resize(a, (s.W, s.H), interpolation=i)
         return dict(c=z(s.c), a=z(s.a), o=z(s.o, cv2.INTER_NEAREST), om=cv2.GaussianBlur(z(s.om), (0, 0), max(0.6, s.H / 720 * 1.1)))
-
-    point, fini = stitch, done  # names from before the translation
 
 
 def lay(o, L, e=9.0):
@@ -169,8 +167,8 @@ def needle(o, x, y, ang, lon, leve, t):
     mm = cv2.resize(m, (h, h), interpolation=cv2.INTER_AREA)
     X0, Y0 = int(x - R), int(y - R)
     q = _u8(np.stack([g * 1.04, g, g * 0.97], -1))
-    coller(o, np.zeros_like(q), cv2.convertScaleAbs(cv2.GaussianBlur(mm, (0, 0), 1 + leve * 0.16), alpha=0.5), X0 + int(leve * 0.6), Y0 + int(leve))
-    coller(o, q, mm, X0, Y0)
+    paste(o, np.zeros_like(q), cv2.convertScaleAbs(cv2.GaussianBlur(mm, (0, 0), 1 + leve * 0.16), alpha=0.5), X0 + int(leve * 0.6), Y0 + int(leve))
+    paste(o, q, mm, X0, Y0)
     e = (math.sin(t * 5.2) * 0.5 + 0.5) ** 6
     u = 0.28 + 0.4 * ((t * 0.37) % 1)
     X, Y = x - u * lon * ca, y - u * lon * sa

@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 
 from atelier import project
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 from atelier.maps import osm_raster
 from atelier.text import glyphs
 
@@ -95,10 +95,10 @@ class ElevationProfile:
         floor, span = c["floor"], c["span"]
         X = lambda k: (0.06 + 0.88 * k / dk[-1]) * W  # noqa: E731
         Y = lambda a: (0.90 - 0.72 * (a - floor) / span) * H  # noqa: E731
-        u = lisse((t - 0.3) / (s.duree - 1.8))
+        u = smooth((t - 0.3) / (s.duree - 1.8))
         km = u * dk[-1]
         i = int(np.searchsorted(dk, km))
-        a0 = lisse(t / 0.5)
+        a0 = smooth(t / 0.5)
         for al in c["levels"]:
             row = o[int(Y(al))]
             row[int(0.06 * W) : int(0.94 * W)] = (row[int(0.06 * W) : int(0.94 * W)] * 0.7 + 60).astype(np.uint8)
@@ -113,7 +113,7 @@ class ElevationProfile:
             cv2.circle(o, tuple(int(v) for v in pts[-1]), round(H / 80), s.line, -1, cv2.LINE_AA)
         for n, dy in s.noms:
             k, a = L[n]
-            e = lisse((km - k) / 1.5)
+            e = smooth((km - k) / 1.5)
             if e > 0:
                 x, y = X(k), Y(a)
                 cv2.line(o, (int(x), int(y - 0.012 * H)), (int(x), int(y - dy * H + 0.045 * H)), (255, 255, 255), max(1, H // 700), cv2.LINE_AA)

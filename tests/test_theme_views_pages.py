@@ -207,4 +207,4 @@ def test_sharp_subject_keeps_the_whole_subject(film, names):
         assert 0 <= x and x + l <= 1 + 1e-9 and 0 <= y and y + h <= 1 + 1e-9
         assert (x <= x0 + 1e-6 and x1 <= x + l + 1e-6) or l >= min(1.0, R / ar) - 1e-6, "the subject fits, or the window is the widest possible"
     assert cutout_hero.soft_mask(n, 160, 120).shape == (120, 160) and cutout_hero.soft_mask("no such photo", 160, 120) is None
-    assert issubclass(cutout_hero.SharpSubject, engine.Glisse)
+    assert issubclass(cutout_hero.SharpSubject, engine.Slide)

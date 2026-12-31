@@ -5,7 +5,7 @@ import numpy as np
 
 from atelier.compose import paste
 from atelier.core import engine
-from atelier.core.photos import cadre, photo, vue
+from atelier.core.photos import framing, photo, view
 from atelier.views import prints
 
 
@@ -14,8 +14,8 @@ def strip(ns, hp, finish=None, film=(22, 20, 18), holes=(236, 238, 238)):
     T = []
     for n in ns:
         a = photo(n, 1500)
-        cx, cy, _ = cadre(n, a.shape[1] / a.shape[0])
-        a = vue(a, int(hp * (1.5 if a.shape[1] > a.shape[0] else 0.72)), hp, cx, cy, 1.0)
+        cx, cy, _ = framing(n, a.shape[1] / a.shape[0])
+        a = view(a, int(hp * (1.5 if a.shape[1] > a.shape[0] else 0.72)), hp, cx, cy, 1.0)
         T.append(finish(a) if finish else a)
     m = int(hp * 0.16)
     e = int(hp * 0.035)
@@ -62,7 +62,7 @@ class Filmstrip:
         u = min(1.0, t / max(d, 0.1))
         b = s.strip_of(s.ns, int(H * s.hh))
         h, w = b.shape[:2]
-        o = engine.zoomer(s.backdrop(s.fond, W, H, 0.55, 7), 1.03 + 0.05 * u)
+        o = engine.zoomed(s.backdrop(s.fond, W, H, 0.55, 7), 1.03 + 0.05 * u)
         x = W * 0.30 - (w - W * 0.40) * engine._va(u)
         M = cv2.getRotationMatrix2D((W / 2, H / 2), s.ang, 1.0)
         M = M @ np.float32([[1, 0, x], [0, 1, (H - h) / 2], [0, 0, 1]])

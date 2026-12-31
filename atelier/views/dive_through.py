@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 from atelier.views.look_hooks import LookHooks
 
 
@@ -47,7 +47,7 @@ class DiveThrough(LookHooks):
         a, m, M0, c, Zf = s._prep(W, H)
         h, w = a.shape[:2]
         u = min(1.0, t / max(d, 0.1))
-        al = lisse((u - s.depart * 0.35) / (s.depart * 0.65))
+        al = smooth((u - s.depart * 0.35) / (s.depart * 0.65))
         e = min(1.0, max(0.0, (u - s.depart) / (0.94 - s.depart)))
         e = e**2.2 * (3 - 2 * e)
         ctr = np.array([W / 2, H / 2], np.float32)

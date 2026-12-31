@@ -13,8 +13,8 @@ import numpy as np
 
 from atelier.compose.recent import frozen
 from atelier.core import engine
-from atelier.core.engine import sort
-from atelier.core.photos import cadre, coller
+from atelier.core.engine import ease_out
+from atelier.core.photos import framing, paste
 from atelier.framing import window
 from atelier.views.look_hooks import LookHooks
 
@@ -48,7 +48,7 @@ class LiftingStrips(LookHooks):
         g = max(1, int(H * 0.004))
         fin = s.depart * s.pas + (len(X) - 1) * s.pas * s.tous
         for i in range(len(X) - 1):
-            e = sort((tb - s.depart * s.pas - i * s.pas * s.tous) / 0.26, 3)
+            e = ease_out((tb - s.depart * s.pas - i * s.pas * s.tous) / 0.26, 3)
             if e >= 1:
                 continue
             hh = int(H * (1 - e))
@@ -61,7 +61,7 @@ class LiftingStrips(LookHooks):
                 if i < len(X) - 2:
                     o[:, max(0, x1 - g) : x1] = s.line
         if tb > fin:
-            o = engine.zoomer(o, 1 + 0.035 * min(1.0, (tb - fin) / max(0.5, d - fin)))
+            o = engine.zoomed(o, 1 + 0.035 * min(1.0, (tb - fin) / max(0.5, d - fin)))
         return s.caption(o, tb - fin - 0.1, d - t - 0.25, **s.caption_at)
 
 
@@ -85,7 +85,7 @@ class SqueezedPanels(LookHooks):
             for j, n in enumerate(s.ns):
                 a = s.read(n, window.read_size(W, H))
                 h, w = a.shape[:2]
-                cx, cy, zm = cadre(n, w / h)
+                cx, cy, zm = framing(n, w / h)
                 if n in s.ancres:
                     cx, cy = s.ancres[n]
                 wm = W / max(1, j) if j else W  # maximum width of this panel
@@ -107,7 +107,7 @@ class SqueezedPanels(LookHooks):
         n = len(R)
         g = max(2, int(H * 0.009))
         share = s.poids or [1.0] * n
-        e = [share[0]] + [share[j] * sort((tb - j * s.pas * s.tous) / 0.24, 3) for j in range(1, n)]
+        e = [share[0]] + [share[j] * ease_out((tb - j * s.pas * s.tous) / 0.24, 3) for j in range(1, n)]
         tot = sum(e)
         o = np.full((H, W, 3), s.ground, np.uint8)
         x = 0.0
@@ -166,7 +166,7 @@ class PoppingGrid(LookHooks):
             ti = tb - rang * s.pas * s.tous
             if ti < 0:
                 continue
-            e = sort(ti / 0.20, 3)
+            e = ease_out(ti / 0.20, 3)
             bat = 0.0
             if tb > fin:
                 v = ((tb - fin) % s.pas) / s.pas
@@ -182,5 +182,5 @@ class PoppingGrid(LookHooks):
             f = max(0.0, 1 - ti / 0.18)
             if f > 0:
                 a = cv2.addWeighted(a, 1 - 0.7 * f, np.full_like(a, 255), 0.7 * f, 0)
-            coller(o, a, np.full(a.shape[:2], 255, np.uint8), int(cx - a.shape[1] / 2), int(cy - a.shape[0] / 2))
+            paste(o, a, np.full(a.shape[:2], 255, np.uint8), int(cx - a.shape[1] / 2), int(cy - a.shape[0] / 2))
         return o

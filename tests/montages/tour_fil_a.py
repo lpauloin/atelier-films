@@ -1,7 +1,7 @@
 """The fil_a style: the red thread. Prints and scrolls hanging from the thread, labels drawn with it, re-edited video,
 the voice that makes it vibrate. The silk backdrop, the 3D scene and the video excerpt are drawn stand-ins."""
 
-import projet
+from atelier import project
 import _assets
 
 SOIE = _assets.image("visuels/demo_soie.png", 1344, 756, 17)  # the silk behind the prints
@@ -10,8 +10,8 @@ _assets.suite("visuels/demo_boite", 70, graine=8, nom="{:04d}.jpg", debut=0)  # 
 _assets.suite("work/film/demo_clip_0.00_2.00_0.000_0.000_1.000_1.000_1920_m", 75, graine=9, nom="{:05d}.jpg", temoin="ok")
 VOIX = "../musique/DEMO.wav"  # the speech: any sound file, named from originaux/
 
-from montage import P, Chapitre
-from fil_a import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.thread import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -36,4 +36,4 @@ def film():
         P(miroir, 8, "fondu", 0.6),
         P(Noue(miroir, Tirage(N[10])), 8),
     ]
-    return [Chapitre("fil_a", "DEMO", 0, un, fin=0.5), Chapitre("fil_a 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("fil_a", "DEMO", 0, un, fin=0.5), Chapter("fil_a 2", "DEMO", 0, deux, fin=1.0)]

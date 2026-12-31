@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from atelier.core import engine, photos
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 from atelier.framing import window
 from atelier.textures import engraving
 
@@ -88,7 +88,7 @@ class MullionedPanels(_Framed):
         u = min(1.0, t / max(d, 0.1))
         o = np.zeros((H, W, 3), np.float32)
         for i, (n, (x0, y0, x1, y1)) in enumerate(zip(s.ns, R)):
-            e = lisse((t - 0.05 - i * 0.16) / 0.35)
+            e = smooth((t - 0.05 - i * 0.16) / 0.35)
             a = s.fit(n, x1 - x0, y1 - y0, s.zooms.get(n, 1.0) * (1.0 + 0.05 * u), s.ancres.get(n))
             o[y0:y1, x0:x1] = a.astype(np.float32) * (0.12 + 0.88 * e)
         o = engraving.emboss(o, m, -2.2, H * 0.012, omb=0.55, lum=0.0)
@@ -136,7 +136,7 @@ class ArchedNiches(_Framed):
             y0 = int(H * 0.50 - h / 2)
             m = arch(w, h)
             ph = photos.photo(nn, int(max(W, H) * 1.5))
-            fx, fy, _ = photos.cadre(nn, ph.shape[1] / ph.shape[0])
+            fx, fy, _ = photos.framing(nn, ph.shape[1] / ph.shape[0])
             # a little room above the heads: the top of the niche is rounded
             p = s.fit(nn, w, h, s.zooms.get(nn, 1.0), s.ancres.get(nn) or (fx, fy - 0.05)).astype(np.float32)
             dist = cv2.distanceTransform(m, cv2.DIST_L2, 5)
@@ -172,10 +172,10 @@ class ArchedNiches(_Framed):
         o = fond.copy()
         y, x = np.mgrid[0:H, 0:W].astype(np.float32)
         for i, (ov, (cx, cy), R, zone) in enumerate(L):
-            e = sort((t - 0.2 - i * s.pas) / 0.35, 2)
+            e = ease_out((t - 0.2 - i * s.pas) / 0.35, 2)
             if e <= 0:
                 continue
             k = (opening_circle(x, y, cx, cy, R, e) * zone)[..., None]  # each niche opens only inside its own zone
             o = o * (1 - k) + ov * k
-        o = engine.zoomer(np.clip(o, 0, 255).astype(np.uint8), 1.0 + 0.03 * min(1.0, t / max(d, 0.1)))
+        o = engine.zoomed(np.clip(o, 0, 255).astype(np.uint8), 1.0 + 0.03 * min(1.0, t / max(d, 0.1)))
         return s.label(s.finish(o), t, d - t)

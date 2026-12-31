@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 from atelier.textures import cloth, noise
 from atelier.views import staging
 
@@ -55,7 +55,7 @@ class UnrolledBand(staging.Staging):
         th, tw = B.shape[:2]
         x0, y0 = (W - tw) / 2, (H - th) / 2
         q = min(1.0, max(0.0, (t + 0.15) / (s.dur + 0.30)))
-        q = 0.30 * q + 0.70 * lisse(q)
+        q = 0.30 * q + 0.70 * smooth(q)
         R1, R0 = 82 * k, 30 * k
         xr = x0 - R1 + (tw + R1 + R0 * 0.4) * q
         R = math.sqrt(R0**2 + (R1**2 - R0**2) * (1 - q))
@@ -69,7 +69,7 @@ class UnrolledBand(staging.Staging):
         # the cloth: a wave that runs behind the roller and dies down; small ripples that remain
         di = np.maximum(0, xr - X[0]) / (H * 1.0)
         age = np.maximum(0, t - 0.15 - s.dur)
-        am = np.exp(-di * 1.5) * (1 - 0.97 * lisse(age / 1.0)) * (q > 0)
+        am = np.exp(-di * 1.5) * (1 - 0.97 * smooth(age / 1.0)) * (q > 0)
         f = 2 * math.pi / (H * 0.34)
         ph = X[0] * f - t * 7.2
         dz = am * np.sin(ph)

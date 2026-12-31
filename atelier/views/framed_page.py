@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from atelier.core import engine
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 from atelier.framing import window
 from atelier.text import plates
 
@@ -97,7 +97,7 @@ class FramedPage:
         else:
             o = vide.copy()
             for i, (bl, x, y) in enumerate(blocs):
-                e = sort((t - i * 0.12) / 0.36, 3)
+                e = ease_out((t - i * 0.12) / 0.36, 3)
                 if e <= 0:
                     continue
                 k = 1 + 0.07 * (1 - e)
@@ -106,7 +106,7 @@ class FramedPage:
                     o, b2, np.full(b2.shape[:2], 255, np.uint8), x - (b2.shape[1] - bl.shape[1]) // 2, y - (b2.shape[0] - bl.shape[0]) // 2, min(1.0, e * 1.5)
                 )
             o = s._plaque(o, W, H)
-        return engine.zoomer(o, 1.0 + 0.030 * u)
+        return engine.zoomed(o, 1.0 + 0.030 * u)
 
     def _plaque(s, o, W, H):
         """lays the name plate astride the bottom edge of the photos"""

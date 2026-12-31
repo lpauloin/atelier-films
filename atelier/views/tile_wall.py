@@ -28,5 +28,5 @@ def revealed_wall(specs, pas, fond, j, anchor, has_subject, file_of=str):
     c = []
     for i, (n, x, y, w, h, se, co) in enumerate(specs):
         cx, cy = anchor(n, w * 16 / (h * 9))
-        c.append((engine.Glisse(file_of(n), "avant" if has_subject(n) else se, 0.4, cy=cy, cx=cx), x, y, w, h, i * pas, co))
-    return engine.Ecran(c, fond, j)
+        c.append((engine.Slide(file_of(n), "avant" if has_subject(n) else se, 0.4, cy=cy, cx=cx), x, y, w, h, i * pas, co))
+    return engine.Split(c, fond, j)

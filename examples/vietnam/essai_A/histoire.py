@@ -1,12 +1,13 @@
 """histoire.py: Vietnam, May 2024, film A "silk, lacquer and lanterns" (25 Dec 2026), style atelier/styles/viet_a.py.
 No narration: the place names in Vietnamese and in French, the dates. Four pieces of music in four blocks. Numbers = the photo selection (Vietnam-NNN, table ../Vietnam/work/selection.tsv) or the short Fuji name (f6213 = DSCF6213)."""
-import projet, json, os
-from montage import P, Chapitre
-import viet_a
-from viet_a import Vue, Laque, CarteSoie, Bambouseraie, KeoQuan, Reflet, Soie, Coffret, Paravent, Suite, Fin, Noir, lieu
+import json, os
+from atelier import project
+from atelier.core.montage import P, Chapter
+from atelier.themes import lacquer_silk
+from atelier.themes.lacquer_silk import Vue, Laque, CarteSoie, Bambouseraie, KeoQuan, Reflet, Soie, Coffret, Paravent, Suite, Fin, Noir, lieu
 from carte_vn import SUD
-R = json.load(open(projet.D + "/work/rythme.json"))
-SEL = {l.split("\t")[0].replace("Vietnam-", ""): l.split("\t")[1].strip() for l in open(projet.D + "/../Vietnam/work/selection.tsv") if "\t" in l}
+R = json.load(open(project.D + "/work/rythme.json"))
+SEL = {l.split("\t")[0].replace("Vietnam-", ""): l.split("\t")[1].strip() for l in open(project.D + "/../Vietnam/work/selection.tsv") if "\t" in l}
 GAINS = [0., 0.8, -1.3, 0.]          # same loudness for the four blocks (dB), measured on the preview
 def n_(c): return "DSCF" + c[1:] if c[0] == "f" else SEL[c]
 SENS = [0]
@@ -74,4 +75,4 @@ def film():
         q = sum(p.temps for p in l)
         if q != a: print("!!", n, q, "temps au lieu de", a)
     B = [("VN1a", un, 9, 1.4, .05), ("VN4b", deux, 15, 1.4, .1), ("VN7a", trois, 43, 1.4, .1), ("VN8a", quatre, 28, 6., .3)]
-    return [Chapitre(["Laque", "Delta", "Plateaux", "Lanternes"][i], m, m0, L, fin=f, entree=e, gain=GAINS[i]) for i, (m, L, m0, f, e) in enumerate(B)]
+    return [Chapter(["Laque", "Delta", "Plateaux", "Lanternes"][i], m, m0, L, fin=f, entree=e, gain=GAINS[i]) for i, (m, L, m0, f, e) in enumerate(B)]

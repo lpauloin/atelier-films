@@ -1,7 +1,7 @@
 """The brique_b style: everything is built in bricks before it becomes real. The 3D scene, the towed car, the video
 and the poses of one scene are drawn stand-ins."""
 
-import projet
+from atelier import project
 import _assets
 
 _assets.suite("visuels/demo_briques", 70, graine=10, nom="{:04d}.jpg", debut=0)  # a 3D scene, numbered from 0000
@@ -11,8 +11,8 @@ _assets.dossier("work/bl")  # where Mosaique keeps its sheet of bricks: the fold
 POSES = _assets.poses("visuels/demo_pose{}.png", 3)[:2]  # two registered poses of one scene
 
 import cv2
-from montage import P, Chapitre
-from brique_b import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.bricks import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 CLIP = "../visuels/demo_clip.mov"
@@ -57,4 +57,4 @@ def film():
             0.6,
         ),
     ]
-    return [Chapitre("brique_b", "DEMO", 0, un, fin=0.5), Chapitre("brique_b 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("brique_b", "DEMO", 0, un, fin=0.5), Chapter("brique_b 2", "DEMO", 0, deux, fin=1.0)]

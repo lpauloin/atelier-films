@@ -32,16 +32,16 @@ MARGIN = 1.15  # the last photo is read 15 % wider than the frame
 
 def prepare_prints(folder, names, W, H):
     """Write the prints of the corridor in `folder`: each photo framed on its subject; the last one at W x H. Return the files."""
-    from atelier.core.photos import cadre, photo, vue
+    from atelier.core.photos import framing, photo, view
 
     files = []
     for i, n in enumerate(names):
         last = i == len(names) - 1
         a = photo(n, max(LAST_SOURCE, int(W * MARGIN)) if last else PRINT_SOURCE)
-        cx, cy, _ = cadre(n, a.shape[1] / a.shape[0])
+        cx, cy, _ = framing(n, a.shape[1] / a.shape[0])
         w, h = (W, H) if last else PRINT_SIZE
         files.append(f"{folder}/{i:03d}.jpg")
-        cv2.imwrite(files[-1], vue(a, w, h, cx, cy, 1.0), [cv2.IMWRITE_JPEG_QUALITY, 93])
+        cv2.imwrite(files[-1], view(a, w, h, cx, cy, 1.0), [cv2.IMWRITE_JPEG_QUALITY, 93])
     return files
 
 
@@ -56,7 +56,8 @@ def render(name, frames, W, H, names):
     prepare_prints(tex, names, W, H)
     try:
         r = subprocess.run(
-            [*paths.QUEUE, "blender", "-b", "-P", paths.BLENDER + "/architecture/print_corridor.py", "--", tex, out, str(frames), str(W), str(H)], stdout=subprocess.DEVNULL
+            [*paths.QUEUE, "blender", "-b", "-P", paths.BLENDER + "/architecture/print_corridor.py", "--", tex, out, str(frames), str(W), str(H)],
+            stdout=subprocess.DEVNULL,
         )
     except FileNotFoundError:
         raise SystemExit("Blender is missing (`atelier doctor` lists what is installed)") from None

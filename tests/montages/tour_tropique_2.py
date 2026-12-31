@@ -1,6 +1,6 @@
 """The tropique style, second part: the views that need more than photos (panorama, faces, computed frames, video)."""
 
-import projet
+from atelier import project
 import _assets
 
 _assets.panorama("visuels/demo_pano.jpg")
@@ -8,8 +8,8 @@ _assets.suite("visuels/demo_seq", 70)
 _assets.video("DEMO_0002", 0, 2)
 _assets.visages("DEMO_0012", [(0.20, 0.42, 0.08, 0.12), (0.48, 0.38, 0.08, 0.12), (0.74, 0.44, 0.08, 0.12)])
 
-from montage import P, Chapitre
-from tropique import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.bright import *
 
 
 def film():
@@ -21,4 +21,4 @@ def film():
         P(Film("DEMO_0002", 0, 2, dit=["Un extrait", "sur deux lignes"]), 4, "fondu", 0.6),
         P(Pano("demo_pano.jpg", x=(1.0, 0.3)), 4, "iris", 0.6),
     ]
-    return [Chapitre("tropique 2", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("tropique 2", "DEMO", 0, plans, fin=1.0)]

@@ -20,24 +20,11 @@ import cv2
 import numpy as np
 import pytest
 
-from atelier import compat
 from atelier.core import photos
 from atelier.image import enhance, gilding, plain_backdrop, lettering, panorama, film_look
 
 TOOLS = ["enhance", "film_look", "sharpness", "panorama", "extend", "lettering", "split_visuals", "plain_backdrop"]
 LIBRARIES = ["grade", "gilding"]
-FRENCH = [
-    "ameliorer",
-    "pellicule",
-    "nettete",
-    "panorama",
-    "prolonger",
-    "lettres",
-    "decouper_visuels",
-    "fond_sobre",
-    "etalonner",
-    "dorure",
-]  # before the translation
 PHOTOS = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
 
@@ -101,7 +88,7 @@ def bare(tmp_path_factory):
 @pytest.fixture(scope="module")
 def run(run, env):
     """run(folder, "sharpness") -> the finished process of `atelier --direct sharpness` in that film folder."""
-    return lambda folder, *arguments: run(*arguments, env=dict(env, PROJET=folder, ATELIER_PROJECT=folder), cwd=folder)
+    return lambda folder, *arguments: run(*arguments, env=dict(env, ATELIER_PROJECT=folder), cwd=folder)
 
 
 def succeeded(result):
@@ -160,7 +147,7 @@ def extra_photo(film, tmp_path, monkeypatch):
 def test_nothing_runs_on_import(bare, env):
     """Importing every module reads no argument, writes no file and prints nothing."""
     code = "import " + ", ".join(f"atelier.image.{t}" for t in TOOLS + LIBRARIES)
-    r = subprocess.run([sys.executable, "-c", code], cwd=bare, env=dict(env, PROJET=bare, ATELIER_PROJECT=bare), capture_output=True, text=True, timeout=120)
+    r = subprocess.run([sys.executable, "-c", code], cwd=bare, env=dict(env, ATELIER_PROJECT=bare), capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-1500:]
     assert r.stdout == ""
     assert [f for _, _, files in os.walk(bare) for f in files] == []
@@ -177,13 +164,6 @@ def test_help(tool, capsys):
     assert module.__doc__.strip().split("\n")[0] in shown
 
 
-def test_french_names_still_resolve(bare, run):
-    """The names from before the translation still lead to the same tools, as modules and as commands."""
-    assert [compat.full_name(name) for name in FRENCH] == [f"atelier.image.{name}" for name in TOOLS + LIBRARIES]
-    failed(run(bare, "nettete"), "index", "atelier index")
-    assert run(bare, "nettete").stderr == run(bare, "sharpness").stderr
-
-
 # ---------------------------------------------------------------- grade: automatic color grading
 
 
@@ -198,8 +178,6 @@ def test_grading_plugs_itself_in(film, env):
         "after = photos.photo('DEMO_0001', 320)\n"
         "assert after.shape == before.shape and after.dtype == before.dtype\n"
         "assert abs(after.astype(int) - before).mean() > 2\n"
-        "import etalonner as old_name\n"
-        "assert old_name is grade\n"
     )
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-1500:]
@@ -209,11 +187,6 @@ def test_grading_fixture_leaves_the_engine_as_it_was(request):
     before = photos.MIEUX
     module = request.getfixturevalue("grade")
     assert photos.MIEUX is before and callable(module.grade)
-
-
-def test_grading_old_names(grade):
-    assert grade.MANU is grade.MANUAL and grade.FORCE is grade.STRENGTH and grade.BRUME is grade.HAZE
-    assert grade.mieux is grade.grade and grade.mesures is grade.measure and grade.epaule is grade.shoulder
 
 
 def test_grading_output(film, grade):
@@ -264,7 +237,7 @@ def test_grading_settings(grade, extra_photo):
     grade.STRENGTH[name] = 0.0
     grade.measure.cache_clear()
     assert grade.measure(name)[0] == pytest.approx([1, 1, 1]), "strength 0: the cast is kept"
-    grade.FORCE.clear()
+    grade.STRENGTH.clear()
     grade.MANUAL[name] = (0.9, 1.0, 1.1)
     grade.measure.cache_clear()
     assert grade.measure(name)[0] == pytest.approx([0.9, 1.0, 1.1]), "imposed gains"
@@ -294,7 +267,6 @@ def test_improve_output(film):
     o = enhance.improve(a)
     assert o.shape == a.shape and o.dtype == np.uint8 and np.array_equal(a, untouched)
     assert means(o) == pytest.approx([123.9, 116.4, 90.2], abs=1.5), "the look of the reference photo has changed"
-    assert enhance.mieux is enhance.improve
 
 
 def test_improve_brightens_a_dark_photo(film):
@@ -345,7 +317,6 @@ def test_soften_skin():
     assert o[0, 0, 2] == 230 and o[0, 0, 0] > 100 and o[0, 0, 1] > 150, "same red, more blue and green: less saturated"
     assert np.array_equal(enhance.soften_skin(blue), blue), "not a skin tone: untouched"
     assert np.array_equal(enhance.soften_skin(pale), pale), "a skin tone that is not too saturated: untouched"
-    assert np.array_equal(enhance.peau(skin, seuil=0.30, reste=0.30), enhance.soften_skin(skin, 0.30, 0.30)), "old name, old argument names"
     assert enhance.soften_skin(skin, keep=0.0)[0, 0, 0] > o[0, 0, 0]
 
 
@@ -356,7 +327,6 @@ def test_deconvolve(film):
     assert o.shape == soft.shape and o.dtype == np.uint8
     assert detail(soft) * 2 < detail(o) < detail(a), "sharper than the blurred photo, never more than the real one"
     assert np.abs(means(o) - means(soft)).max() < 1.5, "the colours do not move"
-    assert np.array_equal(enhance.net(soft, 1.2, 0.5, 4), enhance.deconvolve(soft, sigma=1.2, strength=0.5, rounds=4)), "old name"
 
 
 def test_enhance_tool(trial, run):
@@ -407,15 +377,6 @@ def test_film_look_same_at_all_sizes(film):
     assert np.abs(reduced(small) - reduced(large)).mean() < 1.0
 
 
-def test_film_look_old_name(film):
-    a = photo(film, "DEMO_0002", 320)
-    assert np.array_equal(film_look.pellicule(a), film_look.film_look(a))
-    assert np.array_equal(film_look.pellicule(a, force=0.4), film_look.film_look(a, strength=0.4))
-    from pellicule import pellicule as old_import  # the way montages wrote it
-
-    assert old_import is film_look.pellicule
-
-
 def test_film_look_tool(trial, run):
     assert succeeded(run(trial, "film_look", "originaux/DEMO_0001.jpg", "work/look.jpg")) == ""
     o = image(trial + "/work/look.jpg")
@@ -454,7 +415,6 @@ def test_gild(film):
     assert means(o[inside]) == pytest.approx([105.9, 195.7, 233.9], abs=2.0), "the gold has changed"
     assert np.array_equal(o[:40], img[:40]), "far from the letters the image is untouched"
     assert not np.array_equal(gilding.gild(img, M, 0.2), gilding.gild(img, M, 0.8)), "the glint moves with u"
-    assert gilding.dorer is gilding.gild and gilding.OR is gilding.GOLD
 
 
 def test_gild_glint_crosses_the_word(film):
@@ -571,7 +531,6 @@ def test_lettering(tmp_path, capsys):
     assert float(mesh["large"]) == pytest.approx(width) and 1.5 < width < 3
     assert v[:, 1].max() == pytest.approx(1.0, abs=0.06) and abs(v[:, 1].min()) < 0.06, "a capital is 1 high and stands on the baseline"
     assert abs(v[:, 0].min() + v[:, 0].max()) < 0.2, "the word is centred"
-    assert lettering.fabriquer is lettering.build
 
 
 def test_lettering_same_shape_at_all_sizes(tmp_path):

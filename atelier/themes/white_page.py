@@ -4,16 +4,15 @@ Transitions: fente (the ice cracks open along a slant), blanc (fade through snow
 
 import cv2, numpy as np, functools, math
 from atelier.core import engine
-from atelier.core.engine import lisse, sort, ecrire, largeur, D
+from atelier.core.engine import smooth, ease_out, write_text, text_width, D
 from atelier.core.photos import *
-from atelier.core.photos import _bruit
+from atelier.core.photos import _noise
 from atelier.views import full_frame, page_sheet
 from atelier.compose import ornaments
 from atelier.textures import paper
 from atelier.text import captions
 
 # names from before the translation, for montages that star-import this module
-moteur = engine
 
 NEIGE = (248, 246, 243)
 ENCRE = (52, 38, 22)
@@ -49,21 +48,21 @@ class Plein(full_frame.BannerFrame):
     z = (1.0, 1.07)
 
     def banner(s, o, t, d, W, H):
-        e = sort((t - 0.35) / 0.7, 4)
+        e = ease_out((t - 0.35) / 0.7, 4)
         re = d - t
         if e > 0:
             e *= min(1.0, max(0.0, re / 0.3))
             hb = 0.150 * H
             y = H - hb * e
             bi = 0.042 * H
-            m = masque(W, H, [(0, y), (W, y - bi), (W, H), (0, H)])
-            o = coller(o, relief(W, H, 5), cv2.convertScaleAbs(m, alpha=0.94), 0, 0)
+            m = mask(W, H, [(0, y), (W, y - bi), (W, H), (0, H)])
+            o = paste(o, relief(W, H, 5), cv2.convertScaleAbs(m, alpha=0.94), 0, 0)
             g, f = s.bandeau
             T = 0.068
             x = 0.058
             yb = 1 - hb / H * 0.30
             o = mot(o, g, x, yb, T, "gros", t - 0.6, re - 0.1)
-            lg = largeur(g, "gros", T, 0.04) * H / W
+            lg = text_width(g, "gros", T, 0.04) * H / W
             o = filet(o, x + lg + 0.014, yb - 0.020, 0.03, t - 0.8)
             o = mot(o, f, x + lg + 0.058, yb - 0.004, 0.044, "fin", t - 0.85, re - 0.1, inter=0.16, pas=0.014)
         return o
@@ -115,12 +114,12 @@ class Fiche(page_sheet.PhotoPage):
         """the photo in its slanted panel, sliding in from its side"""
         xt, xb = 0.392 * W, 0.468 * W
         pw = int(W - xt)
-        cx, cy = s.ancre or centre(s.n)
-        p = vue(photo(s.n, int(W * 1.3)), pw, H, cx, cy, 1.02 + 0.05 * u)
-        dx = int((1 - sort(t / 0.75, 4)) * W * 0.62)
+        cx, cy = s.ancre or center(s.n)
+        p = view(photo(s.n, int(W * 1.3)), pw, H, cx, cy, 1.02 + 0.05 * u)
+        dx = int((1 - ease_out(t / 0.75, 4)) * W * 0.62)
         if s.cote == "d":
-            return coller(o, p, masque(pw, H, [(0, 0), (pw, 0), (pw, H), (xb - xt, H)]), int(xt) + dx, 0)
-        return coller(o, p, masque(pw, H, [(0, 0), (pw, 0), (pw - (xb - xt), H), (0, H)]), -dx, 0)
+            return paste(o, p, mask(pw, H, [(0, 0), (pw, 0), (pw, H), (xb - xt, H)]), int(xt) + dx, 0)
+        return paste(o, p, mask(pw, H, [(0, 0), (pw, 0), (pw - (xb - xt), H), (0, H)]), -dx, 0)
 
 
 class Titre(page_sheet.TitlePage):
@@ -136,7 +135,7 @@ class Titre(page_sheet.TitlePage):
         T = 0.231
         x = 0.078
         o = mot(o, s.gros, x, 0.444, T, "gros", t - 0.3, re - 0.15, inter=0.07, pas=0.07)
-        lg = largeur(s.gros, "gros", T, 0.07) * H / W
+        lg = text_width(s.gros, "gros", T, 0.07) * H / W
         o = filet(o, x + 0.003, 0.546, lg - 0.003, t - 0.9)
         return mot(o, s.fin, x + 0.003, 0.612, 0.043, "demi", t - 1.2, re - 0.15, inter=0.16, pas=0.02)
 

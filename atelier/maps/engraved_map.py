@@ -33,7 +33,7 @@ import cv2
 import numpy as np
 
 from atelier import paths
-from atelier.core.engine import largeur, lisse
+from atelier.core.engine import text_width, smooth
 from atelier.maps import map_camera
 from atelier.maps.projection import Equirectangular, View
 
@@ -129,7 +129,7 @@ class EngravedMap:
         T = 0.0185
 
         def word(c, txt, X, Y, cote, T, pol, inter=0.06):
-            lw = largeur(txt, pol, T, inter) * Hc
+            lw = text_width(txt, pol, T, inter) * Hc
             if cote == "d":
                 X0, Y0 = X + 22 * q, Y + T * Hc * 0.30
             elif cote == "g":
@@ -173,7 +173,7 @@ class EngravedMap:
         C = s.map()
         Wc, Hc = W * SCALE, H * SCALE
         u = min(1.0, t / max(d, 0.1))
-        la, lo, z = map_camera.glide(s.vues, u, lisse)
+        la, lo, z = map_camera.glide(s.vues, u, smooth)
         cx, cy = xy(C["frame"], la, lo, Wc, Hc)
         k = z / SCALE  # scale slab -> screen
         cx, cy = map_camera.clamp_centre(cx, cy, k, Wc, Hc, W, H)
@@ -188,7 +188,7 @@ class EngravedMap:
         for j in range(s.et[0]):  # what has already been traveled
             cv2.line(m, sub(pts[j]), sub(pts[j + 1]), 1.0, ep, cv2.LINE_AA, 4)
         nb = s.et[1] - s.et[0]
-        av = lisse((u - s.trace[0]) / (s.trace[1] - s.trace[0])) * nb if nb else 0
+        av = smooth((u - s.trace[0]) / (s.trace[1] - s.trace[0])) * nb if nb else 0
         L = [np.linalg.norm(pts[s.et[0] + j + 1] - pts[s.et[0] + j]) for j in range(nb)]
         tot = sum(L) * (av / nb if nb else 0)  # moves at constant speed along the line
         fait = s.et[0]

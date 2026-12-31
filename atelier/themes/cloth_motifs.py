@@ -99,7 +99,6 @@ def finir(o):
 
 
 PAP = (228, 240, 246)
-CRE = PAP
 
 
 @functools.lru_cache(4)
@@ -121,7 +120,7 @@ def bande(W, h, k=0):
 @functools.lru_cache(64)
 def element(nom, lisere=0.03):
     """cutout illustration (visuels/el/nom.png) -> sticker with a cream border"""
-    return stickers.from_cutout_image(cv2.imread(f"{D}/visuels/el/{nom}.png", cv2.IMREAD_UNCHANGED), lisere, CRE)
+    return stickers.from_cutout_image(cv2.imread(f"{D}/visuels/el/{nom}.png", cv2.IMREAD_UNCHANGED), lisere, PAP)
 
 
 def carton(W, H, coul, titre, sous=None, els=(), k=0, ctitre=MAN):
@@ -133,20 +132,20 @@ def carton(W, H, coul, titre, sous=None, els=(), k=0, ctitre=MAN):
     o[:b] = f
     o[H - b :] = f[::-1]
     g = max(3, int(H * 0.008))
-    o[b : b + g] = CRE
-    o[H - b - g : H - b] = CRE
+    o[b : b + g] = PAP
+    o[H - b - g : H - b] = PAP
     for n, cx, cy, hh, an in els:
         o = poser(o, element(n), cx, cy, hh, an, 0.35)
     o = peint(o, titre, 0.5 if not els else 0.36, 0.47, 0.17, ctitre, NOI)
     if sous:
-        o = peint(o, sous, 0.5 if not els else 0.36, 0.62, 0.05, CRE, None, 0.0, "din")
+        o = peint(o, sous, 0.5 if not els else 0.36, 0.62, 0.05, PAP, None, 0.0, "din")
     return o
 
 
 def plein(img, W, H, lieu=None, coul=IND, marge=0.022):
     """(B) full frame: image edge to edge inside a thin cream border; bottom band for the place name"""
     o = np.zeros((H, W, 3), np.uint8)
-    o[:] = CRE
+    o[:] = PAP
     m = int(marge * H)
     h, w = img.shape[:2]
     e = max((W - 2 * m) / w, (H - 2 * m) / h)
@@ -162,7 +161,7 @@ def plein(img, W, H, lieu=None, coul=IND, marge=0.022):
         x0, y0 = int(W * 0.045), H - m - int(H * 0.05) - bh
         cv2.rectangle(o, (x0 + int(T * 0.12), y0 + int(T * 0.12)), (x0 + bw + int(T * 0.12), y0 + bh + int(T * 0.12)), NOI, -1)
         cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), coul, -1)
-        cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), CRE, max(2, int(T * 0.07)))
+        cv2.rectangle(o, (x0, y0), (x0 + bw, y0 + bh), PAP, max(2, int(T * 0.07)))
         im = Image.fromarray(o[..., ::-1])
         ImageDraw.Draw(im).text((x0 + bw // 2, y0 + bh // 2 + int(T * 0.06)), lieu, (246, 240, 228), font=f, anchor="mm")
         o = np.array(im)[..., ::-1].copy()
@@ -175,7 +174,7 @@ def collage(W, H, coul, sujets, titre=None, k=1):
     o[:] = coul
     b = int(H * 0.09)
     o[H - b :] = bande(W, b, k)
-    o[H - b - max(3, int(H * 0.008)) : H - b] = CRE
+    o[H - b - max(3, int(H * 0.008)) : H - b] = PAP
     for st, cx, cy, hh, an in sujets:
         o = poser(o, st, cx, cy, hh, an, 0.4)
     if titre:

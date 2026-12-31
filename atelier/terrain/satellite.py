@@ -73,9 +73,6 @@ def enlarge(a, W, H):
     return cv2.remap(a.astype(np.float64).astype(np.float32), mx, my, 1)
 
 
-grand = enlarge
-
-
 def build_elevation():
     """Compute the elevation of the road at 50 m -> haut_brut.npy and cadre.json."""
     W, H, la, lo = coords(ELEVATION_STEP, 20)

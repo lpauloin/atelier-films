@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from atelier.core.engine import sort
-from atelier.core.photos import cadre, coller, photo, vue
+from atelier.core.engine import ease_out
+from atelier.core.photos import framing, paste, photo, view
 from atelier.views import prints
 
 # the grids: a list of panels (x, y, width, height) as fractions of the frame
@@ -46,15 +46,15 @@ class SplitScreen:
         g = max(2, int(H * 0.010))
         u = min(1.0, t / max(d, 0.1))
         for i, (n, (x, y, w, h)) in enumerate(zip(s.ns, s.g)):
-            e = sort((t - i * 0.10) / 0.38, 3)  # all the panels are in place within half a second: no half-empty screen
+            e = ease_out((t - i * 0.10) / 0.38, 3)  # all the panels are in place within half a second: no half-empty screen
             if e <= 0:
                 continue
             pw, ph = int(w * W) - g, int(h * H) - g
             a = photo(n, 1500)
-            cx, cy, _ = cadre(n, a.shape[1] / a.shape[0])
-            im = s.finish(vue(a, pw, ph, cx, cy, 1.0 + 0.06 * u))
+            cx, cy, _ = framing(n, a.shape[1] / a.shape[0])
+            im = s.finish(view(a, pw, ph, cx, cy, 1.0 + 0.06 * u))
             sx = (x + w / 2 > 0.5) - (x + w / 2 < 0.5)
             sy = 0 if abs(h - 1) < 0.01 else ((y + h / 2 > 0.5) - (y + h / 2 < 0.5))
             sx = 0 if sy and w < 0.6 and i % 2 else sx
-            coller(o, im, np.full((ph, pw), 255, np.uint8), int(x * W) + g // 2 + int(sx * (1 - e) * W * w), int(y * H) + g // 2 + int(sy * (1 - e) * H * h))
+            paste(o, im, np.full((ph, pw), 255, np.uint8), int(x * W) + g // 2 + int(sx * (1 - e) * W * w), int(y * H) + g // 2 + int(sy * (1 - e) * H * h))
         return s.caption(o, t, d)

@@ -1,13 +1,13 @@
 """The pote style: the group of friends, plates in two languages, strips, photo booth, album, map on paper."""
 
-import projet
+from atelier import project
 import _assets
 
 # three friends on one photo: every reframing of pote checks that no face is cut
 _assets.visages("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
 
-from montage import P, Chapitre
-from pote import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.colour_plates import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 PAS = 0.5
@@ -62,4 +62,4 @@ def film():
         P(Boucle([(N[0], 2), (N[1], 2), (N[0], 1), (N[1], 1), (N[2], 1)], pas=PAS), 4, "tour", 0.8),
         P(Portrait(N[3], tr="Rehber", fr="le guide", cote="g", haut=0.8), 4, "fondu", 0.6),
     ]
-    return [Chapitre("pote", "DEMO", 0, un, fin=0.5), Chapitre("pote 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("pote", "DEMO", 0, un, fin=0.5), Chapter("pote 2", "DEMO", 0, deux, fin=1.0)]

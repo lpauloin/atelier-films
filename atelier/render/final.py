@@ -135,9 +135,6 @@ def render_segment(segment):
     return segment[8]
 
 
-un = render_segment  # former name, still called by film scripts (exemples/nepal/controles/avance4k.py)
-
-
 def render_segments(todo, processes=PROCESSES, total=None):
     """renders the segments in parallel and prints the progress
 
@@ -185,9 +182,6 @@ def fingerprint(module=None):
         s = os.stat(f)
         h.update(f"{f}{s.st_size}{int(s.st_mtime)}".encode())
     return h.hexdigest()
-
-
-empreinte = fingerprint  # former name
 
 
 def keep_or_clear(folder, module):
@@ -251,7 +245,7 @@ def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True
     require_tools()
     from atelier.core import montage
 
-    shots, sounds, length = montage.etaler(montage.charger(module, None))
+    shots, sounds, length = montage.layout(montage.load(module, None))
     if not shots:
         raise SystemExit(f"{module}.film() holds no shot")
     frames = round(length * montage.FPS)
@@ -264,7 +258,7 @@ def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True
     )
 
     if todo:
-        montage.preparer(shots, w, h, processes)
+        montage.prepare(shots, w, h, processes)
         try:
             render_segments(todo, processes, len(plan))
         except BrokenProcessPool:
@@ -281,7 +275,7 @@ def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True
     sound = None
     if any(os.path.exists(f"{project.D}/musique/{s[0]}.wav") for s in sounds):
         sound = folder + "/son.m4a"
-        montage.son(sounds, length, sound, shots)
+        montage.mix_audio(sounds, length, sound, shots)
     else:
         print("no music in musique/: silent film")
     film = assemble([s[8] for s in plan], folder, film_file(name, w, h), sound)

@@ -85,14 +85,6 @@ def entries(file):
     return [x for group in json.load(open(file)).values() for x in group]
 
 
-def test_queue_french_names(queue):
-    """The names from before the translation: the functions, and the tool itself."""
-    from atelier import compat
-
-    assert (queue.file_de, queue.film_de, queue.registre, queue.a_qui_le_tour) == (queue.queue_of, queue.film_of, queue.registry, queue.whose_turn)
-    assert compat.full_name("seul") == "atelier.render.queue" and compat.full_name("retouche") == "atelier.render.patch"
-
-
 def test_queue_is_chosen_from_the_command(queue, queues):
     gpu, cpu = queues
     assert queue.queue_of(f"{sys.executable} -m atelier.sorting.birefnet photo.jpg") == gpu
@@ -249,7 +241,6 @@ def test_plan_of_segments(final):
     assert plan[5][8].endswith("/f005.mp4")
     assert [s[2] - s[1] for s in final.segments(629, 640, 360, "story", "/x", 300)] == [300, 300, 29]
     assert final.segments(240, 640, 360, "story", "/x")[-1][:3] == (1, 120, 240), "no empty segment at the end"
-    assert final.un is final.render_segment and final.empreinte is final.fingerprint, "former names kept"
 
 
 def test_fingerprint_follows_code_and_visuals(final, film):
@@ -337,7 +328,7 @@ def render(film, env):
     write_montage(film)
     with open(f"{film}/{SHORT_MONTAGE}.py", "w", encoding="utf-8") as f:
         f.write(
-            'import projet\nfrom montage import P, Chapitre\nfrom moteur import Photo\n\n\ndef film():\n    return [Chapitre("court", "DEMO", 0, [P(Photo("DEMO_0001"), 2), P(Photo("DEMO_0002"), 2, "fondu", 0.5)], fin=0.5)]\n'
+            'from atelier import project\nfrom atelier.core.montage import P, Chapter\nfrom atelier.core.engine import Photo\n\n\ndef film():\n    return [Chapter("court", "DEMO", 0, [P(Photo("DEMO_0001"), 2), P(Photo("DEMO_0002"), 2, "fondu", 0.5)], fin=0.5)]\n'
         )
 
     def run(*more):
@@ -454,7 +445,6 @@ def test_patch_preview(render, film, env, tmp_path):
     assert r.returncode == 0, r.stderr[-1500:]
     assert cv2.imread(sheet).shape == (1080, 1920, 3), "nine images of 640 x 360"
     assert r.stdout.strip().endswith("atelier patch 0 2"), "seconds 3 to 9 are in segments 0 to 2"
-    assert tool("patch", "--voir", "3", "9", sheet, "--montage", MONTAGE, film=film, env=env).returncode == 0, "former name of the option"
     r = tool("patch", "--preview", "3", "900", sheet, "--montage", MONTAGE, film=film, env=env)
     assert r.returncode == 1 and "Traceback" not in r.stderr
 
@@ -466,7 +456,7 @@ from atelier.core import montage
 from atelier.render import final
 os.makedirs(project.D + "/work/seg", exist_ok=True)
 shots, sounds, length = montage.layout(montage.load("render_trial", None))
-montage.preparer(shots, 640, 360, 2)
+montage.prepare(shots, 640, 360, 2)
 if __name__ == "__main__":
     final.render_segments(final.segments(round(length * montage.FPS), 640, 360, "render_trial", project.D + "/work/seg", 300))
 """

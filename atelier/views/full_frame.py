@@ -30,9 +30,9 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core import engine
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 from atelier.core import photos
-from atelier.core.photos import cadre, centre, photo, vue
+from atelier.core.photos import framing, center, photo, view
 
 
 # ---------------------------------------------------------------- zoom, pan, tilt capped by the faces
@@ -46,16 +46,16 @@ def clamped_move(n, aspect, u, z, ancre=None, pan=None, tilt=None, both=False, z
     zoom_in_move   False: during a pan or a tilt the zoom stays at its start value; True: it goes on
     The zoom returned may be below 1 when z asks for it: the caller shows max(1, zoom), the photo always fills the frame.
     """
-    cx, cy, zm = cadre(n, aspect)
+    cx, cy, zm = framing(n, aspect)
     if ancre:
         cx, cy = ancre
         zm = anchor_zoom
     zoom = min(z[0] + (z[1] - z[0]) * u, max(1.0, zm))
     moving = False
     if pan:
-        cx, moving = pan[0] + (pan[1] - pan[0]) * lisse(u), True
+        cx, moving = pan[0] + (pan[1] - pan[0]) * smooth(u), True
     if tilt and (both or not pan):
-        cy, moving = tilt[0] + (tilt[1] - tilt[0]) * lisse(u), True
+        cy, moving = tilt[0] + (tilt[1] - tilt[0]) * smooth(u), True
     if moving and not zoom_in_move:
         zoom = z[0]
     return cx, cy, zoom
@@ -96,7 +96,7 @@ class ClampedFrame:
         h, w = a.shape[:2]
         cx, cy, zoom = clamped_move(s.n, w / h, u, s.z, s.ancre, s.pan, s.tilt, s.both, s.zoom_in_move, s.anchor_zoom)
         s.check(w, h, W, H, cx, cy, zoom)
-        return vue(a, W, H, cx, cy, max(1.0, zoom))
+        return view(a, W, H, cx, cy, max(1.0, zoom))
 
     def image(s, t, d, W, H, dessous=None):
         return s.frame(t, d, W, H)
@@ -111,12 +111,12 @@ def soft_centre_move(a, n, t, u, W, H, z, ancre=None, pan=None, soften=0.7, wide
     0.8 s. A photo wider than `wide` times its height, or any photo given pan = (x0, x1), is swept sideways instead
     (`sweep` by default), at zoom 1.
     """
-    cx, cy = ancre or centre(n)
+    cx, cy = ancre or center(n)
     h, w = a.shape[:2]
     if pan or (pan is None and w / h > wide):
         p0, p1 = pan or sweep
-        return vue(a, W, H, p0 + (p1 - p0) * lisse(u), cy, 1.0)
-    return vue(a, W, H, 0.5 + (cx - 0.5) * soften, 0.5 + (cy - 0.5) * soften, z[0] + (z[1] - z[0]) * u + settle * sort(t / 0.8, 3))
+        return view(a, W, H, p0 + (p1 - p0) * smooth(u), cy, 1.0)
+    return view(a, W, H, 0.5 + (cx - 0.5) * soften, 0.5 + (cy - 0.5) * soften, z[0] + (z[1] - z[0]) * u + settle * ease_out(t / 0.8, 3))
 
 
 class SoftCentreFrame:
@@ -183,7 +183,7 @@ def drift(a, n, u, W, H, sens="avant", cy=None, force=1.0):
              a fixed zoom (up to 7 %).
     cy       forces the height of the centre (fraction of the photo); force scales the amount of movement
     """
-    cx, cy0, zm = photos.cadre(n, a.shape[1] / a.shape[0])  # read at call time: a montage may replace it
+    cx, cy0, zm = photos.framing(n, a.shape[1] / a.shape[0])  # read at call time: a montage may replace it
     cy = cy if cy is not None else cy0
     forward = sens in ("avant", "arriere")
     z1 = min(1.09, max(1.0, zm)) if forward else min(1.07, max(1.0, zm))
@@ -230,7 +230,7 @@ def stepped_move(n, aspect, t, pas, tous=2, crans=(1.0, 1.16, 1.36), lead=0.25):
     no face. The centre goes from the middle of the photo to its subject as the zoom grows, and each step breathes
     forward a little.
     """
-    cx, cy, zm = cadre(n, aspect)
+    cx, cy, zm = framing(n, aspect)
     step = pas * tous
     i = min(len(crans) - 1, int(max(0.0, t - lead) / step))
     u = (max(0.0, t - lead) - i * step) / step
@@ -261,7 +261,7 @@ class SteppedFrame:
         a = photo(s.n, int(max(W, H) * 1.5))
         h, w = a.shape[:2]
         cx, cy, z = stepped_move(s.n, w / h, t, s.pas, s.tous, s.crans)
-        return s.caption(s.finish(vue(a, W, H, cx, cy, z)), t, d)
+        return s.caption(s.finish(view(a, W, H, cx, cy, z)), t, d)
 
 
 # ---------------------------------------------------------------- soft centre, graded, under a banner
@@ -300,18 +300,18 @@ def letterbox_move(a, n, t, u, W, H, z, ancre=None, pan=None, tilt=None, punch=0
     settling zoom during the first 0.8 s and `punch` (see `easing.beat_punch`) added to it.
     """
     h, w = a.shape[:2]
-    cx, cy, zm = cadre(n, w / h)
+    cx, cy, zm = framing(n, w / h)
     my = bar_height(W, H)
     if ancre:
         cx, cy = ancre
         zm = 9.0
     if tilt:
-        return vue(a, W, H, 0.5, tilt[0] + (tilt[1] - tilt[0]) * lisse(u), 1.0, max(0, my - 3))
+        return view(a, W, H, 0.5, tilt[0] + (tilt[1] - tilt[0]) * smooth(u), 1.0, max(0, my - 3))
     if pan or (pan is None and w / h > wide):
         p0, p1 = pan or sweep
-        return vue(a, W, H, p0 + (p1 - p0) * lisse(u), 0.5, (1 - 2 * my / H) * 1.012 if my else 1.02, max(0, my - 3))
-    zoom = z[0] + (z[1] - z[0]) * u + 0.012 * sort(t / 0.8, 3) + 0.010 * punch
-    return vue(a, W, H, cx, cy, max(1.0, min(zoom, zm)), my)
+        return view(a, W, H, p0 + (p1 - p0) * smooth(u), 0.5, (1 - 2 * my / H) * 1.012 if my else 1.02, max(0, my - 3))
+    zoom = z[0] + (z[1] - z[0]) * u + 0.012 * ease_out(t / 0.8, 3) + 0.010 * punch
+    return view(a, W, H, cx, cy, max(1.0, min(zoom, zm)), my)
 
 
 class LetterboxFrame:
@@ -344,9 +344,9 @@ class LetterboxFrame:
         b = s.punch(t)
         o = s.finish(letterbox_move(a, s.n, t, min(1.0, t / max(d, 0.1)), W, H, s.z, s.ancre, s.pan, s.tilt, b))
         if s.eclat:
-            o = engine.eclat(o, s.eclat * (0.55 + 0.45 * math.sin(t * 2.2) ** 2))
+            o = engine.bloom(o, s.eclat * (0.55 + 0.45 * math.sin(t * 2.2) ** 2))
         if s.ray:
-            o = engine.rayons(o, s.ray[0], s.ray[1], 0.55 * lisse(t / 1.5), t)
+            o = engine.rays(o, s.ray[0], s.ray[1], 0.55 * smooth(t / 1.5), t)
         if b > 0.02:
             o = cv2.convertScaleAbs(o, alpha=1 + 0.05 * b)
         return s.caption(o, t, d)
@@ -359,4 +359,4 @@ class FadingEnd:
     fondu = 3.0
 
     def image(s, t, d, W, H, dessous=None):
-        return cv2.convertScaleAbs(super().image(t, d, W, H), alpha=lisse((d - 0.4 - t) / s.fondu))
+        return cv2.convertScaleAbs(super().image(t, d, W, H), alpha=smooth((d - 0.4 - t) / s.fondu))

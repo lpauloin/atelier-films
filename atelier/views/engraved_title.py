@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from atelier.core import engine
-from atelier.core.engine import ecrire, largeur, lisse
+from atelier.core.engine import write_text, text_width, smooth
 from atelier.framing import window
 from atelier.text import glyphs
 from atelier.textures import engraving, noise
@@ -22,7 +22,7 @@ from atelier.textures import engraving, noise
 
 def fitted_size(word, font, T, inter, W, H, room):
     """The size T (fraction of the height) reduced by steps of 5 % until `word` fits in `room` (fraction of the width)."""
-    while largeur(word, font, T, inter) * H > W * room:
+    while text_width(word, font, T, inter) * H > W * room:
         T *= 0.95
     return T
 
@@ -44,7 +44,7 @@ def soft_plate(box, W, H, blur):
 def left_to_right(W, u, start, span):
     """How far each column is carved at progress u: a front that crosses the frame from the left, from `start`, in `span`."""
     x = np.arange(W, dtype=np.float32)[None, :] / W
-    return np.clip((lisse((u - start) / span) * 1.25 - 0.12 - x) / 0.10, 0, 1)
+    return np.clip((smooth((u - start) / span) * 1.25 - 0.12 - x) / 0.10, 0, 1)
 
 
 class _Title:
@@ -73,8 +73,8 @@ class FixedLightTitle(_Title):
         if (W, H) not in s._c:
             T = fitted_size(s.mot, s.fonts[0], s.taille, 0.06, W, H, 0.78)
             noir = np.zeros((H, W, 3), np.uint8)
-            c1 = ecrire(noir.copy(), s.mot, 0.5, s.y, T, s.fonts[0], inter=0.06)[..., 0].astype(np.float32) / 255
-            c2 = ecrire(noir.copy(), s.fr, 0.5, s.y + T * 0.66, T * 0.46, s.fonts[1])[..., 0].astype(np.float32) / 255 if s.fr else c1 * 0
+            c1 = write_text(noir.copy(), s.mot, 0.5, s.y, T, s.fonts[0], inter=0.06)[..., 0].astype(np.float32) / 255
+            c2 = write_text(noir.copy(), s.fr, 0.5, s.y + T * 0.66, T * 0.46, s.fonts[1])[..., 0].astype(np.float32) / 255 if s.fr else c1 * 0
             mg = int(H * 0.055)
             x0, x1, y0, y1 = plate_box(c1 + c2, mg * 2, mg, 4, W, H)
             pl = soft_plate((x0, x1, y0, y1), W, H, H / 400)
@@ -104,7 +104,7 @@ class FixedLightTitle(_Title):
         f2 = left_to_right(W, u, 0.30, 0.22)
         o = engraving.incise(base, np.maximum(c1 * f1, c2 * f2), H)
         o = (o * (1 - 0.30 * (c2 * f2)[..., None])).astype(np.uint8)  # the small second line is carved darker, to stay readable
-        return s.finish(engine.zoomer(o, 1.0 + 0.04 * u))
+        return s.finish(engine.zoomed(o, 1.0 + 0.04 * u))
 
 
 class RakingLightTitle(_Title):
@@ -158,7 +158,7 @@ class RakingLightTitle(_Title):
     def image(s, t, d, W, H, dessous=None):
         c1, c2, base, pi, pl = s._prep(W, H)
         u = min(1.0, t / max(d, 0.1))
-        ang = math.radians(-155 + 130 * lisse(u * 1.05))  # the light goes from left to right over the top
+        ang = math.radians(-155 + 130 * smooth(u * 1.05))  # the light goes from left to right over the top
         f1 = left_to_right(W, u, 0, 0.26)
         f2 = left_to_right(W, u, 0.20, 0.20)
         P = max(2.0, H * 0.011)
@@ -167,4 +167,4 @@ class RakingLightTitle(_Title):
         o = engraving.emboss(base, 1 - pl, ang, P * 0.9, omb=0.5, lum=0.0)  # the plate is sunk into the rock: the rock around it casts its shadow on it
         o = o * (1 - pl[..., None]) + p * pl[..., None]
         k = 1 + 0.05 * math.cos(ang + math.pi / 2)
-        return s.finish(engine.zoomer(np.clip(o * k, 0, 255).astype(np.uint8), 1.0 + 0.035 * u))
+        return s.finish(engine.zoomed(np.clip(o * k, 0, 255).astype(np.uint8), 1.0 + 0.035 * u))

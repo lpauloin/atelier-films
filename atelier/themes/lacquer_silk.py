@@ -25,8 +25,8 @@ from atelier import project
 from PIL import Image, ImageDraw
 from atelier.core import engine
 from atelier.core import photos
-from atelier.core.engine import lisse, sort, police
-from atelier.core.photos import photo, vue, cadre, IDX, coller, D
+from atelier.core.engine import smooth, ease_out, font
+from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.views import full_frame, sequence, folding_screen, grove_approach, lidded_box, turning_prism, unrolled_band, water_reflection
 from atelier.compose import paste
 from atelier.compose import array_cache, cover_mark, easing, white_cutout
@@ -37,8 +37,6 @@ from atelier.grading import film_grain
 from atelier.maps import embroidered_map, embroidery
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
 
 VERSION = "7"
 engine.BANDES = 0
@@ -152,7 +150,7 @@ def _suite(nom):
 @functools.lru_cache(40)
 def _plaque(vi, fr, H):
     T1, T2 = int(H * 0.076), int(H * 0.049)
-    f1, f2 = police("bask", T1), police("ital", T2)
+    f1, f2 = font("bask", T1), font("ital", T2)
     w = int(max(f1.getlength(vi), f2.getlength(fr)) + H * 0.085)
     h = int(H * 0.172)
     k = 2
@@ -203,9 +201,9 @@ def plaque(o, vi, fr, t, re, cote="g", y=0.90):
         )
     )
     x = {"g": int(W * 0.045), "c": (W - w) // 2, "d": int(W * 0.955) - w}[cote]
-    yy = int(y * H) - h + int((1 - sort(t / 0.6, 3)) * H * 0.03)
-    e = sort(t / 0.7, 3)
-    c = int(w * (-0.2 + 1.5 * lisse((t - 0.5) / 1.3)))
+    yy = int(y * H) - h + int((1 - ease_out(t / 0.6, 3)) * H * 0.03)
+    e = ease_out(t / 0.7, 3)
+    c = int(w * (-0.2 + 1.5 * smooth((t - 0.5) / 1.3)))
     xs = np.arange(w)[None]
     ys = np.arange(h)[:, None]
     r = np.exp(-(((xs + ys * 0.5 - c) / (H * 0.06)) ** 2))[..., None]
@@ -265,8 +263,8 @@ class Laque:
             a = np.clip((a - 6) * 1.14, 0, 255)
             im = Image.new("L", (W, H), 0)
             g = ImageDraw.Draw(im)
-            g.text((W / 2, H * s.y), s.titre, 255, font=police("bask", s.T * H), anchor="mm")
-            g.text((W / 2, H * (s.y + s.T * 0.74)), s.sous, 255, font=police("ital", 0.058 * H), anchor="mm")
+            g.text((W / 2, H * s.y), s.titre, 255, font=font("bask", s.T * H), anchor="mm")
+            g.text((W / 2, H * (s.y + s.T * 0.74)), s.sous, 255, font=font("ital", 0.058 * H), anchor="mm")
             m = np.asarray(im, np.float32) / 255
             om = cv2.GaussianBlur(m, (0, 0), H * 0.012)
             a = a * (1 - 0.6 * np.clip(om * 1.6, 0, 1))[..., None]
@@ -292,9 +290,9 @@ class Laque:
         ref = np.exp(-(((X + 0.5 * Y - l * 1.6) / 0.30) ** 2)) * 0.5 + np.exp(-(((X + 0.5 * Y - l * 1.6 - 0.75) / 0.12) ** 2)) * 0.28
         noir = np.array(NOIR, np.float32) + (ref * 34)[..., None] * np.array((1.05, 1.0, 0.95)) + (bruit(W, H, 61, 3)[..., None] - 0.5) * 5
         o, v = _strater(noir, b, dp, W, H)
-        eau = np.exp(-(((v - 0.16) / 0.22) ** 2)) * (1 - lisse((e - 0.9) / 0.1))
+        eau = np.exp(-(((v - 0.16) / 0.22) ** 2)) * (1 - smooth((e - 0.9) / 0.1))
         o = o + (eau * (18 + 50 * ref))[..., None]  # shiny film of water at the worn edge
-        o = o + _or_vif(s, b, W, H)[..., None] * (np.exp(-(((X + 0.35 * Y - (-0.4 + 2.9 * lisse((t / d - 0.52) / 0.46))) / 0.22) ** 2)) * 150)[
+        o = o + _or_vif(s, b, W, H)[..., None] * (np.exp(-(((X + 0.35 * Y - (-0.4 + 2.9 * smooth((t / d - 0.52) / 0.46))) / 0.22) ** 2)) * 150)[
             ..., None
         ] * np.array((0.55, 0.85, 1.0))  # the light runs over the gold
         o = u8(o)
@@ -310,10 +308,12 @@ class Laque:
             M[1, 2] += (q - h) / 2
             pr = cv2.warpAffine(p, M, (q, q), borderMode=cv2.BORDER_REPLICATE)
             mr = cv2.warpAffine(m, M, (q, q))
-            sort_ = lisse((e - 0.86) / 0.08)
+            sort_ = smooth((e - 0.86) / 0.08)
             X0, Y0 = int(x * W - q / 2 + sort_ * W * 0.9), int(y * H - q / 2)
-            coller(o, np.zeros_like(pr), cv2.convertScaleAbs(cv2.GaussianBlur(mr, (0, 0), H * 0.014), alpha=0.75), X0 + int(H * 0.008), Y0 + int(H * 0.018))
-            coller(o, pr, mr, X0, Y0)
+            photos.paste(
+                o, np.zeros_like(pr), cv2.convertScaleAbs(cv2.GaussianBlur(mr, (0, 0), H * 0.014), alpha=0.75), X0 + int(H * 0.008), Y0 + int(H * 0.018)
+            )
+            photos.paste(o, pr, mr, X0, Y0)
         return o
 
 
@@ -524,9 +524,9 @@ class KeoQuan(_Silk, turning_prism.TurningPrism):
         ph, pw = h - fr - 2 * b, w - 2 * b
         o = np.zeros((h, w, 3), np.float32)
         a = photo(n, int(w * 1.3))
-        cx, cy, _ = cadre(n, a.shape[1] / a.shape[0])
+        cx, cy, _ = framing(n, a.shape[1] / a.shape[0])
         cx, cy = s.an.get(n, (cx, cy))
-        im = vue(a, pw, ph, cx, cy, 1.0)
+        im = view(a, pw, ph, cx, cy, 1.0)
         _alerte(n, cx, cy, 1.0, pw, ph)
         X = np.linspace(-1, 1, w)[None]
         Y = np.linspace(-1, 1, h)[:, None]

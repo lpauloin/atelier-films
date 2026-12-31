@@ -18,17 +18,14 @@ import cv2, numpy as np
 from atelier import project
 from atelier.core import engine
 from PIL import Image, ImageDraw, ImageFont
-from atelier.core.engine import lisse, D
-from atelier.core.photos import photo, cadre, IDX
+from atelier.core.engine import smooth, D
+from atelier.core.photos import photo, framing, IDX
 from atelier.compose import easing
 from atelier.framing import face_guard, window
 from atelier.views import full_frame, kaleidoscope, pressed_page, sequence, slow_push, waving_print
 from atelier.compose import paste
 
 # names from before the translation, for montages that star-import this module
-chemins = paths
-projet = project
-moteur = engine
 
 engine.BANDES = 0
 BASK = "/System/Library/Fonts/Supplemental/Baskerville.ttc"
@@ -262,7 +259,7 @@ def rendre(scenes, noms, W, H, spp=32, images=None, tranche=130, refaire=False):
 
 
 if __name__ == "__main__":
-    sys.modules["viet_c"] = sys.modules["atelier.themes.popup_paper"] = sys.modules["__main__"]
+    sys.modules["atelier.themes.popup_paper"] = sys.modules["__main__"]
     import scenes
 
     a = sys.argv[2:]

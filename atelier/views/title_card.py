@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 from atelier.text import plates
 from atelier.views.look_hooks import LookHooks
 
@@ -48,8 +48,8 @@ class PlateTitle(LookHooks):
             T *= 0.95
         y = s.y
         if s.jour:
-            s.plate(o, s.jour, 0.5, y - 0.085, 0.050, s.small_font, s.second, sort((tb - 0.05) / 0.3, 3), a, True)
-        e = sort(tb / 0.22, 3)
+            s.plate(o, s.jour, 0.5, y - 0.085, 0.050, s.small_font, s.second, ease_out((tb - 0.05) / 0.3, 3), a, True)
+        e = ease_out(tb / 0.22, 3)
         if e > 0:  # the big word snaps in: it arrives slightly too large and settles
             w, h = s.plate_size(word, T, s.big_font, H)
             cal = np.zeros((h + 8, w + 8, 3), np.uint8)
@@ -63,9 +63,9 @@ class PlateTitle(LookHooks):
             o = (o * (1 - mw) + cw * mw).astype(np.uint8)
             y2 = y + h / H + 0.012
             if s.fr:
-                w2, h2 = s.plate(o, s.fr, 0.5, y2, T * 0.40 if T < 0.12 else 0.066, s.small_font, s.second, sort((tb - s.pas) / 0.3, 3), a, True)
+                w2, h2 = s.plate(o, s.fr, 0.5, y2, T * 0.40 if T < 0.12 else 0.066, s.small_font, s.second, ease_out((tb - s.pas) / 0.3, 3), a, True)
                 y2 += h2 / H + 0.014
-            ek = sort((tb - s.pas * 1.5) / 0.5, 3)
+            ek = ease_out((tb - s.pas * 1.5) / 0.5, 3)
             if ek > 0:
                 hk = int(H * 0.030)
                 wk = int(W * 0.30 * ek) // 2 * 2

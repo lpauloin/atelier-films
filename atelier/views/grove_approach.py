@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from atelier.compose import paste
-from atelier.core.photos import cadre, vue
+from atelier.core.photos import framing, view
 from atelier.textures import noise
 from atelier.views import staging
 
@@ -45,9 +45,9 @@ class GroveApproach(staging.Staging):
         r = np.random.default_rng(s.g)
         zc = v * 10.9
         a = s.read(s.n, int(max(W, H) * 1.4))
-        cx, cy, _ = cadre(s.n, a.shape[1] / a.shape[0])
+        cx, cy, _ = framing(s.n, a.shape[1] / a.shape[0])
         cx, cy = s.ancre or (cx, cy)
-        im = vue(a, W, H, cx, cy, 1.0)
+        im = view(a, W, H, cx, cy, 1.0)
         s.check(s.n, cx, cy, 1.0, W, H)
         f = cv2.GaussianBlur(cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 5)
         f = cv2.resize(f, (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)

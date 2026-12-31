@@ -17,15 +17,15 @@ import cv2
 
 from atelier.compose import paste, stickers
 from atelier.core import engine
-from atelier.core.engine import sort
-from atelier.core.photos import photo, vue
+from atelier.core.engine import ease_out
+from atelier.core.photos import photo, view
 from atelier.framing import window
 
 
 @functools.lru_cache(8)
 def backdrop(n, W, H, k=0.62, flou=6):
     """Photo `n` filling W x H, blurred (`flou` = sigma at an eighth of the frame) and darkened to `k`."""
-    a = vue(photo(n, 1200), W // 8, H // 8, 0.5, 0.5, 1.15)
+    a = view(photo(n, 1200), W // 8, H // 8, 0.5, 0.5, 1.15)
     a = cv2.GaussianBlur(a, (0, 0), flou)
     return cv2.convertScaleAbs(cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC), alpha=k)
 
@@ -75,14 +75,14 @@ class LaidPrints(_Prints):
     def image(s, t, d, W, H, dessous=None):
         u = min(1.0, t / max(d, 0.1))
         n = len(s.ns)
-        o = engine.zoomer(s.backdrop(s.fond, W, H) if n > 1 else s.backdrop(s.fond, W, H, 0.78, 2.2), 1.02 + 0.06 * u)
+        o = engine.zoomed(s.backdrop(s.fond, W, H) if n > 1 else s.backdrop(s.fond, W, H, 0.78, 2.2), 1.02 + 0.06 * u)
         hp = int(H * ((s.hh if n > 1 else 0.92) - (0.16 if s.dit else 0)))
         T = [s.print_of(x, hp) for x in s.ns]
         tot = sum(a.shape[1] for a in T) + (n - 1) * W * s.gap
         k = min(1.0, W * 0.94 / tot)
         x = W / 2 - tot * k / 2
         for i, a in enumerate(T):
-            e = sort((t - i * s.pas) / 0.7, 4)
+            e = ease_out((t - i * s.pas) / 0.7, 4)
             h, w = a.shape[:2]
             if e > 0:
                 ang = s.tilts[i % 3] * (1 if n > 1 else 0.6) + (1 - e) * 5
@@ -109,11 +109,11 @@ class ThrownPrints(_Prints):
 
     def image(s, t, d, W, H, dessous=None):
         u = min(1.0, t / max(d, 0.1))
-        o = engine.zoomer(s.backdrop(s.fond, W, H, 0.50, 8), 1.02 + 0.05 * u)
+        o = engine.zoomed(s.backdrop(s.fond, W, H, 0.50, 8), 1.02 + 0.05 * u)
         n = len(s.ns)
         pos = s.spots[: n - 1] + [s.spots[4 + (n % 2)]]
         for i, (x, (px, py, ang)) in enumerate(zip(s.ns, pos)):
-            e = sort((t - i * s.pas * s.tous) / 0.45, 3)
+            e = ease_out((t - i * s.pas * s.tous) / 0.45, 3)
             if e <= 0:
                 continue
             der = i == n - 1

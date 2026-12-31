@@ -33,8 +33,8 @@ from atelier.maps import friends_map
 from atelier.compose import recent
 from atelier.framing import subject_crop
 from atelier.views import beat_cuts, print_shots, split_grid, title_card, turning_plate
-from atelier.core.engine import lisse, sort, police
-from atelier.core.photos import photo, vue, cadre, coller, IDX, D
+from atelier.core.engine import smooth, ease_out, font
+from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.themes.rock_windows import maj, BRUT
 from atelier.themes.bright import Plein, Coup, vif, _fond, _tirage, debout
 
@@ -99,11 +99,11 @@ def etiq(o, tr, fr, t, re, x=0.045, y=0.775, T=0.064, centre=False, droite=False
     H, W = o.shape[:2]
     if tr:
         xx = 1 - x - taille_plaque(maj(tr), T, "gros", H)[0] / W if droite else x
-        w, h = plaque(o, maj(tr), xx, y, T, "gros", ROUGE, BLANC, sort(t / 0.28, 3), a, centre)
+        w, h = plaque(o, maj(tr), xx, y, T, "gros", ROUGE, BLANC, ease_out(t / 0.28, 3), a, centre)
         y += h / H + 0.006
     if fr:
         xx = 1 - x - taille_plaque(fr, T * 0.68, "demi", H)[0] / W if droite else x
-        plaque(o, fr, xx, y, T * 0.68, "demi", TURQ, BLANC, sort((t - 0.22) / 0.28, 3), a, centre)
+        plaque(o, fr, xx, y, T * 0.68, "demi", TURQ, BLANC, ease_out((t - 0.22) / 0.28, 3), a, centre)
     return o
 
 
@@ -182,7 +182,7 @@ class Vu(Plein):
     def image(s, t, d, W, H, dessous=None):
         a = photo(s.n, LL(W, H))
         h, w = a.shape[:2]
-        cx, cy, zm = cadre(s.n, w / h)
+        cx, cy, zm = framing(s.n, w / h)
         if s.ancre:
             cx, cy = s.ancre
             zm = 9.0
@@ -272,10 +272,6 @@ TEINTE = {}
 from atelier.image import enhance
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
-tuf = rock_windows
-ameliorer = enhance
 
 
 peau_douce = skin.soft  # over-saturated flesh tones held back, on the true skin hue only, with a smoothed map
@@ -289,16 +285,13 @@ def _mieux_b(a, n):
     return enhance_cache.enhanced(a, n, f"{D}/work/mieux_b", BRUT)
 
 
-_mieux_tuf = _mieux_b
-
-
 def teinter(a, n):
     """the photo with the tint its name has in TEINTE: (b, g, r[, saturation])"""
     return per_photo.tint(a, TEINTE[n]) if TEINTE.get(n) else a
 
 
 def _mieux(a, n):
-    return teinter(_mieux_tuf(a, n), n)
+    return teinter(_mieux_b(a, n), n)
 
 
 photos.MIEUX = _mieux

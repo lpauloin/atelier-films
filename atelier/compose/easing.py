@@ -18,7 +18,7 @@ import math
 
 import numpy as np
 
-from atelier.core.engine import lisse, sort
+from atelier.core.engine import smooth, ease_out
 
 
 def smootherstep(x):
@@ -30,7 +30,7 @@ def smootherstep(x):
 def pop(u):
     """Ease of something that pops up: fast growth (cubic ease-out), a small overshoot around the middle, then rest at 1."""
     u = min(1.0, max(0.0, u))
-    return sort(u, 3) * (1 + 0.16 * math.sin(math.pi * u) * (1 - u))
+    return ease_out(u, 3) * (1 + 0.16 * math.sin(math.pi * u) * (1 - u))
 
 
 def spring(x, k=6.0, w=9.0):
@@ -54,7 +54,7 @@ def beat_punch(t, pas, lead=0.25, beats=4, amount=0.30, decay=0.16):
 
 def between(a, b, x):
     """Smoothstep of x across the interval [a, b]: 0 before a, 1 after b."""
-    return lisse((x - a) / (b - a))
+    return smooth((x - a) / (b - a))
 
 
 def damped_bounce(x, f=2.6, a=5.5):

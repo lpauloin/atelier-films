@@ -6,7 +6,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.photos import coller
+from atelier.core.photos import paste
 
 
 @functools.lru_cache(2)
@@ -37,7 +37,7 @@ def falling_pieces(A, B, e, glare=235):
         al = max(0.0, 1 - x * 1.15 * v)
         if al <= 0:
             continue
-        coller(
+        paste(
             o,
             A[cy : cy + h, cx : cx + w],
             cv2.convertScaleAbs(m, alpha=min(1.0, al * 1.6)),

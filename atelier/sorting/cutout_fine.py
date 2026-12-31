@@ -37,9 +37,6 @@ def subject_map(a):
     return cv2.resize(birefnet.probabilities([a])[0], a.shape[1::-1], interpolation=cv2.INTER_LINEAR)
 
 
-passe = subject_map  # old name, used by films
-
-
 def main_parts(p, keep=KEEP):
     """Return the map with only the connected pieces at least `keep` times as large as the largest one."""
     n, lab, st, _ = cv2.connectedComponentsWithStats((p > 0.5).astype(np.uint8), 8)
@@ -48,9 +45,6 @@ def main_parts(p, keep=KEEP):
     ai = st[1:, cv2.CC_STAT_AREA]
     ok = np.isin(lab, 1 + np.where(ai >= keep * ai.max())[0])
     return p * cv2.GaussianBlur(cv2.dilate(ok.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 2)
-
-
-principal = main_parts  # old name
 
 
 def photo_path(n):
@@ -85,9 +79,6 @@ def cut_out(n, keep=KEEP):
     if not cv2.imwrite(f"{D}/work/masques/{n}.png", o):
         raise SystemExit(f"cannot write {D}/work/masques/{n}.png")
     return o
-
-
-detourer = cut_out  # old name
 
 
 def main(argv=None):

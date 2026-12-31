@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from atelier.core import engine
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 from atelier.text import plates
 
 
@@ -81,10 +81,10 @@ class MedallionRow:
         o = o.copy()
         y, x = np.mgrid[0:H, 0:W].astype(np.float32)
         for i, (ov, cx, cy, zone) in enumerate(L):
-            e = sort((t - 0.15 - i * s.pas) / 0.40, 3)
+            e = ease_out((t - 0.15 - i * s.pas) / 0.40, 3)
             if e <= 0:
                 continue
             k = (np.clip((r * 1.5 * e - np.hypot(x - cx, y - cy)) / (r * 0.04) + (40 if e >= 1 else 0), 0, 1) * zone)[..., None]
             o = (o * (1 - k) + ov * k).astype(np.uint8)
         o = s.plate(o, t, d, W, H)
-        return engine.zoomer(o, 1.0 + 0.025 * min(1.0, t / max(d, 0.1)))
+        return engine.zoomed(o, 1.0 + 0.025 * min(1.0, t / max(d, 0.1)))

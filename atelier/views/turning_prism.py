@@ -5,8 +5,8 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import lisse
-from atelier.core.photos import cadre, coller, vue
+from atelier.core.engine import smooth
+from atelier.core.photos import framing, paste, view
 from atelier.views import staging
 
 
@@ -26,17 +26,17 @@ class TurningPrism(staging.Staging):
         """side i at time t, w x h pixels: here the photo alone, framed on its subject (a look dresses it: frame, paper, frieze)"""
         n = s.ns[i % len(s.ns)]
         a = s.read(n, int(w * 1.3))
-        cx, cy, _ = cadre(n, a.shape[1] / a.shape[0])
+        cx, cy, _ = framing(n, a.shape[1] / a.shape[0])
         cx, cy = s.an.get(n, (cx, cy))
         s.check(n, cx, cy, 1.0, w, h)
-        return vue(a, w, h, cx, cy, 1.0)
+        return view(a, w, h, cx, cy, 1.0)
 
     def image(s, t, d, W, H, dessous=None):
         k = max(0.0, t - 0.25) / (s.pas * s.tous)
         i = int(k)
         f = k - i
         du = min(0.62, 0.75 / (s.pas * s.tous))
-        f = lisse((f - (1 - du)) / du) if i < len(s.ns) - 1 else 0.0
+        f = smooth((f - (1 - du)) / du) if i < len(s.ns) - 1 else 0.0
         i = min(i, len(s.ns) - 1)
         th = f * 60.0
         X = np.linspace(-1, 1, 160)[None]
@@ -71,5 +71,5 @@ class TurningPrism(staging.Staging):
             M = cv2.getPerspectiveTransform(np.float32([(0, 0), (0, hh), (ww, 0), (ww, hh)]), np.float32(P))
             im = cv2.warpPerspective(q, M, (W, H), flags=cv2.INTER_LINEAR)
             m = cv2.warpPerspective(np.full((hh, ww), 255, np.uint8), M, (W, H), flags=cv2.INTER_LINEAR)
-            coller(o, cv2.convertScaleAbs(im, alpha=0.30 + 0.70 * max(0, c) ** 1.2), m, 0, 0)
+            paste(o, cv2.convertScaleAbs(im, alpha=0.30 + 0.70 * max(0, c) ** 1.2), m, 0, 0)
         return o

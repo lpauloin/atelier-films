@@ -11,7 +11,7 @@ upright(n)                           True when photo `n` is taller than wide, ac
 
 import functools
 
-from atelier.core.photos import IDX, cadre, photo, vue
+from atelier.core.photos import IDX, framing, photo, view
 
 
 def read_size(W, H):
@@ -37,10 +37,10 @@ def aspect(n):
 def fitted(n, W, H, z=1.0, ancre=None):
     """Photo `n` filling a W x H frame at zoom z, centred on its subject, or on `ancre` = (cx, cy) in fractions of the photo."""
     a = photo(n, read_size(W, H))
-    cx, cy, zm = cadre(n, a.shape[1] / a.shape[0])
+    cx, cy, zm = framing(n, a.shape[1] / a.shape[0])
     if ancre:
         cx, cy = ancre
-    return vue(a, W, H, cx, cy, z)
+    return view(a, W, H, cx, cy, z)
 
 
 def upright(n):
@@ -56,7 +56,7 @@ def fitted_window(n, W, H, z=1.0, ancre=None):
     """The window (x0, y0, x1, y1), in fractions of the photo, that `fitted(n, W, H, z, ancre)` shows."""
     a = photo(n, 400)
     h, w = a.shape[:2]
-    cx, cy, zm = cadre(n, w / h)
+    cx, cy, zm = framing(n, w / h)
     if ancre:
         cx, cy = ancre
     S = max(W / w, H / h) * z

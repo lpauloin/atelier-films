@@ -14,8 +14,8 @@ import numpy as np
 
 from atelier.compose.recent import frozen
 from atelier.core import engine
-from atelier.core.engine import sort
-from atelier.core.photos import cadre
+from atelier.core.engine import ease_out
+from atelier.core.photos import framing
 from atelier.framing import window
 from atelier.views.look_hooks import LookHooks
 
@@ -27,14 +27,14 @@ def settling_steps(n, aspect, t, pas, tous=2, crans=(1.0, 1.14, 1.30), ancre=Non
     an anchor). Every step but the first arrives 3 % too close and settles. The centre goes from the middle of the photo
     to its subject (or to `ancre`) as the zoom grows.
     """
-    cx, cy, zm = cadre(n, aspect)
+    cx, cy, zm = framing(n, aspect)
     if ancre:
         cx, cy = ancre
         zm = 9.0
     tb = max(0.0, t - lead)
     i = min(len(crans) - 1, int(tb / (pas * tous)))
     v = tb - i * pas * tous
-    z = min(crans[i], max(1.0, zm)) * (1 + 0.03 * (1 - sort(v / 0.18, 2)) * (1 if i else 0))
+    z = min(crans[i], max(1.0, zm)) * (1 + 0.03 * (1 - ease_out(v / 0.18, 2)) * (1 if i else 0))
     k = min(1.0, (z - 1) / max(0.01, crans[-1] - 1) * 1.5)
     return 0.5 + (cx - 0.5) * k, 0.5 + (cy - 0.5) * k, z
 
@@ -72,7 +72,7 @@ class BeatCuts(LookHooks):
         a = s.remember((s.name, n, frozen(anc), W, H), lambda: s.finish(s.crop(n, W, H, 1.0, anc, what)), s.memory)
         if s.check_punch:
             s.check(n, window.visible_window(a.shape[1], a.shape[0], W, H, 0.5, 0.5, 1 + s.punch), what + " (à-coup)")
-        return engine.zoomer(a, 1 + s.punch * (1 - sort((tb - x) / s.settle, 2)))
+        return engine.zoomed(a, 1 + s.punch * (1 - ease_out((tb - x) / s.settle, 2)))
 
 
 class PushedWalk(LookHooks):
@@ -105,12 +105,12 @@ class PushedWalk(LookHooks):
             return a[:, dx : dx + W]
 
         o = cadre_(i, v)
-        e = sort((tb - i * P_) / 0.20, 2) if i > 0 and i * P_ <= tb else 1.0
+        e = ease_out((tb - i * P_) / 0.20, 2) if i > 0 and i * P_ <= tb else 1.0
         if e < 1:
             A = cadre_(i - 1, 1.0)
             k = int(W * e)
             fl = (1 - abs(2 * e - 1)) * W * 0.05
-            A, B = engine.flou_dir(A, fl), engine.flou_dir(o, fl)
+            A, B = engine.motion_blur(A, fl), engine.motion_blur(o, fl)
             o = np.empty_like(A)
             if s.sens > 0:
                 o[:, : W - k], o[:, W - k :] = A[:, k:], B[:, :k]
@@ -136,7 +136,7 @@ class SwayOnBeat(LookHooks):
         P_ = s.pas * s.tous
         i = int(tb / P_)
         v = tb - i * P_
-        e = sort(v / 0.16, 2)
+        e = ease_out(v / 0.16, 2)
         a0 = s.amp * (1 if (i - 1) % 2 == 0 else -1) if i > 0 else 0.0
         a1 = s.amp * (1 if i % 2 == 0 else -1)
         ang = a0 + (a1 - a0) * e

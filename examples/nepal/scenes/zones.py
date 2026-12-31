@@ -1,5 +1,5 @@
 import sys,json;sys.path[:0]=["../atelier","../atelier/styles"];import numpy as np
-from trajet import point
+from atelier.terrain.flight import point
 for sc in ("bus1","bus2","pokharab","ville2b"):
     for pre in "EV":
         J=json.load(open(f"work/scenes/B{pre}_{sc}.json"));O=json.load(open(f"work/scenes/{pre}_{sc}.json"))["bus"]["pos"];Z={};I=[];a_=[]

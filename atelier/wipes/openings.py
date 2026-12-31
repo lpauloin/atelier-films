@@ -8,17 +8,17 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core import effects
-from atelier.core.engine import lisse, sort
-from atelier.core.photos import coller
+from atelier.core.engine import smooth, ease_out
+from atelier.core.photos import paste
 
 
 def iris(A, B, e, ring=effects.YELLOW):
     """A circle opens in the middle, ringed with the colour `ring` (BGR)."""
     H, W = A.shape[:2]
-    r = int(lisse(e) * math.hypot(W, H) * 0.53)
+    r = int(smooth(e) * math.hypot(W, H) * 0.53)
     m = np.zeros((H, W), np.uint8)
     cv2.circle(m, (W // 2, H // 2), r, 255, -1, cv2.LINE_AA)
-    o = coller(A.copy(), B, m, 0, 0)
+    o = paste(A.copy(), B, m, 0, 0)
     if 0 < e < 1:
         cv2.circle(o, (W // 2, H // 2), r, ring, max(2, int(H * 0.014)), cv2.LINE_AA)
     return o
@@ -31,7 +31,7 @@ def eye(A, B, e, rim=(124, 48, 22), white=(238, 244, 244), blue=(220, 180, 86), 
     """
     H, W = A.shape[:2]
     x, y = W / 2, H / 2
-    R = H * 0.30 * sort(e / 0.38, 3) if e < 0.42 else H * 0.30 * math.exp((e - 0.42) / 0.58 * math.log(19.0))
+    R = H * 0.30 * ease_out(e / 0.38, 3) if e < 0.42 else H * 0.30 * math.exp((e - 0.42) / 0.58 * math.log(19.0))
     o = A.copy()
     if R < 2:
         return o
@@ -48,7 +48,7 @@ def eye(A, B, e, rim=(124, 48, 22), white=(238, 244, 244), blue=(220, 180, 86), 
     if e < 0.42:
         cv2.circle(o, (int(x), int(y)), int(R * 0.20), pupil, -1, cv2.LINE_AA)
         return o
-    k = lisse((e - 0.42) / 0.10)
+    k = smooth((e - 0.42) / 0.10)
     mm = (m.astype(np.float32) / 255)[..., None]
     return (o * (1 - mm) + (B * k + np.array(pupil, np.float32) * (1 - k)) * mm).astype(np.uint8)
 
@@ -60,7 +60,7 @@ def arch(A, B, e, shape, rule=None):
     borders it (gold, ink…), nothing when None.
     """
     H, W = A.shape[:2]
-    k = lisse(e) ** 1.6
+    k = smooth(e) ** 1.6
     h = int(H * (0.30 + 3.3 * k))
     w = int(h * 0.60)
     m, c = shape(w, h)

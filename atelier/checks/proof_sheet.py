@@ -73,7 +73,7 @@ def thumbnail(task):
     shot = _shots(module, chapters)[index]
     missing = None
     try:
-        image = montage.plan_image(shot, shot.t0 + (shot.t1 - shot.t0) * fraction, *RENDER_SIZE)
+        image = montage.shot_frame(shot, shot.t0 + (shot.t1 - shot.t0) * fraction, *RENDER_SIZE)
     except FileNotFoundError as error:
         image = np.full((RENDER_SIZE[1], RENDER_SIZE[0], 3), GREY, np.uint8)
         missing = f"{contact_sheet.timestamp(int(shot.t0), 0)} {_common.class_name(shot.vue)}: {error.filename or error}"

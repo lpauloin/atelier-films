@@ -54,6 +54,3 @@ class ReliefMap:
                 x, y = E[key][i - 1]
                 o = pin(o, txt, x, y, min(1.0, e), s.taille, sous)
         return o
-
-
-CarteRelief = ReliefMap

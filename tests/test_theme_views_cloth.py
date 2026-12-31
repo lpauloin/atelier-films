@@ -143,10 +143,10 @@ def test_revealed_wall_builds_a_split_of_slides(film):
     v = tile_wall.revealed_wall(
         specs, 0.5, (1, 2, 3), 0.01, lambda n, R: asked.append((n, round(R, 2))) or (0.3, 0.4), lambda n: n == "P0", lambda n: n + ".jpg"
     )
-    assert isinstance(v, engine.Ecran) and len(v.cases) == 3
+    assert isinstance(v, engine.Split) and len(v.cases) == 3
     assert asked == [("P0", round(0.6 * 16 / 9, 2)), ("P1", round(0.4 * 16 / (0.5 * 9), 2)), ("P2", round(0.4 * 16 / (0.5 * 9), 2))]
     slide, x, y, w, h, wait, side = v.cases[1][:7]
-    assert isinstance(slide, engine.Glisse) and slide.n == "P1.jpg" and (x, y, w, h, wait, side) == (0.6, 0, 0.4, 0.5, 0.5, "h")
+    assert isinstance(slide, engine.Slide) and slide.n == "P1.jpg" and (x, y, w, h, wait, side) == (0.6, 0, 0.4, 0.5, 0.5, "h")
     assert v.cases[0][0].sens == "avant" and v.cases[1][0].sens == "avant" and v.cases[2][5] == 1.0
 
 

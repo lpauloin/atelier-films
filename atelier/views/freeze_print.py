@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from atelier.compose.easing import pop, smootherstep
-from atelier.core.engine import sort
+from atelier.core.engine import ease_out
 
 
 class HeldFrame:
@@ -119,7 +119,7 @@ class FreezePrint:
             return s.play(t, d, W, H)
         a = s.play(s.gel, d, W, H)
         u = t - s.gel
-        e = sort(u / 0.4, 3)
+        e = ease_out(u / 0.4, 3)
         tq = math.floor(u * 12) / 12  # the print trembles on twelve steps a second while it lands
         o = s.backdrop(W, H)
         st = s.mount(a)

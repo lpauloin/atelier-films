@@ -1,13 +1,18 @@
 """histoire.py: Vietnam, May 2024, final film: the best of the three trial versions (25 Dec 2026).
 Thread: the pop-up book. At each stage: embroidered map or pop-up page, dive into the photo, photos held 3 to 5 s, ONE gag only. Three transitions: plie (page fold), coudre (map stitching), fondu (crossfade). No theatre, no flickering.
 Durations are given in seconds and rounded to the nearest even number of beats; numbers = the photo selection (Vietnam-NNN), f6213 = DSCF6213."""
-import projet, json, math, os, photos, moteur
-from montage import P, Chapitre
-import viet_a as a, viet_b as b, viet_c as c
-from viet_c import Tirage, Herbier, Ondule, etiquette
+import json, math, os
+from atelier import project
+from atelier.core import photos
+from atelier.core import engine
+from atelier.core.montage import P, Chapter
+from atelier.themes import lacquer_silk as a
+from atelier.themes import painted_poster as b
+from atelier.themes import popup_paper as c
+from atelier.themes.popup_paper import Tirage, Herbier, Ondule, etiquette
 from carte_vn import SUD
 from scenes import FIN, DUREES, nom as _nom
-R = json.load(open(projet.D + "/work/rythme.json")); M = ["VN13a"]
+R = json.load(open(project.D + "/work/rythme.json")); M = ["VN13a"]
 JAZZ = ["DSCF6610", "DSCF6607", "DSCF6608", "DSCF6609"]
 photos.FICH["nas237"] = "../nas/Vietnam selection/Vietnam-237.jpg"
 b.REGL.update({n: (.86, .86, (1.42, 1.10, .92)) for n in JAZZ})
@@ -39,7 +44,7 @@ def fin_(n, s=4.4, z=1.05, d=(0, 0), **k): v = FIN[n]; return P(Tirage(v.n, (1.0
 def ca(de, a_, titres, s, tr="coudre", dt=.8, **k): return P(a.CarteSoie(SUD, de, a_, titres=[titres] * max(1, a_ - de), **k), T(s), tr, dt)
 GAIN = {"Titre": 0, "Saigon": 0, "Mékong": -2, "Marché flottant": 0.9, "Sa Đéc": 0, "La cascade": 0.5, "Đà Lạt": 0.2, "Rizières": 0, "Les chutes": 0.2, "Côn Đảo": 0.7, "La mer": 2, "Retour": 0.3, "Adieux": 3}          # dB per chapter: lively ones equal, calm ones a little softer
 def film():
-    SENS[0] = 0; L = []; add = lambda n, m0, l, **k: L.append(Chapitre(n, M[0], m0, l, gain=GAIN[n], **k))
+    SENS[0] = 0; L = []; add = lambda n, m0, l, **k: L.append(Chapter(n, M[0], m0, l, gain=GAIN[n], **k))
     mus("VN13a"); p = pas()
     add("Titre", 0, [P(a.Laque("laque", "Việt Nam", "tháng 5 năm 2024 · mai 2024"), T(9)),
         *[P(b.Generique(JAZZ, TETES[i:i + 5], p, decal=i // 5, par=4, tous=2), 14, "fondu" if i == 0 else "coupe", .6) for i in (0, 5, 10)]], fin=1.2)

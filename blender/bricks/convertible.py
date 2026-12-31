@@ -6,7 +6,7 @@ from brick_toolbox import _tenon
 
 C = {}
 RA, RB, ZR, Q = 5.5, 29.5, 3.2, 0.4
-ROU, CR, MOU, NOIR = ROUGE, "#C9D2DA", "#E2A72E", "#1B2230"
+CR, MOU, NOIR = "#C9D2DA", "#E2A72E", "#1B2230"
 
 
 def haut(x):
@@ -27,7 +27,7 @@ for i in range(0, 36):
             h = haut(x) - max(0, y - 2.6) ** 2 * (0.13 if x < 12 or x > 26 else 0.02)
             c = None
             if z >= 2.4 and z < h and y < hw:
-                c = ROU
+                c = ROUGE
                 if 13 < x < 25 and y < hw - 1 and z > 4.4:
                     c = MOU if (15.5 < x < 18 or 21.5 < x < 24.5) and z < 9.4 or z < 6.4 and x > 14.5 else None
             for R in (RA, RB):
@@ -36,7 +36,7 @@ for i in range(0, 36):
                 if d < 3.7 and y > 4.6:
                     c = None
                 elif d < e and 4.6 < y < 8 and z > 2.2:
-                    c = ROU
+                    c = ROUGE
             if RA + 4.4 < x < RB - 4.4 and 5 < y < 7.6 and 2 < z < 2.8:
                 c = CR
             if c:
@@ -83,11 +83,11 @@ for x, y, k, w, l, c, t in V:
 for k in range(9):  # raked windshield
     x, z = 12.4 + 0.34 * k, 10.2 + Q * k
     for y in (-5.5, 5.5):
-        ajoute(objet(brique(1, 1, Q, k == 8), pl, ROU), x, y, z, 0.80 + 0.012 * k)
+        ajoute(objet(brique(1, 1, Q, k == 8), pl, ROUGE), x, y, z, 0.80 + 0.012 * k)
     if k < 8:
         ajoute(objet(brique(1, 10, Q, False), verre, "#BFE4FF"), x, 0, z, 0.80 + 0.012 * k)
     else:
-        [ajoute(objet(brique(1, 2, Q), pl, ROU), x, y, z, 0.9) for y in (-4, -2, 0, 2, 4)]
+        [ajoute(objet(brique(1, 2, Q), pl, ROUGE), x, y, z, 0.9) for y in (-4, -2, 0, 2, 4)]
 
 
 def fleur(x, y, z, c, q):

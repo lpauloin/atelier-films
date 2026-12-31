@@ -102,7 +102,7 @@ def variable_font(path, t, weight=800):
 @functools.lru_cache(400)
 def tight_mask(texte, nom, T):
     """Mask of `texte` in the engine font `nom` at T pixels: cropped to the ink sideways, full line height, 3 pixels of margin."""
-    f = engine.police(nom, T)
+    f = engine.font(nom, T)
     asc, desc = f.getmetrics()
     l, _, r, _ = f.getbbox(texte)
     im = Image.new("L", (r - l + 6, asc + desc + 6), 0)
@@ -137,7 +137,7 @@ def tracked_mask(texte, h, inter, pol, weight=None):
 @functools.lru_cache(256)
 def cropped(txt, nom, T, coul, contour=None, ep=0):
     """Text in the engine font `nom` -> (bgr, alpha) cropped to the ink (2 px margins); T = height in pixels; ep = width of an outline of colour `contour`."""
-    F = engine.police(nom, T)
+    F = engine.font(nom, T)
     b = F.getbbox(txt, stroke_width=ep)
     w, h = b[2] - b[0] + 4, b[3] - b[1] + 4
     m = Image.new("L", (w, h))
@@ -195,7 +195,7 @@ def dot_grid(tx, h, font_at, seuil=0.46):
 # ---------------------------------------------------------------- written straight into a frame
 def spaced_width(s, T, nom="lum", inter=0.0):
     """Width in pixels of `s` in the engine font `nom` at T pixels, with `inter` * T between letters."""
-    f = engine.police(nom, max(4, int(round(T))))
+    f = engine.font(nom, max(4, int(round(T))))
     return sum(f.getlength(c) for c in s) + inter * T * (len(s) - 1)
 
 
@@ -205,7 +205,7 @@ def spaced(o, s, x, y, T, nom="lum", coul=(0, 0, 0), ancre="mm", inter=0.0, halo
     x, y in pixels, T = font height in pixels; ancre = PIL-like anchor: l/m/r sideways, then s (baseline) or m (middle);
     inter = extra letter spacing as a fraction of T; halo = light colour spread around the letters; alpha = opacity.
     """
-    f = engine.police(nom, max(4, int(round(T))))
+    f = engine.font(nom, max(4, int(round(T))))
     av = [f.getlength(c) + inter * T for c in s]
     L = sum(av) - inter * T
     x0 = x - (L / 2 if ancre[0] == "m" else (L if ancre[0] == "r" else 0))
@@ -233,7 +233,7 @@ def spaced(o, s, x, y, T, nom="lum", coul=(0, 0, 0), ancre="mm", inter=0.0, halo
 
 def written_mask(W, H, s, x, y, T, pol, inter=0.0, centre=True):
     """Mask (float 0..1, H x W) of the text `s` as the engine writes it: x, y, T as fractions of the frame, pol = engine font."""
-    return engine.ecrire(np.zeros((H, W, 3), np.uint8), s, x, y, T, pol, inter=inter, centre=centre)[..., 0].astype(np.float32) / 255
+    return engine.write_text(np.zeros((H, W, 3), np.uint8), s, x, y, T, pol, inter=inter, centre=centre)[..., 0].astype(np.float32) / 255
 
 
 def ink(o, m, coul=(0, 0, 0), force=0.92):

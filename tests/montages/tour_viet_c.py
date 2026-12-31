@@ -1,14 +1,14 @@
 """The viet_c style: the pop-up book. Its two-dimensional views and paper transitions; the 3D scenes are replaced by drawn frames."""
 
-import projet
+from atelier import project
 import _assets
 
 _assets.suite("visuels/demo_livre", 70, graine=7, nom="{:04d}.jpg", debut=0)  # a scene rendered by Blender, numbered from 0000
 _assets.image("visuels/herbier.png", 1344, 756, 15)  # the page of rice paper
 _assets.image("visuels/demo_rond.png", 512, 512, 16)  # the round image blended in the middle of the kaleidoscope
 
-from montage import P, Chapitre
-from viet_c import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.popup_paper import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -27,4 +27,4 @@ def film():
         P(Kaleido(N[7], N[9], "V_demo_rond"), 10, "fondu", 0.6),
         P(Kaleido(N[9], N[10], petit=0.5), 6),
     ]
-    return [Chapitre("viet_c", "DEMO", 0, plans, fin=1.0)]
+    return [Chapter("viet_c", "DEMO", 0, plans, fin=1.0)]

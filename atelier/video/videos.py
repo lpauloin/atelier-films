@@ -3,7 +3,7 @@
     atelier videos                    every clip of the list that is not made yet
     atelier videos geyser canoe       only these clips
     atelier videos --contact-sheet    before / after contact sheets of the clips that are made
-                                      -> work/clips_planche_0.jpg, _1.jpg… (24 per sheet; `--planche` is the old name)
+                                      -> work/clips_planche_0.jpg, _1.jpg… (24 per sheet)
 
 The list of clips is the file `clips.json`, at the root of the film folder:
 
@@ -117,7 +117,7 @@ def grading_lut(a):
     """Return the constant color grading of a shot, learned on one image: one curve per color (a 256x1x3 table) leading from the image to its graded version."""
     from atelier.core import layers  # the engine prepares its folders as soon as it is imported: only when it is used
 
-    b = layers.etalonner(a, force=0.6)
+    b = layers.grade(a, force=0.6)
     L = np.zeros((256, 1, 3), np.uint8)
     for c in range(3):
         x = a[..., c].ravel()[::7]
@@ -198,9 +198,7 @@ def contact_sheets(P):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier videos", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("names", nargs="*", help="clips to make (default: all those that are missing)")
-    p.add_argument(
-        "--contact-sheet", "--planche", action="store_true", help="write the before / after contact sheets of the clips already made, and nothing else"
-    )
+    p.add_argument("--contact-sheet", action="store_true", help="write the before / after contact sheets of the clips already made, and nothing else")
     a = p.parse_args(argv)
     P = clip_list()
     os.makedirs(CLIPS, exist_ok=True)

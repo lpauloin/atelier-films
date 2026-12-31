@@ -15,7 +15,7 @@ def framing(n, w, h, W, H):
     v = IDX.get(n, {}).get("visages") or []
     fw, fh = min(1, W / H / (w / h)), min(1, (w / h) / (W / H))
     if not v:
-        x, y, bw, bh = photos.sujet(n)
+        x, y, bw, bh = photos.subject(n)
         return x + bw / 2, y + bh / 2, 1.12
     hm, wm = max(b[3] for b in v), max(b[2] for b in v)
     x0, y0, x1, y1 = (
@@ -42,4 +42,4 @@ def guarded(a, W, H, cx, cy, z, n, profile, alerts):
     if n:
         for b, _ in face_guard.cut_faces(n, window(a, W, H, cx, cy, z), profile):
             alerts.add((n, tuple(round(v, 2) for v in b)))
-    return photos.vue(a, W, H, cx, cy, z)
+    return photos.view(a, W, H, cx, cy, z)

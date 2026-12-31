@@ -9,7 +9,7 @@ import pytest
 
 from atelier import project  # noqa: F401
 from atelier.compose import subpixel
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 from atelier.maps import engraved_map, friends_map, map_camera, painted_map, pictograms
 
 W, H = 320, 180
@@ -31,10 +31,10 @@ def test_span_finds_the_pair_of_keys():
 
 def test_glide_holds_before_the_first_key_and_after_the_last():
     keys = [(0.2, 10.0, 100.0, 1.0), (0.6, 20.0, 300.0, 4.0), (1.0, 20.0, 300.0, 2.0)]
-    assert map_camera.glide(keys, 0.0, lisse) == (10.0, 100.0, pytest.approx(1.0))
-    x, y, z = map_camera.glide(keys, 0.4, lisse)
+    assert map_camera.glide(keys, 0.0, smooth) == (10.0, 100.0, pytest.approx(1.0))
+    x, y, z = map_camera.glide(keys, 0.4, smooth)
     assert (x, y, z) == (pytest.approx(15.0), pytest.approx(200.0), pytest.approx(2.0))
-    assert map_camera.glide(keys, 2.0, lisse) == (20.0, 300.0, pytest.approx(2.0))
+    assert map_camera.glide(keys, 2.0, smooth) == (20.0, 300.0, pytest.approx(2.0))
     centre, zoom = map_camera.glide([(0, np.array([0.0, 0.0]), 1.0), (2, np.array([8.0, 4.0]), 1.0)], 1.0, lambda x: x)
     assert centre.tolist() == [4.0, 2.0] and zoom == pytest.approx(1.0), "any number of positions, arrays too, any easing"
 

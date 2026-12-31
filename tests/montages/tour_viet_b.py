@@ -1,7 +1,7 @@
 """The viet_b style: painted poster, cinema hall, living photos and gags. The poster, the night street, the poses of
 one scene and the frames of the board game are drawn stand-ins."""
 
-import projet
+from atelier import project
 import _assets
 
 _assets.image("visuels/affiche.png", 1344, 756, 13)  # the painted poster
@@ -11,8 +11,8 @@ _assets.suite("work/viet_b/demo_oie_img", 70, graine=6, nom="{:04d}.jpg", debut=
 # three friends on one photo: the keys of the piano and the framings look for faces
 _assets.visages("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
 
-from montage import P, Chapitre
-from viet_b import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.painted_poster import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 PAS = 0.5
@@ -50,4 +50,4 @@ def film():
         P(CadreFixe(POSES, PAS, [[(CARTON, 255)]] * 2, CARTON, TROU, par=2), 6),
         P(Cinemur(Vivante(POSES, PAS), PAS, avance=(2, 5)), 8),
     ]
-    return [Chapitre("viet_b", "DEMO", 0, un, fin=0.5), Chapitre("viet_b 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("viet_b", "DEMO", 0, un, fin=0.5), Chapter("viet_b 2", "DEMO", 0, deux, fin=1.0)]

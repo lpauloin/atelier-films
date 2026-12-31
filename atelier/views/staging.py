@@ -27,7 +27,7 @@ import numpy as np
 
 from atelier.compose import array_cache, easing, paste
 from atelier.core import photos
-from atelier.core.engine import D, lisse
+from atelier.core.engine import D, smooth
 from atelier.views import burst
 
 # the default palette (BGR): the colours of a 1960s painted poster
@@ -75,11 +75,11 @@ class Staging:
         """(cx, cy, largest zoom) of photo `n`, read at w x h, in a W x H frame; ancre = (cx, cy) forces the centre"""
         if ancre:
             return (*ancre, 9.0)
-        return photos.cadre(n, w / h)
+        return photos.framing(n, w / h)
 
     def show(s, a, W, H, cx, cy, z, n=None):
         """the image `a` (of photo `n`) filling W x H, centred on (cx, cy) at zoom z: the place of a face guard"""
-        return photos.vue(a, W, H, cx, cy, z)
+        return photos.view(a, W, H, cx, cy, z)
 
     def check(s, n, cx, cy, z, W, H):
         """called with each framing of photo `n` at full frame: the place of a face guard"""
@@ -130,7 +130,7 @@ class Staging:
         u = min(1.0, t / max(d, 0.1))
         cx, cy, zm = s.framing(n, a.shape[1], a.shape[0], W, H, ancre)
         if pan:
-            cx, cy = (pan[0][i] + (pan[1][i] - pan[0][i]) * lisse(u) for i in (0, 1))
+            cx, cy = (pan[0][i] + (pan[1][i] - pan[0][i]) * smooth(u) for i in (0, 1))
             zm = 9
         return s.show(a, W, H, cx, cy, max(1.0, min(z[0] + (z[1] - z[0]) * u, zm)), n)
 

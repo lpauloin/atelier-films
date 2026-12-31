@@ -26,8 +26,8 @@ import numpy as np
 
 from atelier import paths, project
 from atelier.compose import spline
-from atelier.core.engine import lisse
-from atelier.core.photos import coller
+from atelier.core.engine import smooth
+from atelier.core.photos import paste
 from atelier.maps import coastlines, markers
 from atelier.maps import route_line as route
 from atelier.maps.projection import Equirectangular
@@ -218,7 +218,7 @@ def paint_board(
     vif = (vif * (1 - sh)).astype(np.uint8)
     pale = vif.copy()
     for z in (vif, pale):
-        coller(z, np.full_like(z, look.brown), ruban, 0, 0)
+        paste(z, np.full_like(z, look.brown), ruban, 0, 0)
     k0 = 0
     full = np.concatenate(T["courbe"])
     for i, c in enumerate(T["courbe"]):  # the squares: the ribbon cut perpendicularly
@@ -332,7 +332,7 @@ def play(sortie, plateau, coups, duree, pas, de=None, depart=0, pions=3, joie=0.
                     ec = 1 - 0.22 * math.exp(-9 * at) * math.cos(14 * at) if at < 0.8 else 1.0
                 elif t > a:
                     u = (t - a) / (b - a)
-                    v = lisse(u)
+                    v = smooth(u)
                     p, q = ou(j, x), ou(j, y)
                     pos = p + (q - p) * v
                     h = 0.32 + 0.0022 * np.hypot(*(q - p))

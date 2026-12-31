@@ -33,7 +33,7 @@ import numpy as np
 from atelier import paths
 from atelier.compose import spline
 from atelier.core import engine
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 from atelier.maps import map_camera
 from atelier.maps import route_line as route
 
@@ -160,7 +160,7 @@ class PaintedMap:
         al[e == 0] = 0
         if s.etape:
             n = cv2.resize(N[Y0:Y1, X0:X1], (W, H), interpolation=cv2.INTER_LINEAR)
-            p = lisse((u - s.quand[0]) / s.quand[1])
+            p = smooth((u - s.quand[0]) / s.quand[1])
             al = np.where(e == s.etape, np.clip((p * 1.5 - n) / 0.22, 0, 1), al)
         al = cv2.GaussianBlur(al, (0, 0), 1.2)[..., None]
         return (a * (1 - al) + c * al).astype(np.uint8)

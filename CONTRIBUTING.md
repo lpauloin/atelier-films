@@ -59,8 +59,8 @@ A tool is a module run with `atelier NAME …` (or `python -m atelier.<package>.
 2. **Nothing runs at import.** The work is in functions; the module ends with
 
    ```python
-   def main(argv=None):
-       ...
+   def main(argv=None): ...
+
 
    if __name__ == "__main__":
        sys.exit(main())

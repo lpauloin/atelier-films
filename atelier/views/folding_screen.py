@@ -5,8 +5,8 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import sort
-from atelier.core.photos import coller
+from atelier.core.engine import ease_out
+from atelier.core.photos import paste
 from atelier.views import staging
 
 
@@ -31,7 +31,7 @@ class FoldingScreen(staging.Staging):
         s.ns, s.dur = list(ns), dur
 
     def image(s, t, d, W, H, dessous=None):
-        e = sort((t - 0.1) / s.dur, 3)
+        e = ease_out((t - 0.1) / s.dur, 3)
         a = math.radians(80 - 63 * e - 3 * min(1.0, t / d))
         R = [s.leaf(n, int(H * 1.0)) for n in s.ns]
         L = [r.shape[1] / r.shape[0] for r in R]
@@ -76,6 +76,6 @@ class FoldingScreen(staging.Staging):
             M = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(Pr))
             ir = cv2.warpPerspective(q, M, (W, H))
             mr = cv2.warpPerspective(np.full((h, w), 255, np.uint8), M, (W, H))
-            coller(o, cv2.GaussianBlur(ir, (0, 0), H * 0.004), cv2.convertScaleAbs(mr, alpha=0.38), 0, 0)
-            coller(o, im, m, 0, 0)
+            paste(o, cv2.GaussianBlur(ir, (0, 0), H * 0.004), cv2.convertScaleAbs(mr, alpha=0.38), 0, 0)
+            paste(o, im, m, 0, 0)
         return o

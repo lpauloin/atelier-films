@@ -8,8 +8,8 @@ import numpy as np
 
 from atelier.compose import easing
 from atelier.core import effects
-from atelier.core.engine import lisse
-from atelier.core.photos import coller
+from atelier.core.engine import smooth
+from atelier.core.photos import paste
 from atelier.wipes import through
 
 
@@ -19,17 +19,17 @@ def wing(A, B, e):
     x = np.linspace(0, 1, W, dtype=np.float32)[None]
     y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
     c = x * 0.8 + y * 0.28
-    p = lisse(e) * 1.5 - 0.2
+    p = smooth(e) * 1.5 - 0.2
     m = np.clip((p - c) / 0.03, 0, 1)
     dk = np.exp(-(((c - p) / 0.16) ** 2))[..., None]
-    o = coller(A.copy(), B, (m * 255).astype(np.uint8), 0, 0)
+    o = paste(A.copy(), B, (m * 255).astype(np.uint8), 0, 0)
     return (o * (1 - 0.96 * dk)).astype(np.uint8)
 
 
 @functools.lru_cache(2)
 def leaf_sprite(name, H):
     """The cut-out photo `name` (a leaf) one and a half frame heights tall, blurred sideways by its speed; -> (image, mask)."""
-    a, m = effects.sujet(name, 1600)
+    a, m = effects.subject(name, 1600)
     k = H * 1.5 / a.shape[0]
     a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     m = cv2.resize(m, (a.shape[1], a.shape[0]))
@@ -43,12 +43,12 @@ def leaves(A, B, e, name=None):
     H, W = A.shape[:2]
     a, m = leaf_sprite(name, H)
     lw = a.shape[1]
-    x = int(-lw * 1.2 + (W + lw * 2.4) * lisse(e))
+    x = int(-lw * 1.2 + (W + lw * 2.4) * smooth(e))
     o = A.copy()
     c = max(0, min(W, x))
     o[:, :c] = B[:, :c]
     for dx, dy, f in ((-0.62, -0.30, False), (-0.20, -0.18, True), (0.22, -0.34, False)):
-        coller(o, a[:, ::-1] if f else a, m[:, ::-1] if f else m, int(x + dx * lw - lw / 2), int(dy * H))
+        paste(o, a[:, ::-1] if f else a, m[:, ::-1] if f else m, int(x + dx * lw - lw / 2), int(dy * H))
     return o
 
 
@@ -85,7 +85,7 @@ def rolling_disc(A, B, e, disc, radius=0.62):
     H, W = A.shape[:2]
     R = int(H * radius)
     p, al = disc(R)
-    xc = -R + (W + 2 * R) * lisse(e)
+    xc = -R + (W + 2 * R) * smooth(e)
     o = A.copy()
     c = int(max(0, min(W, xc)))
     o[:, :c] = B[:, :c]
@@ -157,8 +157,8 @@ def towed(A, B, e, vehicle, edge=(251, 248, 245), links=((15, 184, 247), (216, 1
         om = np.zeros((round(h * 0.16), w + 40), np.uint8)
         cv2.ellipse(om, (om.shape[1] // 2, om.shape[0] // 2), (w // 2 - 6, om.shape[0] // 4), 0, 0, 360, 150, -1)
         om = cv2.GaussianBlur(om, (0, 0), W * 0.005)
-        coller(o, np.zeros((*om.shape, 3), np.uint8), om, x - 20, y0 + h - om.shape[0] // 2)
-        coller(o, p, m, x, y0 + round(H * 0.003 * math.sin(e * 40)))
+        paste(o, np.zeros((*om.shape, 3), np.uint8), om, x - 20, y0 + h - om.shape[0] // 2)
+        paste(o, p, m, x, y0 + round(H * 0.003 * math.sin(e * 40)))
     return o
 
 
@@ -176,7 +176,7 @@ def grove(A, B, e, stalk, lay, rows=GROVE, kinds=6):
     lays it centred on column cx, starting `top` pixels down the sprite.
     """
     H, W = A.shape[:2]
-    x = lisse(e) * 0.6 + e * 0.4
+    x = smooth(e) * 0.6 + e * 0.4
     o = A.astype(np.float32).copy()
     X = W * (1.75 - 2.5 * x)
     c = int(np.clip(X, 0, W))
@@ -204,7 +204,7 @@ def needle_pull(A, B, e, needle, thread=(38, 30, 190), thickness=None, hem=(206,
     ep = thickness or (lambda t, k: t)
     H, W = A.shape[:2]
     k = H / 720
-    q = lisse(e) * 0.5 + e * 0.5
+    q = smooth(e) * 0.5 + e * 0.5
     X0 = W * 1.16 - q * W * 1.52
     ys = np.array((0.06, 0.175, 0.94)) * H
     dec = np.array((0.0, -46.0, 18.0)) * k

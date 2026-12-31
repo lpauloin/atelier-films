@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from atelier.core.engine import lisse
+from atelier.core.engine import smooth
 from atelier.core import photos
 
 
@@ -24,7 +24,7 @@ class TallScan:
         h, w = a.shape[:2]
         S = W / w * 1.002
         u = t / d
-        u = 0.35 * u + 0.65 * lisse(u)
+        u = 0.35 * u + 0.65 * smooth(u)
         y = s.y0 + (s.y1 - s.y0) * u
         return cv2.warpAffine(
             a, np.float32([[S, 0, 0], [0, S, -y * (S * h - H)]]), (W, H), flags=cv2.INTER_LINEAR if S > 0.6 else cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE

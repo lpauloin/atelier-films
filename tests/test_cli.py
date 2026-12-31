@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from atelier import cli, compat, paths
+from atelier import cli, paths
 
 
 def test_no_argument_prints_usage(run):
@@ -63,13 +63,13 @@ def test_empty_film_says_what_to_do(tmp_path, run, env):
     """A brand new film, with no photo and no music: each command explains the next step instead of crashing."""
     run("new", "empty", cwd=str(tmp_path))
     film = str(tmp_path / "empty")
-    r = run("sheet", cwd=film, env=dict(env, PROJET=film, ATELIER_PROJECT=film))
+    r = run("sheet", cwd=film, env=dict(env, ATELIER_PROJECT=film))
     assert r.returncode != 0 and "Traceback" not in r.stderr and ("atelier index" in r.stderr or "atelier rhythm" in r.stderr)
 
 
 def test_demo_then_whole_chain(tmp_path, env):
     """demo -> rhythm -> verify -> sheet, as in the README"""
-    clean = {k: v for k, v in env.items() if k not in ("PROJET", "ATELIER_PROJECT")}
+    clean = {k: v for k, v in env.items() if k not in ("ATELIER_PROJECT",)}
 
     def atelier(*a, cwd):
         return subprocess.run([sys.executable, "-m", "atelier", "--direct", *a], cwd=cwd, env=clean, capture_output=True, text=True, timeout=300)
@@ -83,7 +83,7 @@ def test_demo_then_whole_chain(tmp_path, env):
 
 
 def test_folder_option(film, env):
-    clean = {k: v for k, v in env.items() if k not in ("PROJET", "ATELIER_PROJECT")}
+    clean = {k: v for k, v in env.items() if k not in ("ATELIER_PROJECT",)}
     r = subprocess.run(
         [sys.executable, "-m", "atelier", "--direct", "--folder", film, "verify"], cwd="/", env=clean, capture_output=True, text=True, timeout=120
     )
@@ -93,12 +93,6 @@ def test_folder_option(film, env):
 def test_montage_option(run):
     assert "8 shots" in run("--montage", "tour_saga", "inspect").stdout
     assert "8 shots" in run("--montage", "tour_saga.py", "inspect").stdout, "the .py extension is tolerated"
-
-
-def test_french_commands_still_work(run):
-    assert "8 shots" in run("--montage", "tour_saga", "controler").stdout
-    assert run("outils").stdout == run("tools").stdout
-    assert run("planche").returncode == 0
 
 
 def test_film_shortcut(film, env):
@@ -111,5 +105,5 @@ def test_film_shortcut(film, env):
 
 
 def test_names():
-    assert compat.full_name("verify") == "atelier.checks.verify"
+    assert paths.full_name("verify") == "atelier.checks.verify"
     assert os.path.isfile(paths.SWIFT + "/indexer.swift") and os.path.isfile(paths.SWIFT + "/sonde.swift")

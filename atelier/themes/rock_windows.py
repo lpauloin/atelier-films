@@ -21,15 +21,11 @@ from atelier.framing import window
 from atelier.text import captions, casing
 from atelier.textures import engraving
 from atelier.views import backlit_opening, engraved_title, shadow_play, wall_frames
-from atelier.core.engine import lisse, sort, ecrire, largeur
-from atelier.core.photos import photo, vue, cadre, IDX, D
+from atelier.core.engine import smooth, ease_out, write_text, text_width
+from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.themes.bright import Plein, Tirages, Mosaique, Pellicule, Vrac, Coup, vif, debout
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
-effets = effects
-ameliorer = enhance
 
 BRUT = set()  # photos that must not be enhanced (the enhancement damages them): they keep the usual gentle color grading
 

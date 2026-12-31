@@ -100,9 +100,6 @@ def worley(x, y, z, s, o):
     return r / t
 
 
-wor = worley
-
-
 def layer(iz, seed=5, coverage=0.5, step=1.5):
     """Return the density (0-1) of the horizontal layer number iz of the volume, as an array (y, x)."""
     xs, ys, zs = grid(step)
@@ -141,9 +138,6 @@ def layer(iz, seed=5, coverage=0.5, step=1.5):
     # nothing at the edges of the volume
     edge = np.minimum(np.minimum(xs - X[0], X[1] - xs)[None] / 70, np.minimum(ys - Y[0], Y[1] - ys)[:, None] / 70)
     return (D * np.clip(edge + 0.0, 0, 1)).astype(np.float32)
-
-
-couche = layer
 
 
 def volume(seed=5, coverage=0.5, step=1.5, workers=WORKERS):

@@ -1,6 +1,8 @@
 """carte_oie.py: the data of the game of the goose (stages of the trip, real coordinates) and the painting of the board. ../.venv/bin/python carte_oie.py -> work/viet_b/plateau_*.png"""
 import sys; sys.path.insert(0, "../atelier")
-import projet, viet_b as b, cv2, numpy as np
+import cv2, numpy as np
+from atelier import project
+from atelier.themes import painted_poster as b
 HCM = (10.776, 106.700)
 E = [("HCM", HCM, []), ("Cái Bè", (10.336, 106.033), [(10.46, 106.60), (10.20, 106.36)]), ("Cái Răng", (10.003, 105.745), [(10.10, 106.02)]), ("Cần Thơ", (10.034, 105.55), [(9.90, 105.62)]),
      ("Sa Đéc", (10.292, 105.757), [(10.20, 105.54)]), ("HCM", HCM, [(10.58, 105.80), (10.80, 106.20)]), ("Đam B'ri", (11.640, 107.745), [(10.92, 107.16), (11.40, 107.28)]), ("Đà Lạt", (11.940, 108.440), [(11.50, 108.15)]),

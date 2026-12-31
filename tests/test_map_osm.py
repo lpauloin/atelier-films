@@ -143,7 +143,7 @@ def test_the_nepal_maps_keep_their_settings(empty_data):
     assert (topo_map.X0, topo_map.X1, topo_map.Y0, topo_map.Y1, topo_map.M) == (-14.0, 10.0, -30.0, 6.0, 4.0)
     assert topo_map.CHECK_CENTRE == (-4.7, -17.8) and len(topo_map.ANNAPURNA_STAGES) == 16 and topo_map.layer_of is osm_raster.layer_of
     assert topo_map.frame(region.load("annapurna")).size == (6000, 9000)
-    assert road_map.vivid is osm_raster.vivid and road_map.ecrire is road_map.write_text and road_map.nom is road_map.place_name
+    assert road_map.vivid is osm_raster.vivid
     with pytest.raises(AttributeError):
         road_map.NOTHING_LIKE_THIS
     with pytest.raises(AttributeError):

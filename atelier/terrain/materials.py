@@ -40,9 +40,6 @@ def download(url):
         raise SystemExit(f"download failed: {url}\n{e}") from None
 
 
-lis = download
-
-
 def parse(arg):
     """Split one argument: 'rock:4k' -> (False, 'rock', '4k'); 'sky:dawn' -> (True, 'dawn', '4k'). Return (is a sky, name, resolution)."""
     sky = arg.startswith(("sky:", "ciel:"))
@@ -90,9 +87,6 @@ def fetch(arg):
             open(D + o, "wb").write(b)
         total += e["size"]
     return f"{name} {resolution}: {len(files)} files, {total / 1e6:.1f} MB"
-
-
-un = fetch
 
 
 def main(argv=None):

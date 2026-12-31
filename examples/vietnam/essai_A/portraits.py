@@ -1,7 +1,8 @@
 """portraits.py: crops the fifteen lantern portraits into work/portraits/ (squares, same face size). Centres picked by hand on DSCF6610; checked against clothes and hairstyle."""
 import sys, os; ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI + "/../atelier")
-import projet, cv2, numpy as np
-from photos import FICH, IDX
+import cv2, numpy as np
+from atelier import project
+from atelier.core.photos import FICH, IDX
 P = [(365, 295), (560, 350), (712, 330), (878, 290), (1500, 285), (1632, 335), (418, 625), (675, 530), (847, 515), (1010, 515), (1183, 535), (1328, 520), (1492, 515), (1745, 505), (1872, 555)]
 SOURCE = {15: ("DSCF6607", 5286, 2545)}                       # rank -> another photo of the series when the face is better there: {12: ("DSCF6607", x, y)} in pixels of the original
 CADRE = {14: (440, -18, -22), 15: (410, 34, -8), 6: (370, 12, -8), 3: (385, 18, 0), 2: (390, 10, 0), 4: (375, 0, -4)}          # side of the crop and offset, in pixels: keeps the neighbours out

@@ -139,9 +139,6 @@ class Chapter:
         s.nom, s.mus, s.m0, s.plans, s.fin, s.entree, s.gain, s.croise = nom, musique, m0, plans, fin, entree, gain, croise
 
 
-Chapitre = Chapter
-
-
 def layout(chapitres):
     """Lay the chapters on the beats of their music.
 
@@ -177,9 +174,6 @@ def layout(chapitres):
     return L, S, T
 
 
-etaler = layout
-
-
 def shot_frame(p, t, W, H):
     """The frame of shot p alone at time t of the film: its view, then halo, dust, drawing on top and label."""
     d = p.t1 - p.t0 + 0.5
@@ -197,16 +191,10 @@ def shot_frame(p, t, W, H):
     return o
 
 
-plan_image = shot_frame
-
-
 def blend(a, b, t, e, W, H):
     """The frame at time t of the transition from shot a to shot b, e going from 0 to 1."""
     A, B = shot_frame(a, t, W, H), shot_frame(b, t, W, H)
     return b.tr(a, b, A, B, t, min(1.0, max(0.0, e)), W, H) if callable(b.tr) else transition(A, B, e, b.tr)
-
-
-passage = blend
 
 
 def frame(L, T, t, W, H):
@@ -228,9 +216,6 @@ def frame(L, T, t, W, H):
     return o if k >= 1 else cv2.convertScaleAbs(o, alpha=smooth(k))
 
 
-image = frame
-
-
 def segment(a):
     """Encode frames i0 to i1 of the film into one file (run in a worker process); a = (number, i0, i1, W, H, montage, chapters, bitrate, file)."""
     n, i0, i1, W, H, mod, chap, qual, f = a
@@ -250,9 +235,6 @@ def load(mod=None, chap=None):
     return [x for i, x in enumerate(c) if chap is None or i in chap]
 
 
-charger = load
-
-
 def views(v):
     """The elementary views inside a view: [(view, width, height as fractions of the screen)], going through Split and Burst."""
     if isinstance(v, Split):
@@ -260,9 +242,6 @@ def views(v):
     if isinstance(v, Burst):
         return [x for w in v.v for x in views(w)]
     return [(v, 1.0, 1.0)]
-
-
-vues = views
 
 
 def _prep(a):
@@ -287,14 +266,11 @@ def prepare(L, W, H, j):
     if cl:
         from atelier.video import clips
 
-        clips.preparer_tous(cl)
+        clips.prepare_all(cl)
     t = [x for x in t.values() if isinstance(x[0], (Photo, Video)) and not isinstance(x[0], Clip)]
     with ProcessPoolExecutor(j) as ex:
         list(ex.map(_prep, t))
     return len(t)
-
-
-preparer = prepare
 
 
 def mix_audio(S, T, f, L=()):
@@ -361,18 +337,12 @@ def mix_audio(S, T, f, L=()):
     print("sound:", len(fx), "video passages mixed")
 
 
-son = mix_audio
-
-
 def contact_sheet(L, T, fichier=None):
     """One frame per shot, with its time and its chapter -> work/film_planche.jpg (or `fichier`); returns the file written."""
     r = [cv2.resize(frame(L, T, min(p.t1 - 0.25, p.t0 + (p.t1 - p.t0) * 0.62), 1280, 720), (480, 270), interpolation=3) for p in L]
     for p, o in zip(L, r):
         _sheets.label(o, f"{p.t0:.0f}s {p.chap}", (6, 16))
     return _sheets.write(fichier or D + "/work/film_planche.jpg", _sheets.grid(r, 5))
-
-
-planche = contact_sheet
 
 
 def render(mod, chapitres=None, apercu=False, sortie=None, muet=False, processus=7, seulement_planche=False):
@@ -416,22 +386,19 @@ def render(mod, chapitres=None, apercu=False, sortie=None, muet=False, processus
     return o
 
 
-rendre = render
-
-
 def main(argv=None):
     """Command line of the montage: see the documentation of the module."""
     p = argparse.ArgumentParser(prog="atelier montage", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--preview", "--apercu", dest="apercu", action="store_true", help="1280 x 720 instead of 3840 x 2160")
-    p.add_argument("--sheet", "--planche", dest="planche", action="store_true", help="one frame per shot, without rendering the film")
-    p.add_argument("--mute", "--muet", dest="muet", action="store_true", help="without the sound")
-    p.add_argument("--chapter", "--chapitre", dest="chapitre", help="numbers of the chapters to keep, separated by commas")
-    p.add_argument("--output", "--sortie", dest="sortie", help=".mp4 file to write")
-    p.add_argument("--montage", "--film", dest="montage", default=project.MONTAGE, help="module of the montage (story by default)")
-    p.add_argument("--processes", "--processus", dest="processus", type=int, default=7, help="computations in parallel (7)")
+    p.add_argument("--preview", action="store_true", help="1280 x 720 instead of 3840 x 2160")
+    p.add_argument("--sheet", action="store_true", help="one frame per shot, without rendering the film")
+    p.add_argument("--mute", action="store_true", help="without the sound")
+    p.add_argument("--chapter", help="numbers of the chapters to keep, separated by commas")
+    p.add_argument("--output", help=".mp4 file to write")
+    p.add_argument("--montage", default=project.MONTAGE, help="module of the montage (story by default)")
+    p.add_argument("--processes", type=int, default=7, help="computations in parallel (7)")
     a = p.parse_args(argv)
-    chapitres = [int(x) for x in a.chapitre.split(",")] if a.chapitre else None
-    render(a.montage, chapitres, a.apercu, a.sortie, a.muet, a.processus, a.planche)
+    chapitres = [int(x) for x in a.chapter.split(",")] if a.chapter else None
+    render(a.montage, chapitres, a.preview, a.output, a.mute, a.processes, a.sheet)
     return 0
 
 

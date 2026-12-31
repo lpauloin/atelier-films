@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.photos import IDX, coller
+from atelier.core.photos import IDX, paste
 from atelier.framing import window
 from atelier.views.look_hooks import LookHooks
 
@@ -87,8 +87,8 @@ class TurningPlate(LookHooks):
         cw = cv2.warpAffine(dq, M, (W, H), flags=cv2.INTER_LINEAR)
         mw = cv2.warpAffine(m, M, (W, H), flags=cv2.INTER_LINEAR)
         sh = cv2.GaussianBlur(cv2.warpAffine(m, M + np.float32([[0, 0, 0], [0, 0, H * 0.02]]), (W, H)), (0, 0), H * 0.03)
-        coller(o, np.zeros_like(o), cv2.convertScaleAbs(sh, alpha=0.7), 0, 0)
-        coller(o, cw, mw, 0, 0)
+        paste(o, np.zeros_like(o), cv2.convertScaleAbs(sh, alpha=0.7), 0, 0)
+        paste(o, cw, mw, 0, 0)
         c = (W // 2, H // 2)
         Rk = R * k
         cv2.circle(o, c, int(Rk + H * 0.020), s.beads, int(H * 0.040), cv2.LINE_AA)

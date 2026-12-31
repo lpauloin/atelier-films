@@ -21,8 +21,8 @@ def near(a, b):
 
 def filled(n, w, h, z=1.0):
     a = photos.photo(n, int(max(w, h) * 1.4))
-    cx, cy, _ = photos.cadre(n, a.shape[1] / a.shape[0])
-    return photos.vue(a, w, h, cx, cy, z)
+    cx, cy, _ = photos.framing(n, a.shape[1] / a.shape[0])
+    return photos.view(a, w, h, cx, cy, z)
 
 
 def test_the_reflection_becomes_the_photo(names):
@@ -35,8 +35,8 @@ def test_the_reflection_becomes_the_photo(names):
     v = Pond(names[0])
     start, end = v.image(0.0, 5.0, W, H), v.image(5.0, 5.0, W, H)
     a = photos.photo(names[0], int(W * 1.4))
-    cx, cy, _ = photos.cadre(names[0], a.shape[1] / a.shape[0])
-    assert near(end, photos.vue(a, W, H, cx, cy, 1.03)) < 0.5, "at the end, the plain photo"
+    cx, cy, _ = photos.framing(names[0], a.shape[1] / a.shape[0])
+    assert near(end, photos.view(a, W, H, cx, cy, 1.03)) < 0.5, "at the end, the plain photo"
     line = int(0.74 * H)
     assert near(start[line + 8 :], end[line + 8 :]) > 3, "below the waterline, at the start, something else: the reflection"
     assert near(start[line + 8 :], v.image(0.1, 5.0, W, H)[line + 8 :]) > 0.2, "and it ripples"

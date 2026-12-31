@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 
 from atelier.core import effects
-from atelier.core.engine import D, ecrire, lisse, sort
+from atelier.core.engine import D, write_text, smooth, ease_out
 from atelier.textures import engraving, noise
 
 
@@ -47,7 +47,7 @@ class RodPuppets:
 
     def subject(s, n, L):
         """the cut-out subject of photo n: (image, mask)"""
-        return effects.sujet(n, L)
+        return effects.subject(n, L)
 
     def base(s, W, H):
         return None
@@ -113,7 +113,7 @@ class RodPuppets:
         o = ecran * (1.0 + 0.035 * math.sin(t * 9.0) + 0.02 * math.sin(t * 23.0))
         n = len(F)
         for i, (a, m) in enumerate(F):
-            e = sort((t - i * s.pas) / 0.5, 3)
+            e = ease_out((t - i * s.pas) / 0.5, 3)
             if e <= 0:
                 continue
             ph = t / (2 * s.pas) * 2 * math.pi + i * 2.1
@@ -138,9 +138,9 @@ class RodPuppets:
             reg[:] = reg * (1 - ms) + aw[ya - y0 : yb - y0, xa - x0 : xb - x0] * ms
         o = np.clip(o, 0, 255).astype(np.uint8)
         if s.tr:
-            o = ecrire(o, s.upper(s.tr), 0.5, 0.20, 0.070, s.fonts[0], coul=s.ink, t=t - 0.3, sortie=d - t, inter=0.12, pas=0.03)
+            o = write_text(o, s.upper(s.tr), 0.5, 0.20, 0.070, s.fonts[0], coul=s.ink, t=t - 0.3, sortie=d - t, inter=0.12, pas=0.03)
         if s.fr:
-            o = ecrire(o, s.fr, 0.5, 0.265, 0.052, s.fonts[1], coul=s.ink, t=t - 0.7, sortie=d - t, pas=0.015)
+            o = write_text(o, s.fr, 0.5, 0.265, 0.052, s.fonts[1], coul=s.ink, t=t - 0.7, sortie=d - t, pas=0.015)
         return o
 
 
@@ -217,20 +217,20 @@ class WallShadows:
             o = mur * L[..., None] * np.array((0.82, 1.0, 1.16), np.float32) * 1.25
             k = min(1.0, (s.ombre - u) / 0.06)  # just before the lamp, the shadow comes to rest where the photo will be
             b = abs(math.sin(t / s.pas * math.pi))
-            sc = 1 + 0.12 * lisse(k) * (1 + 0.05 * b)
-            cis = 0.10 * lisse(k) * math.sin(t / s.pas * math.pi * 0.5) * s.cote
+            sc = 1 + 0.12 * smooth(k) * (1 + 0.05 * b)
+            cis = 0.10 * smooth(k) * math.sin(t / s.pas * math.pi * 0.5) * s.cote
             px, py = x0 + w / 2, y0 + h
-            M = np.float32([[sc, -cis * sc, px - sc * (w / 2) + cis * sc * h + W * 0.05 * s.cote * lisse(k)], [0, sc, py - sc * h - H * 0.03 * b * lisse(k)]])
+            M = np.float32([[sc, -cis * sc, px - sc * (w / 2) + cis * sc * h + W * 0.05 * s.cote * smooth(k)], [0, sc, py - sc * h - H * 0.03 * b * smooth(k)]])
             sh = cv2.warpAffine(m, M, (W, H), flags=cv2.INTER_LINEAR)
-            sh = cv2.GaussianBlur(sh, (0, 0), H / 320 * (1 + 2.5 * lisse(k)))
+            sh = cv2.GaussianBlur(sh, (0, 0), H / 320 * (1 + 2.5 * smooth(k)))
             sh2 = cv2.GaussianBlur(sh, (0, 0), H / 28)  # penumbra
             o = o * (1 - 0.86 * np.clip(sh * 1.1, 0, 1)[..., None]) * (1 - 0.18 * sh2[..., None])
             o = o * min(1.0, t / 0.5)
         else:
-            e = lisse((u - s.ombre) / 0.08) if s.ombre > 0 else lisse(t / 0.6)
+            e = smooth((u - s.ombre) / 0.08) if s.ombre > 0 else smooth(t / 0.6)
             L = np.clip(1.22 - np.hypot((x - W / 2) / W * 1.15, (y - H * 0.46) / H) * 1.25, 0.30, 1.15) * (1 + (feu - 1) * 0.35)
             o = mur * L[..., None] * 1.15
-            ang = s.tourne * (1 - lisse(u))
+            ang = s.tourne * (1 - smooth(u))
             z = 1 + 0.035 * u
             M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, z)
             M[0, 2] += x0

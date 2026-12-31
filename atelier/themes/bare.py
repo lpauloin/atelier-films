@@ -13,15 +13,13 @@ import cv2, numpy as np, functools, glob, json, math  # noqa: F401  (montages st
 from atelier import project
 from atelier.core import photos  # noqa: F401
 from atelier.core import engine
-from atelier.core.engine import lisse, sort, D, FPS  # noqa: F401
+from atelier.core.engine import smooth, ease_out, D, FPS  # noqa: F401
 from atelier.text import captions, glyphs
 from atelier.textures import noise
 from atelier.views import elevation_profile, full_frame, pano_view, sequence, side_by_side, tall_scan, zoom_wall
 from atelier.wipes import drum, mist
 
 # names from before the translation, for montages that star-import this module
-projet = project
-moteur = engine
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402, F401
 
 DIN = glyphs.DIN

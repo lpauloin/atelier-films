@@ -1,8 +1,8 @@
 """histoire.py: Spitsbergen, a Nordic tale. The story starts on the last evening and goes back through the encounters; shots counted in music beats."""
 import json
-from montage import P, Chapitre
-from saga import *
-from carte import Carte
+from atelier.core.montage import P, Chapter
+from atelier.themes.dark_epic import *
+from atelier.maps.sea_chart import SeaMap
 R = json.load(open(D + "/work/rythme.json")); PAS = [.5]
 def mus(m): PAS[0] = 60 / R[m]["bpm"]; return m
 def pl(n, T, tr="coupe", dt=.5, **k): return P(Plein(n, pas=PAS[0], **k), T, tr, dt)
@@ -10,13 +10,13 @@ def vis(n, T, tr="coupe", dt=.5, z=(1.13, 1.22), anc=(.45, .42), **k): return P(
 def he(n, T, tr="coupe", dt=.5, **k): return P(Heros(n, pas=PAS[0], **k), T, tr, dt)
 
 def banquet():
-    m = mus("SP7_a"); return Chapitre("Le dernier soir", m, 0, [
+    m = mus("SP7_a"); return Chapter("Le dernier soir", m, 0, [
         vis("V_valhalla", 16, dit=["Le dernier soir, dans la halle des voyageurs,", "on leva les verres comme au banquet des dieux."], z=(1.14, 1.24)),
         pl("J10_DSCF7762", 4, "noir", .5, k=.35), pl("J10_DSCF7757", 2, k=.35), pl("J10_DSCF7765", 4, k=.35), pl("J10_DSCF7766", 4, k=.35), pl("J10_DSCF7755", 2, k=.35), pl("J10_DSCF7768", 2, k=.35), pl("J10_DSCF7763", 4, k=.35),
         P(Recit("J10_DSCF7770", ["Et chacun conta ce qu'il avait vu,", "là-haut, au pays des géants."]), 14, "fondu", .6),
     ], fin=1.6)
 def terre():
-    m = mus("SP1_a"); return Chapitre("La terre de l'hiver", m, 0, [
+    m = mus("SP1_a"); return Chapter("La terre de l'hiver", m, 0, [
         P(Titre("J03_DSCF7102", "Spitzberg", "un conte du Nord"), 13),
         pl("J03_DSCF7104", 10, "luma", 1.2, dit=["On raconte qu'au nord du nord,", "il est une terre que l'hiver n'a jamais quittée."]),
         pl("J03_DSCF7193", 4, "fondu", .7), pl("J03_DSCF7078", 8, "luma", 1.0, tilt=(.66, .36)), pl("SAV_DSCF7499", 7, "fondu", .8),
@@ -28,7 +28,7 @@ def terre():
         pl("J03n_DSCF7305", 9, "fondu", .8, dit=["Elle planta ses tentes au pied des glaces."]),
     ], fin=2.)
 def renard():
-    m = mus("SP4_b"); p = PAS[0]; return Chapitre("La légende du Renard", m, 0, [
+    m = mus("SP4_b"); p = PAS[0]; return Chapter("La légende du Renard", m, 0, [
         P(Chap("J03n_DSCF7306", "La légende du Renard", "celui qui vint dans la nuit sans nuit"), 10),
         vis("V_ours", 14, "luma", .8, dit=["Chaque nuit, l'un d'eux veillait,", "car l'ours blanc rôde sur ces rivages."]), pl("J03n_DSCF7302", 6, "fondu", .6),
         pl("J03n_DSCF7300", 4), pl("J03n_DSCF7354", 4),
@@ -41,7 +41,7 @@ def renard():
     ], fin=1.6)
 def vi(n, debut, T, tr="coupe", dt=.5, vitesse=1., **k): return P(Film(n, debut, round(T * PAS[0] * vitesse + 1.2, 1), vitesse, **k), T, tr, dt)
 def geants():
-    m = mus("SP3_b"); return Chapitre("Les Géants du givre", m, 0, [
+    m = mus("SP3_b"); return Chapter("Les Géants du givre", m, 0, [
         P(Chap("J07_DSCF7591", "Les Géants du givre", "ils dorment debout, les pieds dans la mer"), 8),
         pl("J06_DSCF7525", 9, "luma", 1.0, dit=["Les anciens les nommaient Jötnar.", "Nul ne les réveille sans trembler."], eclat=.5),
         pl("SOP_IMG_0330", 6, "fondu", .7, tilt=(.64, .38)), pl("CLA_DSCN3748", 7, "luma", .9, tilt=(.66, .36)), pl("J06_DSCF7503", 6, "fondu", .8), pl("J09_IMG_0128", 4, "brise", .9, eclat=.5),
@@ -52,7 +52,7 @@ def geants():
         pl("J09_DSCF7678", 8, "luma", .9, dit=["Ils marchèrent même sur le dos du plus vieux."]), pl("J05_DSCF7422", 4), pl("J07_DSCF7588", 4, "fondu", .7, eclat=.5), pl("J07_DSCF7590", 5, eclat=.5),
     ], fin=2.)
 def seigneurs():
-    m = mus("SP6_a"); return Chapitre("Les Seigneurs de la toundra", m, 0, [
+    m = mus("SP6_a"); return Chapter("Les Seigneurs de la toundra", m, 0, [
         P(Chap("SAV_DSCF7456", "Les Seigneurs de la toundra", "ils portent la forêt sur leur front"), 10),
         pl("SAV_DSCF7456", 10, "luma", 1.0, dit=["Un matin, sur la crête, une ombre couronnée."], k=1.1), pl("SAV_DSCF7454", 4), pl("J05_DSCF7370", 4, "fondu", .6),
         he("J06_DSCF7468", 10, "luma", .8, nom="Renne du Svalbard", sous="plus petit, plus rond, les pattes courtes", bas=True),
@@ -62,8 +62,8 @@ def seigneurs():
         he("J06_DSCF7491", 8, "luma", .8, dit=["Ils nous regardèrent passer, sans crainte."]),
     ], fin=2.)
 def compagnie():
-    m = mus("SP2_a"); p = PAS[0]; return Chapitre("La Compagnie", m, 0, [
-        P(Chap("J02_DSCF7050", "La Compagnie", "venue du Sud, par la mer"), 12), P(Carte(), 38, "luma", .8),
+    m = mus("SP2_a"); p = PAS[0]; return Chapter("La Compagnie", m, 0, [
+        P(Chap("J02_DSCF7050", "La Compagnie", "venue du Sud, par la mer"), 12), P(SeaMap(), 38, "luma", .8),
         pl("J01_DSCF7017", 10, "luma", .8, dit=["Ils étaient partis d'une ville", "de briques et de bateaux,"], k=.7, haut=True), pl("J01_DSCF7007", 2, k=.7), pl("J01_DSCF7013", 2, k=.7), pl("J01_DSCF7020", 2, k=.7), pl("J01_DSCF7028", 2, k=.7),
         pl("J02_DSCF7036", 4, "glisse", .4, k=.8), pl("J02_DSCF7041", 4, k=.8), pl("J02_DSCF7057", 4, k=.6),
         pl("J02_DSCF7055", 10, "luma", .9, dit=["avaient traversé la brume,"]), pl("J02_DSCF7054", 4),
@@ -75,7 +75,7 @@ def compagnie():
         pl("CLA_DSCN3769", 6, "brise", .6, k=.8), pl("J09_DSCF7683", 10, "luma", .8, dit=["Telle était la compagnie."], k=.8),
     ], fin=1.6)
 def crete():
-    m = mus("SP5_a"); return Chapitre("La Crête des vents", m, 0, [
+    m = mus("SP5_a"); return Chapter("La Crête des vents", m, 0, [
         P(Chap("J08_DSCF7626", "La Crête des vents", "là où le ciel touche la pierre"), 14),
         pl("J07_DSCF7554", 12, "luma", .7, dit=["Ils montèrent jusqu'à la crête des vents,", "pour voir le royaume entier."]),
         pl("J07_DSCF7557", 4), pl("J07_DSCF7558", 4), pl("SOP_IMG_0394", 4, "glisse", .35), pl("DAN_IMG_2473", 4), pl("J07_DSCF7561", 4), pl("J07_DSCF7564", 2, "brise", .5), pl("J07_DSCF7562", 2), pl("SOP_IMG_0376", 4), pl("SOP_IMG_0400", 4),
@@ -85,7 +85,7 @@ def crete():
         pl("J08_DSCF7608", 14, "luma", .7, dit=["Et le royaume était immense."]), pl("J08_DSCF7621", 8),
     ], fin=1.6)
 def retour():
-    m = mus("SP8_a"); return Chapitre("Le retour", m, 0, [
+    m = mus("SP8_a"); return Chapter("Le retour", m, 0, [
         pl("J10_DSCF7707", 9, "coupe", dit=["Puis il fallut redescendre", "vers les maisons des hommes."]), pl("J10_DSCF7710", 4), pl("J10_DSCF7730", 4), pl("J10_DSCF7731", 4, k=.8),
         pl("J10_DSCF7704", 10, "luma", .9, ancre=(.42, .30), z=(1.0, 1.0), dit=["L'ours blanc, lui, ne se montra jamais.", "On ne le vit qu'au musée, et c'est très bien ainsi."], k=.6),
         pl("J10_DSCF7764", 9, "fondu", .8, dit=["Voilà ce qui fut conté, le dernier soir."], k=.35),

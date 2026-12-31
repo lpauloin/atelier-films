@@ -5,14 +5,14 @@ tour enhances its own photos only (here 1, 2 and 3), so that none reads what ano
 are declared BRUT (the gentle grading only, nothing kept on disk).
 """
 
-import projet
+from atelier import project
 import _assets
 
 _assets.suite("visuels/demo_galerie", 70, graine=2)
 _assets.panorama("visuels/demo_large.png", graine=4)
 
-from montage import P, Chapitre
-from roc import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.carved_stone import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 7)]
 BRUT.update(N[3:])
@@ -36,4 +36,4 @@ def film():
         P(Galerie("demo_galerie", tr="Güvercinlik", fr="le pigeonnier"), 4, "flash", 0.4),
         P(Pano("V_demo_large", fr="la vallée"), 6, "fondu", 0.6),
     ]
-    return [Chapitre("roc", "DEMO", 0, un, fin=0.5), Chapitre("roc 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("roc", "DEMO", 0, un, fin=0.5), Chapter("roc 2", "DEMO", 0, deux, fin=1.0)]

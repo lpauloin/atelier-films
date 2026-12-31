@@ -5,8 +5,8 @@ Transitions: encre (the new image spreads like an ink stain), feuillet (crossfad
 
 import cv2, numpy as np, functools, math
 from atelier.core import engine
-from atelier.core.engine import lisse, sort, ecrire, largeur, D
-from atelier.core.photos import photo, vue, sujet, centre, coller, masque, detoure, _bruit, tache, _tache
+from atelier.core.engine import smooth, ease_out, write_text, text_width, D
+from atelier.core.photos import photo, view, subject, center, paste, mask, cutout, _noise, ink_mask, _ink_field
 from atelier.views import full_frame, page_sheet
 from atelier.compose import ornaments
 from atelier.grading import looks
@@ -14,7 +14,6 @@ from atelier.textures import paper, vignette
 from atelier.text import captions, glyphs
 
 # names from before the translation, for montages that star-import this module
-moteur = engine
 
 ENCRE = (30, 38, 54)
 ROUGE = (34, 40, 150)
@@ -126,8 +125,8 @@ def planche(o, p, x0, y0, e, g, ep, gc):
     """a plate of the bestiary: the photo p appears at (x0, y0) like spreading ink (e: 0 -> 1, seed g), then gets its pen-drawn frame (ep thick, seed gc)"""
     bh, bw = p.shape[:2]
     if e < 1:
-        m, li = tache(bw, bh, e, g)
-        coller(o, p, m, x0, y0)
+        m, li = ink_mask(bw, bh, e, g)
+        paste(o, p, m, x0, y0)
         r = o[y0 : y0 + bh, x0 : x0 + bw]
         encrer(r, li, ENCRE, 0.55)
     else:
@@ -147,12 +146,12 @@ class Plein(full_frame.BannerFrame):
 
     def banner(s, o, t, d, W, H):
         """the ribbon of parchment with torn ends that slides in from the left, the two texts and a diamond between them"""
-        e = sort((t - 0.4) / 0.8, 4) * min(1.0, max(0.0, (d - t) / 0.3))
+        e = ease_out((t - 0.4) / 0.8, 4) * min(1.0, max(0.0, (d - t) / 0.3))
         re = d - t
         if e > 0:
             g, f = s.bandeau
             T = 0.060
-            lg = (largeur(g, "lum", T, 0.02) + 0.05 + largeur(f, "ital", 0.046, 0.03)) * H / W
+            lg = (text_width(g, "lum", T, 0.02) + 0.05 + text_width(f, "ital", 0.046, 0.03)) * H / W
             bw = int((lg + 0.075) * W)
             bh = int(0.118 * H)
             x0 = int(0.045 * W - (1 - e) * bw * 1.2)
@@ -168,12 +167,12 @@ class Plein(full_frame.BannerFrame):
                 m = cv2.GaussianBlur(m, (0, 0), max(1.0, bh / 60))
                 m = cv2.convertScaleAbs(m, alpha=1.6, beta=-90)
                 sh = cv2.GaussianBlur(cv2.copyMakeBorder(m, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=0), (0, 0), bh / 9)
-                coller(o, np.zeros((bh + 60, bw + 60, 3), np.uint8), cv2.convertScaleAbs(sh, alpha=0.5), x0 - 30 + bh // 14, y0 - 30 + bh // 10)
-                coller(o, p, m, x0, y0)
+                paste(o, np.zeros((bh + 60, bw + 60, 3), np.uint8), cv2.convertScaleAbs(sh, alpha=0.5), x0 - 30 + bh // 14, y0 - 30 + bh // 10)
+                paste(o, p, m, x0, y0)
                 xs = x0 / W + 0.034
                 yb = (y0 + bh * 0.70) / H
                 o = mot(o, g, xs, yb, T, "lum", t - 0.8, re - 0.1, pas=0.03)
-                l1 = largeur(g, "lum", T, 0.02) * H / W
+                l1 = text_width(g, "lum", T, 0.02) * H / W
                 losange(o, int((xs + l1 + 0.020) * W), int(y0 + bh * 0.56), int(0.007 * H))
                 o = mot(o, f, xs + l1 + 0.040, yb - 0.004, 0.046, "ital", t - 1.0, re - 0.1, inter=0.03, pas=0.016)
         return o
@@ -212,8 +211,8 @@ class Fiche(page_sheet.PhotoPage):
         bw, bh = int(0.535 * W), int(0.80 * H)
         y0 = int(0.10 * H)
         x0 = int(0.415 * W) if s.cote == "d" else int(0.05 * W)
-        cx, cy = s.ancre or centre(s.n)
-        p = epique(vue(photo(s.n, int(W * 1.2)), bw, bh, cx, cy, 1.02 + 0.05 * u))
+        cx, cy = s.ancre or center(s.n)
+        p = epique(view(photo(s.n, int(W * 1.2)), bw, bh, cx, cy, 1.02 + 0.05 * u))
         return planche(o, p, x0, y0, max(0, t / 1.1), 31, max(1.5, 0.0032 * H), 3)
 
 
@@ -235,7 +234,7 @@ class Titre(page_sheet.TitlePage):
         o = mot(o, s.fin, 0.5, 0.655, 0.054, "ital", t - 1.6, re - 0.15, inter=0.06, pas=0.02, centre=True)
         hm = int(0.17 * H)
         m = montagnes(W, hm)
-        e = lisse((t - 1.2) / 2.6)
+        e = smooth((t - 1.2) / 2.6)
         k = int(0.05 * W + e * 0.90 * W)
         mm = m.copy()
         mm[:, k:] = 0
@@ -279,7 +278,7 @@ class Pose(page_sheet.CutoutPage):
     def ornament(s, o, t, sg, W, H):
         """the pen-drawn circle, graduated like a compass, that closes behind the animal"""
         cx, cy = int((0.5 + sg * 0.20) * W), int(0.50 * H)
-        a = lisse((t - 0.2) / 1.6) * 360
+        a = smooth((t - 0.2) / 1.6) * 360
         m = np.zeros((H, W), np.uint8)
         for rr, ep in ((0.335, 0.0034), (0.352, 0.0014)):
             cv2.ellipse(m, (cx, cy), (int(rr * H), int(rr * H)), -90, 0, a, 255, max(1, int(ep * H)), cv2.LINE_AA)

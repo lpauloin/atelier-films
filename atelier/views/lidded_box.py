@@ -5,8 +5,8 @@ import math
 import cv2
 import numpy as np
 
-from atelier.core.engine import lisse
-from atelier.core.photos import cadre, vue
+from atelier.core.engine import smooth
+from atelier.core.photos import framing, view
 from atelier.views import staging
 
 _KEPT = {}  # the ground of the box per frame size, and one lid per compartment
@@ -36,7 +36,7 @@ class LiddedBox(staging.Staging):
     def image(s, t, d, W, H, dessous=None):
         g = H * 0.030
         cw, ch = (W - 3 * g) / 2, (H - 3 * g) / 2
-        e = lisse((t - d * s.pl) / 0.85)
+        e = smooth((t - d * s.pl) / 0.85)
         zf = H / ch * 1.001
         der = s.o[3]
         X = lambda c: g + (c % 2) * (cw + g)
@@ -62,16 +62,16 @@ class LiddedBox(staging.Staging):
                 continue
             n = s.ns[i]
             w, h = a1 - a0, b1 - b0
-            ou = lisse((t - 0.10 - (i + 1) * s.pas) / 0.46)
+            ou = smooth((t - 0.10 - (i + 1) * s.pas) / 0.46)
             f = max(2, int(round(2.2 * k * z)))
             if a0 - f > 0 or a1 + f < W or b0 - f > 0 or b1 + f < H:
                 cv2.rectangle(o, (a0 - f, b0 - f), (a1 + f - 1, b1 + f - 1), tuple(float(q) for q in np.array(s.gold) * 0.95), -1)
             if ou > 0:
                 a = s.read(n, int(W * 1.4))
-                cx, cy, _ = cadre(n, a.shape[1] / a.shape[0])
+                cx, cy, _ = framing(n, a.shape[1] / a.shape[0])
                 cx, cy = s.an.get(n, (cx, cy))
                 s.check(n, cx, cy, 1.0, w, h)
-                p = vue(a, w, h, cx, cy, 1.0)
+                p = view(a, w, h, cx, cy, 1.0)
             else:
                 p = np.zeros((h, w, 3), np.uint8)
             if ou < 1:

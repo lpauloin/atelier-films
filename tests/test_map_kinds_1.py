@@ -120,7 +120,6 @@ def test_layer_keeps_colour_order_and_shadow_of_each_stitch():
     cloth = lambda: np.full((60, 80, 3), 240, np.float32)  # noqa: E731
     first, both = embroidery.lay(cloth(), L, 0.5), embroidery.lay(cloth(), L, 1.0)
     assert first[30, 20, 1] < 235 and first[10, 40, 0] > 200 and both[10, 40, 2] < 150, "the second stitch comes later"
-    assert B.point == B.stitch and B.fini == B.done
 
 
 def test_satin_word_is_sewn_from_left_to_right():

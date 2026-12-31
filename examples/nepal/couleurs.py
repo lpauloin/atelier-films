@@ -1,5 +1,6 @@
 """couleurs.py: the color grading of the film. Each photo is measured once at small size (same result at every size): white balance, levels without clipping anything, opened shadows, local contrast, measured sharpening."""
-import cv2, numpy as np, functools, math, photos
+import cv2, numpy as np, functools, math
+from atelier.core import photos
 MANU = {"L_DSCF9151": (.74, 1.0, 1.30), "L_DSCF9155": (.84, 1.0, 1.16)}                                                                        # dawns too blue to offer a reference grey
 FORCE = {"L_DSCF9141": 0., "L_DSCF9144": 0., "L_DSCF9147": 0., "L_DSCF8872": .10, "L_DSCF9307": .10, "L_DSCF9151": .45, "L_DSCF9155": .45, "L_DSCF9170": .3, "L_DSCF9159": .5, "L_DSCF9160": .5, "L_DSCF9397": .30, "L_DSCF9454": .15, "L_DSCF9403": .3, "L_DSCF9394": .3}   # dawn stays slightly blue, the gold of the temples stays warm
 BRUME = {"L_DSCF9140", "L_DSCF9141", "L_DSCF9144", "L_DSCF9147", "S_P1070344", "L_DSCF9094", "L_DSCF9080", "L_DSCF9124"}                                                 # real mist stays soft

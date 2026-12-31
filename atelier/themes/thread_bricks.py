@@ -14,7 +14,6 @@ from atelier.themes.light_writing import D, AVANT, doux, nb, _mot, _add, _ombre,
 from atelier.views import over_a_view, sequence, speech
 
 # names from before the translation, for montages that star-import this module
-moteur = engine
 
 
 class Morceau(sequence.StretchedSequence):

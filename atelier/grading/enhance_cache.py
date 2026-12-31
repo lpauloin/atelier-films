@@ -28,12 +28,12 @@ def enhanced(a, n, folder, raw=()):
     the same photo at the same time never read a half-written file, nor write over each other's temporary file.
     """
     if n in raw:
-        return photos.etalon(a)
+        return photos.soft_grade(a)
     p = cache_path(folder, n, a)
     if os.path.exists(p):
         return cv2.imread(p)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    b = enhance.mieux(a, n)
+    b = enhance.improve(a, n)
     t = f"{p}.{os.getpid()}.tmp.jpg"
     cv2.imwrite(t, b, [cv2.IMWRITE_JPEG_QUALITY, 95])
     os.replace(t, p)

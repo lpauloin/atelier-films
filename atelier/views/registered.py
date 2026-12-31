@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 
 from atelier.compose import array_cache, easing
-from atelier.core.photos import coller
+from atelier.core.photos import paste
 from atelier.views import burst, shaken, staging
 
 
@@ -72,8 +72,8 @@ class CastPanels(staging.Staging):
             k = cv2.copyMakeBorder(k, mb, mb, mb, mb, cv2.BORDER_CONSTANT, value=s.paper)
             Y = int(H * 0.5 - k.shape[0] / 2 + (1 - e) * H * (1 if y else -1))
             X = (x0 + x1 - k.shape[1]) // 2
-            coller(o, np.zeros_like(k), np.full(k.shape[:2], 90, np.uint8), X + 6, Y + 9)
-            coller(o, k, np.full(k.shape[:2], 255, np.uint8), X, Y)
+            paste(o, np.zeros_like(k), np.full(k.shape[:2], 90, np.uint8), X + 6, Y + 9)
+            paste(o, k, np.full(k.shape[:2], 255, np.uint8), X, Y)
         return o
 
 

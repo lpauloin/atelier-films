@@ -22,11 +22,9 @@ import cv2
 import numpy as np
 import pytest
 
-from atelier import compat
 from atelier.sorting import birefnet, contact, cutout_fine, whole_subject, theme_sheets, summary, phone_summary, selection
 
 TOOLS = ["contact_sheets", "theme_sheets", "summary", "summary2", "phone_summary", "review", "selection", "faces", "whole_subject", "cutout_fine", "birefnet"]
-FRENCH = ["planches", "feuilles", "resume", "resume2", "resume_tel", "revue", "selection", "tetes", "entier", "detourer2", "birefnet"]  # before the translation
 PHOTOS = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
 
@@ -75,7 +73,7 @@ def bare(tmp_path_factory):
 @pytest.fixture(scope="module")
 def run(run, env):
     """run(folder, "contact_sheets", "3") -> the finished process of `atelier --direct contact_sheets 3` in that film folder."""
-    return lambda folder, *arguments: run(*arguments, env=dict(env, PROJET=folder, ATELIER_PROJECT=folder), cwd=folder)
+    return lambda folder, *arguments: run(*arguments, env=dict(env, ATELIER_PROJECT=folder), cwd=folder)
 
 
 def succeeded(result):
@@ -115,7 +113,7 @@ def sharpness(rich, run):
 def test_nothing_runs_on_import(bare, env):
     """Importing every module of the package reads no argument, writes no file and prints nothing; torch is not loaded."""
     code = "import sys, " + ", ".join(f"atelier.sorting.{t}" for t in TOOLS + ["contact"]) + "; assert 'torch' not in sys.modules"
-    r = subprocess.run([sys.executable, "-c", code], cwd=bare, env=dict(env, PROJET=bare, ATELIER_PROJECT=bare), capture_output=True, text=True, timeout=120)
+    r = subprocess.run([sys.executable, "-c", code], cwd=bare, env=dict(env, ATELIER_PROJECT=bare), capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-1500:]
     assert r.stdout == ""
     assert [f for _, _, files in os.walk(bare) for f in files] == []
@@ -135,13 +133,6 @@ def test_help(tool, capsys):
 @pytest.mark.parametrize("tool", ["contact_sheets", "theme_sheets", "summary", "selection", "faces"])
 def test_missing_index(tool, bare, run):
     failed(run(bare, tool), "index", "atelier index")
-
-
-def test_french_names_still_resolve(bare, run):
-    """The names from before the translation still lead to the same tools, as modules and as commands."""
-    assert [compat.full_name(name) for name in FRENCH] == [f"atelier.sorting.{name}" for name in TOOLS]
-    failed(run(bare, "planches"), "index", "atelier index")
-    assert run(bare, "planches").stderr == run(bare, "contact_sheets").stderr
 
 
 # ---------------------------------------------------------------- contact: the shared building blocks
@@ -499,13 +490,12 @@ def test_cutout_unknown_photo(trial, run):
     failed(run(trial, "cutout_fine", "NOWHERE"), "unknown photo: NOWHERE")
     failed(run(trial, "cutout_fine"), "usage: atelier cutout_fine")
     assert cutout_fine.photo_path("DEMO_0002").endswith("/originaux/DEMO_0002.jpg")
-    assert cutout_fine.passe is cutout_fine.subject_map and cutout_fine.principal is cutout_fine.main_parts and cutout_fine.detourer is cutout_fine.cut_out
 
 
 def test_cutout_without_torch(env, bare):
     """Without torch the tool says what to install; the check does not load the model."""
     code = "import sys; sys.modules['torch'] = None\nfrom atelier.sorting import birefnet\nbirefnet.model()"
-    r = subprocess.run([sys.executable, "-c", code], cwd=bare, env=dict(env, PROJET=bare, ATELIER_PROJECT=bare), capture_output=True, text=True, timeout=120)
+    r = subprocess.run([sys.executable, "-c", code], cwd=bare, env=dict(env, ATELIER_PROJECT=bare), capture_output=True, text=True, timeout=120)
     failed(r, "torch", "atelier-films[ia]")
 
 

@@ -1,7 +1,7 @@
 """The temps_c style: the suspended instant. Real photos, writing with light, strips, lanterns, water mirror.
 The set image, the 3D sequence, the video and the burst of one scene are drawn stand-ins."""
 
-import projet
+from atelier import project
 import _assets
 
 _assets.image("visuels/demo_decor.png", 1344, 756, 18)  # a set image
@@ -9,8 +9,8 @@ _assets.suite("visuels/demo_bulle", 70, graine=11, nom="{:04d}.jpg", debut=0)  #
 _assets.film("visuels/demo_clip.mov", 3.0, graine=9)
 POSES = _assets.poses("visuels/demo_pose{}.png", 3)  # a burst: three poses of one scene
 
-from montage import P, Chapitre
-from temps_c import *
+from atelier.core.montage import P, Chapter
+from atelier.themes.light_writing import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 
@@ -56,4 +56,4 @@ def film():
         P(Fige(Plein(N[10])), 2, "fondu", 0.6),
         P(Noir(), 1),
     ]
-    return [Chapitre("temps_c", "DEMO", 0, un, fin=0.5), Chapitre("temps_c 2", "DEMO", 0, deux, fin=1.0)]
+    return [Chapter("temps_c", "DEMO", 0, un, fin=0.5), Chapter("temps_c 2", "DEMO", 0, deux, fin=1.0)]
