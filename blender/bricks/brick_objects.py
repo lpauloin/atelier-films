@@ -2,7 +2,7 @@
 
 import math
 
-BL, CI, PA, WH, RO, JA, NU, VI = "#1467D8", "#5DB4F2", "#CFE8FA", "#F5F8FB", "#C8141E", "#F7B80F", "#0B2A6B", "#8FD8F5"
+BL, CI, PA, WH, RO, JA, NAVY, VI = "#1467D8", "#5DB4F2", "#CFE8FA", "#F5F8FB", "#C8141E", "#F7B80F", "#0B2A6B", "#8FD8F5"
 
 
 def _pre(h, c, y0, y1, C, border=None):
@@ -27,7 +27,7 @@ def plane():
                 z = (k + 0.5) * 0.4
                 if (y + 0.5) ** 2 + (z - zc) ** 2 < r * r:
                     C[(x, y, k)] = (
-                        NU if (0.1 < z - zc < 1.0 and x % 2 == 0 and -15 < x < 14) or (17 <= x <= 18 and 0.7 < z - zc < 2) else CI if z < zc - 1.6 else WH
+                        NAVY if (0.1 < z - zc < 1.0 and x % 2 == 0 and -15 < x < 14) or (17 <= x <= 18 and 0.7 < z - zc < 2) else CI if z < zc - 1.6 else WH
                     )
     for y in range(-19, 20):  # swept wings
         a = abs(y)
@@ -42,7 +42,7 @@ def plane():
         for x in range(-1, 6):
             for d in range(-1, 2):
                 for k in range(7, 13):
-                    C[(x, y + d, k)] = NU if x == 5 else BL
+                    C[(x, y + d, k)] = NAVY if x == 5 else BL
     for x in range(-22, -13):  # tail fin
         for k in range(24, 46):
             if x < -13 - (k - 24) * 0.28 and x > -23 - (k - 24) * 0.10:
@@ -67,7 +67,7 @@ def castle():
     for x in range(-7, 8):
         for y in range(-3, 4):
             for k in range(0, 15 + (2 if x % 2 else 0)):
-                C[(x, y, k)] = NU if (abs(x) < 2 and y < -1 and k < 9) else PA
+                C[(x, y, k)] = NAVY if (abs(x) < 2 and y < -1 and k < 9) else PA
     tower(-8, -2, 2, 23, 12, WH)
     tower(8, -2, 2, 23, 12, WH)
     tower(-4, 2, 2, 30, 13, PA)

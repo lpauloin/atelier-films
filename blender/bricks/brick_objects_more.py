@@ -7,7 +7,7 @@ Not a scene on its own: speech_objects.py imports FORMS from it.
 import math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from brick_objects import FORMS as F0, BL, CI, PA, WH, RO, JA, NU
+from brick_objects import FORMS as F0, BL, CI, PA, WH, RO, JA, NAVY
 
 WATER = "#3FA9F5"
 
@@ -52,7 +52,7 @@ def duck():
                 if -7 < X < -4.6 and abs(Y) < 1.2 and 6.4 < Z < 7.6:
                     C[(x, y, k)] = "#F58A1F"
                 if -4.8 < X < -3.4 and 1 < abs(Y) < 2.2 and 8 < Z < 9.2 and (x, y, k) in C:
-                    C[(x, y, k)] = NU
+                    C[(x, y, k)] = NAVY
     return C
 
 
@@ -60,11 +60,11 @@ def clap():
     C = {}
     for x in range(-11, 11):
         for k in range(0, 34):
-            C[(x, 0, k)] = NU if 1 < k < 32 and -11 < x < 10 else WH
+            C[(x, 0, k)] = NAVY if 1 < k < 32 and -11 < x < 10 else WH
         for k in (12, 22):
             C[(x, 0, k)] = WH
         for k in range(36, 44):
-            C[(x, 0, k + max(0, (x + 11) // 3))] = WH if ((x + k // 2) // 3) % 2 else NU
+            C[(x, 0, k + max(0, (x + 11) // 3))] = WH if ((x + k // 2) // 3) % 2 else NAVY
         if x < -8:
             for k in range(34, 37):
                 C[(x, 0, k)] = JA
@@ -100,7 +100,7 @@ def suitcase():
     for x in range(-3, 3):
         for k in range(32, 38):
             if k > 35 or x in (-3, 2):
-                C[(x, 0, k)] = C[(x, -1, k)] = NU
+                C[(x, 0, k)] = C[(x, -1, k)] = NAVY
     for x, k, c in ((-1, 20, RO), (0, 20, RO), (-2, 22, RO), (1, 22, RO), (-1, 22, RO), (0, 22, RO), (-1, 18, RO), (0, 18, RO)):
         C[(x, -3, k)] = c
     return C
