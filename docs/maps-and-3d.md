@@ -81,8 +81,8 @@ def film():
 
 At least three places. The trip can also be a file `sea_chart.json` in the film folder (same keys); without either,
 the sample `examples/maps/northern_route.json` is shown. Several trips in one film:
-`SeaMap(trip=sea_chart.Trip(places, …))`. The chart takes its colours, its lettering and its grade from the
-`dark_epic` theme, loaded when the map is built; for another theme pass `look=sea_chart.Look(pale, ice, write, grade)`.
+`SeaMap(trip=sea_chart.Trip(places, …))`. The chart has its own look (pale engraved capitals, a storm grade) and loads no theme;
+for another one pass `look=sea_chart.Look(pale, ice, write, grade)`.
 
 ## Terrain maps: textures for the 3D scenes
 

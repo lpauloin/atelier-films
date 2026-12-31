@@ -236,7 +236,7 @@ def test_missing_coastline_clear_message(film, env, tmp_path):
     assert str(tmp_path) in error and "ne_10m_land" in error and "naturalearthdata.com" in error and "ATELIER_DATA" in error
 
 
-# ---------- the sea map, in the look of the dark_epic style (in its own process: building it loads the style)
+# ---------- the sea map, with its own look (in its own process, to see that no theme is loaded)
 
 TRIAL_SEA_MAP = """
 import json, sys, numpy as np
@@ -247,6 +247,7 @@ r = {"style at import": [m for m in sys.modules if m.startswith("atelier.themes.
 r["sample"] = [list(sea_chart.PLACES), sea_chart.LAT0, sea_chart.LON0, list(sea_chart.KRAKEN), sea_chart.trip().title]
 v = sea_chart.SeaMap("La route du Nord")
 r["bars"] = engine.BANDS
+r["themes"] = [m for m in sys.modules if m.startswith("atelier.themes.")]
 r["default title"] = bool(np.array_equal(sea_chart.SeaMap().image(3.0, 15.0, 480, 270), v.image(3.0, 15.0, 480, 270)))
 r["no title"] = bool(np.array_equal(sea_chart.SeaMap("").image(3.0, 15.0, 480, 270), v.image(3.0, 15.0, 480, 270)))
 images = [v.image(t, 15.0, 480, 270) for t in (0.5, 7.0, 14.5)]
@@ -271,7 +272,7 @@ def test_sea_map(film, env):
     assert r.returncode == 0, r.stderr[-1500:]
     v = json.loads(r.stdout.strip().split("\n")[-1])
     assert v["style at import"] == [], "the module itself loads no style"
-    assert v["bars"] == 2.35, "a map built without a look takes the one of the dark_epic style, in the wide format"
+    assert v["bars"] is None and v["themes"] == [], "a map built without a look uses its own: no theme is loaded, the format of the film is left alone"
     assert v["sample"] == [["Paris", "Copenhague", "Tromsø", "Longyearbyen", "le camp"], 70.0, 15.0, [67.5, -1.0, 800.0], "La route du Nord"], (
         "without configure: the sample trip of examples/maps"
     )

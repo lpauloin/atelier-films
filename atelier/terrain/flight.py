@@ -217,9 +217,10 @@ class Flight:
         if ex:
             a = cv2.imread(ex)
             return a if a.shape[1] == W else cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA if a.shape[1] > W else cv2.INTER_CUBIC)
-        from atelier.themes.bare import _sequence
+        from atelier import project
+        from atelier.views import sequence
 
-        F = _sequence(s.name)
+        F = sequence.frame_files(f"{project.D}/visuals/sequences/{s.name}", "glob")
         y = min(len(F) - 1.0, x * 30)
         i = int(y)
         f = y - i
@@ -398,8 +399,9 @@ def draw_panel(o, I, q, p, W, H):
 def draw_sign(o, q, p, W, H, al):
     """Return the image o with the name and altitude above the panel p and a stem down to the trail; it fades as we enter the photo."""
     import cv2
-    from atelier.themes.bare import lay, _word, DIN
+    from atelier.text import glyphs
 
+    lay, _word, DIN = glyphs.shadowed, glyphs.word_mask, glyphs.DIN
     di = float(np.linalg.norm(np.array(p["c"]) - q[:3]))
     r = p["l"] * q[6] / 36 / di
     al *= min(1.0, max(0.0, (0.62 - r) / 0.14))

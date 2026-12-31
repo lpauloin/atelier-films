@@ -44,8 +44,8 @@ Data: the Natural Earth "10m land" coastline (public domain), file `data/coastli
 (https://www.naturalearthdata.com/downloads/10m-physical-vectors/). It is read when the first image is drawn, once
 per process. The `data/` folder can be moved with the `ATELIER_DATA` environment variable.
 
-For a fixed map where a dot draws the trip day after day: `itinerary.RouteMap`. For an old sea chart, in the look
-of the `dark_epic` theme: `sea_chart.SeaMap`.
+For a fixed map where a dot draws the trip day after day: `itinerary.RouteMap`. For an old sea chart:
+`sea_chart.SeaMap`.
 """
 
 import functools

@@ -264,8 +264,9 @@ def draw(o, q, s, stages=(), return_trip=False, al=1.0, ahead=1.0, outbound=Fals
     if not hole and 0 < k < len(S) - 1 and de[k]:
         a = XY[k]
         B.append([a[0] - 16 * scale, a[1] - 16 * scale, a[0] + 16 * scale, a[1] + 16 * scale])  # no name over the walker
-    from atelier.themes.bare import lay, _word, DIN
+    from atelier.text import glyphs
 
+    lay, _word, DIN = glyphs.shadowed, glyphs.word_mask, glyphs.DIN
     for n in sorted(stages, key=lambda n: -abs(L[n][0] - s) if n in L else 0)[::-1]:
         if n not in L:
             continue

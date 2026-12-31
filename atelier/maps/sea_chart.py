@@ -4,7 +4,7 @@
 
     from atelier import project
     from atelier.core.montage import Chapter, P
-    from atelier.themes.dark_epic import *
+    from atelier.themes.dark_epic import *   # or any other theme
     from atelier.maps import sea_chart
 
     sea_chart.configure(
@@ -29,9 +29,10 @@ own. Names appear when the track passes. So at least three places are needed, in
 The figure changes with the terrain under the track: a cart on land, a longship at sea, a sledge on the land north
 of 74° N. A strait or an island shorter than 320 km does not change the figure.
 
-The look: the chart was drawn for the `dark_epic` theme (dark image, wide 2.35 format) and takes two colours, its way of
-writing a word and its final colour grade from it. This module does not load any theme: `dark_epic` is loaded
-when a `SeaMap` is built without a look. For another theme, `SeaMap(look=sea_chart.Look(pale, ice, write, grade))`.
+The look: two colours, a way of writing a word and a final colour grade. By default (`engraved_look`): pale capitals
+that come letter by letter, ice-blue ornaments and a storm grade. For another one,
+`SeaMap(look=sea_chart.Look(pale, ice, write, grade))`. This module loads no theme and leaves the format of the film
+alone: with black bars (`engine.BANDS`) the chart is framed for the visible band, otherwise for the whole frame.
 
 Limits:
 - only the coastline north of 38° N, between 20° W and 50° E, is drawn: this is a map of Europe and the North
@@ -58,6 +59,7 @@ from atelier import paths
 from atelier.core import engine
 from atelier.core.engine import smooth
 from atelier.core.photos import FILES, _noise, paste, photo, view
+from atelier.grading import looks
 from atelier.maps import coastlines, map_labels, markers, route_line as route
 from atelier.maps.figures import FIGURES_DIR, silhouette
 from atelier.maps.projection import EARTH_RADIUS, AzimuthalEquidistant, View  # noqa: F401
@@ -112,11 +114,15 @@ class Look:
         self.pale, self.ice, self.write, self.grade = pale, ice, write, grade
 
 
-def dark_epic_look():
-    """Return the look of the `dark_epic` theme, which the chart was drawn for; this loads that theme (dark image, wide 2.35 format)."""
-    from atelier.themes import dark_epic
+PALE = (232, 236, 240)  # blue, green, red: the dots of the places, the lettering
+ICE = (226, 196, 150)  # the compass rose
 
-    return Look(dark_epic.PALE, dark_epic.ICE, dark_epic.word, dark_epic.dark)
+
+def engraved_look():
+    """Return the look the chart was drawn with: pale engraved capitals written letter by letter, ice-blue ornaments, a storm grade."""
+    from atelier.text import captions
+
+    return Look(PALE, ICE, captions.writer("lum", 0.06, PALE, 0.04, shadow=0.5), looks.storm)
 
 
 # ---------- the trip
@@ -680,11 +686,11 @@ class SeaMap:
     """the map of a trip; the title shows at the top left during the first half of the shot
 
     `title`: None for the title of the trip, "" for none; `trip`: a `Trip`, by default the trip of the film (see
-    `configure`); `look`: a `Look`, by default the one of the `dark_epic` theme (which is then loaded).
+    `configure`); `look`: a `Look`, by default `engraved_look()`.
     """
 
     def __init__(self, title=None, trip=None, look=None):
-        self.title, self.trip, self.look = title, trip, look or dark_epic_look()
+        self.title, self.trip, self.look = title, trip, look or engraved_look()
 
     def image(self, t, d, W, H, under=None):
         """the image of the map t seconds after the start of a shot of d seconds, W x H pixels"""
@@ -700,7 +706,7 @@ class SeaMap:
         zo = smooth((u - 0.64) / 0.20)  # moving in towards the arrival
         tr1, h1 = route.cut(P1, max(q1, 1e-3))
         tr2, h2 = route.cut(P2, max(q2, 1e-3))
-        band = W / engine.BANDS  # height visible between the black bars of the wide format
+        band = W / engine.BANDS if engine.BANDS else H  # height visible between the black bars of a wide format; the whole frame without bars
         dep = 1 - smooth(u / 0.14)
         arrival = smooth((u - 0.88) / 0.12)
         scale = band / (
