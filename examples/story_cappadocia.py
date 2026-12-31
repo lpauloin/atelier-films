@@ -8,13 +8,21 @@ from atelier.core.montage import P, Chapter
 from atelier.themes import ivory_cartouche
 from atelier.themes import colour_plates
 from atelier.themes import carved_stone
-from atelier.core import transitions
 from atelier.themes.ivory_cartouche import View, Punch, Night, Title, Map, Passage, Refrain, Wall, Circle, Glow, Burst, Parts, End, Black, Portrait, Journey, place
 from atelier.themes.colour_plates import Divided, Walk
 R = json.load(open(project.D + "/work/rhythm.json"))
 PRE = {"x": "XA_cappadoce", "c": "CL_P1010", "n": "NA_IMG", "b": "BE_DSCF", "h": "CH_IMGP"}
 
 GAINS = [.8, -2., .5, -4.2, 2.0, 1.8]          # same loudness for all the blocks (dB), measured on the preview
+
+def bar_levels(m):
+    """the level (dB) of each bar of the track m, as `atelier rhythm` measured it"""
+    return np.array(R[m]["db"])
+
+def entry_bar(m, near, span=3):
+    """the bar where a block of the track m may start: the loudest downbeat within `span` bars of `near` (the film had its own, finer, helper)"""
+    s = bar_levels(m); a = max(0, near - span)
+    return a + int(np.argmax(s[a:near + span + 1]))
 
 def n_(c):
     """short name -> file name: x237 (XA), c279 (CL), n2336 (NA), b2269 (BE), h0157 (CH), l2441 (LA), d481 (photos picked by the group), v517 (LIVRE)"""
@@ -151,9 +159,9 @@ def film():
         *place("Güle güle", "au revoir", vw("x440", 9, "crossfade", .8, z=(1.0, 1.06)), "c", y=.24, T=.066, start=.6),
         vw("l2395", 6, "crossfade", .4, z=(2.28, 2.36), anchor=(.532, .56)),
         P(End(n_("l2441"), 4.5, z=(1.12, 1.55), anchor=(.485, .43)), 13, "crossfade", .4)]))
-    s = transitions.notes("TR0_vur")
+    s = bar_levels("TR0_vur")
     soft = 40 + int(np.argmin([s[i:i + 8].mean() for i in range(40, len(s) - 9)]))
-    B = [("CA4b", 2, 5, .8, .05, GAINS[0]), ("CA2a", 2, transitions.best("CA2a", 70), .8, .3, GAINS[1]), ("CA1b", 2, transitions.best("CA1b", 62), .8, .3, GAINS[2]), ("TR0_vur", 2, 8, .5, .3, GAINS[3]), ("CA3a", 1, 20, .8, .08, GAINS[4]), ("TR0_vur", 1, soft, 6., .3, GAINS[5])]
+    B = [("CA4b", 2, 5, .8, .05, GAINS[0]), ("CA2a", 2, entry_bar("CA2a", 70), .8, .3, GAINS[1]), ("CA1b", 2, entry_bar("CA1b", 62), .8, .3, GAINS[2]), ("TR0_vur", 2, 8, .5, .3, GAINS[3]), ("CA3a", 1, 20, .8, .08, GAINS[4]), ("TR0_vur", 1, soft, 6., .3, GAINS[5])]
     G = []
     i = 0
     for m, n, m0, end, entry, ga in B:
