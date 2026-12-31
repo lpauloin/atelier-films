@@ -1,8 +1,8 @@
 """scale_model.py: the white scale model. The real range as stacked cardboard sheets, one every 100 m, rising one by one;
 a red trail; Eiffel towers stacked against the wall to give the scale.
 
-Units: 1 unit = 1 km, same frame of reference as real_terrain.py (origin at base camp, y to the north).
-Elevation data and trail: data/annapurna/ (elevation.npy, frame.json, trace.json).
+Units: 1 unit = 1 km, same frame of reference as real_terrain.py (origin of the region, y to the north).
+Elevation data and trail: data/<region>/ (elevation.npy, frame.json, trace.json).
 
 Usage:
     blender -b -P scale_model.py -- scenario.json out/ start end W H samples [frame_step]
@@ -10,6 +10,7 @@ Frames are written to out/i0000.jpg and "FRAME n" is printed after each one. Hea
 the project's queue guard so that only one runs at a time.
 
 Scenario keys (default in brackets):
+    "data"      region folder under data/ (required)
     "frame"     [x0, x1, y0, y1] in km: the part of the range that is shown
     "level"    [[frame, altitude_km], ...]: the altitude reached by the sheets over time
     "camera"    [[frame, x, y, z, tx, ty, tz, focal], ...]: position and target point in km, focal length; smooth interpolation
@@ -48,7 +49,9 @@ from bl_setup import frame_range_args, metal_devices, only_metal
 from bl_camera import new_camera, motion_blur as _ob
 
 A, S, OUT, I0, I1, W, H, N, FRAME_STEP = frame_range_args()
-D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/annapurna/"
+if "data" not in S:
+    sys.exit('the scenario must say "data": the folder of data/ that holds the terrain (elevation.npy, frame.json, trace.json)')
+D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/" + S["data"] + "/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 C = json.load(open(D + "frame.json"))

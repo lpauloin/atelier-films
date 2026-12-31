@@ -563,9 +563,9 @@ def photo_relief():
 
 # ---------- terrain, temples, bridge (lib/bl_setup.py: frame_range_args): the frame is the time unit
 def flight(**more):
-    """a flight over the Annapurna range, on a coarse terrain"""
+    """a flight over the sample massif, on a coarse terrain"""
     G = nepal("A_gorge")
-    S = {k: G[k] for k in ("sun", "sun_colour", "sky", "mist", "camera", "thread", "width", "thread_strength", "thread_colour", "clearance")}
+    S = {k: G[k] for k in ("data", "sun", "sun_colour", "sky", "mist", "camera", "thread", "width", "thread_strength", "thread_colour", "clearance")}
     return dict(S, mesh=8, **more)
 
 

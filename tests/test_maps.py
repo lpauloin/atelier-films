@@ -244,7 +244,7 @@ from atelier import project
 from atelier.maps import sea_chart
 from atelier.core import engine
 r = {"style at import": [m for m in sys.modules if m.startswith("atelier.themes.")], "terrain": sorted(set(sea_chart.terrain()[0][0]))}
-r["sample"] = [list(sea_chart.PLACES), sea_chart.LAT0, sea_chart.LON0, list(sea_chart.KRAKEN), sea_chart.trip().title]
+r["sample"] = [list(sea_chart.trip().places), *sea_chart.trip().center, list(sea_chart.trip().kraken), sea_chart.trip().title]
 v = sea_chart.SeaMap("La route du Nord")
 r["bars"] = engine.BANDS
 r["themes"] = [m for m in sys.modules if m.startswith("atelier.themes.")]
@@ -255,7 +255,7 @@ r["shapes"] = [list(i.shape) + [str(i.dtype)] for i in images]
 r["red"] = [int((np.abs(i.astype(int) - (32, 41, 118)).max(axis=2) < 30).sum()) for i in images]
 r["moves"] = bool((images[0] != images[1]).any())
 sea_chart.configure(places={"Bergen": (60.39, 5.32), "Trondheim": (63.43, 10.40), "Bodø": (67.28, 14.40)}, center=(64.0, 10.0), kraken=None)
-r["places"] = list(sea_chart.PLACES)
+r["places"] = list(sea_chart.trip().places)
 r["other"] = list(sea_chart.SeaMap("").image(5.0, 10.0, 480, 270).shape)
 r["path"] = [len(p) for p in sea_chart.path()]
 try:
@@ -304,7 +304,7 @@ r = {"styles": [m for m in sys.modules if m.startswith("atelier.themes.")], "wri
 r["green dots"] = int((np.abs(a.astype(int) - (0, 255, 0)).max(axis=2) < 40).sum())
 r["center"] = [list(fjords.center), list(north.center)]
 r["lengths"] = [[len(p) for p in t.path] for t in (fjords, north)]
-r["film trip"] = [list(sea_chart.PLACES), sea_chart.trip().title, sea_chart.KRAKEN]
+r["film trip"] = [list(sea_chart.trip().places), sea_chart.trip().title, sea_chart.trip().kraken]
 try:
     sea_chart.Trip({"Bergen": (60.39, 5.32), "Bodø": (67.28, 14.40)})
 except ValueError as e:

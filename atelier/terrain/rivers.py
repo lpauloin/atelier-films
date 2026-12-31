@@ -86,7 +86,7 @@ def lay_rivers(reg):
     main_rivers = set(region.load(reg).road.get("main_rivers", ()))
     F = road_map.frame(reg)  # the frame of the road map: the water mask is drawn in it
     X0, X1, Y0, Y1, M = F.x0, F.x1, F.y0, F.y1, F.m
-    px = lambda la, lo: road_map.px(la, lo, reg)
+    px = lambda la, lo: road_map.px(la, lo, reg, X0, Y1, M)
     ds, d_ = f"{paths.DATA}/{source}/", f"{paths.DATA}/{reg}/"
     for path, tool, what in (
         (ds + "elevation_raw.npy", "satellite", "the original elevation of the road"),

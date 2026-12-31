@@ -43,7 +43,8 @@ relative to this folder, for example `"bricks/city.py"`.
 
 Paths written in a scenario (photos, textures) are relative to the folder Blender is started from: start it from
 the film folder. Data shared by all films (elevation, materials, skies) is read from `data/` at the root of the
-repository, relative to the script.
+repository, relative to the script. The terrain scenes have no default region: their scenario says `"data": "NAME"`,
+the folder of `data/` that holds the elevation and the ground image.
 
 `python tests/check_blender_refs.py` checks that every script named in the package, the examples and the
 documentation exists, and that the scripts find the modules and the data folder they name. It does not start

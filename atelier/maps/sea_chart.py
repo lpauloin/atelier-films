@@ -311,14 +311,6 @@ def pace():
     return trip().pace
 
 
-def __getattr__(name):
-    """Module attributes read from the trip of the film at the time they are asked for: PLACES, OVERLAYS, LAT0, LON0, KRAKEN."""
-    if name in ("PLACES", "OVERLAYS", "LAT0", "LON0", "KRAKEN"):
-        t = trip()
-        return {"PLACES": t.places, "OVERLAYS": t.overlays, "LAT0": t.center[0], "LON0": t.center[1], "KRAKEN": t.kraken}[name]
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
 @functools.lru_cache(2)
 def _parchment(W, H):
     """texture of the map: a worn skin, lighter or darker (a factor around 1)"""

@@ -1,4 +1,4 @@
-"""real_terrain.py: the real Annapurna range in Blender (1 unit = 1 km, origin at base camp, y to the north).
+"""real_terrain.py: a real mountain range in Blender (1 unit = 1 km, origin at the origin of its region, y to the north).
 
 The terrain is built from elevation data and a satellite photo (data/<region>/: elevation.npy, frame.json, sat.jpg, and
 trace.json for the trail). The camera flies over it. The scenario can add the trail, mist, clouds, contour lines, a
@@ -10,7 +10,7 @@ Frames are written to out/i0000.jpg (.png with "letters_pass") and "FRAME n" is 
 the film folder: projected photos are read from work/views3d/. Heavy GPU render: launch it through the project's queue
 guard so that only one runs at a time.
 
-Scenario keys (only "camera" is required; default in brackets):
+Scenario keys (only "camera" and "data" are required; default in brackets):
   Camera and frames
     "camera"     [[frame, x, y, z, tx, ty, tz, focal], ...]: position and target point in km, focal length; smooth interpolation
     "monotone"   true = interpolation without overshoot; "momentum": true = keep the speed at both ends of the path
@@ -20,7 +20,7 @@ Scenario keys (only "camera" is required; default in brackets):
     "images"     explicit list of frames to render, instead of start/end
     "zones"      {frame: [x_min, x_max, y_min, y_max]}: render only a part of the frame (pasted back by place_bus.py)
   Terrain
-    "data"    region folder under data/  ["annapurna"]
+    "data"    region folder under data/ (required)
     "mesh"     keep one elevation point out of n  [2]
     "near"       fine terrain within this many km of the camera path, 4 times coarser beyond
     "sat"        satellite image  ["sat.jpg"]; its correction: "saturation" [0.85], "value" [1.35], "tint" [1, 1, 1]
@@ -68,7 +68,9 @@ from bl_materials import new_node as node
 from bl_camera import new_camera, motion_blur as _ob
 
 A, S, OUT, I0, I1, W, H, N, FRAME_STEP = frame_range_args()
-D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/" + S.get("data", "annapurna") + "/"
+if "data" not in S:
+    sys.exit('the scenario must say "data": the folder of data/ that holds the terrain (elevation.npy, frame.json, sat.jpg)')
+D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/" + S["data"] + "/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 C = json.load(open(D + "frame.json"))

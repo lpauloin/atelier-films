@@ -790,6 +790,29 @@ def test_tunnel_prints_are_framed_from_the_photos_of_the_film(film, tmp_path):
     assert e.value.code == 2
 
 
+def test_niche_gallery_prepares_what_its_scene_reads(film):
+    from atelier.scenes import niche_gallery
+
+    names = sorted(os.path.splitext(f)[0] for f in os.listdir(film + "/originals"))[:4]
+    d = niche_gallery.prepare("gallery_test", [names[0], names[1] + ":l", names[2] + ":p:1.2:0.5,0.4"], names[3], 640, 360)
+    try:
+        assert d == f"{film}/work/niche_gallery/gallery_test"
+        scene = json.load(open(d + "/scene.json"))
+        assert [n["f"] for n in scene["niches"]] == ["p00.jpg", "p01.jpg", "p02.jpg"] and scene["end"]["f"] == "end.jpg"
+        assert [(n["w"], n["h"]) for n in scene["niches"]] == [(0.98, 1.30), (1.48, 1.11), (0.98, 1.30)], "portrait, landscape, portrait"
+        assert cv2.imread(d + "/p00.jpg").shape[:2] == (988, 744) and cv2.imread(d + "/p01.jpg").shape[:2] == (843, 1124)
+        assert cv2.imread(d + "/end.jpg").shape[:2] == (1080, 1920), "the final photo, at least in full HD"
+        relief = np.load(d + "/relief.npy")
+        face = cv2.imread(d + "/rock_face.jpg")
+        assert relief.shape == (int(scene["HM"] * scene["PPM"]), int(scene["LM"] * scene["PPM"])) and relief.max() > 0.3, "the niches are hollowed in the relief"
+        assert face.shape[0] > relief.shape[0] and face.std() > 5, "the painted rock, finer than the relief"
+    finally:
+        shutil.rmtree(d)
+    with pytest.raises(SystemExit) as e:
+        niche_gallery.main(["name", "10", "640", "360", names[0]])
+    assert e.value.code == 2, "at least one niche and the final photo"
+
+
 # ---------- every tool: its help, its documentation, nothing done at import
 
 
