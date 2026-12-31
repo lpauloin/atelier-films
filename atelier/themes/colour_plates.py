@@ -1,4 +1,4 @@
-"""colour_plates.py: "friends first" (Cappadocia, version B). The group of friends is the subject; Cappadocia is the setting.
+"""colour_plates.py: "friends first". The group of friends is the subject; the country is the setting.
 Lettering: Turkish-red plates (Turkish word in capitals) and turquoise plates (French translation), large white capitals, kilim frieze.
 
 Views:

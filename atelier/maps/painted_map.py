@@ -19,11 +19,17 @@ in map units (the height of the map is 1, its width 16/9):
 
     {"places": {name: [route point, foot of its drawing, centre of its name]},
      "route": [[name or [x, y], …] for each stage], "framings": {key: [centre x, centre y, zoom]},
-     "links": {stage: [[x, y], …]}, "title_at": [x, y], "enlarged": {text: factor}, "same_as": "another file to complete"}
+     "links": {stage: [[x, y], …]}, "title_at": [x, y], "enlarged": {text: factor}, "same_as": "another file to complete",
+     "painting": "painted_cappadocia.py"}
+
+"painting" names a Python file next to the JSON: the painting itself, which belongs to the trip like its places.
+It defines `paint(S, look)` -> (background, complete, stage), S being the height of the map in pixels and `look`
+the theme that shows it, whose vocabulary it draws with; `painter(trip)` loads it.
 
 Shared map code used: `map_camera.log_zoom`, `lerp` and `crop`, `route_line.lengths`, `compose.spline.catmull_rom`.
 """
 
+import importlib.util
 import json
 import os
 
@@ -53,7 +59,7 @@ def load(file=SAMPLE):
     out = (
         load(os.path.join(os.path.dirname(file), d["same_as"]))
         if d.get("same_as")
-        else dict(places={}, route=[], framings={}, links={}, title_at=None, enlarged={})
+        else dict(places={}, route=[], framings={}, links={}, title_at=None, enlarged={}, painting=None)
     )
     out["places"].update({n: tuple(tuple(p) for p in v) for n, v in d.get("places", {}).items()})
     if "route" in d:
@@ -63,7 +69,29 @@ def load(file=SAMPLE):
     if "title_at" in d:
         out["title_at"] = tuple(d["title_at"])
     out["enlarged"].update(d.get("enlarged", {}))
+    if "painting" in d:
+        out["painting"] = os.path.join(os.path.dirname(os.path.abspath(file)), d["painting"])
     return out
+
+
+_PAINTERS = {}
+
+
+def painter(trip):
+    """The `paint(S, look)` function of a trip (see `load`): read from the Python file its "painting" names, once."""
+    f = trip.get("painting")
+    if not f:
+        raise SystemExit(
+            'this painted map has no painting: its JSON needs "painting": "file.py", a file that defines paint(S, look) (a sample: examples/maps/painted_cappadocia.py)'
+        )
+    if f not in _PAINTERS:
+        if not os.path.isfile(f):
+            raise SystemExit(f"painting of the map not found: {f}")
+        spec = importlib.util.spec_from_file_location("atelier_map_painting_" + os.path.splitext(os.path.basename(f))[0], f)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _PAINTERS[f] = module.paint
+    return _PAINTERS[f]
 
 
 # ---------------------------------------------------------------- painting the map

@@ -45,7 +45,7 @@ cut_to_size = slow_push.cut  # cut_to_size(n, W, H, z, c): the photo cropped to 
 
 
 class FullFrame(slow_push.CentredPush):
-    """full-frame photo, very slow move. z = zoom at start -> at end, c = centre, place = (Vietnamese, French)"""
+    """full-frame photo, very slow move. z = zoom at start -> at end, c = centre, place = (local name, its translation)"""
 
     def label(s, o, t, d):
         return place_label(o, s.place, t - 0.25, s.corner)

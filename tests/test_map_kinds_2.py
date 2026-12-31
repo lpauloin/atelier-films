@@ -309,6 +309,22 @@ class Painted(painted_map.PaintedMap):
         return back, full, stage, np.tile(np.linspace(0, 1, Wm, dtype=np.float32), (S, 1))
 
 
+def test_the_painting_of_a_trip_is_a_file_named_by_its_json(tmp_path):
+    C = painted_map.load()
+    assert C["painting"].endswith("/examples/maps/painted_cappadocia.py"), "the sample trip comes with its painting"
+    assert painted_map.load(painted_map.SAMPLE.replace(".json", "_route.json"))["painting"] == C["painting"], "a file that completes another keeps its painting"
+    assert callable(painted_map.painter(C)) and painted_map.painter(C) is painted_map.painter(C), "loaded once"
+    (tmp_path / "trip.json").write_text('{"places": {}, "painting": "mine.py"}')
+    (tmp_path / "mine.py").write_text("def paint(S, look):\n    return look.upper(), S, S * 2\n")
+    assert painted_map.painter(painted_map.load(str(tmp_path / "trip.json")))(3, "ink") == ("INK", 3, 6), "paint(S, look), in a file next to the JSON"
+    (tmp_path / "bare.json").write_text('{"places": {}}')
+    with pytest.raises(SystemExit, match='"painting"'):
+        painted_map.painter(painted_map.load(str(tmp_path / "bare.json")))
+    (tmp_path / "lost.json").write_text('{"places": {}, "painting": "nowhere.py"}')
+    with pytest.raises(SystemExit, match="painting of the map not found"):
+        painted_map.painter(painted_map.load(str(tmp_path / "lost.json")))
+
+
 def test_painted_map_shows_past_stages_and_paints_the_current_one():
     nothing = Painted("all", "all").image(1.0, 4.0, W, H)
     assert nothing[H // 2, W // 8].tolist() == [220, 220, 220], "no stage seen yet: the bare map"

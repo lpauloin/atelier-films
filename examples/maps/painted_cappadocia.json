@@ -1,5 +1,6 @@
 {
   "about": "Schematic map in screen units (x from 0 to 1.778, y from 0 to 1), like painted maps: relative positions are right, distances are stretched so that everything is readable.",
+  "painting": "painted_cappadocia.py",
   "places": {
     "Güzelyurt": [[0.60, 0.815], [0.67, 0.80], [0.685, 0.842]],
     "Kızıl Kilise": [[0.695, 0.678], [0.75, 0.602], [0.755, 0.639]],

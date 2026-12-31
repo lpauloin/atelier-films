@@ -1,5 +1,5 @@
 """painted_poster.py: "the old friends make their own movie". Painted poster of 1960s Saigon, cinema hall, opening credits, game of the goose on the real map, living photos, gags where the photo acts on the film.
-ONE graphic family: the palette of the poster (red, orange, yellow, turquoise, cream), Phosphate for the Vietnamese names, Baskerville italic for the French, the cinema ticket for the place names.
+ONE graphic family: the palette of the poster (red, orange, yellow, turquoise, cream), Phosphate for the local names, Baskerville italic for their translation, the cinema ticket for the place names.
 No photo name here: everything comes in as parameters (see examples/vietnam/trial_B/story.py). A "beat" = one beat of the music; `step` = its duration in seconds; in a view, beat 0 falls at t = .25 s (montage.py enters .25 s earlier).
 
 Lettering  : ticket() (cinema ticket for a place name), held_ticket() (one ticket over several shots), signboard() (large painted title).
@@ -247,7 +247,7 @@ lay_card = paste.lay_card  # lay_card(o, a, cx, cy, ang=0.0, k=1.0, shadow=0.45)
 # ------------------------------------------------------------------ lettering
 @functools.lru_cache(40)
 def _ticket(vn, fr, day, month, H):
-    """cinema ticket: stub with the date, Vietnamese name, French name -> (bgr, alpha)"""
+    """cinema ticket: stub with the date, local name, its translation -> (bgr, alpha)"""
     T = lambda s, n, h, c: lettering(s, n, int(h * H), c)
     a = T(vn.upper(), "title", 0.068, RED)
     b = T(fr, "body_italic", 0.050, NIGHT) if fr else None
@@ -302,7 +302,7 @@ def held_ticket(shots, vn, fr, day, month="mai", corner="bl", start=0.35, corner
 
 
 def signboard(o, vn, fr, t, y=0.45, T=0.17, colour=RED, french_colour=NIGHT, step=0.05, x=0.5):
-    """large painted title: Vietnamese letters that drop one by one, French underneath"""
+    """large painted title: the letters of the local name drop one by one, its translation underneath"""
     H, W = o.shape[:2]
     F = engine.font("title", int(T * H))
     tot = F.getlength(vn.upper())

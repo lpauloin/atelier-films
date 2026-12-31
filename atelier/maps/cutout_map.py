@@ -4,7 +4,7 @@ The land is a picture with transparency kept in the film (a paper cut-out, drawn
 in the pixels of that picture. A vehicle rides at the tip of today's leg; the name of the stop just left stays on a
 plate until the vehicle is half-way, the name of the stop reached pops up at the end.
 
-The journey is a JSON file (the sample `examples/maps/island_loop.json` is the loop of the Madagascar film):
+The journey is a JSON file (a sample: `examples/maps/island_loop.json`, a loop around an island):
 
     {"island": "visuals/made/madagascar.png",   picture of the land, in the film folder
      "height": 2160,                              height of the frame for which zoom 1 shows the picture at its own size

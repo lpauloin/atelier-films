@@ -1,4 +1,4 @@
-"""white_page.py: light, graphic style (snow page, midnight-blue ink, slanted shards, cutout animals). Rejected for the Spitsbergen film, kept as an example of a "white paper" style.
+"""white_page.py: light, graphic style (snow page, midnight-blue ink, slanted shards, cutout animals): a "white paper" style.
 Views: FullFrame (full-frame photo, slow move towards the subject, optional title on a bevelled snow band), Splinters (2 to 4 photos as slanted shards on the snow page), Card (large photo in a slanted panel, text on the snow), Title (title page: big word, rule, small line, optional cutout animal sliding in), Pose (cutout animal entering the white page, with its name).
 Transitions: crack (the ice cracks open along a slant), white (fade through snow white)."""
 

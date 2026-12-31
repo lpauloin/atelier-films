@@ -135,7 +135,7 @@ def _ribbon(vn, fr, h):
 
 
 def place_label(o, place, t, corner="bl", d=9.0, size=0.125):
-    """place = (Vietnamese, French and date). The thread enters from the edge, pulls the ribbon, then everything withdraws before the end (d)"""
+    """place = (local name, its translation and the date). The thread enters from the edge, pulls the ribbon, then everything withdraws before the end (d)"""
     H, W = o.shape[:2]
     h = round(size * H)
     a = _ribbon(*place, h)
@@ -570,7 +570,7 @@ class Legend(over_a_view.Labelled):
 
 @functools.lru_cache(8)
 def _title(vi, fr, H):
-    """chapter title: Vietnamese in large type, French and date below; [h, w, 4]"""
+    """chapter title: the local name in large type, its translation and the date below; [h, w, 4]"""
     f1, f2 = ImageFont.truetype(BASK, round(H * 0.118), index=4), ImageFont.truetype(BASK, round(H * 0.050), index=2)
     w = int(max(f1.getlength(vi), f2.getlength(fr)) + 0.1 * H)
     h = int(0.225 * H)

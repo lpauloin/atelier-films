@@ -1,4 +1,4 @@
-"""printed_cloth.py: the views of the Madagascar film — full-frame reportage (photos, videos) + animated chapter cards and collages in the manner of printed cloth.
+"""printed_cloth.py: full-frame reportage (photos, videos) + animated chapter cards and collages in the manner of printed cloth.
 Each view has image(t, d, W, H, under) as in engine.py.
 Views: Vid (prepared video clip), TitleCard (animated chapter card), Collage (cutout subjects popping up as stickers on the beats), Prints (whole photos laid on the cloth like paper prints), Star (animal kept sharp while the background softens and darkens), Souvenir (video, then freeze frame that becomes a print), Route (map of the journey: paper-cut island, today's leg is drawn and the vehicle moves along it), wall (full-screen wall of images revealed one after the other), Mosaic (wall of faces, one tile per beat).
 Framing helpers: size, faces, subject, framing, cut. The style registers itself in the engine at the end of the module (font, look, cloth transitions)."""
@@ -198,7 +198,7 @@ class Souvenir(freeze_print.FreezePrint, Vid):
         return cloth_motifs.finish(o)
 
 
-# the journey of the Madagascar film: examples/maps/island_loop.json
+# the journey shown when the film gives none: the sample examples/maps/island_loop.json
 _JOURNEY = cutout_map.journey()
 STAGES = dict(_JOURNEY["places"])
 JOURNEY = list(_JOURNEY["route"])

@@ -62,7 +62,7 @@ quad = paste.lay_quad  # quad(o, img, Q, shadow, lum): lays an image into a quad
 
 
 def place_label(o, place, t, corner="bl", size=0.150):
-    """place = (Vietnamese name, French name and date); the top of the card stands up, then the bottom unfolds"""
+    """place = (local name, its translation and the date); the top of the card stands up, then the bottom unfolds"""
     H, W = o.shape[:2]
     h = round(size * H) // 2 * 2
     a = cv2.resize(_name_card(*place, h * 2), None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)

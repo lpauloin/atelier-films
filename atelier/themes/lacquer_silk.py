@@ -1,4 +1,4 @@
-"""lacquer_silk.py: "silk, lacquer and lanterns", the arts of Vietnam in the service of the photos (Vietnam film, version A, 25/12/2026).
+"""lacquer_silk.py: "silk, lacquer and lanterns", the arts of Vietnam in the service of the photos.
 Full-frame photos; the place name in two languages on a black lacquer plate with a gold rule (`place()`).
 Views
   View(n, z, anchor, pan)            full-frame photo, slow push in; faces kept whole (otherwise reported in ALERTS)

@@ -1,4 +1,4 @@
-"""thread_bricks.py: style "the thread draws, the bricks build, the real photo arrives" (remarriage film). It brings together bricks (bricks), thread (red thread) and light_writing (photos).
+"""thread_bricks.py: style "the thread draws, the bricks build, the real photo arrives". It brings together bricks (bricks), thread (red thread) and light_writing (photos).
 3D scenes: blender/bricks/ at the root of the repository. The full montage of that film is a private example and is not published.
   Piece(name, i0, i1, start, end)     a 3D sequence stretched exactly over the duration of the shot, joined by a crossfade to a FullFrame or Print view
   TwoDates(duel, g, d)                the two-player game of bricks.Duel with a glowing title on each side

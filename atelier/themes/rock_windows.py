@@ -1,4 +1,4 @@
-"""rock_windows.py: "the film carved in the rock" (Cappadocia, 2009). Shapes borrowed from cave dwellings and from Turkish arts.
+"""rock_windows.py: "the film carved in the rock". Shapes borrowed from cave dwellings and from Turkish arts.
 
 Views:
 - View: full-screen photo with the place name in two languages (Turkish and French);

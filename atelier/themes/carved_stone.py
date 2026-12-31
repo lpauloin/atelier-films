@@ -1,4 +1,4 @@
-"""carved_stone.py: "everything is rock" (Cappadocia, version A). The film is carved, engraved and lit in the tuff.
+"""carved_stone.py: "everything is rock". The film is carved, engraved and lit in the tuff.
 
 Views:
 - View: full-screen photo + stone tablet engraved with the place name in two languages;
@@ -261,7 +261,7 @@ window_of = window.fitted_window  # window_of(n, W, H, z=1.0, anchor=None): the 
 
 
 # ---------------------------------------------------------------- the engraved map
-MAP = engraved_map.load()  # the map of the film this look was made for: examples/maps/engraved_cappadocia.json
+MAP = engraved_map.load()  # the map shown when the film gives none: the sample examples/maps/engraved_cappadocia.json
 PLACES, ROUTE = MAP["places"], MAP["route"]  # name: (lat, lon, side of the name); the stops in order
 RIVERS, MOUNTS = MAP["rivers"], MAP["mounts"]  # [[(lat, lon), …]]; (lat, lon, width in degrees, height)
 LAT0, LAT1, LONM = MAP["frame"]["lat0"], MAP["frame"]["lat1"], MAP["frame"]["lon_mid"]

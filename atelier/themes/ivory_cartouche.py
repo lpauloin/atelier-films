@@ -1,4 +1,4 @@
-"""ivory_cartouche.py: the final Cappadocia film (made in December 2026): the best of carved_stone.py, colour_plates.py and illuminated.py, brought together.
+"""ivory_cartouche.py: the best of carved_stone.py, colour_plates.py and illuminated.py, brought together in one look.
 ONE graphic family: that of illuminated (ivory cartouche with a gold rule, serif capitals for Turkish, italics for French), reserved for the lettering, the title cards and the map.
 All photos are shown FULL FRAME. The cave-dwelling elements (rock window, lamp, wall of niches, shadows) come from carved_stone, redone without stretched edges.
 
