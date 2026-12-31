@@ -6,7 +6,7 @@ A library (it is not run on its own):
     image = gilding.gild(image, mask, u)      # u from 0 to 1: progress of the glint that crosses the word
 
 Blender's AgX rendering whitens metal: the colour of the gold is therefore made here, in 2D. The mask is the
-"passe_lettres" pass of blender/terrain/real_terrain.py, a four-channel PNG read with
+"letters_pass" pass of blender/terrain/real_terrain.py, a four-channel PNG read with
 `cv2.imread(file, cv2.IMREAD_UNCHANGED)`:
 
 - transparency: where the letters are;
@@ -15,7 +15,6 @@ Blender's AgX rendering whitens metal: the colour of the gold is therefore made 
 - blue: place in the word, from 0 to 1 (the glint crosses it in that direction).
 
 Every size (shadow, glow) follows the size of the image: same look in 720p and in 4K.
-The old names `gild` and `OR` still work.
 """
 
 import cv2

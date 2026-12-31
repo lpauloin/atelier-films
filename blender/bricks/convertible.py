@@ -124,7 +124,7 @@ def lathe(profile, seg=40):
     bm.faces.new(A[0])
     bm.faces.new(A[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return finish(bm, "tour")
+    return finish(bm, "lathe")
 
 
 wheels = []

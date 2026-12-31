@@ -136,12 +136,12 @@ SCENES = [
     scene("board_game", "maps/board_game.py", ["{scn}", "{out}", W, H, 1, 2, SAMPLES], ["0001.jpg"]),
     scene("niche_gallery", "architecture/niche_gallery.py", ["gallery", "{out}", 10, W, H, "5"], ["0005.jpg"]),
     scene("print_corridor", "architecture/print_corridor.py", ["prints", "{out}", 2, W, H], ["0001.jpg", "0002.jpg"]),
-    scene("figures", "maps/figures.py", ["{scn}"], ["0001.png", "0002.png"]),  # its scenario says: "sortie": "out/figures/"
+    scene("figures", "maps/figures.py", ["{scn}"], ["0001.png", "0002.png"]),  # its scenario says: "output": "out/figures/"
     # these read textures, or write their frames, next to their own script: run from a copy of blender/
     scene("savanna", "nature/savanna.py", [W, H, 10, 10, "{out}"], ["0010.jpg"], copy=True),
-    scene("railway_track", "nature/railway_track.py", [1, 1, W, 40], ["{copy}/nature/voie/0001.png", "{copy}/nature/voie/meta.json"], copy=True),
+    scene("railway_track", "nature/railway_track.py", [1, 1, W, 40], ["{copy}/nature/track/0001.png", "{copy}/nature/track/meta.json"], copy=True),
     # frame 5, not 1: from frame 1 the script also computes the layer of place names for every frame, several minutes
-    scene("toy_island_map", "maps/toy_island_map.py", [5, 5, W, H], ["{copy}/maps/carte/0005.jpg"], copy=True),
+    scene("toy_island_map", "maps/toy_island_map.py", [5, 5, W, H], ["{copy}/maps/map/0005.jpg"], copy=True),
     scene("route_overview_map", "maps/route_overview_map.py", [1, 1], ["{copy}/maps/europe/0001.jpg", "{copy}/maps/europe/screen.json"], copy=True),
 ]
 # the frame loop that can be resumed (lib/bl_render_loop.py), once per toolbox that calls it
@@ -175,13 +175,13 @@ def copy(work):
     if os.path.isdir(ROOT + "/data"):
         os.symlink(ROOT + "/data", work + "/repo/data")
     smoke_pictures.textures(folder + "/nature/tex")  # a film brings its own textures there
-    for f in ("nature/voie", "maps/carte", "maps/europe"):  # these scripts expect their output folder to exist
+    for f in ("nature/track", "maps/map", "maps/europe"):  # these scripts expect their output folder to exist
         os.makedirs(f"{folder}/{f}")
     return folder
 
 
 def colours(picture, nx, ny):
-    """the grid of #rrggbb colours of a picture, ny rows of nx, as styles/bricks.mosaic writes it"""
+    """the grid of #rrggbb colours of a picture, ny rows of nx, as atelier/themes/bricks.py mosaic() writes it"""
     import cv2
 
     small = cv2.resize(cv2.imread(picture), (nx, ny), interpolation=cv2.INTER_AREA)
@@ -315,8 +315,8 @@ def test_resume_and_redo(name, script, frame, work):
     with open(first, "rb") as f:
         assert f.read() == before, "the frame already on disk was rendered again"
     assert os.path.exists(second) and not_empty(second)
-    assert re.findall(r"^image (\d+)", text, re.M) == [str(frame + 1)]
+    assert re.findall(r"^frame (\d+)", text, re.M) == [str(frame + 1)]
     assert [f for f in os.listdir(f"{work}/{out}") if not re.fullmatch(r"\d{4}\.jpg", f)] == [], "a temporary frame was left behind"
-    blender(work, f"{BLENDER}/{script}", [scn, out, frame, frame + 1, W, H, SAMPLES, "--refaire"], log=f"redo_{name}.log")
+    blender(work, f"{BLENDER}/{script}", [scn, out, frame, frame + 1, W, H, SAMPLES, "--redo"], log=f"redo_{name}.log")
     with open(first, "rb") as f:
-        assert f.read() != before, "--refaire did not render the frame again"
+        assert f.read() != before, "--redo did not render the frame again"

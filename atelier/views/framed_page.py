@@ -22,9 +22,9 @@ from atelier.text import plates
 class FramedPage:
     """One to three whole photos laid on a page, each in a border; the place name on a plate astride the bottom edge; an ornamented margin when there is only one photo.
 
-    ns = a photo or a list; bord = the border; orn = the ornament of the margin; cote = its side ("d" right, "g" left);
+    ns = a photo or a list; border = the border; orn = the ornament of the margin; side = its side ("r" right, "l" left);
     g = variant of the ground and of the ornaments. A look gives:
-    border_width[bord] (fraction of the height; `border_default` otherwise), aspect(n), ground(W, H),
+    border_width[border] (fraction of the height; `border_default` otherwise), aspect(n), ground(W, H),
     block(n, w, h, H) (the photo w x h in its border), margin(w, h) -> (image, mask), margin_shadow (strength of the
     shadow under the ornament of the margin) and name_plate(H) -> (image, mask).
     """
@@ -32,7 +32,7 @@ class FramedPage:
     border_width = {}
     border_default = 0.024
 
-    def __init__(s, ns, tr=None, fr=None, border="iznik", orn="bouquet", side="d", g=0):
+    def __init__(s, ns, tr=None, fr=None, border="iznik", orn="bouquet", side="r", g=0):
         s.ns = [ns] if isinstance(ns, str) else list(ns)
         s.n = s.ns[0]
         s.tr, s.fr, s.border, s.orn, s.side, s.g = tr, fr, border, orn, side, g
@@ -68,12 +68,12 @@ class FramedPage:
             zone = W - col - 0.085 * W
             h = min(0.87 * H - 2 * b - bottom * 0.35, (zone - 2 * b) / R[0])
             w = h * R[0]
-            xc = (0.055 * W + zone / 2) if s.side == "d" else (W - 0.055 * W - zone / 2)
+            xc = (0.055 * W + zone / 2) if s.side == "r" else (W - 0.055 * W - zone / 2)
             yc = (H - bottom * 0.35) / 2
             L.append((int(xc - w / 2 - b), int(yc - h / 2 - b), int(w), int(h)))
             cw = int(min(col, 0.17 * W))
             ch = int(0.80 * H)
-            cx = (xc + w / 2 + b + (W - 0.035 * W - (xc + w / 2 + b)) / 2) if s.side == "d" else ((xc - w / 2 - b + 0.035 * W) / 2)
+            cx = (xc + w / 2 + b + (W - 0.035 * W - (xc + w / 2 + b)) / 2) if s.side == "r" else ((xc - w / 2 - b + 0.035 * W) / 2)
             return L, (int(cx - cw / 2), int((H - ch) / 2), cw, ch), (xc, yc + h / 2 + b)
         gap = 0.028 * W
         h = min(0.80 * H - 2 * b - bottom * 0.5, (0.90 * W - gap * (len(R) - 1) - 2 * b * len(R)) / sum(R))

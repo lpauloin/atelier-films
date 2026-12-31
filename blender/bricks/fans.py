@@ -8,7 +8,7 @@ Scenario keys:
     "blades"   for each of the two fans, the list of photo files shown on its blades
     "built"    three [a0, a1, a2] lists of times: the building of the left fan, of the right fan, and of the round photo
     "opens"   for each fan, [t0, t1]: when it opens
-    "rond"    file of the round photo of the bride and groom, which rises between the two fans
+    "round"    file of the round photo of the bride and groom, which rises between the two fans
     "cam"     camera keys [(t, position, target, focal), ...]
 """
 
@@ -75,7 +75,7 @@ def blade(img):
         MI += [0, 1]
     F += [(i, i + N_, (i + 1) % N_ + N_, (i + 1) % N_) for i in range(N_)]
     MI += [1] * N_
-    me = bpy.data.meshes.new("lame")
+    me = bpy.data.meshes.new("blade")
     me.from_pydata(V, [], F)
     me.materials.append(photo_(img))
     me.materials.append(plastic(roughness=0.3))
@@ -84,7 +84,7 @@ def blade(img):
     for l in me.loops:
         p = me.vertices[l.vertex_index].co
         uv.data[l.index].uv = ((p.x + DX) / 2 / DX, (p.z - R0) / (R1 - R0))
-    o = bpy.data.objects.new("lame", me)
+    o = bpy.data.objects.new("blade", me)
     o.color = (*lin("#E8C25C"), 1)
     sc.collection.objects.link(o)
     return o

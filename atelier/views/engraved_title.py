@@ -4,7 +4,7 @@
     RakingLightTitle    the raking light turns during the shot, the shadows of the letters slide; a painted frieze of
                         triangles runs along the top and the bottom of the plate
 
-Both hold mot (the word), n (the photo), fr (a second line, smaller), anchor, taille, y. A look gives its fonts, its
+Both hold word, n (the photo), fr (a second line, smaller), anchor, size, y. A look gives its fonts, its
 stone, its paint, and `finish(o)`, its grade.
 """
 

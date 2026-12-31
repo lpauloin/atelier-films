@@ -9,7 +9,7 @@ Where the photos and videos come from, how many, which cameras. The originals st
 
 ## Sorting
 
-## Style and story
+## Theme and story
 
 ## Music
 

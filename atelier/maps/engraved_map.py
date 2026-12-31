@@ -7,7 +7,7 @@ The map itself (frame, places, route, rivers, lakes, mountains, captions, title)
 file; the default is the sample `examples/maps/engraved_cappadocia.json`:
 
     {"title": "…", "frame": {"lat0": south, "lat1": north, "lon_mid": the meridian in the middle, "squeeze": width of a degree
-     of longitude in degrees of latitude}, "places": {name: [lat, lon, side of the name: d, g, b or h]}, "route": [names],
+     of longitude in degrees of latitude}, "places": {name: [lat, lon, side of the name: r, l, b or t]}, "route": [names],
      "rivers": [[[lat, lon], …]], "river_widths": [pixels at 2160 lines], "lakes": [[lat, lon, radius]],
      "mounts": [[lat, lon, width in degrees, height]], "captions": [[text, lat, lon, size]]}
 
@@ -15,7 +15,7 @@ The stone is the look's: the theme that subclasses `EngravedMap` gives
 
     stone(h, w, seed, grain)                 the slab, a real-valued colour image
     noise(h, w, cell, seed)                  a noise field around 0
-    carve(image, mask, angle, depth, …)      the image with the mask cut into it (fond, shade, lum: floor, shadow, light)
+    carve(image, mask, angle, depth, …)      the image with the mask cut into it (background, shade, lum: floor, shadow, light)
     lettering(W, H, text, x, y, size, font, spacing, centre=…)   the mask of a text
     upper(text)                              capitals, in the language of the place names
     WATER, PAINT                             the colours of the painted water and of the route (BGR, float32)
@@ -73,7 +73,7 @@ class EngravedMap:
 
     stages = (first, last) stops of the route drawn during the shot (those before `first` are already painted);
     views = [(u, lat, lon, zoom)], u from 0 to 1 in the shot, zoom 1 = the whole slab, 3 = closest;
-    trace = (start, end) of the drawing of the line, as fractions of the shot; carte = the map (see `load`), the sample by default.
+    trace = (start, end) of the drawing of the line, as fractions of the shot; chart = the map (see `load`), the sample by default.
     """
 
     chart = None  # the map shown when `chart` is not given; None: the sample, loaded on first use
@@ -130,9 +130,9 @@ class EngravedMap:
 
         def word(c, txt, X, Y, side, T, font, spacing=0.06):
             lw = text_width(txt, font, T, spacing) * Hc
-            if side == "d":
+            if side == "r":
                 X0, Y0 = X + 22 * q, Y + T * Hc * 0.30
-            elif side == "g":
+            elif side == "l":
                 X0, Y0 = X - 22 * q - lw, Y + T * Hc * 0.30
             elif side == "b":
                 X0, Y0 = X - lw / 2, Y + T * Hc * 1.25

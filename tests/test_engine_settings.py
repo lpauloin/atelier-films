@@ -209,7 +209,7 @@ def test_views_and_functions_survive_a_round_trip():
         engine.Dolly("DEMO_0003", horizon=0.5),
         engine.Pano("visuals/pano.jpg", x1=0.8),
         engine.Black((1, 2, 3)),
-        engine.Split([(engine.Black(), 0, 0, 1, 1, 0.0, "g")]),
+        engine.Split([(engine.Black(), 0, 0, 1, 1, 0.0, "l")]),
         engine.Burst([engine.Black(), engine.Black((9, 9, 9))], [0.0, 0.5]),
         engine.Video("9001", 0, 2, speed=0.5),
         engine.Visual("illus", horizon=0.5),

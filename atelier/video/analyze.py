@@ -3,14 +3,14 @@
     atelier analyze                  every video originals/*.mp4
     atelier analyze a.mp4 b.mp4      only these files
 
-Writes `preview/analyse.json` (and prints it), which a render reads to raise the original sound of a clip
+Writes `preview/analysis.json` (and prints it), which a render reads to raise the original sound of a clip
 that is too quiet:
 
-    {"142803": {"son":  [-31, -28, …],    sound level of each second (RMS, whole dB; 0 = full scale)
-                "motion": [1.2, 0.8, …],    motion of each second: mean gap, out of 255, between successive images
-                "net":  [5.1, 5.3, …]}}   sharpness at the start of each second: mean contrast between neighbouring pixels
+    {"142803": {"sound": [-31, -28, …],       sound level of each second (RMS, whole dB; 0 = full scale)
+                "motion": [1.2, 0.8, …],      motion of each second: mean gap, out of 255, between successive images
+                "sharpness": [5.1, 5.3, …]}}  sharpness at the start of each second: mean contrast between neighbouring pixels
 
-The image measures are taken at 4 images per second, in 96x54. A video without sound has an empty "son" list.
+The image measures are taken at 4 images per second, in 96x54. A video without sound has an empty "sound" list.
 
 The key is the time of the shot, read in the file name: characters 14 to 19 of a phone file name such as
 "PXL_20261223_142803123.mp4". The render finds the video of a clip by that key
@@ -32,12 +32,12 @@ from atelier.media import ffmpeg
 
 
 def key(path):
-    """Return the key of a video in analyse.json: the time (HHMMSS) of a name like "PXL_YYYYMMDD_HHMMSS…"."""
+    """Return the key of a video in analysis.json: the time (HHMMSS) of a name like "PXL_YYYYMMDD_HHMMSS…"."""
     return os.path.basename(path)[13:19]
 
 
 def measure(f):
-    """Return (key, {"son", "motion", "net"}) for the video `f`: one value per second."""
+    """Return (key, {"sound", "motion", "sharpness"}) for the video `f`: one value per second."""
     images, r = ffmpeg.frames(f, 96, 54, "fps=4,scale=96:54,format=gray")
     if not len(images):
         raise SystemExit(f"unreadable video: {f} ({ffmpeg.reason(r.stderr)})")

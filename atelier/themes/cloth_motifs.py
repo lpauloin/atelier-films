@@ -1,6 +1,6 @@
-"""lamba.py: the style of the Madagascar film — vibrant collage inspired by the lambahoany (flat colour, patterned border, title band), cutout stickers, painted lettering.
-Main views (functions returning a BGR image): carton (A, chapter card: flat colour, two friezes, painted title, illustrations), full (B, full frame: image edge to edge inside a thin cream border, bottom band for the place name), collage (C: flat colour, one frieze at the bottom, cutout subjects as stickers).
-Building blocks: fond (the cloth with its patterned border), frieze and bande (pattern strips), sticker and poser (make and paste a sticker), photo_print (photo laid down as a paper print), painted (painted sign lettering), element (cutout illustration), finish (paper grain over the finished image)."""
+"""cloth_motifs.py: the style of the Madagascar film — vibrant collage inspired by the lambahoany (flat colour, patterned border, title band), cutout stickers, painted lettering.
+Main views (functions returning a BGR image): title_card (A, chapter card: flat colour, two friezes, painted title, illustrations), full (B, full frame: image edge to edge inside a thin cream border, bottom band for the place name), collage (C: flat colour, one frieze at the bottom, cutout subjects as stickers).
+Building blocks: background (the cloth with its patterned border), frieze and band (pattern strips), sticker and lay (make and paste a sticker), photo_print (photo laid down as a paper print), painted (painted sign lettering), element (cutout illustration), finish (paper grain over the finished image)."""
 
 import cv2, numpy as np, functools, math, os
 from PIL import Image, ImageDraw, ImageFont
@@ -124,7 +124,7 @@ def element(name, edging=0.03):
 
 
 def title_card(W, H, colour, title, subtitle=None, elements=(), k=0, title_colour=MANGO):
-    """(A) chapter card: flat colour, two friezes, painted title, illustrations; els = [(name, cx, cy, height, angle)]"""
+    """(A) chapter card: flat colour, two friezes, painted title, illustrations; elements = [(name, cx, cy, height, angle)]"""
     o = np.zeros((H, W, 3), np.uint8)
     o[:] = colour
     b = int(H * 0.11)
@@ -186,7 +186,7 @@ if __name__ == "__main__":
     W, H = 1920, 1080
     L = lambda n: cv2.imread(f"{D}/originals/{n}.jpg")
     Mq = lambda n: cv2.imread(f"{D}/work/masks/{n}.png", 0)
-    a = title_card(W, H, LATERITE, "MADAGASCAR", "OCTOBRE 2012", [("planche1_0", 0.80, 0.52, 0.62, 0), ("planche1_2", 0.66, 0.68, 0.30, 0)])
+    a = title_card(W, H, LATERITE, "MADAGASCAR", "OCTOBRE 2012", [("sheet1_0", 0.80, 0.52, 0.62, 0), ("sheet1_2", 0.66, 0.68, 0.30, 0)])
     b = full(L("ANT_DSC_1006"), W, H, "SUR LA PISTE DE TSIROANOMANDIDY")
     c = collage(
         W,
@@ -198,5 +198,5 @@ if __name__ == "__main__":
         ],
         ("TERRE ROUGE", 0.72, 0.12, 0.10),
     )
-    d = title_card(W, H, IND, "BAOBABS", "MORONDAVA", [("paire_baobabs_cascade_0", 0.78, 0.50, 0.64, 0)], 1)
+    d = title_card(W, H, IND, "BAOBABS", "MORONDAVA", [("pair_baobabs_waterfall_0", 0.78, 0.50, 0.64, 0)], 1)
     cv2.imwrite(D + "/work/style2.jpg", np.vstack([np.hstack([finish(a), finish(b)]), np.hstack([finish(c), finish(d)])]), [1, 90])

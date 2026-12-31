@@ -1,15 +1,15 @@
-"""brique_b.py: style "all in bricks": every key object is first built in bricks exactly at its place in the photo, then becomes real. Dominant colours: bright blue, sky blue, white.
-Views (class names are kept in French):
+"""bricks.py: style "all in bricks": every key object is first built in bricks exactly at its place in the photo, then becomes real. Dominant colours: bright blue, sky blue, white.
+Views:
   FullFrame        full-frame photo, very slow move
-  Vive         living photo: registered poses of the same scene shown one after the other, the set does not move
-  Suite        frames rendered by Blender (visuals/<name>/), which can hand over to a FullFrame view
+  Alive        living photo: registered poses of the same scene shown one after the other, the set does not move
+  Sequence     frames rendered by Blender (visuals/<name>/), which can hand over to a FullFrame view
   Wall          vertical prints laid on a studded plate
-  Arche        fixed set (Decor), groups placed like figurines
+  Arch         fixed set (Decor), groups placed like figurines
   Mosaic     pull-back: one photo among a thousand
   Video        full-frame video excerpt; Cuts: several views in straight cuts over one continuous sound
   LineUp   the people of a group photo drop one by one to their exact place
   Duel         two-player game: two towers of photos rise on either side of a brick wall, which then falls
-Transitions: "bricks" (wave of studded pieces), "fondu_b" (crossfade), "tow" (a brick car tows the next photo).
+Transitions: "bricks" (wave of studded pieces), "crossfade_b" (crossfade), "tow" (a brick car tows the next photo).
 Preparation for Blender (scripts of blender/bricks/ at the root of the repository): mosaic(), word(), pieces(), silhouette(), and render()."""
 
 from atelier import paths
@@ -22,8 +22,6 @@ from atelier.core.engine import smooth, ease_out, D
 from atelier.text import glyphs
 from atelier.core.photos import photo, framing, paste, FILES, IDX
 from atelier.views import clip_view, figurine_stage, full_frame, group_lineup, photo_mosaic, sequence, settled_prints, slow_push, speech
-
-# names from before the translation, for montages that star-import this module
 
 FPS = 30  # frames per second of the film and of the scenes (those of montage.py)
 A = paths.A
@@ -46,7 +44,7 @@ cut_to_size = slow_push.cut  # cut_to_size(n, W, H, z, c): the photo cropped to 
 
 
 class FullFrame(slow_push.CentredPush):
-    """full-frame photo, very slow move. z = zoom at start -> at end, c = centre, lieu = (Vietnamese, French)"""
+    """full-frame photo, very slow move. z = zoom at start -> at end, c = centre, place = (Vietnamese, French)"""
 
     def label(s, o, t, d):
         return place_label(o, s.place, t - 0.25, s.corner)
@@ -78,7 +76,7 @@ def _plate(tx, W):
     return cv2.cvtColor(q[..., :3], cv2.COLOR_RGB2BGR), np.ascontiguousarray(q[..., 3])
 
 
-def place_label(o, tx, t, corner="bg", hold=3.1):
+def place_label(o, tx, t, corner="bl", hold=3.1):
     """the plate comes down, settles, stays, then fades out"""
     H, W = o.shape[:2]
     p, m = _plate(tuple(tx), W)
@@ -86,7 +84,7 @@ def place_label(o, tx, t, corner="bg", hold=3.1):
     f = 1 - smooth((t - hold) / 0.4)
     if k <= 0 or f <= 0:
         return o
-    x = round(W * 0.045) if "g" in corner else W - round(W * 0.045) - p.shape[1]
+    x = round(W * 0.045) if "l" in corner else W - round(W * 0.045) - p.shape[1]
     y = round(H * 0.93) - p.shape[0] if "b" in corner else round(H * 0.06)
     o = o.copy()
     a = min(1.0, k * 1.6) * f
@@ -97,7 +95,7 @@ def place_label(o, tx, t, corner="bg", hold=3.1):
     return paste(o, p, mm, x, y1)
 
 
-# ---------- transition "bricks" (bricks)
+# ---------- transition "bricks"
 from atelier.wipes import crossing, mosaic_flip, through
 
 _relief = mosaic_flip.stud_relief
@@ -110,11 +108,11 @@ engine.EXTRA["crossfade_b"] = through.crossfade
 
 # ---------- Blender sequences
 class Sequence(sequence.CarriedSequence):
-    """frames of visuals/<name>/ ; fin = the FullFrame view it joins (as soon as the camera has stopped, 35 frames before the end, we slide towards its exact sharpness: no more visible joints), which then carries on alone"""
+    """frames of visuals/<name>/ ; end = the FullFrame view it joins (as soon as the camera has stopped, 35 frames before the end, we slide towards its exact sharpness: no more visible joints), which then carries on alone"""
 
     large, reduce, enlarge = "optional", cv2.INTER_CUBIC, cv2.INTER_CUBIC
 
-    def __init__(s, name, end=None, place=None, corner="bg"):
+    def __init__(s, name, end=None, place=None, corner="bl"):
         s.name, s.end, s.place, s.corner = name, end, place, corner
         s.form = "sequence " + name
 
@@ -143,7 +141,7 @@ def render(name, script, S, W, H, spp=12, images=None, chunk=110):
     out = f"{D}/visuals/{name}" if images is None else f"{D}/work/bl/trial_{name}"
     T = [(i, min(N, i + chunk)) for i in range(0, N, chunk)] if images is None else [(i, i + 1) for i in images]
     cmd = [
-        ["blender", "-b", "-P", f"{BL}/{script}", "--", f, out, str(a), str(b), str(W), str(H), str(spp)] + (["--refaire"] if images else [])
+        ["blender", "-b", "-P", f"{BL}/{script}", "--", f, out, str(a), str(b), str(W), str(H), str(spp)] + (["--redo"] if images else [])
         for a, b in T
         if images is not None or not all(os.path.exists(f"{out}/{i:04d}.jpg") for i in range(a, b))
     ]
@@ -152,7 +150,7 @@ def render(name, script, S, W, H, spp=12, images=None, chunk=110):
         r = subprocess.run([*paths.QUEUE, "zsh", "-c", " ; ".join(" ".join(f"'{x}'" for x in c) for c in l)], capture_output=True, text=True)
         e = [x for x in (r.stdout + r.stderr).splitlines() if "Error" in x or x.startswith("  File")]
         if r.returncode == 75:
-            print(name, "GARDE-FOU, on ne relance pas :", r.stdout[-300:], flush=True)
+            print(name, "WATCHDOG, not started again:", r.stdout[-300:], flush=True)
             sys.exit(75)
         if e or r.returncode:
             print(name, r.returncode, "\n".join(e[:12]), flush=True)
@@ -265,7 +263,7 @@ def silhouette(f, eps=1.2):
 
 # ---------- arch: fixed set, groups placed like figurines
 class Decor(figurine_stage.FixedSet):
-    """registered photos of one same set, given as three callables (photos_(n) -> image, masks(n) -> silhouettes, empty() -> the empty set); bande = (top, bottom) rows kept; sides completed by two uprights of blue bricks"""
+    """registered photos of one same set, given as three callables (photos_(n) -> image, masks(n) -> silhouettes, empty() -> the empty set); band = (top, bottom) rows kept; sides completed by two uprights of blue bricks"""
 
     def __init__(s, photos_, masks, empty, band, colour=(BLUE, SKY)):
         super().__init__(photos_, masks, empty, band, colour)
@@ -353,7 +351,7 @@ def _set_in_bricks(f, w, h, colour):
 class Wall(settled_prints.SettledPrints):
     """prints = [(photo, x, y, w, h, arrival in s, zoom, centre)] as a fraction of the screen; each print comes down, settles on the studs and no longer moves"""
 
-    def __init__(s, prints, place=None, corner="bg", colour=BLUE, frame=WHITE):
+    def __init__(s, prints, place=None, corner="bl", colour=BLUE, frame=WHITE):
         super().__init__(prints, place, corner, colour, frame)
 
     def ground(s, W, H):
@@ -422,7 +420,7 @@ _hlg = clip_view.hlg_to_bt709
 
 
 class Video(clip_view.FilledClip):
-    """full-frame excerpt (see extract): at the instant of the cut one sees exactly "debut" (the sound can follow); decal = seconds already elapsed in the excerpt"""
+    """full-frame excerpt (see extract): at the instant of the cut one sees exactly `start` (the sound can follow); shift = seconds already elapsed in the excerpt"""
 
     def fps(s):
         return FPS
@@ -439,7 +437,7 @@ _cached_frame_count = clip_view.cached_frame_count
 
 
 def notes(wav, start, duration, lowest=48, n=36):
-    """notes played, frame by frame (FPS frames per second): strength 0..1 of each semitone starting from the midi note "bas", from spectral peaks (harmonics removed), sharp rise and gentle fall"""
+    """notes played, frame by frame (FPS frames per second): strength 0..1 of each semitone starting from the midi note `lowest`, from spectral peaks (harmonics removed), sharp rise and gentle fall"""
     return speech.played_notes(wav, start, duration, FPS, lowest, n)
 
 
@@ -467,7 +465,7 @@ class LineUp(group_lineup.StudLineUp):
     """n = photo; mask() -> matte 0..1 of the whole group; strokes = broken lines (as a fraction of the photo) that separate neighbours, from left to right; order = order of arrival; step = seconds between two arrivals"""
 
 
-def glob_(n):
+def original_path(n):
     import glob
 
     return glob.glob(f"{D}/originals/{n}*")[0]
@@ -475,7 +473,7 @@ def glob_(n):
 
 # ---------- two-player game: two towers of photos rise side by side, separated by a brick wall; at the end the wall falls and the two halves become one
 class Duel:
-    """gauche, right = [(photo, zoom, centre)] of the same length, laid in turn every `step` seconds; fin = FullFrame, cut in the middle then reunited; dates = (left plate, right plate)"""
+    """left, right = [(photo, zoom, centre)] of the same length, laid in turn every `step` seconds; end = FullFrame, cut in the middle then reunited; dates = (left plate, right plate)"""
 
     LP, HP = 0.468, 0.925  # one piece, as a fraction of the screen
 
@@ -546,7 +544,7 @@ class Duel:
         j = s.e + 1.5
         f = smooth((t - j) / 0.75)
         if t >= j + 0.75:
-            return s.end.nu((t - j - 0.75) / max(0.1, d - 0.5 - j - 0.75), W, H)
+            return s.end.bare((t - j - 0.75) / max(0.1, d - 0.5 - j - 0.75), W, H)
         for c in (0, 1):
             A_ = s.a[c] + [s.e + 0.12 * c]
             n = sum(t >= a for a in A_)
@@ -566,7 +564,7 @@ class Duel:
                     p, m = s._piece(s.g[c][i][0], w, h, s.g[c][i][1], s.g[c][i][2], col)
                     X = x
                 else:
-                    F = s.end.nu(0, W, H)[:, : W // 2] if c == 0 else s.end.nu(0, W, H)[:, W // 2 :]
+                    F = s.end.bare(0, W, H)[:, : W // 2] if c == 0 else s.end.bare(0, W, H)[:, W // 2 :]
                     W2 = F.shape[1]
                     w2, h2 = round(w + (W2 - w) * f), round(h + (H - h) * f)
                     p = cv2.resize(F, (w2, h2), interpolation=cv2.INTER_AREA)
@@ -606,5 +604,5 @@ class Duel:
                 m = cv2.warpAffine(m, M, (D_, D_))
             paste(o, q, m, round(X - q.shape[1] / 2), round(Y - q.shape[0] / 2))
         if s.da:
-            o = place_label(place_label(o, s.da[0], t, "bg"), s.da[1], t - 0.8, "bd", 3.3)
+            o = place_label(place_label(o, s.da[0], t, "bl"), s.da[1], t - 0.8, "br", 3.3)
         return o

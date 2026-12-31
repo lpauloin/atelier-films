@@ -184,10 +184,10 @@ make_object(
     "ground",
     v,
     [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)],
-    material("terre", (0.30, 0.085, 0.03)),
+    material("soil", (0.30, 0.085, 0.03)),
 )
 # grasses: modeled tufts, scattered by the thousands
-mh = [material(f"herbe{k}", c, 0.55) for k, c in enumerate(((0.34, 0.20, 0.065), (0.40, 0.26, 0.09), (0.24, 0.13, 0.045)))]
+mh = [material(f"grass{k}", c, 0.55) for k, c in enumerate(((0.34, 0.20, 0.065), (0.40, 0.26, 0.09), (0.24, 0.13, 0.045)))]
 
 
 def tuft(k):
@@ -222,7 +222,7 @@ def tuft(k):
                 (t[0] - 0.0065, t[1], t[2] - z * 0.62),
             ]
             f += [(b, b + 1, b + 2, b + 3, b + 4, b + 5)]
-    return make_object(f"touffe{k}", v, f, mh[k % 3], False)
+    return make_object(f"tuft{k}", v, f, mh[k % 3], False)
 
 
 T = [tuft(k) for k in range(9)]
@@ -346,7 +346,7 @@ def animal(name, x, y, h, vx, mirror=False):
         ob.keyframe_insert("location", frame=fr)
 
 
-animal("mere_petit", 8.2, 78, 5.6, -0.62)
+animal("mother_calf", 8.2, 78, 5.6, -0.62)
 animal("giraffe", -21.0, 92, 8.8, 0.42)
 animal("elephant", 27, 118, 6.0, 0.3)
 animal("giraffe2", 40, 140, 9.0, -0.1)

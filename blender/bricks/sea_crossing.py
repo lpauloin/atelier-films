@@ -1,6 +1,6 @@
 # crossing from Saigon to Oléron (executed inside thread_to_bricks.py, never on its own): the thread traces the road over the sea, the bricks lay it just in
 # front of the wheels; the night of Saigon turns into the day of Oléron
-# scenario keys read here: "trajet" [start, end], "day" [a, b], "cam"
+# scenario keys read here: "journey" [start, end], "day" [a, b], "cam"
 XD, XF = -400.0, 14.0
 
 

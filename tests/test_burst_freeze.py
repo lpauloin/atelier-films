@@ -93,7 +93,7 @@ class Still:
     def __init__(s, n, level):
         s.n, s.level = n, level
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         o = np.full((H, W, 3), s.level, np.uint8)
         o[H // 2 - 2 : H // 2 + 2, W // 2 - 2 : W // 2 + 2] = 255
         return o
@@ -101,7 +101,7 @@ class Still:
 
 def test_held_frame():
     v = freeze_print.HeldFrame(Still("A", 90))
-    assert v.n == "A" and np.array_equal(v.image(3.0, 4.0, 64, 36), Still("A", 90).nu(0.0, 64, 36))
+    assert v.n == "A" and np.array_equal(v.image(3.0, 4.0, 64, 36), Still("A", 90).bare(0.0, 64, 36))
 
 
 def test_freeze_burst_runs_up_then_stops():
@@ -116,18 +116,18 @@ def test_freeze_burst_runs_up_then_stops():
     assert middle(v.image(0.25 + 1.0, 4, W, H)) > 190, "then the peak"
     late = [v.image(0.25 + t, 4, W, H) for t in (2.0, 3.0)]
     assert np.array_equal(*late), "frozen dead"
-    plain = Still("peak", 200).nu(0.0, W, H)
+    plain = Still("peak", 200).bare(0.0, W, H)
     lit = np.argwhere(np.abs(late[0].astype(int) - plain).max(2) > 3)
     assert len(lit) and ((lit[:, 1] < 0.16 * W) | (lit[:, 1] > 0.84 * W)).all(), "grains of light on the edges only"
     assert not np.array_equal(Freeze("peak", seed=2).image(3.0, 4, W, H), Freeze("peak", seed=3).image(3.0, 4, W, H))
-    assert np.array_equal(v.nu(0.3, W, H), plain)
+    assert np.array_equal(v.bare(0.3, W, H), plain)
 
 
 def test_freeze_print_turns_the_frozen_frame_into_a_print():
     calls = []
 
     class Clip(freeze_print.FreezePrint):
-        freeze, an, leg = 1.0, -3.0, "CAPTION"
+        freeze, an, legend_text = 1.0, -3.0, "CAPTION"
 
         def play(s, t, d, W, H):
             return np.full((H, W, 3), int(t * 100), np.uint8)

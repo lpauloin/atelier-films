@@ -5,18 +5,18 @@ Usage (the arguments are read by brick_toolbox.py; 1 unit = 1 stud; times in sec
     blender -b -P thread_to_bricks.py -- scenario.json out/ i0 i1 W H samples [--redo]
 
 Scenario keys:
-    "what"      which work: "teapot" (teapot) | "ladybird" (Beetle) | "oleron" (the island)
+    "what"      which work: "teapot" | "beetle" (the car) | "oleron" (the island)
     "duration"     duration
-    "fils"      [[ax, ay, az, bx, by, bz, shade, start], ...]: the blue threads; "r_fil": their radius  [0.10]
-    "rouge"     [[x, y, z], ...]: the red thread; "red_t": when it is drawn; "r_rouge": its radius  [0.30];
-                "rouge_fin": when it withdraws
-    "monte"     [start, end]: when the bricks rise
-    "emblem"     rows of "0" and "1": a small sign built in bricks; "signe_fil": true = no bricks for it
+    "threads"      [[ax, ay, az, bx, by, bz, shade, start], ...]: the blue threads; "r_thread": their radius  [0.10]
+    "red"     [[x, y, z], ...]: the red thread; "red_t": when it is drawn; "r_red": its radius  [0.30];
+                "red_end": when it withdraws
+    "rise"     [start, end]: when the bricks rise
+    "emblem"     rows of "0" and "1": a small sign built in bricks; "thread_emblem": true = no bricks for it
     "cam"       [(t, position, target, focal), ...]; "aperture": aperture  [1.2]
-    "fin"       {"front_wheel": [u, v], "rear_wheel": [u, v]}: where the wheels are in the photo that follows
+    "end"       {"front_wheel": [u, v], "rear_wheel": [u, v]}: where the wheels are in the photo that follows
     "drives"     when the Beetle starts rolling
     "barge", "by"  [x0, x1] and y of the raft that carries the car
-    "trajet"    [start, end]: runs sea_crossing.py, the crossing from Saigon to Oléron ("day": [a, b], night turns to day)
+    "journey"    [start, end]: runs sea_crossing.py, the crossing from Saigon to Oléron ("day": [a, b], night turns to day)
 """
 
 import sys, os
@@ -38,7 +38,7 @@ lamp((40, -110, 20), (0, 0, 12), 60, 26000, "#CFE2FF")
 table = plate(48, 48, seg=10)
 [make_object(table, plastic(roughness=0.18), "#1448B4", (48 * i, 48 * j, 0)) for i in range(-5, 6) for j in range(-3, 6)]
 # ---------- scaling of the threads
-if W_ == "ladybird":
+if W_ == "beetle":
     DX = 17.5
     g = lambda x, y, z: (DX + 16.2 * x, 13.8 * y, 3.2 + (z + 0.40) * 13 if z < -0.15 else 6.45 + (z + 0.15) * 9.4)
 elif W_ == "teapot":
@@ -74,7 +74,7 @@ for (i, z, c), li in L.items():
     sc.collection.objects.link(o)
     FI.append((o, cu, t0 + (t1 - t0) * i / 10, (z + 1) / 8))
 R = [g(*p) for p in S["red"]]
-if W_ == "ladybird":  # the thread starts from his hand, runs along the ground and rises to draw the car
+if W_ == "beetle":  # the thread starts from his hand, runs along the ground and rises to draw the car
     A_ = [(-12.6, -9.6, 5.9), (-12.2, -10.6, 3), (-10.5, -11.0, 0.6), (-6.0, -10.0, 0.45), (-4.4, -7.6, 0.9), R[0]]
     Q_ = []
     for i in range(len(A_) - 1):
@@ -167,7 +167,7 @@ if W_ == "teapot":
     STEAM = Thread(G, 0.26, glow=0.35)
     if S.get("thread_emblem"):
         RED_THREAD.o.location.y = -0.75
-elif W_ == "ladybird":
+elif W_ == "beetle":
     from convertible import auto, assemble, drive, P as CAR, RA, RB, ZR
 
     her, him, steering_wheel = install(auto, CAR, "aodai_red", "aodai_blue", False)
@@ -298,7 +298,7 @@ def update(t):
     if W_ == "teapot":
         STEAM.trace(smooth((t - M1 - 0.9) / 2.2) * 0.5, smooth((t - M1) / 1.6))
         p, c, fo = path(K, t)
-    elif W_ == "ladybird":
+    elif W_ == "beetle":
         s = smooth((t - S["drives"]) / (T - 0.5 - S["drives"]))
         auto.location = (46 * (1 - s) if t > S["drives"] else 46, 0, 0)
         X0 = auto.location.x

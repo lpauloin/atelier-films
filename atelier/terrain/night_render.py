@@ -31,7 +31,7 @@ from atelier import project
 
 D = project.D
 WIDTH, HEIGHT, SAMPLES = 1920, 1080, 24
-W, H, SPP = WIDTH, HEIGHT, SAMPLES  # former names
+W, H, SPP = WIDTH, HEIGHT, SAMPLES
 FPS = 30
 CHUNK = 80  # frames per Blender run, unless the list says otherwise
 TRIES = 4
@@ -75,7 +75,7 @@ def render(sequences, frames=None):
                     env=dict(os.environ, ATELIER_QUEUE="gpu"),
                 )
                 if not ready(r):
-                    print("RETRY", name, r, e.returncode, [l for l in (e.stdout + e.stderr).splitlines() if "Error" in l or "GARDE" in l][:3], flush=True)
+                    print("RETRY", name, r, e.returncode, [l for l in (e.stdout + e.stderr).splitlines() if "Error" in l or "WATCHDOG" in l][:3], flush=True)
                     time.sleep(5 if frames else 60)
             else:
                 if not ready(r):

@@ -1,10 +1,10 @@
-"""cutout_drawings.py: the cut paper of the pop-up book, drawn by the program (shapely, in the atelier's own Python, not in Blender). Imported, not run on its own.
+"""cutout_drawings.py: the cut paper of the pop-up book, drawn by the program (shapely, in the workshop's own Python, not in Blender). Imported, not run on its own.
 Each drawing returns a list of pieces pc(polygon, color, level, anim) in book units (a page = 2.3 wide, 1.9 deep); a spread is a dictionary
-{"fond": (g, d), "layers": [layer…]} that popup_book.py turns into 3D with its mechanics. Layer types:
+{"background": (g, d), "layers": [layer…]} that popup_book.py turns into 3D with its mechanics. Layer types:
   V  V-fold astride the central fold (y0, phi, k): the real pop-up mechanism; X from -2.15 to 2.15, height >= 0
   S  paper glued flat on the page (X, Y)
-  F  hinged flap (x0, y0, lacet (yaw), angle, t): rises at time t after the opening
-anim: {"dx","dy","rot","per","ph","piv"} sway; {"vx"} continuous slide; {"tour"} rotation (turns/s) around piv; {"chute", "top"} looping fall"""
+  F  hinged flap (x0, y0, yaw, angle, t): rises at time t after the opening
+anim: {"dx","dy","rot","per","ph","piv"} sway; {"vx"} continuous slide; {"turn"} rotation (turns/s) around piv"""
 
 import math, random
 import numpy as np
@@ -530,7 +530,7 @@ def mekong():
         pc(crest(-2.15, 2.15, [(-2.15, 0.28), (-1.3, 0.36), (-0.5, 0.30), (0.2, 0.40), (1.1, 0.33), (2.15, 0.38)], 7, 0.035), "forest", 0.04),
     ]
     for x, h, m in ((-1.95, 0.92, 0), (-1.05, 1.02, 1), (0.12, 0.86, 0), (1.12, 0.98, 0), (1.9, 0.88, 1)):
-        V1 += raised(move(make_object("palmier", h), x, 0.02, mirror=m), 0.06)
+        V1 += raised(move(make_object("palm", h), x, 0.02, mirror=m), 0.06)
     V2 = sum(
         (
             move(bush(0.8, 0.30, c, 0, i), x, 0)
@@ -539,7 +539,7 @@ def mekong():
         [],
     )
     for x, h, m in ((-1.62, 0.74, 0), (-0.62, 0.66, 1), (0.48, 0.70, 0), (1.55, 0.76, 1)):
-        V2 += raised(move(make_object("maison", h), x, 0, mirror=m), 0.02)
+        V2 += raised(move(make_object("house", h), x, 0, mirror=m), 0.02)
     V2 += raised(move(make_object("bamboo", 0.62), -1.12, 0), 0.05) + raised(move(make_object("bamboo", 0.55), 1.02, 0, mirror=True), 0.05)
     V3 = [pc(wave(-2.15, 2.15, 0.12, 17, 0.035, 1), "sea", 0), pc(wave(-2.15, 2.15, 0.07, 19, 0.03, 2), "lagoon", 0.02)]
     B1 = animate(make_object("sampan", 0.46), dx=0.05, dy=0.006, rot=1.8, per=3.4, ph=0.0, piv=[0, 0])
@@ -729,7 +729,7 @@ def saigon():
     ):
         V2 += move(stall(w, h, m, st, i), x, 0)
     for x, h in ((-1.14, 0.66), (-0.13, 0.72), (1.0, 0.7)):
-        V2 += raised(move(make_object("palmier", h), x, 0), 0.05)
+        V2 += raised(move(make_object("palm", h), x, 0), 0.05)
     F = [
         dict(t="F", x=x, y=y, yaw=l, ang=85, when=q, p=animate(scooter(L, c, shirt=ch), vx=dx, arrival=3.2, rot=0.8, per=0.5, piv=[0, 0]))
         for x, y, l, q, L, c, dx, ch in (
@@ -813,7 +813,7 @@ def cascade():
         )
         + raised(move(make_object("bamboo", 0.62), -1.55, 0), 0.03)
         + raised(move(make_object("bamboo", 0.58), 1.6, 0, mirror=True), 0.03)
-        + raised(move(make_object("palmier", 0.6), -1.02, 0), 0.04)
+        + raised(move(make_object("palm", 0.6), -1.02, 0), 0.04)
     )
     V4 = [pc(wave(-1.05, 1.05, 0.07, 9, 0.035, 1), "lagoon", 0), pc(wave(-0.8, 0.8, 0.04, 8, 0.03, 2), "white", 0.018)]
     ground = [
@@ -945,10 +945,10 @@ def lake():
     )
     V2 = (
         sum((move(bush(0.9, 0.20, c, 0, i), x, 0) for i, (x, c) in enumerate(((-1.7, "fir"), (-0.9, "forest"), (0.9, "forest"), (1.7, "fir")))), [])
-        + raised(move(make_object("maison", 0.74), -1.7, 0), 0.02)
-        + raised(move(make_object("maison", 0.66), 1.2, 0, mirror=True), 0.02)
-        + raised(move(make_object("palmier", 0.95), -1.2, 0), 0.04)
-        + raised(move(make_object("palmier", 0.86), 1.85, 0, mirror=True), 0.04)
+        + raised(move(make_object("house", 0.74), -1.7, 0), 0.02)
+        + raised(move(make_object("house", 0.66), 1.2, 0, mirror=True), 0.02)
+        + raised(move(make_object("palm", 0.95), -1.2, 0), 0.04)
+        + raised(move(make_object("palm", 0.86), 1.85, 0, mirror=True), 0.04)
     )
     V3 = [pc(wave(-2.15, 2.15, 0.06, 16, 0.022, 1), "#8FB7B0", 0)]
     E = [
@@ -987,7 +987,7 @@ def lake():
 
 
 # ---------- the ball: ochre wall with green windows, garlands of lanterns, tiled floor
-def bal():
+def ball():
     V1 = [
         pc(box(-2.05, 0, 2.05, 0.98), "saffron", 0),
         pc(unary_union([box(-2.12, 0.96, 2.12, 1.03)] + [disc(x, 1.03, 0.05, 8) for x in np.arange(-2.05, 2.1, 0.164)]), "vermilion", 0.016),
@@ -1004,8 +1004,8 @@ def bal():
         ]
     V1 += (
         [pc(disc(-0.62, 1.34, 0.17, 30), "straw", 0.02), pc(disc(-0.62, 1.34, 0.17, 30).difference(disc(-0.55, 1.38, 0.15, 30)), "cream", 0.036)]
-        + raised(move(make_object("palmier", 0.95), -2.0, 0), 0.05)
-        + raised(move(make_object("palmier", 0.95), 2.0, 0, mirror=True), 0.05)
+        + raised(move(make_object("palm", 0.95), -2.0, 0), 0.05)
+        + raised(move(make_object("palm", 0.95), 2.0, 0, mirror=True), 0.05)
     )
 
     def garland(y0, sag, n, r, g):
@@ -1268,7 +1268,7 @@ def cover_label(vn="Việt Nam", fr="Vietnam", date="mai 2024", width=1.32):
     return plate(vn, fr, date, 0.27, width)
 
 
-PAGES = {"saigon": saigon, "mekong": mekong, "cascade": cascade, "station": station, "lake": lake, "islands": islands, "bal": bal}
+PAGES = {"saigon": saigon, "mekong": mekong, "cascade": cascade, "station": station, "lake": lake, "islands": islands, "ball": ball}
 
 
 # ---------- letters: outlines taken from a font (accents included)

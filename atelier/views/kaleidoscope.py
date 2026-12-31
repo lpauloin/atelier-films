@@ -13,9 +13,9 @@ class Kaleidoscope:
     """Photo a folds up into a kaleidoscope and unfolds into photo b.
 
     Every point is folded back into an equilateral triangle by reflections. At first the triangle is larger than the screen
-    (photo a intact), it shrinks and turns, then grows again on photo b. mele = a round image blended in the middle;
-    petit = side of the triangle at its smallest, in frame heights. A theme gives `still(n)`: the full-frame view of a photo
-    (an object with `nu(u, W, H)`), so that the shot starts and ends exactly on its neighbours.
+    (photo a intact), it shrinks and turns, then grows again on photo b. blended = a round image blended in the middle;
+    smallest = side of the triangle at its smallest, in frame heights. A theme gives `still(n)`: the full-frame view of a photo
+    (an object with `bare(u, W, H)`), so that the shot starts and ends exactly on its neighbours.
     """
 
     def __init__(s, a, b, blended=None, smallest=0.30):
@@ -62,13 +62,13 @@ class Kaleidoscope:
         Y += 0.14 * q * math.cos(5.1 * u)
         mx, my = (X * H + W / 2).astype(np.float32), (Y * H + H / 2).astype(np.float32)
         f = lambda i: cv2.remap(i, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)  # noqa: E731
-        P = [s.a.nu(0.0, W, H)]
+        P = [s.a.bare(0.0, W, H)]
         if s.m:
             M = photo(s.m, W)
             h = int(M.shape[1] * H / W)
             y0 = (M.shape[0] - h) // 2
             P.append(cv2.resize(M[y0 : y0 + h], (W, H)))
-        P.append(s.b.nu(0.0, W, H))
+        P.append(s.b.bare(0.0, W, H))
         e = smootherstep((u - 0.22) / 0.56) * (len(P) - 1)
         i = min(len(P) - 2, int(e))
         w = smootherstep((e - i - 0.2) / 0.6)

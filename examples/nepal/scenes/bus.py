@@ -1,11 +1,11 @@
 """bus.py: the two bus flights -> work/scenes/V_bus1.json, V_bus2.json"""
-import sys;sys.path[:0]=["../atelier","../atelier/styles"];import json,copy,math,numpy as np
-from atelier.terrain.trail import trace, road_ground as _solr, _h;REG="route";road_ground=lambda x,y:_solr(x,y,REG);from atelier.terrain.flight import heading, F0;import flights
-P,S,L=trace("route");T=.26;import os;SMOOTHING=float(os.environ.get("LIS",12));LOOK_AHEAD=float(os.environ.get("CAP",4));CAM=float(os.environ.get("CAM",5));VI=float(os.environ.get("VI",.45))                                             # length of the bus in km
+import json,copy,math,numpy as np
+from atelier.terrain.trail import trace, road_ground as _road_ground, _h;REG="route";road_ground=lambda x,y:_road_ground(x,y,REG);from atelier.terrain.flight import heading, F0;import flights
+P,S,L=trace("route");T=.26;import os;SMOOTHING=float(os.environ.get("SMOOTHING",12));LOOK_AHEAD=float(os.environ.get("LOOK_AHEAD",4));CAM=float(os.environ.get("CAM",5));AIM=float(os.environ.get("AIM",.45))                                             # length of the bus in km
 g=np.exp(-.5*(np.arange(-60,61)/SMOOTHING)**2);g/=g.sum();G=np.stack([np.convolve(np.pad(P[:,i],60,mode="edge"),g,"valid") for i in range(3)],1)   # smoothed driving line
 at=lambda A,s:np.array([np.interp(s,S,A[:,i]) for i in range(3)]);e=lambda x:(lambda u:u*u*u*(u*(6*u-15)+10))(min(1.,max(0.,x)))
-def photo(s,az,dz,l,title=None,alt=None,offset=0.,ou=None):
-    q=at(G,s) if ou is None else np.array([*ou,0.]);v=heading(az);q=q+np.array([-v[1],v[0],0])*offset;d_=P[:,:2]-q[:2];i_=int(np.hypot(*d_.T).argmin());e_=float(np.hypot(*d_[i_]));u_=-d_[i_]/(e_+1e-6);q=q+np.r_[u_,0]*max(0,.38-e_);z=road_ground(q[0],q[1]);return dict(c=[float(q[0]),float(q[1]),round(z+dz,3)],az=az,l=l,title=title,alt=alt,foot=[float(q[0]),float(q[1]),z])
+def photo(s,az,dz,l,title=None,alt=None,offset=0.,where=None):
+    q=at(G,s) if where is None else np.array([*where,0.]);v=heading(az);q=q+np.array([-v[1],v[0],0])*offset;d_=P[:,:2]-q[:2];i_=int(np.hypot(*d_.T).argmin());e_=float(np.hypot(*d_[i_]));u_=-d_[i_]/(e_+1e-6);q=q+np.r_[u_,0]*max(0,.38-e_);z=road_ground(q[0],q[1]);return dict(c=[float(q[0]),float(q[1]),round(z+dz,3)],az=az,l=l,title=title,alt=alt,foot=[float(q[0]),float(q[1]),z])
 def full_frame_position(p):return np.array(p["c"])+heading(p["az"])*p["l"]*26/36
 def use_region(r):
     global P,S,L,G,REG
@@ -19,7 +19,7 @@ def flight(name,sa,sb,N,A,B,stages,start=None,far=2.1,height=.95,stop=.86,contin
         x=n/N;s=mv(x);w=at(G,s);w2=at(G,min(S[-1],s+look_ahead));w0=at(G,max(0,s-look_ahead));t=(w2-w0)[:2];t/=np.linalg.norm(t);b=at(P,s);b2=at(P,min(S[-1],s+.7));b0=at(P,max(0,s-.7));h=b2-b0;a=math.atan2(h[1],h[0]);bus_heading=a if bus_heading is None else bus_heading+.28*((a-bus_heading+math.pi)%(2*math.pi)-math.pi);c_,s_=math.cos(bus_heading),math.sin(bus_heading)
         hh=sorted(road_ground(b[0]+T*u*c_-T*v*s_,b[1]+T*u*s_+T*v*c_) for u in(-.3,0,.3) for v in(-.12,.12));z=hh[3]*.6+hh[4]*.4;zz=z if n==0 else pos[-1][2]+.25*(z-pos[-1][2]);z=max(zz,z-.06);speed=(mv(min(1,x+1/N))-mv(max(0,x-1/N)))/2;jolt=.5*min(1,speed/.25)
         pos.append([float(b[0]),float(b[1]),float(z+.007+.007*jolt*abs(math.sin(n*.75))),bus_heading,.045*jolt*math.sin(n*.75+.6),.05*jolt*math.sin(n*.41),float(s/(T*.062))])
-        l=np.array([t[1],-t[0]]);side=.7*math.sin(x*math.pi*1.4+.4);p=np.r_[w[:2]-t*far+l*side,w[2]+height];p[2]=max(p[2],max(road_ground(*(p[:2]+(w[:2]-p[:2])*u)) for u in(0,.12,.25,.4))+.50);c=np.r_[w[:2]+t*1.7,w[2]+.15]*(1-VI)+np.r_[b[:2],z+.05]*VI;f=F0
+        l=np.array([t[1],-t[0]]);side=.7*math.sin(x*math.pi*1.4+.4);p=np.r_[w[:2]-t*far+l*side,w[2]+height];p[2]=max(p[2],max(road_ground(*(p[:2]+(w[:2]-p[:2])*u)) for u in(0,.12,.25,.4))+.50);c=np.r_[w[:2]+t*1.7,w[2]+.15]*(1-AIM)+np.r_[b[:2],z+.05]*AIM;f=F0
         if start is not None:y=1-e((x-.03)/.27);p=p*(1-y)+np.array(start[0])*y;c=c*(1-y)+np.array(start[1])*y
         if A:y=1-e(x/.36);q0=full_frame_position(A)+heading(A["az"])*3.0*A["l"]*e(x/.20)+np.array([0,0,.5])*e(x/.2);p=p*(1-y)+q0*y;c=c*(1-y)+np.array(A["c"])*y
         if B:y=e((x-.68)/.26);q0=full_frame_position(B)+heading(B["az"])*3.2*B["l"]*(1-e((x-.80)/.20))+np.array([0,0,.4])*(1-e((x-.8)/.2));p=p*(1-y)+q0*y;c=c*(1-y)+np.array(B["c"])*y
@@ -33,12 +33,12 @@ def flight(name,sa,sb,N,A,B,stages,start=None,far=2.1,height=.95,stop=.86,contin
     d["mist"]=[190,d["mist"][1]];d["low_mist"]=dict(d["low_mist"],floor=[-200,.75,.0,1.35],thickness=.20,density=.55);d.update(k);d["trail"]["outbound"]=reg=="route2"
     if colour:d["bus"]["colours"]=colour
     if not bus:d.pop("bus");d["trail"].update(hole=None,outbound=True);d["shutter"]=.2
-    json.dump(d,open(f"work/scenes/V_{name}.json","w"));print(name,N,"sol min",min(a[3]-road_ground(a[1],a[2]) for a in q))
+    json.dump(d,open(f"work/scenes/V_{name}.json","w"));print(name,N,"min ground",min(a[3]-road_ground(a[1],a[2]) for a in q))
 if __name__=="__main__":
-    M=photo(L["Mugling"][0]-3,95,1.15,1.1);K=photo(230.6,178,1.2,1.1,"AUSTRALIAN CAMP","2 055 m",ou=(-4.27,-25.17))
+    M=photo(L["Mugling"][0]-3,95,1.15,1.1);K=photo(230.6,178,1.2,1.1,"AUSTRALIAN CAMP","2 055 m",where=(-4.27,-25.17))
     a=at(G,0);d0=(a[0]+6.2,a[1]-7.2,a[2]+3.6),(a[0]-14,a[1]+13.4,a[2]-.9)
     MORNING=[112,27,6.6];EVENING=[232,27,6.4]
     flight("bus1",.3,L["Mugling"][0]-9,300,None,M,["Katmandou","Galchhi","Malekhu","Mugling"],start=d0,show_at=190,part=.10,sun=MORNING);flight("bus2",L["Mugling"][0]+2,L["Kande"][0]-.5,300,M,K,["Mugling","Dumre","Damauli","Pokhara","Kande"],continuation=190,show_at=205,stop=.80,sun=MORNING,far=3.6,height=2.3,soft=(45,10,9))
     use_region("route2");Bi=photo(L["Birethanti"][0]+1.5,290,1.1,1.0);Po=photo(L["Pokhara"][0],318,1.0,1.2,"POKHARA");Ka=photo(L["Katmandou"][0]-1,250,1.2,1.5,"KATMANDOU");RB={"bottom":[.60,.03,.025],"band":[.03,.26,.12]}   # the real bus of the return trip: white and red
     flight("pokharab",L["Birethanti"][0]+3,L["Pokhara"][0],240,Bi,Po,["Birethanti"],reg="route2",colour=RB,show_at=135,far=2.1,height=.95,stop=.84,signboard=150,sun=EVENING)
-    flight("ville2b",L["Pokhara"][0]+1,L["Katmandou"][0]-1,255,Po,Ka,["Damauli","Mugling","Malekhu"],reg="route2",colour=RB,show_at=140,far=3.6,height=2.3,soft=(45,10,9),flyover=1.1,stop=.86,signboard=155,sun=EVENING)
+    flight("town2b",L["Pokhara"][0]+1,L["Katmandou"][0]-1,255,Po,Ka,["Damauli","Mugling","Malekhu"],reg="route2",colour=RB,show_at=140,far=3.6,height=2.3,soft=(45,10,9),flyover=1.1,stop=.86,signboard=155,sun=EVENING)

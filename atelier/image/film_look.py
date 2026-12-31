@@ -8,9 +8,9 @@
 Blues and vivid colours held back, highlights that bleed a little (warm), softened sharpness, blacks barely
 lifted, darkened corners. The grain is added when the film is encoded.
 
-Also a library, for the 3D frames of montages (`terrain/suites.py`):
+Also a library, for the 3D frames of montages (`terrain/sequences.py`):
 
-    from atelier.image.film_look import film_look       # old name: pellicule
+    from atelier.image.film_look import film_look
     image = film_look(image)            # BGR uint8 image -> BGR uint8 image of the same size
 
 Every size (blur, halo) follows the width of the image: same look in 720p and in 4K.

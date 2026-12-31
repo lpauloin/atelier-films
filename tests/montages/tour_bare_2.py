@@ -5,7 +5,7 @@ import math
 from atelier import project
 import _assets
 
-_assets.frame_sequence("visuals/sequences/demo_vol", 70)
+_assets.frame_sequence("visuals/sequences/demo_flight", 70)
 # The profile reads the trek from data/annapurna/trace.json: a drawn trek, kept in the film folder, stands in for it.
 _STEPS = [(k * 300.0, 4000 * math.sin(k / 30), 1000 + 3100 * (k / 200) ** 1.5 + 150 * math.sin(k / 7)) for k in range(201)]
 _assets.data(
@@ -28,13 +28,13 @@ def _time_label(o, t):
 
 def film():
     shots = [
-        P(Sequence("demo_vol"), 4),
-        P(Sequence("demo_vol", start=0.5, text=_time_label), 4, "crossfade", 0.6),
+        P(Sequence("demo_flight"), 4),
+        P(Sequence("demo_flight", start=0.5, text=_time_label), 4, "crossfade", 0.6),
         P(Profile(View(N[4]), 5.0, [("Le village", 0.10), ("Le col", 0.16), ("Le camp", 0.10)]), 10, "cloud", 0.8),
-        P(View(N[5], "left"), 4, "crossfade", 0.6, over=place("LE COL", "5 416 m", side="d")),
+        P(View(N[5], "left"), 4, "crossfade", 0.6, over=place("LE COL", "5 416 m", side="r")),
         P(View(N[6], "right", strength=1.5), 4, "prayer_wheel", 0.8),
         P(View(N[8], "rise"), 4, "crossfade", 0.6),
         P(Wide(N[9], direction=-1, x0=0.2, x1=0.9), 4, "crossfade", 0.6),
         P(SideBySide(N[8], N[3], start=0.5), 4, "crossfade", 0.6),
     ]
-    return [Chapter("annapurna 2", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("bare 2", "DEMO", 0, shots, end=1.0)]

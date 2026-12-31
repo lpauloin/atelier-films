@@ -28,4 +28,4 @@ def ease_in_out(u):
     return 0.45 * u + 0.55 * (u - math.sin(2 * math.pi * u) / (2 * math.pi))  # starts and stops gently
 
 
-_ease_in_out = ease_in_out  # the name it had inside the engine
+_ease_in_out = ease_in_out  # the name the engine hands on

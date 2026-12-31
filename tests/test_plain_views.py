@@ -35,10 +35,10 @@ def test_word_mask_is_cached_and_sized():
 
 
 def test_shadowed_text_anchors_and_fades():
-    left = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, anchor="g")
-    right = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, anchor="d")
+    left = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, anchor="l")
+    right = glyphs.shadowed(flat(90), "COL", 0.5, 0.4, 0.2, anchor="r")
     lit = lambda o: np.argwhere(o[..., 0] > 200)[:, 1]  # noqa: E731
-    assert lit(left).min() >= W // 2 and lit(right).max() <= W // 2, "g starts at x, d ends at x"
+    assert lit(left).min() >= W // 2 and lit(right).max() <= W // 2, "l starts at x, r ends at x"
     assert left.min() < 90, "the shadow darkens around the letters"
     o = flat(90)
     assert glyphs.shadowed(o, "COL", 0.5, 0.4, 0.2, al=0.0) is o and (o == 90).all(), "invisible: nothing is drawn"
@@ -54,7 +54,7 @@ def test_place_caption_fades_in_and_out_and_colours_the_figure():
     white = np.argwhere((o > 230).all(2))
     assert len(white) and len(accent) and accent[:, 1].min() > white[:, 1].min(), "the figure follows the name, in the accent colour"
     assert white[:, 0].min() > 0.8 * H, "at the bottom"
-    right = captions.place("LE CAMP", side="d")(flat(60), 2.0, 3.0)
+    right = captions.place("LE CAMP", side="r")(flat(60), 2.0, 3.0)
     assert np.argwhere((right > 230).all(2))[:, 1].min() > W // 2
     frozen = flat(60)
     frozen.flags.writeable = False
@@ -66,7 +66,7 @@ def test_drift_moves_as_asked(names):
     n = names[0]
     a = photos.photo(n, 600)
     still = [full_frame.drift(a, n, u, W, H, "forward", strength=0.0) for u in (0.0, 1.0)]
-    assert np.array_equal(*still), "no force, no movement"
+    assert np.array_equal(*still), "no strength, no movement"
     forward = [full_frame.drift(a, n, u, W, H, "forward") for u in (0.0, 1.0)]
     backward = [full_frame.drift(a, n, u, W, H, "back") for u in (0.0, 1.0)]
     assert np.array_equal(forward[0], backward[1]) and np.array_equal(forward[1], backward[0])

@@ -58,8 +58,7 @@ def outlines(element):
 def layer_of(t):
     """Return the map layer an OpenStreetMap object goes to, from its tags; None if it is not drawn.
 
-    Layers: bois (woods), field (farmland), built (built-up), glace (glacier), water (water), riv (river), ruis (stream),
-    route (road), piste (track), sent (trail), mais (house)."""
+    Layers: wood, field (farmland), built (built-up), ice (glacier), water, river, stream, road, track, trail, house."""
     k = (
         "house"
         if "building" in t

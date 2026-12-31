@@ -8,11 +8,11 @@
 - THEME: name of the theme, used in the names of the files written;
 - --words WORD...: words of the index (the labels of Apple Vision: `mountain`, `bird`...);
 - --threshold T: lowest confidence accepted for a word, from 0 to 1 (0.25 by default);
-- --prefix P: start of the file names. The theme "days" is `--prefix J`: photos renamed J01_..., J02_...
+- --prefix P: start of the file names. The theme "days" is `--prefix DAY`: photos renamed DAY01_..., DAY02_...
   for each day of the trip, sorted by name.
 
 Reads work/index.jsonl, work/thumbnails/ and work/subject_sharpness.json (made by `atelier index`).
-Writes work/f_<theme>_N.jpg: 35 photos per sheet, with the name, the beauty (b) and the sharpness (n).
+Writes work/f_<theme>_N.jpg: 35 photos per sheet, with the name, the beauty (b) and the sharpness (s).
 """
 
 import argparse
@@ -27,7 +27,7 @@ BAND, BASELINE = 20, 14  # height of the caption band; baseline of the text belo
 QUALITY = 85
 THRESHOLD = 0.25
 ANIMALS = ("animal", "mammal", "deer", "ungulates", "bird", "gull", "fox", "seal", "bear", "canine", "reindeer", "marine_mammal", "whale", "walrus")
-THEMES = {"animals": dict(words=ANIMALS), "days": dict(prefix="J")}  # the theme names are part of the file names written
+THEMES = {"animals": dict(words=ANIMALS), "days": dict(prefix="DAY")}  # the theme names are part of the file names written
 
 
 def has_word(record, *words, threshold=THRESHOLD):
@@ -46,7 +46,7 @@ def choose(records, words=(), prefix=None, threshold=THRESHOLD):
 
 def write_theme(records, name, scores):
     """Write the sheets work/f_<name>_N.jpg of these records; return the files written (none if the list is empty)."""
-    caption = lambda r: f"{contact.stem(r['f'])[:22]} b{r.get('beauty', 0):.1f} n{scores.get(r['f'], 0):.0f}"
+    caption = lambda r: f"{contact.stem(r['f'])[:22]} b{r.get('beauty', 0):.1f} s{scores.get(r['f'], 0):.0f}"
     written = contact.write_sheets(records, caption, lambda p: f"{project.D}/work/f_{name}_{p}.jpg", COLUMNS, ROWS, WIDTH, HEIGHT, BAND, BASELINE, QUALITY)
     print(f"{name}: {len(records)} photos, {len(written)} contact sheet(s) -> work/f_{name}_N.jpg" if written else f"{name}: no photo for this theme")
     return written

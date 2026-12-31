@@ -1,9 +1,9 @@
-"""colour_plates.py: « les copains d'abord » ("friends first"; Cappadocia, version B). The group of friends is the subject; Cappadocia is the setting.
+"""colour_plates.py: "friends first" (Cappadocia, version B). The group of friends is the subject; Cappadocia is the setting.
 Lettering: Turkish-red plates (Turkish word in capitals) and turquoise plates (French translation), large white capitals, kilim frieze.
 
 Views:
 - View: full-screen photo + place name;
-- Titre: day card;
+- Title: day card;
 - Strips: the group arrives in vertical strips;
 - Divided: the screen splits on the beats, never empty;
 - Refrain: freeze frame, the group photo becomes a print;
@@ -11,12 +11,12 @@ Views:
 - PhotoBooth: photo-booth strip;
 - Turn: the circle of heads turns like the potter's wheel, in an Avanos plate;
 - Dance: the photo sways on the beats;
-- Grille: the screen fills up with tiles;
+- Grid: the screen fills up with tiles;
 - Album: the group photos are laid down one by one;
 - MapOfFriends: route map on paper, with pinned prints;
 - Loop: montage looping on the beats, faster and faster;
 - Portrait: upright portrait shown whole, with a word beside it.
-Transitions: kilim, tour, claque (functions tr_kilim, tr_spin, tr_slap).
+Transitions: kilim, spin, slap (functions tr_kilim, tr_spin, tr_slap).
 Every known face of the index is checked at each reframing: the alerts are in colour_plates.ALERTS."""
 
 import cv2, numpy as np, math, functools, os
@@ -64,10 +64,10 @@ visible_window = window.visible_window
 def guard(n, f, ou=""):
     """records an alert if a face of the index (with its hair) is cut by the window f"""
     for b, _ in face_guard.cut_faces(n, f, GUARD):
-        ALERTS.add(f"visage coupé {n} {ou} visage {[round(v, 2) for v in b[:4]]} fenêtre {[round(v, 2) for v in f]}")
+        ALERTS.add(f"face cut off {n} {ou} face {[round(v, 2) for v in b[:4]]} window {[round(v, 2) for v in f]}")
 
 
-def fitted_p(n, W, H, z=1.0, anchor=None, L=1920, ou=""):
+def fitted_guarded(n, W, H, z=1.0, anchor=None, L=1920, ou=""):
     """photo n framed in W x H (like rock_windows.fitted) from the photo read at size L, with the face check"""
     a = photo(n, L)
     return subject_crop.subject_crop(apply_tint(a, n) if n.startswith("V_") else a, n, W, H, z, anchor, lambda f: guard(n, f, ou))
@@ -80,7 +80,7 @@ LL = window.read_size
 _glyphs = glyphs.tight_mask  # _glyphs(text, name, T): mask of the text, cropped to the ink sideways
 
 
-_cap_lines = glyphs.cap_lines  # _cap_lines(name, T, bas): rows of the capitals (and of the descenders)
+_cap_lines = glyphs.cap_lines  # _cap_lines(name, T, bottom): rows of the capitals (and of the descenders)
 
 
 colour_plate_size = plates.colour_plate_size  # colour_plate_size(text, T, name, H) -> (width, height) in pixels
@@ -141,7 +141,7 @@ class _Look:
         guard(n, f, what)
 
     def crop(s, n, W, H, z=1.0, anchor=None, what="", L=None):
-        return fitted_p(n, W, H, z, anchor, L or LL(W, H), what)
+        return fitted_guarded(n, W, H, z, anchor, L or LL(W, H), what)
 
     def finish(s, a):
         return bright_grade(a)
@@ -220,7 +220,7 @@ class Turn(_Look, turning_plate.TurningPlate):
     """the circle of heads turns like the potter's wheel: the photo is in an Avanos plate (turquoise rim, white beads, red line) that makes a sixth of a turn per beat. c = center (fractions of the photo), r = radius (fraction of the height)"""
 
     def outside(s, b):
-        ALERTS.add(f"visage hors de l'assiette {s.n} {[round(v, 2) for v in b[:4]]}")
+        ALERTS.add(f"face outside the plate {s.n} {[round(v, 2) for v in b[:4]]}")
 
 
 class Dance(_Look, beat_cuts.SwayOnBeat):
@@ -271,8 +271,6 @@ engine.EXTRA.update(kilim=tr_kilim, spin=tr_spin, slap=tr_slap)
 TINT = {}
 from atelier.image import enhance
 
-# names from before the translation, for montages that star-import this module
-
 
 soft_skin = skin.soft  # over-saturated flesh tones held back, on the true skin hue only, with a smoothed map
 
@@ -280,9 +278,9 @@ soft_skin = skin.soft  # over-saturated flesh tones held back, on the true skin 
 enhance.soften_skin = soft_skin
 
 
-def _enhanced_b(a, n):
-    """enhancement of the atelier with the soft skin above; cache specific to this version (work/enhanced_b)"""
-    return enhance_cache.enhanced(a, n, f"{D}/work/enhanced_b", RAW)
+def _enhanced_cached(a, n):
+    """enhancement of the atelier with the soft skin above; cache specific to this theme (work/enhanced_colour_plates)"""
+    return enhance_cache.enhanced(a, n, f"{D}/work/enhanced_colour_plates", RAW)
 
 
 def apply_tint(a, n):
@@ -291,15 +289,15 @@ def apply_tint(a, n):
 
 
 def _enhanced(a, n):
-    return apply_tint(_enhanced_b(a, n), n)
+    return apply_tint(_enhanced_cached(a, n), n)
 
 
 photos.IMPROVE = _enhanced
 
 
 # ---------- the friends' map: paper, shaded relief, blue river, red line, pinned prints
-def _name(o, text, x, y, T, side="d", a=1.0, colour=BROWN, name="bask", halo=CREAM):
-    """name written directly on the map: dark letters, light halo. (x, y) in pixels = anchor point; cote: d (to the right), g (to the left), h (above, centered), b (below, centered)"""
+def _name(o, text, x, y, T, side="r", a=1.0, colour=BROWN, name="bask", halo=CREAM):
+    """name written directly on the map: dark letters, light halo. (x, y) in pixels = anchor point; side: r (to the right), l (to the left), t (above, centered), b (below, centered)"""
     friends_map.write_name(o, text, x, y, T, side, a, colour, name, halo, _glyphs, memo)
 
 

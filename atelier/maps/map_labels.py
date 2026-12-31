@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-SIDES = {"r": "r", "l": "l", "t": "t", "b": "b", "d": "r", "g": "l", "h": "t"}  # English letters, and the French ones from before the translation
+SIDES = ("r", "l", "t", "b")  # where a name is written around its dot: right, left, top, bottom
 
 
 def halo(mask, grow, sigma, ellipse=False):
@@ -31,7 +31,8 @@ def beside(x, width, side="r", gap=0.0):
 
     `side`: "r" to the right of the dot (`gap` away from it), "l" to the left, "t" or "b" centred above or below it.
     """
-    side = SIDES[side]
+    if side not in SIDES:
+        raise KeyError(side)
     if side == "r":
         return x + gap
     if side == "l":

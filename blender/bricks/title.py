@@ -1,6 +1,6 @@
 """title.py: a title built of bricks on a large base plate.
 Usage: blender -b -P title.py -- scenario.json out_dir i0 i1 W H samples [--redo]   (arguments read by brick_toolbox)
-Scenario S = {width (width), top (height), pieces: [(x, y, w, color, level, order 0..1)], duration (duration), pose_end (end of the placing)}"""
+Scenario S = {width, height, pieces: [(x, y, w, color, level, order 0..1)], duration, pose_end (end of the placing)}"""
 
 import sys, os
 

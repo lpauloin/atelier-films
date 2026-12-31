@@ -22,7 +22,7 @@ def track(m):
 
 
 def full(n, beats, tr="cut", dt=0.5, **k):
-    """Full-frame photo for a number of beats; tr = coupe, fondu, luma, shattering, aile, noir, zoom, glisse."""
+    """Full-frame photo for a number of beats; tr = cut, crossfade, luma, shattering, wing, black, zoom, slide."""
     return P(FullFrame(n, step=BEAT[0], **k), beats, tr, dt)
 
 

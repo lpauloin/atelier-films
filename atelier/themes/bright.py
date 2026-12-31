@@ -10,12 +10,12 @@ Views:
 - Binoculars: an animal watched through binoculars, with its observation sheet;
 - Film: video clip;
 - Mosaic: split screen of 2 to 4 photos;
-- Pellicule: a film strip scrolling at an angle;
+- Filmstrip: a film strip scrolling at an angle;
 - Scatter: prints thrown on the table one after the other;
-- Coup: the photo comes closer in steps, on the beat;
+- Punch: the photo comes closer in steps, on the beat;
 - Sequence: a series of frames already computed (Blender…).
 Transitions: luma, leaves (set bright.LEAF = a cutout photo of a leaf), iris, bands, shutters, laid_print, flash.
-Text helpers: lieu (place name at the bottom left), dire (the voice of the film: one or two lines in italics)."""
+Text helpers: place (place name at the bottom left), say (the voice of the film: one or two lines in italics)."""
 
 import cv2, numpy as np, functools, math, os, subprocess
 from atelier.core import engine
@@ -29,11 +29,9 @@ from atelier.framing import window
 from atelier.views import effect_shots, filmstrip, pano_view, prints, split_screen
 from atelier.views import clip_view, full_frame, sequence
 
-# names from before the translation, for montages that star-import this module
-
 engine.BANDS = 0
 LEAF = None
-effects._P["bd"] = ("/System/Library/Fonts/Avenir Next Condensed.ttc", 2)  # a single typeface family throughout the film
+effects._FONTS["comic"] = ("/System/Library/Fonts/Avenir Next Condensed.ttc", 2)  # a single typeface family throughout the film
 
 
 bright_grade = looks.muted  # the grade of this look: colours barely held back
@@ -112,7 +110,7 @@ class Letters(effect_shots.WindowLetters):
 
 
 class FollowSpot(_Look, effect_shots.FollowSpot):
-    """the follow spot moves from one face to the next, then the light comes back; sauf = ranks (from left to right) of the faces not to light"""
+    """the follow spot moves from one face to the next, then the light comes back; excluded = ranks (from left to right) of the faces not to light"""
 
 
 class OutOfFrame(_Look, effect_shots.OutOfFrame):
@@ -155,7 +153,7 @@ GRIDS = split_screen.GRIDS
 
 
 class Mosaic(_Look, split_screen.SplitScreen):
-    """split screen: 2 to 4 photos arrive one after the other, in time with the music, each framed on its subject. grille = key of GRIDS; every = beats between two arrivals"""
+    """split screen: 2 to 4 photos arrive one after the other, in time with the music, each framed on its subject. grid = key of GRIDS; every = beats between two arrivals"""
 
 
 @functools.lru_cache(4)

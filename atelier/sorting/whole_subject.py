@@ -9,8 +9,8 @@ A subject is whole when it touches no edge and covers more than 3 % of the photo
 off its background without showing a cut.
 
 Reads work/masks/*.png (made by `atelier matte`).
-Writes work/whole.json: {name: {"part": share of the photo covered, from 0 to 1, "coupe": [edges touched,
-among "top" (top), "bas" (bottom), "gauche" (left), "right" (right)]}}.
+Writes work/whole_subject.json: {name: {"part": share of the photo covered, from 0 to 1, "cut": [edges touched,
+among "top", "bottom", "left", "right"]}}.
 """
 
 import argparse
@@ -35,12 +35,12 @@ def measure(path):
     if m is None:
         raise SystemExit(f"unreadable mask: {path}")
     m = m > LEVEL
-    edges = (("top", m[:2], 0), ("bottom", m[-2:], 0), ("left", m[:, :2], 1), ("right", m[:, -2:], 1))  # the names are those written in whole.json
+    edges = (("top", m[:2], 0), ("bottom", m[-2:], 0), ("left", m[:, :2], 1), ("right", m[:, -2:], 1))  # the names are those written in whole_subject.json
     return round(float(m.mean()), 3), [name for name, strip, axis in edges if strip.any(axis).mean() > EDGE_TOUCHED]
 
 
 def measure_all(prefix=""):
-    """Measure every mask of work/masks whose name starts with `prefix`; return {name without the prefix: {"part", "coupe"}}."""
+    """Measure every mask of work/masks whose name starts with `prefix`; return {name without the prefix: {"part", "cut"}}."""
 
     def one(path):
         share, cut = measure(path)

@@ -1,9 +1,9 @@
-# Polices fournies avec l'atelier
+# Fonts shipped with Atelier
 
-Toutes sont sous licence SIL Open Font License, version 1.1 (texte ci-dessous). Chaque fichier porte sa mention
-de droits et sa licence dans ses métadonnées.
+All of them are under the SIL Open Font License, version 1.1 (text below). Each file carries its copyright
+notice and its licence in its metadata.
 
-| Fichier | Droits |
+| File | Copyright |
 |---|---|
 | `Cinzel.ttf` | Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel) |
 | `CinzelDecorative-Bold.ttf` | Copyright © 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel' |

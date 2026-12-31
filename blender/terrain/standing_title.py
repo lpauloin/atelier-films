@@ -2,15 +2,15 @@
 
 Usage:
     blender -b -P standing_title.py -- scenario.json out/ start end W H samples frame_step
-The eight arguments are all required. Frames are written to out/i0000.png (RGBA) and "IMAGE n" is printed after each one.
+The eight arguments are all required. Frames are written to out/i0000.png (RGBA) and "FRAME n" is printed after each one.
 
 Scenario keys:
     "camera"    as in real_terrain.py: [[frame, x, y, z, tx, ty, tz, focal], ...]; "monotone" and "images" are read too
-    "titre"     {"mesh": .npz mesh of the letters, "pos": [x, y, z], "top": height in km, "az": facing azimuth [184],
+    "title"     {"mesh": .npz mesh of the letters, "pos": [x, y, z], "height": height in km, "az": facing azimuth [184],
                 "sky": .hdr sky image}
-                optional entries of "titre": "or1", "or2" the two gold tints, "rugosite" [min, max], "martele" hammered
-                bump [0.25], "soleil" [3] and "reflet" [5] lamp strengths, "force" strength of the sky [1], "exposition" [0],
-                "de", "en": the frame where the sky starts turning and for how many frames [50, 100], "turn": its starting angle
+                optional entries of "title": "gold1", "gold2" the two gold tints, "roughness" [min, max], "hammered" hammered
+                bump [0.25], "sun" [3] and "reflection" [5] lamp strengths, "strength" strength of the sky [1], "exposure" [0],
+                "from", "over": the frame where the sky starts turning and for how many frames [50, 100], "turn": its starting angle
 """
 
 import bpy, sys, json, math, os, numpy as np
@@ -164,10 +164,10 @@ sc.view_settings.exposure = T.get("exposure", 0)
 r.use_persistent_data = True
 for i in S["images"] if S.get("images") else range(I0, I1, FRAME_STEP):
     # the sky turns slowly: the reflections slide along the edges
-    u = min(max((i - T.get("de", 50)) / T.get("en", 100), 0), 1)
+    u = min(max((i - T.get("from", 50)) / T.get("over", 100), 0), 1)
     turn(k2, 120 + u * 130, 22)
     m2.inputs["Rotation"].default_value = (0, 0, math.radians(T.get("turn", 0) + u * 40))
     motion_blur(sc, co, cam, pose, i)
     r.filepath = f"{OUT}/i{i:04d}.png"
     bpy.ops.render.render(write_still=True)
-    print("IMAGE", i, flush=True)
+    print("FRAME", i, flush=True)

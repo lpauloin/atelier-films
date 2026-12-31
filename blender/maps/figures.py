@@ -1,6 +1,6 @@
 """figures.py: vector silhouette -> mesh, skeleton (legs made of two bones), loop of transparent frames.
-Usage: blender -b -P blender/maps/figures.py -- work/fig/charrette.json
-Keys of the JSON file: w, h (size of the source picture), images (number of frames in the loop), polys (the shapes), os (the bones: n, a, b, parent, sig, amp, per, ph, fold, tx, ty, pt, ik), sol (ground line), coque (hull), roue (wheel), sortie (output path)"""
+Usage: blender -b -P blender/maps/figures.py -- work/fig/cart.json
+Keys of the JSON file: w, h (size of the source picture), images (number of frames in the loop), polys (the shapes), bones (n, a, b, parent, sig, amp, per, ph, bend, tx, ty, pt, ik), ground (ground line), hull, wheel, output (output path)"""
 
 import bpy, bmesh, json, math, sys
 from mathutils import Vector
@@ -71,8 +71,8 @@ def form(name, forms, f, cuts=2):
 body = form("body", C["polys"], P)
 V = [v.co.copy() for v in body.data.vertices]
 # skeleton
-arm = bpy.data.armatures.new("squelette")
-ao = bpy.data.objects.new("squelette", arm)
+arm = bpy.data.armatures.new("skeleton")
+ao = bpy.data.objects.new("skeleton", arm)
 sc.collection.objects.link(ao)
 bpy.ops.object.select_all(action="DESELECT")
 ao.select_set(True)
@@ -117,7 +117,7 @@ for i, p in enumerate(V):
             G[n].add([i], x, "REPLACE")
     if 1 - t > 0.003:
         G[base].add([i], 1 - t, "REPLACE")
-md = body.modifiers.new("squelette", "ARMATURE")
+md = body.modifiers.new("skeleton", "ARMATURE")
 md.object = ao
 # animation: a perfect loop of N frames
 sc.frame_start, sc.frame_end = 1, N
@@ -143,7 +143,7 @@ for b in C["bones"]:
     for q in (pb, top):
         q.lock_ik_x = True
         q.lock_ik_y = True
-    target = bpy.data.objects.new("pied_" + b["n"], None)
+    target = bpy.data.objects.new("foot_" + b["n"], None)
     sc.collection.objects.link(target)
     c = pb.constraints.new("IK")
     c.target = target
@@ -191,4 +191,4 @@ sc.render.image_settings.file_format = "PNG"
 sc.render.image_settings.color_mode = "RGBA"
 sc.render.filepath = C["output"]
 bpy.ops.render.render(animation=True)
-print("FINI", C["output"], len(V), "vertices")
+print("DONE", C["output"], len(V), "vertices")

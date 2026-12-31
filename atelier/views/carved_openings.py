@@ -95,7 +95,7 @@ class NicheWall(LookHooks):
 
     def _prep(s, W, H):
         def maker():
-            wall = s.crop(s.rock_wall, W, H, s.z, s.anchor, "Mur")
+            wall = s.crop(s.rock_wall, W, H, s.z, s.anchor, "Wall")
             if s.mirror:
                 wall = wall[:, ::-1]
             wall = wall.astype(np.float32)
@@ -139,7 +139,7 @@ class NicheWall(LookHooks):
                 background = wall * 0.42 * np.array((0.90, 0.97, 1.04), np.float32)  # empty niche: the wall at the back, in shadow
                 shade = (1 - 0.62 * cast_shadow) * (1 - 0.38 * occl)
                 empty = empty * (1 - mf[..., None]) + background * shade[..., None] * mf[..., None]
-                p = s.crop(n, w, h, zz, anchor, "Mur niche", s.read_niche).astype(np.float32)
+                p = s.crop(n, w, h, zz, anchor, "Wall niche", s.read_niche).astype(np.float32)
                 p = s.finish(np.clip(p, 0, 255).astype(np.uint8)).astype(np.float32) * np.array((0.95, 0.99, 1.02), np.float32) * 0.97
                 pl = np.zeros((H, W, 3), np.float32)
                 pl[y0 : y0 + h, x0 : x0 + w] = p

@@ -3,8 +3,8 @@
     line_width(t, q)                 OpenCV thickness that keeps its proportion in an image q times larger
     Layer(W, H)                      stitches accumulate in it; `done()` gives colours, opacity, order and shadow
     lay(o, layer, e)                 the stitches sewn so far, laid on an image
-    satin_word(txt, taille, colour…)   a word in satin stitch; put_word(o, word, x, y, e) sews it from left to right
-    needle(o, x, y, ang, lon, lift, t), sparkle(o, x, y, r, a)
+    satin_word(txt, size, colour…)   a word in satin stitch; put_word(o, word, x, y, e) sews it from left to right
+    needle(o, x, y, ang, length, lift, t), sparkle(o, x, y, r, a)
 
 Sizes are those of a 720-line frame, scaled by H / 720 by the callers. Used by `embroidered_map`; the lacquer-and-silk
 theme also sews its `sew` transition with the needle.
@@ -89,7 +89,7 @@ def lay(o, L, e=9.0):
 def satin_word(txt, size, colour, name="bask", ep=1.5, k=3, outline=None):
     """A word embroidered in satin stitch: tight slanted hatching, darkened edge, a thread shadow. -> premultiplied BGRA float image.
 
-    taille = height of the letters in pixels; coul = thread (BGR); name = font name of the engine; ep = width of a
+    size = height of the letters in pixels; colour = thread (BGR); name = font name of the engine; ep = width of a
     hatch; k = supersampling; outline = colour of a pale outline that keeps the word readable over stitches.
     """
     f = engine.font(name, size * k)
@@ -135,32 +135,32 @@ def put_word(o, p, x, y, e=1.0):
     return o
 
 
-def needle(o, x, y, ang, lon, lift, t):
-    """A steel needle drawn on o (uint8): tip at (x, y), eye at the back, pointing along the angle `ang`, `lon` pixels long; lift = height above the cloth (its shadow); a glint runs along it with the time t. -> o"""
+def needle(o, x, y, ang, length, lift, t):
+    """A steel needle drawn on o (uint8): tip at (x, y), eye at the back, pointing along the angle `ang`, `length` pixels long; lift = height above the cloth (its shadow); a glint runs along it with the time t. -> o"""
     H, W = o.shape[:2]
     k = 4
-    R = int(lon * 1.25) + 6
+    R = int(length * 1.25) + 6
     h = 2 * R
     c = np.zeros((h * k, h * k), np.float32)
     m = np.zeros((h * k, h * k), np.uint8)
     ca, sa = math.cos(ang), math.sin(ang)
     P = lambda u, v: (int((R + (-u * ca - v * sa)) * k * 16), int((R + (-u * sa + v * ca)) * k * 16))
-    b = lon * 0.036
+    b = length * 0.036
     pts = [
         P(0, 0),
-        P(lon * 0.18, b * 0.75),
-        P(lon * 0.55, b),
-        P(lon * 0.90, b * 1.15),
-        P(lon, b * 0.5),
-        P(lon, -b * 0.5),
-        P(lon * 0.90, -b * 1.15),
-        P(lon * 0.55, -b),
-        P(lon * 0.18, -b * 0.75),
+        P(length * 0.18, b * 0.75),
+        P(length * 0.55, b),
+        P(length * 0.90, b * 1.15),
+        P(length, b * 0.5),
+        P(length, -b * 0.5),
+        P(length * 0.90, -b * 1.15),
+        P(length * 0.55, -b),
+        P(length * 0.18, -b * 0.75),
     ]
     cv2.fillPoly(m, [np.int32(pts)], 255, cv2.LINE_AA, 4)
-    cv2.line(m, P(lon * 0.86, 0), P(lon * 0.95, 0), 0, max(1, int(b * 0.55 * k)), cv2.LINE_AA, 4)
+    cv2.line(m, P(length * 0.86, 0), P(length * 0.95, 0), 0, max(1, int(b * 0.55 * k)), cv2.LINE_AA, 4)
     Y, X = np.mgrid[0 : h * k, 0 : h * k].astype(np.float32)
-    u = -((X / k - R) * ca + (Y / k - R) * sa) / lon
+    u = -((X / k - R) * ca + (Y / k - R) * sa) / length
     v = (-(X / k - R) * sa + (Y / k - R) * ca) / b
     g = 118 + 95 * np.exp(-(((v + 0.25) / 0.35) ** 2)) - 40 * np.clip(v, 0, 1) + 150 * np.exp(-(((u - ((t * 0.55) % 1.6 - 0.3)) / 0.07) ** 2))
     g = cv2.resize(g, (h, h), interpolation=cv2.INTER_AREA)
@@ -171,7 +171,7 @@ def needle(o, x, y, ang, lon, lift, t):
     paste(o, q, mm, X0, Y0)
     e = (math.sin(t * 5.2) * 0.5 + 0.5) ** 6
     u = 0.28 + 0.4 * ((t * 0.37) % 1)
-    X, Y = x - u * lon * ca, y - u * lon * sa
+    X, Y = x - u * length * ca, y - u * length * sa
     return sparkle(o, X, Y, H * 0.042 * e, e)
 
 

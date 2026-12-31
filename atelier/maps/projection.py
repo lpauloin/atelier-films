@@ -3,7 +3,7 @@
 A library, not a tool. One implementation of each projection used in Atelier:
 
 - `Equirectangular`: degrees to pixels, longitudes squeezed by a cosine; the projection of the light maps
-  (`light_map`, `itinerary`) and of the maps drawn by the styles. `Equirectangular.fit` frames a list of places.
+  (`light_map`, `itinerary`) and of the maps drawn by the themes. `Equirectangular.fit` frames a list of places.
 - `AzimuthalEquidistant`: kilometres around a centre, right at high latitudes; the projection of `sea_chart`.
 - `utm`, `UTMFrame`: metres east and north of an origin, in the UTM projection of a central meridian; the frame of
   a 3D region (`terrain/region.py`).
@@ -15,7 +15,7 @@ A library, not a tool. One implementation of each projection used in Atelier:
     T([45.0], [5.0])         # array([[x, y]]) in pixels
     T.inverse(960.0, 540.0)  # (latitude, longitude) of the middle of the image
 
-This module needs neither a film nor the engine. The values are those of the code it replaces, to the last bit:
+This module needs neither a film nor the engine. The values must not change, to the last bit:
 the data already computed for the films depends on them.
 """
 

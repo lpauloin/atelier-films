@@ -8,38 +8,38 @@ Units: 1 unit = 10 m; +y = towards the mountain.
 
 Usage:
     blender -b -P temple_realistic.py -- scenario.json out/ start end W H samples [frame_step]
-Frames are written to out/i0000.jpg and "IMAGE n seconds" is printed after each one. Materials: data/materials/,
+Frames are written to out/i0000.jpg and "FRAME n seconds" is printed after each one. Materials: data/materials/,
 clouds: data/clouds/. Heavy GPU render: launch it through the project's queue guard so that only one runs at a time.
 
 Scenario keys (default in brackets):
     "photos"     [paths]: the photos set in the prayer wheels, in order
     "wheel_photos"  {panel number: path}: a given photo for a given panel; "aspect": width / height of the panels  [1.5]
     "glow_photos" glow of the photos  [0.22]
-    "mountain"   PNG of the mountain with a transparent sky, standing behind the door; "montagne_h" height [190],
-                 "montagne_d" distance behind the door [190], "montagne_z" [-75], "force_montagne" [1], "teinte_montagne",
+    "mountain"   PNG of the mountain with a transparent sky, standing behind the door; "mountain_h" height [190],
+                 "mountain_d" distance behind the door [190], "mountain_z" [-75], "mountain_strength" [1], "mountain_tint",
                  "mountain_from": first frame where it is shown [0]
-    "view_window"    {"image", "d", "top", "cote", "tint", "force"}: through the open door one already sees the first frame
+    "window"     {"image", "d", "top", "side", "tint", "strength"}: through the open door one already sees the first frame
                  of the next flight, exactly in place
     "camera"     [[frame, x, y, z, tx, ty, tz, focal], ...]: position and target point; "smoothing": smoothing of the path, in frames  [20]
-    "door"      [first frame, last frame] of the opening of the door; "porte_l", "porte_h": its width and height  [15, 27]
+    "door"      [first frame, last frame] of the opening of the door; "door_w", "door_h": its width and height  [15, 27]
     "prayer_wheels"    number of prayer wheels per side  [7]; "gap" spacing [19], "x_prayer_wheel" distance from the axis [8.6],
-                 "rayon" radius [2.6], "turn" rotation per frame [0.006]
+                 "radius" radius [2.6], "turn" rotation per frame [0.006]
     "wheels"      {wheel number: [angle for each frame]}: imposed angle for the prayer wheel that carries the photo the film comes out of
-    "mur_l"      length of each half of the great wall  [70]
-    "flammes"    brightness of the lamp flames  [14]
+    "wall_l"      length of each half of the great wall  [70]
+    "flames"    brightness of the lamp flames  [14]
     "snow"      snow line on the cliff  [0.98]; "rock_mesh": resolution of the cliff mesh  [520]
-    "soleil"     [azimuth, elevation, strength]  [248, 11, 5]; "sun_colour": [r, g, b]
-    "altitude", "ciel_air", "ciel_brume", "ciel_ozone", "sky_strength"  the computed sky  [5000, 1, 0.7, 1.6, 0.12]
-    "cirrus"     amount of cirrus  [0.75]; "couleur_cirrus", "force_cirrus"
-    "brume"      distance of the veil of air over distant materials  [620]; "couleur_brume": [r, g, b]
+    "sun"     [azimuth, elevation, strength]  [248, 11, 5]; "sun_colour": [r, g, b]
+    "altitude", "sky_air", "sky_mist", "sky_ozone", "sky_strength"  the computed sky  [5000, 1, 0.7, 1.6, 0.12]
+    "cirrus"     amount of cirrus  [0.75]; "cirrus_colour", "cirrus_strength"
+    "mist"      distance of the veil of air over distant materials  [620]; "mist_colour": [r, g, b]
     "air"        density of the slightly misty air in which the light draws rays, 0 = none  [0.0016]
-    "clouds"     0 = no sea of clouds  [1]; "fichier_nuages" volume file [mer], "nuages_z" altitude [4], "density" [0.8],
-                 "wind" drift per frame [0.012], "rebonds_nuage" [12], "vdb_after": rebuild the .vdb if older than this time
-    "ombres"     cloud shadows, 0 = none  [0.8]; "ombres_taille" [0.030], "ombres_vitesse" [0.05]
-    "exposition", "fast_volume", "pas_volume", "pas_max"  exposure and volume render settings
+    "clouds"     0 = no sea of clouds  [1]; "clouds_file" volume file [sea], "clouds_z" altitude [4], "density" [0.8],
+                 "wind" drift per frame [0.012], "cloud_bounces" [12], "vdb_after": rebuild the .vdb if older than this time
+    "shadows"     cloud shadows, 0 = none  [0.8]; "shadows_size" [0.030], "shadows_speed" [0.05]
+    "exposure", "fast_volume", "volume_step", "max_steps"  exposure and volume render settings
     "images"     explicit list of frames to render, instead of start/end
-    "banc"       a frame number: stopwatch mode, that frame is rendered several times with one element hidden each time
-                 ("masks": names of the elements) and "BANC name seconds" is printed
+    "benchmark"       a frame number: stopwatch mode, that frame is rendered several times with one element hidden each time
+                 ("masks": names of the elements) and "BENCH name seconds" is printed
 """
 
 import bpy, bmesh, sys, json, os, math, random, numpy as np
@@ -253,18 +253,18 @@ def material(
     return m
 
 
-SLAB = material("dalles", "monastery_stone_floor", 2.4, (1.75, 1.66, 1.55), 0.05, sat=0.6, jitter=0.38, dirt=0.55, snow=0.40)
+SLAB = material("slabs", "monastery_stone_floor", 2.4, (1.75, 1.66, 1.55), 0.05, sat=0.6, jitter=0.38, dirt=0.55, snow=0.40)
 WALL = material("wall", "japanese_stone_wall", 3.2, (1.15, 1.08, 1.0), 0.09)
-ROCK = material("roc", "rabdentse_ruins_wall", 4.5, (1.6, 1.45, 1.3), 0.12)
+ROCK = material("rock", "rabdentse_ruins_wall", 4.5, (1.6, 1.45, 1.3), 0.12)
 WOOD = material("wood", "dark_wooden_planks_v", 1.8, (0.85, 0.62, 0.48), 0.03, "object")
 DOOR = material("door", "medieval_wood", 3.6, (0.95, 0.62, 0.45), 0.06, "object")
 RED = material("red", "red_plaster_weathered", 5, (0.62, 0.20, 0.16), 0.03, sat=1.25, dirt=0.8, flaking=(0.7, 0.63, (0.36, 0.24, 0.17)))
 LIME = material(
-    "chaux", "white_plaster_rough_01", 7, (1.0, 0.955, 0.89), 0.06, wear=0.22, sat=0.25, val=2.3, dirt=0.75, flaking=(0.55, 0.60, (0.33, 0.225, 0.155))
+    "limewash", "white_plaster_rough_01", 7, (1.0, 0.955, 0.89), 0.06, wear=0.22, sat=0.25, val=2.3, dirt=0.75, flaking=(0.55, 0.60, (0.33, 0.225, 0.155))
 )
-ROOF_TILES = material("tuiles", "grey_roof_tiles_02", 2.2, (1.0, 0.66, 0.52), 0.05, uv=True, dirt=0.35, edges=0, snow=0.46, wear=0.55)
+ROOF_TILES = material("roof_tiles", "grey_roof_tiles_02", 2.2, (1.0, 0.66, 0.52), 0.05, uv=True, dirt=0.35, edges=0, snow=0.46, wear=0.55)
 LACQUER = material(
-    "laque", "red_plaster_weathered", 2.5, (0.46, 0.09, 0.06), 0.012, "object", roughness=0.5, sat=1.2, dirt=0.7, flaking=(2.6, 0.60, (0.17, 0.105, 0.07)), edges=0.6
+    "lacquer", "red_plaster_weathered", 2.5, (0.46, 0.09, 0.06), 0.012, "object", roughness=0.5, sat=1.2, dirt=0.7, flaking=(2.6, 0.60, (0.17, 0.105, 0.07)), edges=0.6
 )
 
 
@@ -273,8 +273,8 @@ def gilded(name, t, bo, ru, c=(0.83, 0.50, 0.17)):
 
 
 GOLD = gilded("or", 1.1, 0.012, 0.30)
-DARK_GOLD = gilded("or grave", 2.2, 0.05, 0.40, (0.62, 0.34, 0.11))
-BLACK = material("noir mat", "red_plaster_weathered", 3, (0.035, 0.03, 0.03), 0.01, sat=0, roughness=0.8)
+DARK_GOLD = gilded("engraved gold", 2.2, 0.05, 0.40, (0.62, 0.34, 0.11))
+BLACK = material("matt black", "red_plaster_weathered", 3, (0.035, 0.03, 0.03), 0.01, sat=0, roughness=0.8)
 BLK = material("black", "dark_wooden_planks_v", 1.5, (0.10, 0.07, 0.06), 0.02)
 
 
@@ -400,7 +400,7 @@ def joint(L_, name):  # joins pieces (mesh, position, z rotation) into one
 
 
 # Nepalese roof: half-width b at the eaves, c at the ridge, hollowed slope, upturned corners, rafters, lacquered underside, gilded edge
-def roof(b, h, c, name="toit", gr=0):
+def roof(b, h, c, name="roof", gr=0):
     nu, nv = 29, 11
     V = []
     F = []
@@ -497,7 +497,7 @@ def struts(bi, z0, be, z1, n, e, fy=1.0):  # tundal: struts slanting from the wa
             for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
                 bm.faces.new([vs[z] for z in f])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    me = bpy.data.meshes.new("etais")
+    me = bpy.data.meshes.new("struts")
     bm.to_mesh(me)
     bm.free()
     me.materials.append(LACQUER)
@@ -563,7 +563,7 @@ def terrain():
     me = bpy.data.meshes.new("rock")
     me.from_pydata(V, [], np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 4).tolist())
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-    m = material("falaise", "rock_face_03", 19, (0.70, 0.70, 0.74), 1.5, wear=0.6, sat=0.45, dirt=0, edges=0)
+    m = material("cliff", "rock_face_03", 19, (0.70, 0.70, 0.74), 1.5, wear=0.6, sat=0.45, dirt=0, edges=0)
     nt = m.node_tree
     L = nt.links.new
     ou = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
@@ -631,7 +631,7 @@ CO_ = box(0.82, LT - 0.01, 0.14, SLAB, 0.03, shear=slope)
 BA = box(0.95, 0.95, 1.65, WALL, 0.04)
 BC = box(1.15, 1.15, 0.16, SLAB, 0.04)
 bowl = lathe([(0, 0), (0.17, 0), (0.13, 0.05), (0.24, 0.17), (0.26, 0.22), (0.235, 0.22), (0.2, 0.15), (0, 0.13)], GOLD, 32)
-fl = bpy.data.materials.new("flamme")
+fl = bpy.data.materials.new("flame")
 fl.use_nodes = True
 q = next(n for n in fl.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 q.inputs["Emission Color"].default_value = (1, 0.42, 0.10, 1)
@@ -645,8 +645,8 @@ OPENINGS = {
     for sx in (-1, 1)
 }
 STEP = box(2.4, 2.9, 3, SLAB, 0.04)
-place(box(15, 9, 9, WALL, 0.08), "depart", (0, -4.4, -9.0))
-place(box(15.4, 9.4, 0.3, SLAB, 0.05), "depart", (0, -4.4, -0.28))
+place(box(15, 9, 9, WALL, 0.08), "start", (0, -4.4, -9.0))
+place(box(15.4, 9.4, 0.3, SLAB, 0.05), "start", (0, -4.4, -0.28))
 for n in range(int(STAIR_LENGTH / LT)):
     y = (n + 0.5) * LT
     z = y * slope
@@ -807,7 +807,7 @@ zp = yp * slope
 Lp, Hp = S.get("door_w", 15), S.get("door_h", 27)
 PO = []
 LM = S.get("wall_l", 70)
-place(box(2 * LM + 24, 38, 30, WALL, 0.1, 0.96), "terrasse", (0, yp + 15, zp - 30))
+place(box(2 * LM + 24, 38, 30, WALL, 0.1, 0.96), "terrace", (0, yp + 15, zp - 30))
 place(box(2 * LM + 23.4, 37, 0.5, SLAB, 0.1), "border", (0, yp + 15, zp - 0.42))
 HM = 22
 for sx in (-1, 1):
@@ -815,7 +815,7 @@ for sx in (-1, 1):
     place(bumpy(LM, 9.6, HM, LIME, 0.955, 0.16), "wall", (xc, yp + 12, zp))
     place(box(LM * 0.985, 8.9, 3.6, RED, 0.06), "frieze", (xc, yp + 12, zp + HM))
     place(box(LM * 0.99, 9.7, 0.5, SLAB, 0.06), "cor", (xc, yp + 12, zp + HM + 3.6))
-    place(box(LM * 0.985, 9.1, 0.3, GOLD, 0.04), "filet", (xc, yp + 12, zp + HM - 0.1))
+    place(box(LM * 0.985, 9.1, 0.3, GOLD, 0.04), "gold_line", (xc, yp + 12, zp + HM - 0.1))
     md = lathe([(0, 0.22), (0.35, 0.20), (0.5, 0.10), (0.72, 0.14), (0.9, 0.10), (0.95, 0)], GOLD, 32)
     for i in range(int(LM / 9)):
         place(md, "md", (sx * (Lp / 2 + 10 + i * 9), yp + 7.62, zp + HM + 1.8), (math.pi / 2, 0, 0))
@@ -828,7 +828,7 @@ for sx in (-1, 1):
             (box(0.14, 0.62, 3.0, LACQUER, 0.01), (0, 0.02, 0), 0),
             (box(1.6, 0.62, 0.14, LACQUER, 0.01), (0, 0.02, 1.5), 0),
         ],
-        "fen",
+        "window",
     )
     for r in range(3):
         for i in range(int((LM - 6) / 5.1)):
@@ -839,7 +839,7 @@ for sx in (-1, 1):
                 (0, JR(0.012), 0),
                 (1 + JR(0.05), 1, 1 + JR(0.04)),
             )
-    place(bumpy(5.4, 12, Hp + 5, RED, 0.93, 0.10), "tour", (sx * (Lp / 2 + 2.7), yp + 11, zp))
+    place(bumpy(5.4, 12, Hp + 5, RED, 0.93, 0.10), "tower", (sx * (Lp / 2 + 2.7), yp + 11, zp))
     for q in range(4):
         place(box(5.6 - 0.1 * q, 12.2 - 0.1 * q, 0.55, DARK_GOLD, 0.06), "an", (sx * (Lp / 2 + 2.7), yp + 11, zp + 4 + q * (Hp - 2) / 4))
     place(box(0.9, 1.6, Hp, DARK_GOLD, 0.08), "mon", (sx * (Lp / 2 - 0.1), yp + 5.6, zp))
@@ -855,13 +855,13 @@ for sx in (-1, 1):
             place(cl, "cl", (-sx * (l * (i + 0.5) / 6), -0.36, zz), (math.pi / 2, 0, 0), par=e)
     place(
         lathe([(1.5, 0), (1.55, 0.08), (1.2, 0.2), (0.6, 0.3), (0.5, 0.7), (0.2, 0.85), (0, 0.88)], GOLD, 64),
-        "heurt",
+        "knocker",
         (-sx * (l - 1.9), -0.32, Hp * 0.36),
         (math.pi / 2, 0, 0),
         par=e,
     )
 place(box(Lp + 3, 3, 2.6, DARK_GOLD, 0.15), "lint", (0, yp + 6, zp + Hp - 0.2))
-place(box(Lp + 12.5, 13, 3.4, RED, 0.12), "etage", (0, yp + 11, zp + Hp + 2.6))
+place(box(Lp + 12.5, 13, 3.4, RED, 0.12), "storey", (0, yp + 11, zp + Hp + 2.6))
 TOR = lathe([(0, 0.35), (1.0, 0.45), (1.1, 0.6), (1.9, 0.5), (2.0, 0.7), (3.2, 0.55), (3.35, 0.75), (4.1, 0.6), (4.3, 0)], DARK_GOLD, 64)
 bm = bmesh.new()
 bm.from_mesh(TOR)
@@ -871,7 +871,7 @@ bm.free()
 place(TOR, "torana", (0, yp + 4.55, zp + Hp + 2.3), (math.pi / 2, 0, 0), (1.25, 0.72, 1))
 z = zp + Hp + 5.4
 for bi_, b_, dz, n_ in ((12.6, 16, -3.6, 9), (8.2, 11.4, 5.4 * 0.72 + 2.6 - 2.4, 7), (5.4, 7.4, (5.4 + 4.6) * 0.72 + 5.2 - 2.2, 5)):
-    place(struts(bi_, dz, b_ * 0.96, dz + 2.6, n_, 0.42, 0.76), "etg", (0, yp + 11, z + 0.7))
+    place(struts(bi_, dz, b_ * 0.96, dz + 2.6, n_, 0.42, 0.76), "storey_struts", (0, yp + 11, z + 0.7))
 for b_, h_, c_, t_ in ((17, 5.4, 9.5, 8.2), (12.2, 4.6, 6.4, 5.4), (8.0, 6.2, 0.4, 0)):
     place(roof(b_, h_, c_), "gt", (0, yp + 11, z), scale=(1, 0.82, 1))
     z += h_ * 0.72
@@ -984,7 +984,7 @@ def garland(a, b, sag, ta):
     uv.data.foreach_set("uv", np.array(U, np.float32)[ix].ravel())
     place(me, "dr")
     DR.append((me, P, np.array(Vector((d.y, -d.x, 0)).normalized(), np.float32)))
-    cu = bpy.data.curves.new("corde", "CURVE")
+    cu = bpy.data.curves.new("rope", "CURVE")
     cu.dimensions = "3D"
     s = cu.splines.new("POLY")
     s.points.add(40)
@@ -994,7 +994,7 @@ def garland(a, b, sag, ta):
         p.co = (*q, 1)
     cu.bevel_depth = 0.018
     cu.materials.append(WOOD)
-    place(cu, "corde")
+    place(cu, "rope")
 
 
 fa = [(m[0].location.x, m[0].location.y, m[0].location.z + Hm + 7.4) for m in MO]
@@ -1027,7 +1027,7 @@ if S.get("clouds", 1):
         openvdb.write(F_ + ".vdb", grids=[gd])
     vo_ = bpy.data.volumes.new("sea")
     vo_.filepath = F_ + ".vdb"
-    m = bpy.data.materials.new("nu_mer")
+    m = bpy.data.materials.new("cloud_sea")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
@@ -1099,7 +1099,7 @@ if S.get("clouds", 1):
     place(me, "sheet")
 # ---- veil of air over distant materials
 for m in bpy.data.materials:
-    if m.name.startswith(("mt", "nu")) or not m.node_tree:
+    if m.name.startswith(("mt", "cloud")) or not m.node_tree:
         continue
     nt = m.node_tree
     ou = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
@@ -1147,7 +1147,7 @@ if S.get("cirrus", 0.75):
     me = bpy.data.meshes.new("cirrus")
     q = 9000
     me.from_pydata([(-q, -q, 0), (q, -q, 0), (q, q, 0), (-q, q, 0)], [], [(0, 1, 2, 3)])
-    m = bpy.data.materials.new("nu_cirrus")
+    m = bpy.data.materials.new("cloud_cirrus")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
@@ -1219,7 +1219,7 @@ if S.get("shadows", 0.8):
     me = bpy.data.meshes.new("gobo")
     q = 520
     me.from_pydata([(-q, -q, 0), (q, -q, 0), (q, q, 0), (-q, q, 0)], [], [(0, 1, 2, 3)])
-    m = bpy.data.materials.new("nu_gobo")
+    m = bpy.data.materials.new("cloud_gobo")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
@@ -1248,7 +1248,7 @@ if S.get("shadows", 0.8):
     for k in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter"):
         setattr(go, k, False)
 if S.get("air", 0.0016):  # slightly misty air: the light draws rays in it
-    m = bpy.data.materials.new("nu_air")
+    m = bpy.data.materials.new("cloud_air")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
@@ -1322,9 +1322,9 @@ if S.get("benchmark"):  # stopwatch: what each element costs, at small size
 
     def trial(name):
         t0 = time.time()
-        r.filepath = f"{OUT}/banc_{name}.jpg"
+        r.filepath = f"{OUT}/bench_{name}.jpg"
         bpy.ops.render.render(write_still=True)
-        print("BANC", name, f"{time.time() - t0:.1f} s", flush=True)
+        print("BENCH", name, f"{time.time() - t0:.1f} s", flush=True)
 
     ai = bpy.data.objects.get("air")
     me_ = bpy.data.objects.get("sea")
@@ -1363,10 +1363,10 @@ for n in frame_list:
             q = [o_ for o_ in bpy.data.objects if o_.name.split(".")[0] == name or o_.data and o_.data.name == name]
             for o_ in q:
                 o_.hide_render = True
-            trial("sans_" + name)
+            trial("without_" + name)
             for o_ in q:
                 o_.hide_render = False
         break
     r.filepath = f"{OUT}/i{n:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-    print("IMAGE", n, f"{time.time() - t0:.1f} s", flush=True)
+    print("FRAME", n, f"{time.time() - t0:.1f} s", flush=True)

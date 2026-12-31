@@ -43,11 +43,11 @@ def thumbnail(n, w, folder):
 
 
 class PhotoMosaic:
-    """depart = full-frame view at the start (the shot begins exactly on it); target = view of the photo formed by all the others.
+    """departure = full-frame view at the start (the shot begins exactly on it); target = view of the photo formed by all the others.
 
     nearby = photos chosen around the starting one; names = pool of photos; n = tiles per side; pullback = seconds of the
-    pull-back; waiting = seconds before it starts; net = seconds the target takes to come out sharp at the end. Both views
-    are objects with `nu(u, W, H)` and `n`. A theme gives `thumb(n, w)`, the tile of a photo (see `thumbnail`).
+    pull-back; waiting = seconds before it starts; sharp = seconds the target takes to come out sharp at the end. Both views
+    are objects with `bare(u, W, H)` and `n`. A theme gives `thumb(n, w)`, the tile of a photo (see `thumbnail`).
     The sheets of tiles are kept as PNG files in <film>/<cache>.
     """
 
@@ -67,7 +67,7 @@ class PhotoMosaic:
     def plan(s):
         """choice of the photos: closest average colour, with no identical neighbours"""
         k = s.k
-        c = cv2.cvtColor(cv2.resize(s.b.nu(0, 1280, 720), (k, k), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+        c = cv2.cvtColor(cv2.resize(s.b.bare(0, 1280, 720), (k, k), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
         M = np.array([cv2.cvtColor(np.float32(s.thumb(n, 64).reshape(-1, 3).mean(0) / 255).reshape(1, 1, 3), cv2.COLOR_BGR2LAB)[0, 0] for n in s.all_names])
         G = {}
         us = np.zeros(len(s.all_names))
@@ -91,7 +91,7 @@ class PhotoMosaic:
 
     @functools.lru_cache(3)
     def sheet(s, side, tw):
-        """the cote × cote central bricks, each tw pixels wide"""
+        """the side x side central bricks, each tw pixels wide"""
         f = f"{D}/{s.cache}/sheet_{side}_{tw}_{s.k}_{clip_view.crc(s.a.n + s.b.n + ''.join(s.p))}.png"
         if os.path.exists(f):
             return cv2.imread(f)
@@ -104,7 +104,7 @@ class PhotoMosaic:
         for y in range(side):
             for x in range(side):
                 n = G[m - h + y, m - h + x]
-                v = (s.a.nu(0, tw, th) if (y, x) == (h, h) else s.thumb(n, tw)).copy()
+                v = (s.a.bare(0, tw, th) if (y, x) == (h, h) else s.thumb(n, tw)).copy()
                 if (y, x) != (h, h):
                     v[:b] = np.minimum(v[:b] * 1.25 + 14, 255)
                     v[-b:] = v[-b:] * 0.6
@@ -123,7 +123,7 @@ class PhotoMosaic:
         z = s.k ** (1 - e)
         T = W * z / s.k
         if u <= 0:
-            return s.a.nu(0, W, H)
+            return s.a.bare(0, W, H)
         L = [(5, W), (15, round(W / 3.75) // 16 * 16), (s.k, max(32, round(W / 20) // 16 * 16))]
         L = [(c, tw) for i, (c, tw) in enumerate((min(c, s.k), tw) for c, tw in L) if c not in [min(x[0], s.k) for x in L[:i]]]
         o = None  # a sheet never holds more bricks per side than the mosaic: with n < 15 the middle sheet is the whole mosaic
@@ -148,7 +148,7 @@ class PhotoMosaic:
         q = smooth(q)
         v = v + (1 - v) * q
         if v > 0:
-            g = s.b.nu(max(0.0, (t0 - s.w - s.r) / max(0.1, d - 0.5 - s.w - s.r)) * 1.0, W, H)
+            g = s.b.bare(max(0.0, (t0 - s.w - s.r) / max(0.1, d - 0.5 - s.w - s.r)) * 1.0, W, H)
             g2 = cv2.warpAffine(g, np.float32([[z, 0, (1 - z) * W / 2], [0, z, (1 - z) * H / 2]]), (W, H)) if z > 1.0005 else g
             o = cv2.addWeighted(o, 1 - v, g2, v, 0)
         return o

@@ -138,7 +138,7 @@ def crop_chain(frame):
 
 
 def fill_chain(W, H, fps, crop=None, turn="", speed=1.0):
-    """Frames at `fps` filling exactly W x H (scaled with Lanczos, the overflow cut); turn = a filter applied first (a rotation), crop = a crop (see `crop_chain`), speed = speed."""
+    """Frames at `fps` filling exactly W x H (scaled with Lanczos, the overflow cut); turn = a filter applied first (a rotation), crop = a crop (see `crop_chain`), speed = playing speed."""
     F = [turn] if turn else []
     if crop:
         F.append(crop_chain(crop))
@@ -246,7 +246,7 @@ class StabilisedClip(engine.Video):
 
 
 class PreparedClip(engine.Video):
-    """A clip prepared beforehand (work/clips/<name>.mp4), every frame cut as it is; debut = start (s), speed = speed.
+    """A clip prepared beforehand (work/clips/<name>.mp4), every frame cut as it is; start in seconds, speed = playing speed.
 
     It fills the width with a slow push in (from `zoom` to zoom + 2 %); a frame enlarged more than 1.5 times is sharpened.
     """
@@ -275,17 +275,17 @@ class PreparedClip(engine.Video):
 
 
 class CroppedClip(engine.Video):
-    """Re-edited excerpt: f = file of originals/, a = start (s), duration = useful duration; cadre = (x, y, w, h) as a fraction of the upright image.
+    """Re-edited excerpt: f = file of originals/, a = start (s), duration = useful duration; frame = (x, y, w, h) as a fraction of the upright image.
 
     Frames are cut at 30 per second (a source at 25 is brought to 30 by motion compensation: no duplicated frame),
-    `width` pixels wide; before = seconds kept before `a`; decal = seconds already elapsed when the shot starts; z =
+    `width` pixels wide; before = seconds kept before `a`; shift = seconds already elapsed when the shot starts; z =
     (start, end) zoom. `label(o, u, d)` is the theme's: u = seconds since the picture started moving.
     """
 
     rate = 30
     lead = 0.25
 
-    def __init__(s, f, a, duration, frame=(0, 0, 1, 1), place=None, corner="bg", shift=0.0, width=1920, hlg=False, z=(1.0, 1.0), before=0.0):
+    def __init__(s, f, a, duration, frame=(0, 0, 1, 1), place=None, corner="bl", shift=0.0, width=1920, hlg=False, z=(1.0, 1.0), before=0.0):
         s.f, s.a, s.duration, s.frame, s.place, s.corner, s.shift, s.width, s.hlg, s.z, s.before = (
             f,
             a,
@@ -337,7 +337,7 @@ def extract_filled(name, file_name, start, duration, W, H, fps, crop=None, hlg=F
     """Excerpt -> work/video/<name>_<W>x<H>/0000.jpg… at `fps` frames per second, filling W x H; -> the folder.
 
     file_name = file of originals/; crop = (x, y, w, h) as a fraction of the upright image; hlg: converted to BT.709;
-    turn = a filter applied first; speed = speed. The folder is cut again when any of these settings changes:
+    turn = a filter applied first; speed = playing speed. The folder is cut again when any of these settings changes:
     the marker bears their fingerprint.
     """
     d = f"{D}/work/video/{name}_{W}x{H}"
@@ -363,13 +363,13 @@ def extract_filled_once(name, file_name, start, duration, W, H, fps, **k):
 class FilledClip:
     """Full-frame excerpt cut at the size of the film (see `extract_filled`): at the instant of the cut one sees exactly `start` (the sound can follow).
 
-    decal = seconds already elapsed in the excerpt; the other keywords go to `extract_filled`. `fps()` is the rate of
+    shift = seconds already elapsed in the excerpt; the other keywords go to `extract_filled`. `fps()` is the rate of
     the film; `label(o, u)` is the theme's.
     """
 
     lead = 0.25
 
-    def __init__(s, name, file_name, start, duration, shift=0.0, place=None, corner="bg", **k):
+    def __init__(s, name, file_name, start, duration, shift=0.0, place=None, corner="bl", **k):
         s.name, s.f, s.a, s.du, s.dc, s.place, s.corner, s.k = name, file_name, start, duration, shift, place, corner, k
         s.form = "video " + name
 
@@ -379,7 +379,7 @@ class FilledClip:
     def folder(s, W, H):
         return extract_filled_once(s.name, s.f, s.a, s.du, W, H, s.fps(), **s.k)
 
-    def nu(s, t, W, H):
+    def bare(s, t, W, H):
         """the frame t seconds into the excerpt"""
         d = s.folder(W, H)
         return cv2.imread(f"{d}/{min(int(max(0.0, t) * s.fps() + 0.5), cached_frame_count(d) - 1):04d}.jpg")
@@ -388,7 +388,7 @@ class FilledClip:
         return o
 
     def image(s, t, d, W, H, under=None):
-        o = s.nu(t - s.lead + s.dc, W, H)
+        o = s.bare(t - s.lead + s.dc, W, H)
         return s.label(o, t - s.lead) if s.place else o
 
 
@@ -404,8 +404,8 @@ def free_window(a, r, c, z):
 class WindowedClip:
     """Excerpt of a video of originals/, read through a window. It cuts its frames the first time it is shown.
 
-    f = start of the file name; debut, duration in seconds of the source; cadre = (x, y, width) of the crop, as fractions
-    (the proportion follows the view); reel = keep the exact speed (sound meant to be heard); hold = seconds during
+    f = start of the file name; start, duration in seconds of the source; frame = (x, y, width) of the crop, as fractions
+    (the proportion follows the view); real = keep the exact speed (sound meant to be heard); hold = seconds during
     which the first frame stays frozen before time starts again; hlg = phone colours to convert; lum = gamma.
 
     A theme gives: `pacing()`, the filter that brings the source to `rate` frames per second; `cut(a, window, w, h)`,
@@ -416,7 +416,7 @@ class WindowedClip:
     lead = 0.25
     extensions = (".mov", ".mp4")
 
-    def __init__(s, f, start, duration, frame=None, real=False, hold=0.0, hlg=False, lum=1.0, place=None, corner="bg", width=1920):
+    def __init__(s, f, start, duration, frame=None, real=False, hold=0.0, hlg=False, lum=1.0, place=None, corner="bl", width=1920):
         s.f = next(x for x in sorted(os.listdir(D + "/originals")) if x.startswith(f) and x.lower().endswith(s.extensions))
         s.d0, s.du, s.c, s.real, s.fi, s.hlg, s.lum, s.place, s.corner, s.width = start, duration, frame, real, hold, hlg, lum, place, corner, width
         s.n = None
@@ -461,7 +461,7 @@ class WindowedClip:
         a = s.cut(a, f, w, h)
         return a if s.lum == 1 else np.clip(255 * (a / 255.0) ** (1 / s.lum), 0, 255).astype(np.uint8)
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         return s.clip_tile(u * s.du, W, H)
 
     def label(s, o, u):
@@ -475,8 +475,8 @@ class WindowedClip:
 class InsetClip:
     """The video goes on inside a picture, camera stopped: the last frame of the 3D scene `name`, the excerpt laid exactly on its canvas.
 
-    film = a clip view with `raw_frame(seconds)`; decal = seconds of the excerpt already elapsed when the shot starts;
-    marge = the margin of the scene: the canvas is 1 / marge of the frame, centred.
+    film = a clip view with `raw_frame(seconds)`; shift = seconds of the excerpt already elapsed when the shot starts;
+    margin = the margin of the scene: the canvas is 1 / margin of the frame, centred.
     """
 
     root = "visuals"

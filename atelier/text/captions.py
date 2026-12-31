@@ -1,7 +1,7 @@
 """Captions written over a shot, letter by letter, with the engine's fonts: they come in after the shot starts and leave before it ends.
 
 place(name, alt…)                  to pass as `over=`: a place name and a figure after it, sharp letters with a soft shadow
-writer(name, inter, coul, step…)    a look's own `write_text`: the same call with the look's font, ink, spacing and pace as defaults
+writer(name, spacing, colour, step…)  a look's own `write_text`: the same call with the look's font, ink, spacing and pace as defaults
 drop_cap(write, o, s…)            a word whose first letter is larger and in another colour
 corner_name(o, s, t, re…)         a place name in small spaced capitals in a corner
 spoken(o, lines, t, re…)          the voice of the film: centred lines that come one after the other
@@ -12,10 +12,10 @@ from atelier.core.engine import write_text, text_width, smooth
 from atelier.text import glyphs
 
 
-def place(name, alt=None, font=glyphs.DIN, colour=(255, 255, 255), side="g", accent=(96, 208, 255), y=0.82, sizes=(0.085, 0.075)):
+def place(name, alt=None, font=glyphs.DIN, colour=(255, 255, 255), side="l", accent=(96, 208, 255), y=0.82, sizes=(0.085, 0.075)):
     """A place name and, after it, a figure (its altitude, a date…) in the `accent` colour, at the bottom of the frame.
 
-    cote     "g": from the left margin; "d": ending at the right margin
+    side     "l": from the left margin; "r": ending at the right margin
     sizes    size of the text (fraction of the height) in the default font and in any other
     """
 
@@ -25,20 +25,20 @@ def place(name, alt=None, font=glyphs.DIN, colour=(255, 255, 255), side="g", acc
         T = sizes[0] if font == glyphs.DIN else sizes[1]
         px = glyphs.size(T, o.shape[0])
         w0 = sum(glyphs.word_mask(x, font, px).shape[1] for x in (name, alt) if x) / o.shape[1] + 0.012
-        x0 = 0.05 if side == "g" else 0.95 - w0
-        o = glyphs.shadowed(o, name, x0, y, T, colour, a, "g", font)
+        x0 = 0.05 if side == "l" else 0.95 - w0
+        o = glyphs.shadowed(o, name, x0, y, T, colour, a, "l", font)
         if alt:
             w = glyphs.word_mask(name, font, px).shape[1] / o.shape[1]
-            o = glyphs.shadowed(o, alt, x0 + w + 0.012, y, T, accent, a, "g", font)
+            o = glyphs.shadowed(o, alt, x0 + w + 0.012, y, T, accent, a, "l", font)
         return o
 
     return f
 
 
 def writer(name, spacing, colour, step, shadow=None, centred=None):
-    """The `write_text` of a look: -> mot(o, s, x, y, T, name, t, remaining, inter, coul, step, centre, shadow) with the look's defaults.
+    """The `write_text` of a look: -> word(o, s, x, y, T, name, t, remaining, spacing, colour, step, centre, shadow) with the look's defaults.
 
-    name = font, inter = letter spacing, coul = ink (BGR), step = seconds between two letters; shadow = shadow under the letters
+    name = font, spacing = letter spacing, colour = ink (BGR), step = seconds between two letters; shadow = shadow under the letters
     (None: the engine's default); centred forces `centre` whatever the call says (None: the call decides, flush left by default).
     """
 

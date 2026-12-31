@@ -51,7 +51,7 @@ def grained(W, H, g=1, colour=(196, 226, 238)):
 
 @functools.lru_cache(6)
 def contoured(W, H, g=3, step=14, strength=20, colour=(248, 246, 243)):
-    """A page of the given `colour` crossed by faint contour lines of an imaginary relief, like a map; step = number of lines, force = their darkness."""
+    """A page of the given `colour` crossed by faint contour lines of an imaginary relief, like a map; step = number of lines, strength = their darkness."""
     r = np.random.default_rng(g)
     z = cv2.resize(r.random((9, 16)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     z = cv2.GaussianBlur(z, (0, 0), W / 48)

@@ -4,14 +4,14 @@ from atelier.core import engine
 
 # layouts: a list of panels (x, y, width, height as fractions of the screen, direction of the move, side it arrives from)
 LAYOUTS = {
-    "3v": [(0, 0, 1 / 3, 1, "up", "h"), (1 / 3, 0, 1 / 3, 1, "down", "b"), (2 / 3, 0, 1 / 3, 1, "up", "h")],
-    "2v": [(0, 0, 0.5, 1, "forward", "g"), (0.5, 0, 0.5, 1, "forward", "d")],
-    "h+v": [(0, 0, 0.64, 1, "forward", "g"), (0.64, 0, 0.36, 1, "up", "b")],
-    "v+h": [(0, 0, 0.36, 1, "up", "h"), (0.36, 0, 0.64, 1, "forward", "d")],
-    "4": [(0, 0, 0.5, 0.5, "forward", "g"), (0.5, 0, 0.5, 0.5, "forward", "h"), (0, 0.5, 0.5, 0.5, "forward", "b"), (0.5, 0.5, 0.5, 0.5, "forward", "d")],
-    "1+2": [(0, 0, 0.6, 1, "forward", "g"), (0.6, 0, 0.4, 0.5, "forward", "h"), (0.6, 0.5, 0.4, 0.5, "forward", "b")],
-    "v+2": [(0, 0, 0.38, 1, "up", "h"), (0.38, 0, 0.62, 0.5, "forward", "d"), (0.38, 0.5, 0.62, 0.5, "forward", "d")],
-    "4v": [(i / 4, 0, 1 / 4, 1, "up" if i % 2 else "down", "hb"[i % 2]) for i in range(4)],
+    "3v": [(0, 0, 1 / 3, 1, "up", "t"), (1 / 3, 0, 1 / 3, 1, "down", "b"), (2 / 3, 0, 1 / 3, 1, "up", "t")],
+    "2v": [(0, 0, 0.5, 1, "forward", "l"), (0.5, 0, 0.5, 1, "forward", "r")],
+    "h+v": [(0, 0, 0.64, 1, "forward", "l"), (0.64, 0, 0.36, 1, "up", "b")],
+    "v+h": [(0, 0, 0.36, 1, "up", "t"), (0.36, 0, 0.64, 1, "forward", "r")],
+    "4": [(0, 0, 0.5, 0.5, "forward", "l"), (0.5, 0, 0.5, 0.5, "forward", "t"), (0, 0.5, 0.5, 0.5, "forward", "b"), (0.5, 0.5, 0.5, 0.5, "forward", "r")],
+    "1+2": [(0, 0, 0.6, 1, "forward", "l"), (0.6, 0, 0.4, 0.5, "forward", "t"), (0.6, 0.5, 0.4, 0.5, "forward", "b")],
+    "v+2": [(0, 0, 0.38, 1, "up", "t"), (0.38, 0, 0.62, 0.5, "forward", "r"), (0.38, 0.5, 0.62, 0.5, "forward", "r")],
+    "4v": [(i / 4, 0, 1 / 4, 1, "up" if i % 2 else "down", "tb"[i % 2]) for i in range(4)],
 }
 
 
@@ -19,7 +19,7 @@ def revealed_wall(specs, step, background, j, anchor, has_subject, file_of=str):
     """A split screen (`engine.Split`) of slides revealed one after the other, `step` seconds apart.
 
     specs         [(photo, x, y, w, h, direction of the tracking move, side it arrives from)], see LAYOUTS
-    fond, j       colour and width of the joints (fraction of the width)
+    background, j colour and width of the joints (fraction of the width)
     anchor(n, R)  -> (cx, cy) that keeps the subject of photo n in a panel of aspect ratio R
     has_subject(n)  True when the photo has a known subject: its slide then moves forward, towards it, instead of
                   in the direction of the layout

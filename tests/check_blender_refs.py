@@ -1,17 +1,16 @@
 """check_blender_refs.py: every reference to a Blender script points to a file that exists.
 
-    python dev/check_blender_refs.py [-v]
+    python tests/check_blender_refs.py [-v]
 
 The scripts of `blender/` are standalone: nothing imports them, they are named in strings (commands, docstrings,
 shell examples, documentation). Three things are checked, and each problem is printed as `file:line: message`:
 
-1. In atelier/, examples/, docs/, tests/, dev/, blender/*.md, README.md and CONTRIBUTING.md: every path of a script
+1. In atelier/, examples/, docs/, tests/, blender/*.md, README.md and CONTRIBUTING.md: every path of a script
    (`blender/terrain/real_terrain.py`, `BLENDER + "/architecture/print_corridor.py"`, `py = "paper/popup_book.py"`,
    `s=terrain/scale_model.py` in a shell example) names an existing file of `blender/`.
-2. In the same files: no name from before the reorganization is left (the left column of blender/RENAMES.md).
-3. Inside `blender/`: a script that imports a sibling module puts the folder of that module on `sys.path` first, and
+2. Inside `blender/`: a script that imports a sibling module puts the folder of that module on `sys.path` first, and
    the files it reads as text (`exec(open(...))`, the city patched by `city_with_figurines.py`) exist.
-4. Inside `blender/`: a folder put on `sys.path` exists, and a path to the shared data written relative to the script
+3. Inside `blender/`: a folder put on `sys.path` exists, and a path to the shared data written relative to the script
    (`… + "/../../data/annapurna/"`) climbs the right number of folders: it lands in `data/` at the root of the repository
    (the folder itself may be absent from a fresh clone, only the path is checked).
 
@@ -26,8 +25,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WHERE = ("atelier", "examples", "docs", "tests", "dev")
-ALONE = ("README.md", "CONTRIBUTING.md", "blender/README.md", "blender/RENAMES.md")
+WHERE = ("atelier", "examples", "docs", "tests")
+ALONE = ("README.md", "CONTRIBUTING.md", "blender/README.md")
 KINDS = (".py", ".sh", ".md", ".json")
 HERE = r"os\.path\.dirname\(os\.path\.abspath\(__file__\)\)"
 
@@ -37,31 +36,13 @@ def folders(root):
     return sorted(d for d in os.listdir(root + "/blender") if os.path.isdir(f"{root}/blender/{d}") and not d.startswith((".", "_")))
 
 
-def old_names(root):
-    """The names used before the reorganization, read from blender/RENAMES.md: (set of stems, set of generic file names)."""
-    stems, files = set(), set()
-    for line in open(root + "/blender/RENAMES.md", encoding="utf-8"):
-        m = re.match(r"\| `([^` ]+)` \| `([^` ]+)` \|", line)  # the rows of the table of files (a path has no space)
-        if not m:
-            continue
-        old, new = os.path.basename(m.group(1)), os.path.basename(m.group(2))
-        stem = os.path.splitext(old)[0]
-        if old == new:
-            continue
-        if old.endswith(".py") and (stem.endswith("_bl") or re.match(r"(brique_b|fil_a|viet_[abc]|temps_c)_", stem)):
-            stems.add(stem)  # unmistakable: wrong wherever it is written
-        else:
-            files.add(m.group(1))  # an ordinary word (map_page.py, europe.json): wrong only with its old folder
-    return stems, files
-
-
 def texts(root):
     """(relative path, lines) of every file that may name a Blender script."""
     paths = [f for d in WHERE for f in glob.glob(f"{root}/{d}/**/*", recursive=True) if f.endswith(KINDS) and os.path.isfile(f)]
     paths += [f"{root}/{f}" for f in ALONE if os.path.isfile(f"{root}/{f}")]
     for f in sorted(paths):
         rel = os.path.relpath(f, root)
-        if "__pycache__" in rel or rel == "dev/check_blender_refs.py":
+        if "__pycache__" in rel:
             continue
         try:
             yield rel, open(f, encoding="utf-8").read().split("\n")
@@ -80,43 +61,30 @@ def references(line, dirs, shell, local=False):
     # (the package has folders of the same names, so a bare mention in a sentence is not taken for a Blender script)
     for m in re.finditer(rf"""(?<=["'=])((?:{alt})/[A-Za-z0-9_]+\.py)\b""", line):
         found.add(m.group(1))
-    if local:  # in blender/README.md and blender/RENAMES.md paths are relative to blender/
+    if local:  # in blender/README.md paths are relative to blender/
         for m in re.finditer(rf"`((?:{alt})/[A-Za-z0-9_]+\.(?:py|json))`", line):
             found.add(m.group(1))
-    if shell:  # `une nature/rice_paddy …`: the extension is added by the shell function
+    if shell:  # `one nature/rice_paddy …`: the extension is added by the shell function
         for m in re.finditer(rf"(?<![A-Za-z0-9_/.$])((?:{alt})/[a-z0-9_]+)(?=\s)", line):
             found.add(m.group(1) + ".py")
     return found
 
 
 def outside(root):
-    """Checks 1 and 2: references written outside the scripts themselves."""
+    """Check 1: references written outside the scripts themselves."""
     dirs = folders(root)
-    stems, files = old_names(root)
-    stale = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(sorted(map(re.escape, stems), key=len, reverse=True)) + r")(?![A-Za-z0-9_])") if stems else None
     bad = []
     for rel, lines in texts(root):
         for i, line in enumerate(lines, 1):
-            if rel == "blender/RENAMES.md":  # the one place where old names are written: only its "new" column is checked
-                m = re.match(r"\| `[^`]+` \| `([a-z_]+/[^`]+)` \|", line)
-                if m and not os.path.isfile(f"{root}/blender/{m.group(1)}"):
-                    bad.append(f"{rel}:{i}: blender/{m.group(1)} does not exist")
-                continue
             for ref in sorted(references(line, dirs, rel.endswith(".sh"), rel.startswith("blender/"))):
                 # "terrain/region.py" may also be a module of the package: accepted when it exists there
                 if not os.path.isfile(f"{root}/blender/{ref}") and not os.path.isfile(f"{root}/atelier/{ref}"):
                     bad.append(f"{rel}:{i}: blender/{ref} does not exist")
-            if stale:
-                for m in stale.finditer(line):
-                    bad.append(f"{rel}:{i}: old name {m.group(1)} (see blender/RENAMES.md)")
-            for old in files:
-                if "blender/" + old in line:
-                    bad.append(f"{rel}:{i}: old path blender/{old} (see blender/RENAMES.md)")
     return bad
 
 
 def inside(root):
-    """Check 3: the scripts find each other."""
+    """Checks 2 and 3: the scripts find each other."""
     b = root + "/blender/"
     scripts = sorted(glob.glob(b + "**/*.py", recursive=True))
     modules = {}

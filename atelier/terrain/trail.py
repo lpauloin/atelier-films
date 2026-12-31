@@ -5,16 +5,16 @@ bright dot = where we are, names of the stages passed. Mist never hides the trai
 shows through faintly). Everything is in kilometres, in the frame of the current region
 (atelier/terrain/region.py).
 
-- `trace(which)`: the path — points, distance along it in km, stages. `which`: False = the way out on foot,
+- `trace(return_trip)`: the path — points, distance along it in km, stages. `return_trip`: False = the way out on foot,
   True = the way back on foot, "route" or "route2" (any data folder whose name starts with "route") = a road;
-- `draw(image, camera, s, stages, which)`: the path laid over a rendered frame;
+- `draw(image, camera, s, stages, return_trip)`: the path laid over a rendered frame;
 - `follow(a, b, sa, sb, N)`: the keys of a camera that follows the walker, from one photo to the next;
 - `road_ground`, `visible`, `project`, `shaded_preview`: altitude, occlusion by the terrain, projection, preview
   without Blender.
 
 Reads, on demand and only once:
-  data/<region>/trace.json, height.npy, frame.json     the trail and the elevation (made by `atelier elevation`)
-  data/route*/road.json, height.npy, frame.json       the road and its elevation (`atelier road`, `atelier satellite`)
+  data/<region>/trace.json, elevation.npy, frame.json  the trail and the elevation (made by `atelier elevation`)
+  data/route*/road.json, elevation.npy, frame.json    the road and its elevation (`atelier road`, `atelier satellite`)
   data/route*/wide.json                             the road widened to the scale of the bus (`atelier road_wide`)
   data/route/osrm_return.json                        the itinerary of the way back (OSRM, © OpenStreetMap contributors)
 
@@ -52,7 +52,7 @@ LIGHT_GOLD = (150, 228, 255)  # its core, lighter
 
 
 def __getattr__(name):
-    """`D`, the former name of the data folder of the massif: the folder of the current region."""
+    """`D`: the data folder of the current region."""
     if name == "D":
         return region.load().folder
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -98,7 +98,7 @@ def _trace(massif, data, which, raw):
     if which == "route2":
         return _nepal_way_back(massif, data)
     if is_road(which):
-        T = _read(_folder(which) + "road.json", "route", "the course of the road")
+        T = _read(_folder(which) + "road.json", "road", "the course of the road")
         P = np.array(T["pts"]) / 1000
         q = np.arange(len(P)) * ROAD_STEP
         P = _smooth(P, range(3), 30, 2.5)
@@ -182,8 +182,8 @@ def project(q, P, W, H):
 def draw(o, q, s, stages=(), return_trip=False, al=1.0, ahead=1.0, outbound=False, hole=None, avoid=None):
     """Return the image o with the path drawn as seen by camera q.
 
-    s: where we are (km along the path); stages: stage names to show; retour: which path (see `trace`); al: opacity;
-    ahead: share of the path still to walk that is already dotted (0-1); aller: also show the way out, in gold,
+    s: where we are (km along the path); stages: stage names to show; return_trip: which path (see `trace`); al: opacity;
+    ahead: share of the path still to walk that is already dotted (0-1); outbound: also show the way out, in gold,
     during the way back; hole: (km behind, km ahead) left empty for the bus; avoid: boxes where no name may go."""
     if al <= 0.01:
         return o
@@ -297,9 +297,9 @@ def draw(o, q, s, stages=(), return_trip=False, al=1.0, ahead=1.0, outbound=Fals
 def follow(a, b, sa, sb, N, return_trip=False, height=1.35, far=2.6, aim=1.3, side=0.5, smooth_=1.1, f=26.0, i0=0.20, i1=0.80):
     """Return dense camera keys (one every 3 frames): the camera leaves photo a, follows the trail over the walker's shoulder, and enters photo b.
 
-    a, b: panels (or None); sa, sb: the walker's start and end, km along the path; N: number of frames; retour: which
-    path (see `trace`); height, loin, cote: camera height above, distance behind and sideways shift from the walker
-    (km); vise: how far ahead of the walker it looks (km); smooth_: smoothing of the path (km); f: focal length;
+    a, b: panels (or None); sa, sb: the walker's start and end, km along the path; N: number of frames; return_trip: which
+    path (see `trace`); height, far, side: camera height above, distance behind and sideways shift from the walker
+    (km); aim: how far ahead of the walker it looks (km); smooth_: smoothing of the path (km); f: focal length;
     i0, i1: the fractions of the flight where the camera has left a and starts to enter b."""
     from atelier.terrain.flight import full_frame_position, heading
 

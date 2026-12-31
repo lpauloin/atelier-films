@@ -19,4 +19,4 @@ def film():
         P(OutOfFrame(N[5]), 6, "leaves", 0.8),
         P(Binoculars(N[7], "LE BALLON", ["rouge", "rond"]), 6, "crossfade", 0.6),
     ]
-    return [Chapter("tropique", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("bright", "DEMO", 0, shots, end=1.0)]

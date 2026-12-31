@@ -13,8 +13,7 @@ where no subject is found.
 
 Also a library: `cutout_fine.subject_map(image)` returns the subject map (0 to 1) of a BGR image,
 `cutout_fine.main_parts(map)` keeps only its large pieces, `cutout_fine.cut_out(name)` does everything.
-The old names `subject_map`, `principal` and `cut_out` still work. The model and what it needs (torch, a
-download on the first run) are those of `atelier matte`.
+The model and what it needs (torch, a download on the first run) are those of `atelier matte`.
 """
 
 import argparse

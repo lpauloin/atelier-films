@@ -10,7 +10,7 @@ Two ways of registering, each kept as the theme that needed it wrote it:
 
 Both write the registered poses to `files` (the caller names them: they are its cache). Which pose is shown when:
 
-    hold_and_fade(t, d, n, hold, fondu)   each pose is held, then fades into the next
+    hold_and_fade(t, d, n, hold, crossfade)   each pose is held, then fades into the next
     pose_on_beat(t, step, per, pattern)       one pose per step of `per` beats, following `pattern`
     back_and_forth(n)                      the poses there and back: 0 1 2 3 2 1
 """
@@ -80,7 +80,7 @@ def keep_what_moved(A, files, strong=None, threshold=20, whole=False, guard=0.00
     moved is taken from it: everything else is the first image.
     strong    polygons (fractions) always taken from the pose
     threshold    difference (0..255) from which a pixel has moved; guard = smallest moving area kept, fraction of the image
-    tout     True: the whole pose is kept, background included
+    whole     True: the whole pose is kept, background included
     """
     h, w = A[0].shape[:2]
     sf = cv2.SIFT_create(9000)

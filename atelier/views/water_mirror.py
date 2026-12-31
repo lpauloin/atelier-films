@@ -39,7 +39,7 @@ class WaterMirror:
 
     Every `step` seconds, the water turns over: the two rows tip around the horizon and swap places. rows = [(photos, date)]
     in the order in which they pass on top (the stories alternate); towards = view that opens from the horizon at the end,
-    during `continuation` seconds; bas = scale of the reflection. A theme gives `ground(W, H, x, seed)` (the night behind) and
+    during `continuation` seconds; bottom = scale of the reflection. A theme gives `ground(W, H, x, seed)` (the night behind) and
     `word(text, px)` (mask of the date), and may change `light`.
     """
 

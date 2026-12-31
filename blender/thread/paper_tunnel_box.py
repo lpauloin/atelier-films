@@ -1,6 +1,6 @@
 """paper_tunnel_box.py: tunnel box of cut paper. Pierced paper layers follow one another in depth, lit between them; the camera passes through them following the red thread and ends exactly full frame on the photo at the back.
 Usage: blender -b -P paper_tunnel_box.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
-Scenario: planes (the paper layers) = [{img, w, h, y, x, z, turn (sway), door}], rings (rings) = [[y, inner radius x, z, w, h, color, scallops]], photo, photo_w, photo_y, cam, dive"""
+Scenario: planes (the paper layers) = [{img, w, h, y, x, z, turn (sway), door}], rings = [[y, inner radius x, z, w, h, color, scallops]], photo, photo_w, photo_y, cam, dive"""
 
 import sys, os
 

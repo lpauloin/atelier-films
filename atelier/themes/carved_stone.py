@@ -1,17 +1,17 @@
-"""carved_stone.py: « TOUT EST ROCHE » ("everything is rock"; Cappadocia, version A). The film is carved, engraved and lit in the tuff.
+"""carved_stone.py: "everything is rock" (Cappadocia, version A). The film is carved, engraved and lit in the tuff.
 
 Views:
 - View: full-screen photo + stone tablet engraved with the place name in two languages;
-- Grave: engraved plate carrying the title, the raking light turns during the shot;
+- Engraved: engraved plate carrying the title, the raking light turns during the shot;
 - Crossing: change of place by rushing into a real cave opening;
 - Lamp: dark photo discovered by lamplight;
 - Mullions: twin windows separated by a stone mullion;
 - CarvedMap: the route map as an engraved slab, with a red line;
 - Shadows: shadow theater on the rock face, then the photo as a fresco;
-- Gallery: Blender sequence of the dovecote (prepared by roc_galerie.py);
+- Gallery: Blender sequence of the dovecote (prepared by niche_gallery.py);
 - Pano: very wide photo traveled over its full height.
 Transition: millstone (the stone door rolls across the screen).
-Tools: pierre, carve, emboss (tuff material, carving, relief); hole and check_holes (mask of a cave opening and its control sheet);
+Tools: tuff, carve, emboss (tuff material, carving, relief); hole and check_holes (mask of a cave opening and its control sheet);
 cut_faces and window_of (check that a framing cuts no face); less_pink (skin tones of flash photos)."""
 
 import cv2, numpy as np, math, functools, os, glob
@@ -28,8 +28,6 @@ from atelier.views import backlit_opening, engraved_title, lamp_light, pano_view
 from atelier.core.engine import smooth, ease_out, write_text, text_width
 from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.themes.bright import FullFrame, Punch, Sequence, bright_grade, upright, flash
-
-# names from before the translation, for montages that star-import this module
 
 RAW = set()  # photos that must not be enhanced
 
@@ -71,7 +69,7 @@ carve = engraving.carve  # carves a mask into the stone, lit from one side
 emboss = engraving.emboss  # the opposite: the mask stands out in relief
 
 
-_written_mask = glyphs.written_mask  # _written_mask(W, H, s, x, y, T, pol, spacing=0.0, centre=True): the text as a float mask, to carve
+_written_mask = glyphs.written_mask  # _written_mask(W, H, s, x, y, T, font, spacing=0.0, centre=True): the text as a float mask, to carve
 
 
 # ---------------------------------------------------------------- place-name tablet
@@ -157,13 +155,13 @@ class Engraved(_Look, engraved_title.RakingLightTitle):
 
 
 # ---------------------------------------------------------------- rock openings
-HOLES = {}  # name -> dict(mode="bright" | "sombre" | "poly", seed=(x, y), threshold=None, poly=[(x, y)…], filled=True, tenir=False)
+HOLES = {}  # name -> dict(mode="bright" | "dark" | "poly", seed=(x, y), threshold=None, poly=[(x, y)…], filled=True, held=False)
 
 
 @functools.lru_cache(24)
 def hole(n, L=1600):
     """mask (float 0-1, size of the photo reduced to L) of the opening in a photo taken from inside a cave, with its settings HOLES[n].
-    bright: the bright area that contains the seed point `seed` (backlit shot); sombre: the black area (shaft); poly: outline given by hand, refined by GrabCut"""
+    bright: the bright area that contains the seed point `seed` (backlit shot); dark: the black area (shaft); poly: outline given by hand, refined by GrabCut"""
     return backlit_opening.opening_mask(photo(n, L), HOLES.get(n, {}), L / 1600)
 
 
@@ -195,7 +193,7 @@ class Lamp(_Look, lamp_light.LampLight):
 
 
 # ---------------------------------------------------------------- twin windows
-PANELS = wall_frames.PANELS  # "2", "2g", "2d", "3", "3g", "3d": (x, y, width, height) of each window
+PANELS = wall_frames.PANELS  # "2", "2l", "2r", "3", "3l", "3r": (x, y, width, height) of each window
 
 
 class Mullions(_Look, wall_frames.MullionedPanels):
@@ -257,7 +255,7 @@ def cut_faces(n, x0, y0, x1, y1, margin=(0.35, 0.55, 0.30)):
     return [[round(v, 2) for v in b] for b, _ in face_guard.cut_faces(n, (x0, y0, x1, y1), profile)]
 
 
-window_of = window.fitted_window  # window_of(n, W, H, z=1.0, anchor=None): the window of the photo n shown by cad, in fractions of the photo
+window_of = window.fitted_window  # window_of(n, W, H, z=1.0, anchor=None): the window of the photo n shown by fitted, in fractions of the photo
 
 
 # ---------------------------------------------------------------- the engraved map
@@ -292,7 +290,7 @@ def _slab(W, H):
 
 
 class Gallery(Sequence):
-    """Blender sequence of the dovecote (roc_galerie.py): the camera travels along the niches by lamplight and ends full frame on the last photo"""
+    """Blender sequence of the dovecote (niche_gallery.py): the camera travels along the niches by lamplight and ends full frame on the last photo"""
 
     def __init__(s, name, tr=None, fr=None, until=0.62):
         Sequence.__init__(s, name)

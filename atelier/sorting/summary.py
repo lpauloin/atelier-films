@@ -7,7 +7,7 @@
   DSCF1234.JPG; `--prefix IMG_` for IMG_1234.JPG).
 
 Photos are taken in the order of their names; those that follow each other by less than 25 seconds form a
-burst, of which the most beautiful is kept (score "beau" of the index).
+burst, of which the most beautiful is kept (score "beauty" of the index).
 
 Reads work/index.jsonl and work/thumbnails/ (made by `atelier index`).
 Writes work/summary_N.jpg: 48 photos per sheet. Under each photo: its number, the day, the time and the

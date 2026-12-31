@@ -222,7 +222,7 @@ def test_filled_clip_cuts_at_the_size_asked(film, original):
 
     v = Clip("unit_fill2", original, 0.1, 0.3, shift=0.1)
     assert v.form == "video unit_fill2" and v.image(0.25, 2.0, 64, 64).shape == (64, 64, 3)
-    assert np.array_equal(v.image(0.25, 2.0, 64, 64), v.nu(0.1, 64, 64)) and np.array_equal(v.nu(9.0, 64, 64), v.nu(5.0, 64, 64))
+    assert np.array_equal(v.image(0.25, 2.0, 64, 64), v.bare(0.1, 64, 64)) and np.array_equal(v.bare(9.0, 64, 64), v.bare(5.0, 64, 64))
     os.remove(f"{film}/work/video/unit_fill2_64x64.lock")
 
 
@@ -232,7 +232,7 @@ def test_windowed_clip(film, original):
     d = v.prep()
     assert open(d + "/ok").read() == "1" and len(jpgs(d)) == 15 and cv2.imread(d + "/00001.jpg").shape[1] == 80
     assert np.array_equal(v.raw_frame(0.0), v.raw_frame(0.2)) and not np.array_equal(v.raw_frame(0.2), v.raw_frame(0.3)), "the first frame stays frozen"
-    assert v.clip_tile(0.3, 40, 40).shape == (40, 40, 3) and v.nu(0.5, 64, 36).shape == (36, 64, 3)
+    assert v.clip_tile(0.3, 40, 40).shape == (40, 40, 3) and v.bare(0.5, 64, 36).shape == (36, 64, 3)
     cropped = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, frame=(0.5, 0.0, 0.5), width=80)
     assert not np.array_equal(cropped.clip_tile(0.3, 40, 40), v.clip_tile(0.3, 40, 40))
     brighter = clip_view.WindowedClip("ZZTEST", 0.1, 0.4, lum=1.5, width=80)

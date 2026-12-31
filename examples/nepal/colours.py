@@ -16,8 +16,8 @@ def measurements(n):
     if photos.ROT.get(n): f = np.rot90(f, photos.ROT[n])
     L = cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_BGR2LAB); l, c = L[..., 0], np.hypot(L[..., 1], L[..., 2]); m = (l > 22) & (l < 93) & (c < 20) & (f.max(2) < .985); g = np.ones(3, np.float32)
     if m.mean() > .02:                                                 # the greys of the photo (stone, snow, cloud, mist): they are the ones that must be neutral
-        s = m & (c <= np.quantile(c[m], .5)); bl = (l > 80) & (l < 98) & (c < 9) & (f.max(2) < .995)
-        if bl.mean() > .012 and n not in STRENGTH: s = bl                    # clouds or snow: the best reference; the blue haze of the distance is not one
+        s = m & (c <= np.quantile(c[m], .5)); wm = (l > 80) & (l < 98) & (c < 9) & (f.max(2) < .995)
+        if wm.mean() > .012 and n not in STRENGTH: s = wm                    # clouds or snow: the best reference; the blue haze of the distance is not one
         q = np.median(_lin(f[s]), 0); q = np.maximum(q, 1e-3); k = STRENGTH.get(n, .60) * min(1., m.mean() / .10); g = np.clip((q.mean() / q) ** k, .86, 1.18)
     if n in MANUAL: g = np.float32(MANUAL[n])
     b = _dev(_lin(f) * g); y = b @ np.float32((.114, .587, .299)); lo, me, hi = np.percentile(y, (.6, 50, 99.5)); lo = min(lo, .06 if n in HAZY else .17); y0 = cv2.cvtColor((f * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY); sharpness = float(np.percentile(np.abs(cv2.Laplacian(y0, cv2.CV_32F)), 96)); return g, float(lo), float(me), float(hi), sharpness

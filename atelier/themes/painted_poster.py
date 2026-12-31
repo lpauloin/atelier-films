@@ -1,21 +1,21 @@
 """painted_poster.py: "the old friends make their own movie". Painted poster of 1960s Saigon, cinema hall, opening credits, game of the goose on the real map, living photos, gags where the photo acts on the film.
 ONE graphic family: the palette of the poster (red, orange, yellow, turquoise, cream), Phosphate for the Vietnamese names, Baskerville italic for the French, the cinema ticket for the place names.
-No photo name here: everything comes in as parameters (see examples/vietnam/essai_B/story.py). A "beat" = one beat of the music; `step` = its duration in seconds; in a view, beat 0 falls at t = .25 s (montage.py enters .25 s earlier).
+No photo name here: everything comes in as parameters (see examples/vietnam/trial_B/story.py). A "beat" = one beat of the music; `step` = its duration in seconds; in a view, beat 0 falls at t = .25 s (montage.py enters .25 s earlier).
 
-Lettering  : billet() (cinema ticket for a place name), suite() (one ticket over several shots), signboard() (large painted title).
+Lettering  : ticket() (cinema ticket for a place name), held_ticket() (one ticket over several shots), signboard() (large painted title).
 Views      : FullFrame (full-frame photo that moves forward slowly), Standing (whole vertical photos on the painted rays), Living (living photo: registered poses, still background),
-             Salle (cinema hall whose screen opens onto a projected view), Poster (the poster paints itself, the title lands), Credits (the cast, one painted panel per person),
+             Hall (cinema hall whose screen opens onto a projected view), Poster (the poster paints itself, the title lands), Credits (the cast, one painted panel per person),
              Board (game of the goose rendered by blender/maps/board_game.py), Convoy (the train of photos pushed by the friends), Shaking (any view, whose frame shakes on given beats),
              PointLock (photos locked on two common points: the subject stays put, the rest changes), Scope (the cinema format closes on the photo), Duel (shot/reverse shot inside one photo),
-             Piano (the screen is a keyboard, one photo per key), FixedFrame (a cardboard frame pinned in place while the faces change inside), Bascule (photos balancing on a tilting beam),
+             Piano (the screen is a keyboard, one photo per key), FixedFrame (a cardboard frame pinned in place while the faces change inside), Seesaw (photos balancing on a tilting beam),
              CinemaWall (open-air cinema: a photo projected on a street wall).
-Transitions: saute (the film slips out of the gate), clap (clapperboard), brush (a big brushstroke crosses the screen).
-Preparations (not run as python painted_poster.py: called by story.preparer()): aligner(), paint_board(), goose_track(), game().
+Transitions: jump (the film slips out of the gate), clap (clapperboard), brush (a big brushstroke crosses the screen).
+Preparations (not run as python painted_poster.py: called by the film's own preparation script): align(), paint_board(), goose_track(), game().
 
-Only the look is written here: the palette and fonts, the gouache settings (soleil, _flat_colour), the ticket, the painted title, the poster that paints itself (Poster)
+Only the look is written here: the palette and fonts, the gouache settings (sun, _flat_colour), the ticket, the painted title, the poster that paints itself (Poster)
 and `_Poster`, which says how the staged views are played in this manner (graded photos, faces kept whole, cream prints on the rays). The views themselves are
-generic and live in atelier/views: staging (FullFrame, Scope), staged_prints (Standing, Bascule, Convoy), registered (Living, Credits, PointLock, FixedFrame), projected
-(Salle, CinemaWall), moving_panels (Duel, Piano), shaken (Shaking); the tools in atelier/compose (white_cutout, cover_mark, paste, easing), framing/faces_whole and
+generic and live in atelier/views: staging (FullFrame, Scope), staged_prints (Standing, Seesaw, Convoy), registered (Living, Credits, PointLock, FixedFrame), projected
+(Hall, CinemaWall), moving_panels (Duel, Piano), shaken (Shaking); the tools in atelier/compose (white_cutout, cover_mark, paste, easing), framing/faces_whole and
 textures/pigment."""
 
 import cv2, numpy as np, math, functools, os, json, hashlib
@@ -33,8 +33,6 @@ from atelier.text import glyphs, held_label, plates
 from atelier.framing import face_guard
 from atelier.views import burst, moving_panels, projected, registered, shaken, staged_prints, staging
 from atelier.grading import per_photo
-
-# names from before the translation, for montages that star-import this module
 
 SUP = "/System/Library/Fonts/Supplemental/"
 engine.BANDS = 0
@@ -104,19 +102,19 @@ def drawing_sheet(name, cols=3, rows=3):
     return white_cutout.sheet(a, cols, rows, HOLES.get(name, ()), SOLIDS.get(name, ()))
 
 
-check_cutout = white_cutout.proof  # check_cutout(sortie, L, decor, k=2): check sheet of cut-outs on black, on magenta and on their setting
+check_cutout = white_cutout.proof  # check_cutout(output, L, decor, k=2): check sheet of cut-outs on black, on magenta and on their setting
 
 
 lay = paste.paste_cutout  # lay(o, img, al, cx, cy, h, ang=0.0, alpha=1.0): pastes a drawing (bgr, alpha) centred, at height h, rotated
 
 
-lettering = glyphs.cropped  # lettering(txt, name, T, coul, contour=None, ep=0): text -> tightly cropped (bgr, alpha); T = height in pixels
+lettering = glyphs.cropped  # lettering(txt, name, T, colour, contour=None, ep=0): text -> tightly cropped (bgr, alpha); T = height in pixels
 
 
 # ------------------------------------------------------------------ gouache painting (brushstrokes)
 gouache = (
     pigment.brushstrokes
-)  # gouache(coul, field=None, size=60, seed=1, var=0.09, density=1.6): flat colours -> painting in brushstrokes oriented by `field`
+)  # gouache(colour, field=None, size=60, seed=1, var=0.09, density=1.6): flat colours -> painting in brushstrokes oriented by `field`
 
 
 # ------------------------------------------------------------------ game of the goose on the real map: the code is in atelier/maps/board_game_map.py
@@ -143,8 +141,8 @@ goose_track = board_game_map.track
 projection = board_game_map.projection
 
 
-def paint_board(output, stages, stations, centre, ppd, W=3200, H=2000, squares=63, width=74, names=(), decor=(), border=None, drawings="dessins", seed=4):
-    """paints the board and writes <sortie>_vif.png, _pale.png, _photo_row.png and <sortie>.json (see board_game_map.paint_board)"""
+def paint_board(output, stages, stations, centre, ppd, W=3200, H=2000, squares=63, width=74, names=(), decor=(), border=None, drawings="drawings", seed=4):
+    """paints the board and writes <output>_vivid.png, _pale.png, _rank.png and <output>.json (see board_game_map.paint_board)"""
     return board_game_map.paint_board(output, stages, stations, centre, ppd, W, H, squares, width, names, decor, border, drawings, seed, look=_BoardLook())
 
 
@@ -153,9 +151,9 @@ _qm = board_game_map.quaternion_product
 AXIS = board_game_map.FACE_UP
 
 
-def game(output, board, moves, duration, step, de=None, departure=0, pawns=3, joy=0.0, fps=30):
-    """one game, frame by frame -> <sortie>.json for board_game.py (see board_game_map.play)"""
-    return board_game_map.play(output, board, moves, duration, step, de, departure, pawns, joy, fps, lead=LEAD)
+def game(output, board, moves, duration, step, die=None, departure=0, pawns=3, joy=0.0, fps=30):
+    """one game, frame by frame -> <output>.json for board_game.py (see board_game_map.play)"""
+    return board_game_map.play(output, board, moves, duration, step, die, departure, pawns, joy, fps, lead=LEAD)
 
 
 # ------------------------------------------------------------------ photos: light and framing
@@ -197,7 +195,7 @@ def full(a, W, H, cx=0.5, cy=0.5, z=1.0, n=None):
 # ------------------------------------------------------------------ painted settings
 @functools.lru_cache(8)
 def _sun(C, tones, nb, seed):
-    f = f"{CACHE}/soleil_{key(C, tones, nb, seed)}.png"
+    f = f"{CACHE}/sun_{key(C, tones, nb, seed)}.png"
     if os.path.exists(f):
         return cv2.imread(f)
     T, a = pigment.rays(C, tones, nb)
@@ -220,7 +218,7 @@ def sun(W, H, t=0.0, tones=(RED, YELLOW, TURQ, CREAM, ORANGE), nb=20, seed=2, cx
 
 @functools.lru_cache(12)
 def _flat_colour(W, H, colour, seed):
-    f = f"{CACHE}/aplat_{key(W, H, colour, seed)}.png"
+    f = f"{CACHE}/flat_{key(W, H, colour, seed)}.png"
     o = cv2.imread(f) if os.path.exists(f) else None
     if o is None:
         o = gouache(np.full((H, W, 3), colour, np.uint8), None, max(12, H / 9), seed, 0.05, 1.2)
@@ -284,8 +282,8 @@ def _ticket(vn, fr, day, month, H):
     return o, m
 
 
-def ticket(o, vn, fr, day, month, t, re, corner="bg"):
-    """the ticket comes out of the slot (edge of the screen), settles, leaves again. coin (corner): b/h (bottom, top) + g/d (left, right)"""
+def ticket(o, vn, fr, day, month, t, re, corner="bl"):
+    """the ticket comes out of the slot (edge of the screen), settles, leaves again. corner: "b"/"t" (bottom, top) + "l"/"r" (left, right)"""
     H, W = o.shape[:2]
     a, m = _ticket(vn, fr, day, month, H)
     e = ease_out(t / 0.45, 4) * (1 - smooth((0.32 - re) / 0.32) if re < 0.32 else 1)
@@ -293,12 +291,12 @@ def ticket(o, vn, fr, day, month, t, re, corner="bg"):
         return o
     h, w = a.shape[:2]
     mg = int(0.05 * H)
-    x = -w + (w + mg) * e if corner[1] == "g" else W - (w + mg) * e
+    x = -w + (w + mg) * e if corner[1] == "l" else W - (w + mg) * e
     y = H - mg - h if corner[0] == "b" else mg
     return plates.shadow_paste(o, a, m, int(x), int(y), 12, 0.010 * H, 0.5, -8, -5)
 
 
-def held_ticket(shots, vn, fr, day, month="mai", corner="bg", start=0.35, corners=None):
+def held_ticket(shots, vn, fr, day, month="mai", corner="bl", start=0.35, corners=None):
     """the same ticket laid over several consecutive shots; returns the shots"""
     return held_label.hold(shots, lambda o, t, re: ticket(o, vn, fr, day, month, t, re, corner), held_label.on_the_clock, start, 0.12)
 
@@ -385,12 +383,12 @@ class Standing(_Poster, staged_prints.StandingPrints):
 # ------------------------------------------------------------------ living photos
 def align(ns, L=1920, strong=None, threshold=20, whole=False, guard=0.0012):
     """registers the poses of one scene onto the first, to the pixel (SIFT points + MAGSAC homography), evens out the light, then keeps from each pose ONLY what moved: the background is that of the first pose, it cannot jitter.
-    strong = polygons (fractions) always taken from the pose; tout = whole pose (background included) -> list of files; mean error printed"""
-    F = [f"{CACHE}/viv_{key(3, tuple(ns), L, strong, threshold, whole, guard, ADJUSTMENTS.get(ns[0]))}_{i}.png" for i in range(len(ns))]
+    strong = polygons (fractions) always taken from the pose; whole = whole pose (background included) -> list of files; mean error printed"""
+    F = [f"{CACHE}/living_{key(3, tuple(ns), L, strong, threshold, whole, guard, ADJUSTMENTS.get(ns[0]))}_{i}.png" for i in range(len(ns))]
     if all(os.path.exists(f) for f in F):
         return F
     infos = burst.keep_what_moved([ph(n, L) for n in ns], F, strong, threshold, whole, guard)
-    print("poses recalées", ns[0], [(n, *i) for n, i in zip(ns[1:], infos)], "(points gardés, écart moyen en pixels)", flush=True)
+    print("poses registered", ns[0], [(n, *i) for n, i in zip(ns[1:], infos)], "(points kept, mean error in pixels)", flush=True)
     return F
 
 
@@ -398,7 +396,7 @@ _read_file = staging.load
 
 
 class Living(_Poster, registered.LivingPhoto):
-    """living photo: `ns` registered poses, `pattern` = pose to show at each step of `par` beats (back and forth by default). The background stays still."""
+    """living photo: `ns` registered poses, `pattern` = pose to show at each step of `per` beats (back and forth by default). The background stays still."""
 
 
 # ------------------------------------------------------------------ transitions
@@ -440,13 +438,13 @@ def beats_elapsed(t, step):
 
 
 class Hall(_Poster, projected.CinemaHall):
-    """the real red hall. screen (screen), rideau (curtain) = (x0, y0, x1, y1) as fractions of the photo; content = projected view. Timings (in beats): noir = the lights go down (a, b), opens = the curtain parts, advance = tracking move up to the screen at full frame.
+    """the real red hall. screen, curtain = (x0, y0, x1, y1) as fractions of the photo; content = projected view. Timings (in beats): black = the lights go down (a, b), opens = the curtain parts, advance = tracking move up to the screen at full frame.
     direction = -1: everything in reverse (we pull back from the screen, the curtain closes, the lights come back); on_top(o, b): drawing on top"""
 
 
 # ------------------------------------------------------------------ the painted poster and the opening credits
 class Poster:
-    """the poster paints itself in big brushstrokes, the title lands, and the gang pops up from behind the painted city. fond = visual; ville = roofline [(x, y) fractions]; bande (the gang) = (photo, (x0, y0, x1, y1) framing as fractions) or None"""
+    """the poster paints itself in big brushstrokes, the title lands, and the gang pops up from behind the painted city. background = visual; skyline = roofline [(x, y) fractions]; gang = (photo, (x0, y0, x1, y1) framing as fractions) or None"""
 
     def __init__(s, background, step, vn, fr, skyline, gang=None, title=3.0, pops_up=7.0, width=0.58, bottom=0.945, painted=2.0, shift=0.0):
         s.f, s.step, s.vn, s.fr, s.v, s.b, s.ti, s.su, s.lg, s.bottom, s.pe, s.offset = (
@@ -525,7 +523,7 @@ def _background(name, W, H):
 
 
 class Credits(_Poster, registered.CastPanels):
-    """the cast in order of appearance: portraits taken from the registered poses of a group photo, one painted panel per person, one per beat, and each person moves from one pose to the next. heads (heads) = [(cx, cy, frame height)] as fractions of the photo"""
+    """the cast in order of appearance: portraits taken from the registered poses of a group photo, one painted panel per person, one per beat, and each person moves from one pose to the next. heads = [(cx, cy, frame height)] as fractions of the photo"""
 
 
 _head_crop = registered.head_crop
@@ -553,19 +551,19 @@ class Shaking(_Poster, shaken.Shaken):
 
 
 class PointLock(_Poster, registered.TwoPointLock):
-    """photos taken from slightly different spots, locked on two common points (head and feet, the two ends of a beam…): the subject no longer moves, the rest changes on each beat. pts = [((xa, ya), (xb, yb))] as fractions; cadre = (cx, cy, width) in the first photo; ratio = width / height of the image shown"""
+    """photos taken from slightly different spots, locked on two common points (head and feet, the two ends of a beam…): the subject no longer moves, the rest changes on each beat. pts = [((xa, ya), (xb, yb))] as fractions; frame = (cx, cy, width) in the first photo; ratio = width / height of the image shown"""
 
 
 class Scope(_Poster, staging.ClosingBars):
-    """the cinema format closes on the photo (black bands), slow push in; opens = beat at which the image opens up again in full (None: never)"""
+    """the cinema format closes on the photo (black bands), slow push in; closing = (first, last) beat of the closing; ratio = width / height that remains"""
 
 
 class Duel(_Poster, moving_panels.PushedPartition):
-    """shot/reverse shot inside a single photo: on each beat one gains ground and pushes the partition towards the other; at the end, the whole photo. g, d (left, right) = (x0, x1, cy) of each half; moves = positions of the partition on each beat; fin = beat at which the photo is revealed"""
+    """shot/reverse shot inside a single photo: on each beat one gains ground and pushes the partition towards the other; at the end, the whole photo. g, d (left, right) = (x0, x1, cy) of each half; moves = positions of the partition on each beat; end = beat at which the photo is revealed"""
 
 
 class Piano(_Poster, moving_panels.PhotoKeyboard):
-    """the screen is a keyboard: each white key carries a photo, it goes down on its note and changes photo. touches = [[names…] per key]; notes = [(beat, key)]"""
+    """the screen is a keyboard: each white key carries a photo, it goes down on its note and changes photo. keys = [[names…] per key]; notes = [(beat, key)]"""
 
     BLACK_KEYS = moving_panels.PhotoKeyboard.BLACK
     _key_picture = staticmethod(lambda n, w, h, head: moving_panels.key_picture(ph, n, w, h, head))
@@ -573,11 +571,11 @@ class Piano(_Poster, moving_panels.PhotoKeyboard):
 
 class FixedFrame(_Poster, registered.PinnedFrame):
     """a cardboard frame through which everyone puts their head, from one photo to the next: the frame is pinned to the pixel, straightened until it fills a rectangle, and it is the friends who change inside it, on the beats. No cutout: the photo is shown, framed right on the edge of the cardboard.
-    zones = polygons of the cardboard in each photo [(points, 255 or 0)] (registration uses it alone); corners = its four corners (top-left, top-right, bottom-right, bottom-left) in the ref photo; hole = the opening; fallback = order of the photos that complete the cardboard where one photo stops; sauf = {rank: polygons not to borrow (hands)}, filled by extending the cardboard"""
+    zones = polygons of the cardboard in each photo [(points, 255 or 0)] (registration uses it alone); corners = its four corners (top-left, top-right, bottom-right, bottom-left) in the ref photo; hole = the opening; fallback = order of the photos that complete the cardboard where one photo stops; excluded = {rank: polygons not to borrow (hands)}, filled by extending the cardboard"""
 
 
 class Seesaw(_Poster, staged_prints.BalanceBeam):
-    """the photos walk in balance on a leaning trunk: the beam tips to one side then the other on the beats, the photos slide, catch themselves, and the last one falls. chute = beat of the fall (None: nobody falls)"""
+    """the photos walk in balance on a leaning trunk: the beam tips to one side then the other on the beats, the photos slide, catch themselves, and the last one falls. fall = beat of the fall (None: nobody falls)"""
 
 
 class CinemaWall(_Poster, projected.WallProjection):

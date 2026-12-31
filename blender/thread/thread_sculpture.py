@@ -1,7 +1,7 @@
 """thread_sculpture.py: THE THREAD THAT SCULPTS. A brass loom (16:9 frame with gold pins) on a midnight-blue lacquered table. Hundreds of blue silk threads shoot out, tighten, vibrate and draw a volume; a single red thread traces its edges.
 Then the same threads leave the piece, fly to the frame and weave themselves into it, over and under: the photo appears in the cloth and the camera moves into it until the exact full frame.
 Usage: blender -b -P thread_sculpture.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
-Scenario: fils = [[ax, ay, az, bx, by, bz, color, start (s)]…], rouge = [[x, y, z]…] (a single line), r_rouge, red_t = [start, end], turn = {fils: [indices], rouge: [i0, i1], centre, speed (turns/s)}, photo (16:9) or null, video = [start, count, pattern]: the cloth is a video, marge > 1: the camera stops before the full frame, vibrate = {fils, amp},
+Scenario: threads = [[ax, ay, az, bx, by, bz, color, start (s)]…], red = [[x, y, z]…] (a single line), r_red, red_t = [start, end], turn = {threads: [indices], red: [i0, i1], centre, speed (turns/s)}, photo (16:9) or null, video = [start, count, pattern]: the cloth is a video, margin > 1: the camera stops before the full frame, vibrate = {threads, amp},
 weave = [start, end], dive = [t0, t1], cam = [[t, azimuth, elevation (degrees), distance, [target], focal length]…]"""
 
 import sys, os
@@ -16,7 +16,7 @@ TONES = [lin(c) for c in ("#1C4FB0", "#3F8FE6", "#8CCBF6", "#E4F0FB", "#E0B65A",
 
 def silk_material(img=None, glow=0.16):
     """silk: long soft highlight; tint per thread (attribute c), then the color of the photo as the cloth gets woven (attribute k)"""
-    m = bpy.data.materials.new("soie_fils")
+    m = bpy.data.materials.new("silk_threads")
     m.use_nodes = True
     nt = m.node_tree
     N, li = nt.nodes.new, nt.links.new
@@ -112,7 +112,7 @@ class Beads:
         b.free()
         s.n = n
         F = (f[None] + np.arange(n)[:, None, None] * len(s.v)).reshape(-1, 3)
-        s.o = mesh("perles", np.zeros((n * len(s.v), 3)), F.tolist(), [0] * len(F), [gilded(0.22)], True)
+        s.o = mesh("beads", np.zeros((n * len(s.v), 3)), F.tolist(), [0] * len(F), [gilded(0.22)], True)
 
     def pose(s, P, k):
         s.o.data.vertices.foreach_set("co", (P[:, None] + s.v[None] * k[:, None, None]).astype(np.float32).ravel())
@@ -137,7 +137,7 @@ dx = lambda u: (lambda x: x * x * x * (x * (6 * x - 15) + 10))(np.clip(u, 0, 1))
 
 class Scene:
     def __init__(s):
-        atelier(-1.28)
+        workshop(-1.28)
         brass = gilded(0.26)
         a, b, e = LW + 0.035, LH + 0.035, 0.030
         for x in (-a, a):

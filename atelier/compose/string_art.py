@@ -12,10 +12,10 @@ from atelier.compose import spline
 class StringArt:
     """Accumulates the sheets of threads and the edges of the outlining cord of one piece; `scene(...)` returns the scenario of the 3D scene.
 
-    nappe(A, B, n…)    n threads stretched between the curves A and B (points x, y, z); ton = cycle of thread colours (indices
+    sheet(A, B, n…)    n threads stretched between the curves A and B (points x, y, z); tone = cycle of thread colours (indices
                        of the scene's palette); when = (start, end) of their laying, as fractions of the building time
-    chords(C, n, saut) chords of the closed curve C: thread i goes to notch i + saut
-    rouge(*L)          polylines followed by the outlining cord
+    chords(C, n, hop)  chords of the closed curve C: thread i goes to notch i + hop
+    red(*L)            polylines followed by the outlining cord
     density            multiplies every number of threads: more threads, thinner ones
     """
 

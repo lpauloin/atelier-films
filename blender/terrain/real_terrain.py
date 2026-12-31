@@ -1,62 +1,62 @@
 """real_terrain.py: the real Annapurna range in Blender (1 unit = 1 km, origin at base camp, y to the north).
 
-The terrain is built from elevation data and a satellite photo (data/<region>/: top.npy, frame.json, sat.jpg, and
+The terrain is built from elevation data and a satellite photo (data/<region>/: elevation.npy, frame.json, sat.jpg, and
 trace.json for the trail). The camera flies over it. The scenario can add the trail, mist, clouds, contour lines, a
 draped map, photos spread over the slopes, standing letters, light beams, stacked Eiffel towers, a road and a bus.
 
 Usage:
     blender -b -P real_terrain.py -- scenario.json out/ start end W H samples [frame_step]
-Frames are written to out/i0000.jpg (.png with "passe_lettres") and "IMAGE n" is printed after each one. Run it from
+Frames are written to out/i0000.jpg (.png with "letters_pass") and "FRAME n" is printed after each one. Run it from
 the film folder: projected photos are read from work/views3d/. Heavy GPU render: launch it through the project's queue
 guard so that only one runs at a time.
 
 Scenario keys (only "camera" is required; default in brackets):
   Camera and frames
     "camera"     [[frame, x, y, z, tx, ty, tz, focal], ...]: position and target point in km, focal length; smooth interpolation
-    "monotone"   true = interpolation without overshoot; "elan": true = keep the speed at both ends of the path
+    "monotone"   true = interpolation without overshoot; "momentum": true = keep the speed at both ends of the path
     "roll"     [[frame, degrees], ...]: camera roll
-    "guard"      minimum height of the camera above the ground, in km  [0.03]
+    "clearance"  minimum height of the camera above the ground, in km  [0.03]
     "shutter" shutter, for motion blur  [0.4]
     "images"     explicit list of frames to render, instead of start/end
-    "zones"      {frame: [x_min, x_max, y_min, y_max]}: render only a part of the frame (pasted back by poser_bus.py)
+    "zones"      {frame: [x_min, x_max, y_min, y_max]}: render only a part of the frame (pasted back by place_bus.py)
   Terrain
     "data"    region folder under data/  ["annapurna"]
     "mesh"     keep one elevation point out of n  [2]
     "near"       fine terrain within this many km of the camera path, 4 times coarser beyond
-    "sat"        satellite image  ["sat.jpg"]; its correction: "saturation" [0.85], "valeur" [1.35], "tint" [1, 1, 1]
+    "sat"        satellite image  ["sat.jpg"]; its correction: "saturation" [0.85], "value" [1.35], "tint" [1, 1, 1]
     "grain"      strength of the fine rock and snow bumps  [0.8]
-    "altitude_bands"     {"force": 0.75, "vert": [z0, z1], "roche": [z0, z1], "snow": [z0, z1], "slope", "desordre", "grain",
-                 "snow_strength", "c_vert", "c_vert2", "c_rouge", "c_rouge2", "c_roche", "c_neige"}: green valleys, red
+    "altitude_bands"     {"strength": 0.75, "green": [z0, z1], "rock": [z0, z1], "snow": [z0, z1], "slope", "disorder", "grain",
+                 "snow_strength", "c_green", "c_green2", "c_red", "c_red2", "c_rock", "c_snow"}: green valleys, red
                  slopes, rock, snow, by altitude in km
     "water"        true = rivers and lakes from water.png
-    "topo"       {"wave": [[frame, x, y, radius], ...], "reel", "bright", "ring"}: the topographic map draped over the
+    "topo"       {"wave": [[frame, x, y, radius], ...], "real", "bright", "ring"}: the topographic map draped over the
                  terrain; inside the wave, the real mountain
-    "level"     [[frame, altitude_km], ...]: a lit contour line at that altitude and a thin line every "pas_niveau" km
-                 below it [0.5]; "epais_niveau", "force_lignes", "couleur_niveau", "lueur_niveau"
+    "level"     [[frame, altitude_km], ...]: a lit contour line at that altitude and a thin line every "level_step" km
+                 below it [0.5]; "level_thickness", "lines_strength", "level_colour", "glow_level"
     "photos"     [{"name": PHOTO, "keys": [[frame, opacity 0-1], ...]}, ...]: a photo spread over what the camera saw
   Light and air
-    "soleil"     [azimuth, elevation, strength]  [110, 12, 4]; "sun_colour": [r, g, b]
+    "sun"     [azimuth, elevation, strength]  [110, 12, 4]; "sun_colour": [r, g, b]
     "sky"       [[r, g, b] horizon, [r, g, b] zenith]; "sky_strength" [0.8]
-    "physical_sky"  {"force": 0.12, "altitude": 3500, "brume": 0.7, "ozone": 1.6}: computed atmosphere instead of the
-                 two-colour sky, with cirrus ("cirrus" amount [0.75], "couleur_cirrus", "force_cirrus")
-    "brume"      [distance_km, [r, g, b]]: aerial perspective, distance turns blue  [60, [0.55, 0.65, 0.85]]
+    "physical_sky"  {"strength": 0.12, "altitude": 3500, "mist": 0.7, "ozone": 1.6}: computed atmosphere instead of the
+                 two-colour sky, with cirrus ("cirrus" amount [0.75], "cirrus_colour", "cirrus_strength")
+    "mist"      [distance_km, [r, g, b]]: aerial perspective, distance turns blue  [60, [0.55, 0.65, 0.85]]
     "low_mist"  low mist in the valleys, see mist.py
-    "clouds"     [altitude_km, thickness_km, density] or null: a layer of clouds; "ech_nuages", "coverage", "rebonds_nuages"
-    "view", "look", "exposition"  view transform ["AgX"], look ["AgX - Medium High Contrast"], exposure [0]
-    "persistant" keep the render data between frames  [true]
+    "clouds"     [altitude_km, thickness_km, density] or null: a layer of clouds; "clouds_scale", "coverage", "clouds_bounces"
+    "view", "look", "exposure"  view transform ["AgX"], look ["AgX - Medium High Contrast"], exposure [0]
+    "persistent" keep the render data between frames  [true]
   Things placed in the landscape
     "thread"        [[frame, share of the route 0-1], ...]: the trail, drawn progressively (absent = no trail)
-    "jours"      days of the trek whose trail is drawn  ["J2" ... "J7"]
-    "width"    radius of the trail in km  [0.02]; "over": its height above the ground [0.02]; "couleur_fil", "force_fil"
-    "faisceaux"  [[place, height_km, radius_km, frame it lights up], ...]: light beams on places named in trace.json;
-                 "force_faisceau", "opacite_faisceau"
+    "days"      days of the trek whose trail is drawn  ["J2" ... "J7"]
+    "width"    radius of the trail in km  [0.02]; "over": its height above the ground [0.02]; "thread_colour", "thread_strength"
+    "beams"  [[place, height_km, radius_km, frame it lights up], ...]: light beams on places named in trace.json;
+                 "beam_strength", "beam_opacity"
     "letters"    [[text, x, y, z (null = on the ground), height_km, facing_azimuth, [first frame, end of the rise] or null], ...];
-                 "police": font file; "letters_colour", "glow_letters", "glow_colour"
+                 "font": font file; "letters_colour", "glow_letters", "glow_colour"
     "erase_letters"  [start, end]: the letters dissolve before the camera flies through them
-    "passe_lettres"   true = render only the mask of the title, gilded later in 2D (channels described in the code)
+    "letters_pass"   true = render only the mask of the title, gilded later in 2D (channels described in the code)
     "towers"      [x, y, base_km, count, first_frame, frames_between]: stacked Eiffel towers; "towers_colour", "boldness"
-    "roadway"   true = the road at the scale of the bus (wide.json, made by route_large.py)
-    "bus"        {"taille": km, "pos": [[x, y, z, heading, pitch, roll, wheel_turn], ...] one per frame, "colours"}
+    "roadway"   true = the road at the scale of the bus (wide.json, made by atelier/terrain/road_wide.py)
+    "bus"        {"size": km, "pos": [[x, y, z, heading, pitch, roll, wheel_turn], ...] one per frame, "colours"}
 """
 
 import bpy, sys, json, os, math, numpy as np
@@ -149,7 +149,7 @@ if S.get("near"):
     o = grid("massif", h, X0, Y1, P)
     F_ = np.repeat(np.repeat(pr, KC, 0), KC, 1)[: h.shape[0] - 1, : h.shape[1] - 1]
     nf = keep(o, F_)
-    ol = grid("loin", g_ - 0.012, X0, Y1, P * KC)
+    ol = grid("far", g_ - 0.012, X0, Y1, P * KC)
     co_ = pr[:-1, :-1]
     e_ = co_.copy()
     e_[1:-1, 1:-1] = co_[1:-1, 1:-1] & co_[:-2, 1:-1] & co_[2:, 1:-1] & co_[1:-1, :-2] & co_[1:-1, 2:]
@@ -200,7 +200,7 @@ ts = node(nt, "ShaderNodeVectorMath", operation="SCALE")
 L(te.outputs[0], ts.inputs[0])
 L(md.outputs[0], ts.inputs["Scale"])
 L(ts.outputs[0], bs.inputs["Base Color"])
-# {"force":.75,"vert":[z0,z1],"snow":[z0,z1]}: green valleys, red slopes, snow; irregular limits, the satellite photo keeps its grain
+# {"strength":.75,"green":[z0,z1],"snow":[z0,z1]}: green valleys, red slopes, snow; irregular limits, the satellite photo keeps its grain
 if S.get("altitude_bands"):
     EG = S["altitude_bands"]
 
@@ -413,7 +413,7 @@ for ph in S.get("photos", []):
     L(e2.outputs[0], mm.inputs[2])
     surface = mm.outputs[0]
 LEVEL_LINE = None
-# "level":[[frame, altitude_km],...]: the current line, lit, and a thin line every "pas_niveau" km below it
+# "level":[[frame, altitude_km],...]: the current line, lit, and a thin line every "level_step" km below it
 if S.get("level"):
     sp = node(nt, "ShaderNodeSeparateXYZ")
     L(g.outputs["Position"], sp.inputs[0])
@@ -493,7 +493,7 @@ r.color_ramp.elements[1].color = (*ze, 1)
 r.color_ramp.elements[1].position = 0.55
 bg.inputs[1].default_value = S.get("sky_strength", 0.8)
 
-# computed atmosphere (multiple scattering) and cirrus, as in temple_realistic.py; {"force":.12,"altitude":3500,"brume":.7,"ozone":1.6}
+# computed atmosphere (multiple scattering) and cirrus, as in temple_realistic.py; {"strength":.12,"altitude":3500,"mist":.7,"ozone":1.6}
 if S.get("physical_sky"):
     cp = S["physical_sky"]
     _az, _el = S["sun"][:2]
@@ -540,7 +540,7 @@ if S.get("physical_sky"):
         me = bpy.data.meshes.new("cirrus")
         q = 950
         me.from_pydata([(-q, -q, 0), (q, -q, 0), (q, q, 0), (-q, q, 0)], [], [(0, 1, 2, 3)])
-        m = bpy.data.materials.new("nu_cirrus")
+        m = bpy.data.materials.new("cloud_cirrus")
         m.use_nodes = True
         nt = m.node_tree
         nt.nodes.clear()
@@ -695,7 +695,7 @@ def material(name, c, f=0, metal=0, roughness=0.4):
 
 
 if S.get("beams"):  # [place, height_km, radius_km, frame it lights up]
-    mf = material("faisceau", S.get("thread_colour", [1, 0.42, 0.06]), S.get("beam_strength", 3))
+    mf = material("beam", S.get("thread_colour", [1, 0.42, 0.06]), S.get("beam_strength", 3))
     F = []
     nt = mf.node_tree
     e_ = next(n for n in nt.nodes if n.type == "EMISSION")
@@ -766,10 +766,10 @@ if S.get("towers"):  # [x,y,base_km,count,first_frame,frames_between]: stacked E
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from tower_stack import tower
 
-    me = tower(material("fer", S.get("towers_colour", [0.75, 0.03, 0.015]), 0, 0.1, 0.5), S.get("boldness", 1))
+    me = tower(material("iron", S.get("towers_colour", [0.75, 0.03, 0.015]), 0, 0.1, 0.5), S.get("boldness", 1))
     tx, ty, tb, nb, t0, dt = S["towers"]
     for n in range(nb):
-        q = bpy.data.objects.new(f"tour{n}", me)
+        q = bpy.data.objects.new(f"tower{n}", me)
         sc.collection.objects.link(q)
         q.location = (tx, ty, tb + n * 0.33)
         TO.append((q, tb + n * 0.33, t0 + n * dt))
@@ -961,7 +961,7 @@ if S.get("roadway"):  # the road at the scale of the bus: a ribbon laid on its r
     l_(c_, b_.inputs["Base Color"])
     me.materials.append(mr)
 BUS = None
-# {"taille":km, "pos":[[x,y,z,heading,pitch,roll,wheel_turn], ...] one per frame}
+# {"size":km, "pos":[[x,y,z,heading,pitch,roll,wheel_turn], ...] one per frame}
 if S.get("bus"):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../vehicles")
     from bus import bus as _bus
@@ -1020,11 +1020,11 @@ for i in S["images"] if S.get("images") else range(I0, I1, FRAME_STEP):
         q.location.z = z0 + 1.2 * (1 - u) ** 3
     for ph in S.get("photos", []):
         ph["_n"].inputs[1].default_value = float(curve(ph["keys"], i)[0])
-    # redo only a part of the frame (pasted back by poser_bus.py)
+    # redo only a part of the frame (pasted back by place_bus.py)
     if S.get("zones"):
         r.use_border = True
         r.use_crop_to_border = False
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = S["zones"][str(i)]
     r.filepath = f"{OUT}/i{i:04d}.{EXT}"
     bpy.ops.render.render(write_still=True)
-    print("IMAGE", i, flush=True)
+    print("FRAME", i, flush=True)

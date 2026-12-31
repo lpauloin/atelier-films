@@ -1,19 +1,20 @@
 # Examples: complete montages
 
-These are the montages of films made with the atelier, exactly as they were used. They are meant to be read; they do
-not run as they are: the photos, videos and music are not provided, and the file names are those of the original
-films. They use the old import names (`from montage import P`), which are still accepted.
+These are the montages of films made with Atelier. They are meant to be read; they do not run as they are: the
+photos, videos and music are not provided, and the file names are those of the original films. The titles and
+captions are in the language of each film.
 
-For a montage that runs right away: `atelier demo essai`, then the montages in `tests/montages/`.
+For a montage that runs right away: `atelier demo trial`, then the montages in `tests/montages/`.
 
 | File | Film | What to take from it |
 |---|---|---|
-| `histoire_spitzberg.py` | dark Nordic tale (style `saga`) | story told in title cards, cut-out heroes, nautical map with animated figures |
-| `histoire_madagascar.py` | report and collages (styles `brousse`, `lamba`) | painted title cards, mosaic of portraits, animated road |
-| `histoire_lofoten.py`, `histoire_afrique_du_sud.py` | trips in wide format | split screens, bursts on the beats |
-| `histoire_trains.py` | model railway layout | stabilised videos, keyed-in scenery, dioramas |
-| `histoire_colombie.py` | trip among friends (style `tropique`) | short shots, four pieces of music in blocks, paper map |
-| `histoire_cappadoce.py` | style `kapa`, place names in two languages | dotted route, refrain, walls of portraits |
-| `vietnam/histoire.py` | the most accomplished in two dimensions (`viet_a`, `viet_b`, `viet_c`) | durations in seconds converted to beats, book pages in 3D, embroidered map; `essai_A`, `essai_B`, `essai_C`: three different takes on the same trip |
-| `nepal/voyage.py` | a single journey in 3D (style `annapurna`) | flights over real relief between photos standing in the landscape, transitions through depth, gags; `scenes/`: camera scenarios and render scripts; `controles/`: review; `couleurs.py`: color grading tuned photo by photo |
-| `essai_style.py` | — | test sheet for a style before starting the montage |
+| `story_spitsbergen.py` | dark Nordic tale (theme `dark_epic`) | story told in title cards, cut-out heroes, nautical map with animated figures |
+| `story_madagascar.py` | report and collages (themes `printed_cloth`, `cloth_motifs`) | painted title cards, mosaic of portraits, animated road; `verify_madagascar.py`: a check written for one film |
+| `story_lofoten.py`, `story_south_africa.py` | trips in wide format | split screens, bursts on the beats |
+| `story_trains.py` | model railway layout | stabilised videos, keyed-in scenery, dioramas |
+| `story_colombia.py` | trip among friends (theme `bright`) | short shots, four pieces of music in blocks, paper map |
+| `story_cappadocia.py` | theme `ivory_cartouche`, place names in two languages | dotted route, refrain, walls of portraits |
+| `vietnam/story.py` | the most accomplished in two dimensions (`lacquer_silk`, `painted_poster`, `popup_paper`) | durations in seconds converted to beats, book pages in 3D, embroidered map; `trial_A`, `trial_B`, `trial_C`: three different takes on the same trip |
+| `nepal/journey.py` | a single journey in 3D (theme `bare`) | flights over real relief between photos standing in the landscape, transitions through depth, gags; `scenes/`: camera scenarios and render scripts; `checks/`: review; `colours.py`: colour grading tuned photo by photo |
+| `style_trial.py` | — | test sheet for a theme before starting the montage |
+| `maps/`, `regions/` | — | sample trips for the map views, and the map settings of the regions of the films (see [docs/maps-and-3d.md](../docs/maps-and-3d.md)) |

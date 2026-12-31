@@ -89,7 +89,7 @@ class PushedWalk(LookHooks):
     def _im(s, i, W, H):
         n = s.ns[i]
         anchor = s.anchors.get(n)
-        return s.remember(("walk", n, frozen(anchor), W, H), lambda: s.finish(s.crop(n, int(W * 1.06), H, 1.0, anchor, "Marche", window.read_size(W, H))), 14)
+        return s.remember(("walk", n, frozen(anchor), W, H), lambda: s.finish(s.crop(n, int(W * 1.06), H, 1.0, anchor, "Walk", window.read_size(W, H))), 14)
 
     def image(s, t, d, W, H, under=None):
         tb = max(0.0, t - 0.25)
@@ -131,7 +131,7 @@ class SwayOnBeat(LookHooks):
         s.n, s.step, s.every, s.amp, s.notches, s.anchor, s.tr, s.fr, s.z = n, step, every, amp, notches, anchor, tr, fr, z
 
     def image(s, t, d, W, H, under=None):
-        b = s.remember(("dance", s.n, s.anchor, s.z, W, H), lambda: s.finish(s.crop(s.n, W, H, s.z, s.anchor, "Danse")))
+        b = s.remember(("dance", s.n, s.anchor, s.z, W, H), lambda: s.finish(s.crop(s.n, W, H, s.z, s.anchor, "Dance")))
         tb = max(0.0, t - 0.25)
         P_ = s.step * s.every
         i = int(tb / P_)

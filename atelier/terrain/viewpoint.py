@@ -7,15 +7,15 @@
   Z         altitude in km; "-" or nothing: the ground at that place, plus 2 m
   AZIMUTH   rough direction of view in degrees (0 = north, 90 = east); without it, the whole horizon is tried
 
-Reads the elevation of the region (data/<region>/top.npy and frame.json, made by `atelier elevation`) and the
+Reads the elevation of the region (data/<region>/elevation.npy and frame.json, made by `atelier elevation`) and the
 focal length of the photo (macOS Spotlight, else EXIF, else 18 mm; `--focal` forces it).
 Writes in the film folder:
-  work/views3d/PHOTO.json            x, y, z (km), azimut, hauteur (elevation angle), roll (roll) in degrees,
-                                    focale (mm for a 36 mm sensor), ecart_px_600 (median error in pixels, photo
-                                    reduced to 600 wide), colonnes (number of columns used)
+  work/views3d/PHOTO.json            x, y, z (km), azimuth, elevation_angle, roll in degrees,
+                                    focal_length (mm for a 36 mm sensor), error_px_600 (median error in pixels, photo
+                                    reduced to 600 wide), columns (number of columns used)
   work/views3d/PHOTO_check.jpg    the skyline read on the photo in red, the computed ridge line in green
 
-`--threshold` (or the THRESHOLD variable): colour difference beyond which we are no longer in the sky; lower it if the
+`--threshold` (or the ATELIER_SKYLINE_THRESHOLD variable): colour difference beyond which we are no longer in the sky; lower it if the
 ridge is pale (mist), raise it if the sky is cloudy. `atelier project_photo PHOTO` then prepares the photo.
 """
 
@@ -39,11 +39,10 @@ EYE_HEIGHT = 0.002  # km: the camera is 2 m above the ground
 EARTH_RADIUS = 6371.0  # km
 REFRACTION = 1.17  # air bends light rays: the Earth looks 17 % larger
 RANGES = np.r_[np.arange(0.15, 4, 0.02), np.arange(4, 34, 0.04)]  # distances (km) where the ridge is looked for: dense nearby, up to 34 km
-R = RANGES  # former name
 
 
 def __getattr__(name):
-    """Former names of the module: the elevation of the current region (h in km, P its step, X0 and Y1 its west and north edges, C its frame, D its folder)."""
+    """Module attributes read from the current region at the time they are asked for: its elevation (h in km, P its step, X0 and Y1 its west and north edges), C its frame, D its folder."""
     if name in ("h", "P", "X0", "Y1"):
         return region.load().elevation_km()[("h", "P", "X0", "Y1").index(name)]
     if name == "C":
@@ -229,7 +228,7 @@ def main(argv=None):
     p.add_argument("y", metavar="Y", type=float, help="assumed position, km north of the origin")
     p.add_argument("z", metavar="Z", nargs="?", default="-", help="altitude in km; '-': the ground, plus 2 m")
     p.add_argument("azimuth", metavar="AZIMUTH", nargs="?", type=float, help="rough direction of view, in degrees")
-    p.add_argument("--threshold", type=float, help="colour difference where the sky ends (default: the SEUIL variable, else 9)")
+    p.add_argument("--threshold", type=float, help="colour difference where the sky ends (default: the ATELIER_SKYLINE_THRESHOLD variable, else 9)")
     p.add_argument("--focal", type=float, metavar="MM", help="real focal length of the photo, if its metadata does not hold it")
     region.add_option(p)
     a = p.parse_args(argv)

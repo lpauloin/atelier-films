@@ -6,24 +6,40 @@ Run from the film folder. Options before the command: `--folder FILM`, `--montag
 |---|---|
 | `atelier demo NAME` | make a trial film from nothing (drawn photos, synthetic music) |
 | `atelier new "Name"` | make an empty film from the template |
-| `atelier index` | analyse the photos of `originaux/` (Apple Vision) and make contact sheets |
-| `atelier rhythm` | tempo, beats and bars of each track of `musique/` |
-| `atelier sheet` | one frame per shot, in `work/film_planche.jpg` |
-| `atelier preview` | the film in 1280 x 720 |
+| `atelier index` | analyse the photos of `originals/` (Apple Vision) and make contact sheets |
+| `atelier rhythm` | tempo, beats and bars of each track of `music/` |
+| `atelier sheet` | one frame per shot, in `work/film_sheet.jpg` |
+| `atelier preview` | the film in 1280 x 720, `<film> - preview.mp4` |
 | `atelier verify`, `atelier inspect` | check the montage |
 | `atelier final` | the film in 4K then 1080p, resumable (`--size`, `--no-1080p`) |
-| `atelier 4k`, `atelier 1080p` | the two steps of `final`, one at a time |
+| `atelier 4k`, `atelier 1080p` | the 4K film in one go, not resumable (`<film> - 4K.mp4`); its 1080p copy |
 | `atelier matte LIST` | fine cutouts with BiRefNet |
 | `atelier queue COMMAND…` | run any heavy command through the job queue and the watchdog |
 | `atelier tools` | list every tool |
 | `atelier tool NAME …` or `atelier NAME …` | run one; `--help` explains it |
 | `atelier doctor` | what is installed, what is missing |
 
-The French command names from before the translation still work (`apercu`, `planche`, `rythme`, `verifier`…).
+`atelier sheet`, `preview` and `4k` run the montage itself, `python -m atelier.core.montage`, whose options can be
+added after the command: `--chapter 0,2` (only these chapters, numbered from 0), `--mute` (without the sound),
+`--output FILE.mp4`, `--processes N`.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `ATELIER_PROJECT` | the film folder (default: the current folder); set by `--folder` |
+| `ATELIER_MONTAGE` | the montage module (default: `story`); set by `--montage` |
+| `ATELIER_DATA` | the data folder (default: `data/` at the root of the repository), see [data.md](data.md) |
+| `ATELIER_CACHE` | Atelier's own cache: compiled Swift programs (default: `~/Library/Caches/atelier`) |
+| `ATELIER_REGION` | the region of the terrain tools (default: `annapurna`); set by their `--region` option |
+
+Those of the job queue (`ATELIER_QUEUE`, `ATELIER_FILM`, `ATELIER_THRESHOLD`, `ATELIER_REGISTRY`, `ATELIER_LOG`…)
+are in [rendering.md](rendering.md).
 
 ## Tools by family
 
-Each line is the first line of the tool's own documentation. Modules that are libraries (views, themes, shared helpers) are listed too: they have no command line.
+Each line is the first line of the module's own documentation, as `atelier tools` prints it. Modules that are
+libraries (views, shared helpers) are listed too: they have no command line. The themes are in [themes.md](themes.md).
 
 
 ### `atelier`
@@ -31,7 +47,6 @@ Each line is the first line of the tool's own documentation. Modules that are li
 | Name | |
 |---|---|
 | `cli` | The `atelier` command: every tool, run for the film in the current folder. |
-| `compat` | French names from before the translation: `import moteur`, `from saga import *`, `import projet`… |
 | `demo` | A demo film made from nothing: drawn landscapes, synthetic music. |
 | `paths` | Where Atelier's own files are (no side effect, no film needed). |
 | `project` | The current film: one process works on one film. |
@@ -66,8 +81,19 @@ Each line is the first line of the tool's own documentation. Modules that are li
 
 | Name | |
 |---|---|
+| `additive` | Light added over a frame: a layer that brightens without ever burning, a glowing point, a soft shade to write on. |
+| `array_cache` | Arrays kept on disk under a key made of their parameters: several rendering processes share one computation. |
+| `cord` | A twisted cord drawn in two dimensions along a curve: three strands, lit from the top left, with its shadow. |
+| `cover_mark` | Covering a small unwanted mark in a picture (the watermark of an image generator): with a neighbouring patch, with the mirrored opposite side, or by inpainting. |
 | `easing` | Easing curves, 0 -> 1. |
+| `ornaments` | Small ornaments drawn on a page or over a photo: rules that grow, lozenges, pen strokes, pen-drawn frames, ink. |
 | `paste` | Laying a print on a frame: a bordered photo, placed by a matrix, with a soft shadow behind it. |
+| `recent` | A small memory of recent results, shared by the views of a film. |
+| `spline` | Smooth curves through points: the uniform Catmull-Rom spline, and a polyline resampled at even steps. |
+| `stickers` | Stickers: an image cut out with scissors, ready to be pasted with `paste.paste_sticker`. |
+| `string_art` | String art: sheets of straight threads stretched between two curves, whose envelopes draw curved surfaces, and the cord that outlines them. |
+| `subpixel` | Shapes drawn to a sixteenth of a pixel: filled outlines, strokes, discs, ellipses; and the curves they are made of. |
+| `white_cutout` | Cutting a drawing out of its white background, without a white fringe. Three ways, each kept as the look that needed it wrote it. |
 
 ### `atelier.core`
 
@@ -91,21 +117,32 @@ Each line is the first line of the tool's own documentation. Modules that are li
 | `transitions` | Transitions that make use of what is INSIDE the photos. |
 | `tweens` | The curves of a move, from 0 to 1: how a camera, a letter or a transition starts and stops. |
 | `typeset` | Text drawn on a frame: fonts, letters that come in one by one, the label of a shot, place pins. |
-| `video_views` | Views that play a video: an excerpt of a file of originaux/, or a passage prepared by `atelier tool clips`. |
-| `view_keys` | The name a view class goes by in cache keys and in the checking tools. |
+| `video_views` | Views that play a video: an excerpt of a file of originals/, or a passage prepared by `atelier tool clips`. |
+| `view_keys` | The name a view class goes by in cache keys and in the checking tools: `class_key(Slide)` is "Slide". |
 
 ### `atelier.framing`
 
 | Name | |
 |---|---|
 | `face_guard` | The face guard: does a framing cut a face? One test, one registry of alerts, one profile of margins per style. |
+| `faces_whole` | Framing a group: every face whole, hair included, preferably in the upper third of the frame; and the guard that says when a frame cuts one. |
+| `shot_checks` | Checks on a list of shots: runs of the same form, labels too close to a face or too brief. |
+| `subject_box` | What must not be cut in a photo, read from the index of the film: its faces, or else its attention area. |
+| `subject_crop` | A photo cropped on its subject, with the window handed to a face check. |
 | `window` | The window of a photo that a frame shows. |
 
 ### `atelier.grading`
 
 | Name | |
 |---|---|
+| `dimming` | Dimming a finished frame over time: the closing fade to black, nightfall by firelight. |
 | `enhance_cache` | Disk cache of the enhanced photos: `atelier.image.enhance` is slow, each photo goes through it once per size. |
+| `film_grain` | Film grain: barely visible over the finished frame, the same at every size of the film; and to give matter to an enlarged image. |
+| `looks` | Grades applied to a photo or to the finished frame (uint8 BGR in, uint8 BGR out): what gives a film its colour. |
+| `optics` | What a lens does to light. |
+| `palette` | Colours as the engine wants them: (blue, green, red) tuples of integers. |
+| `per_photo` | Photo-by-photo colour adjustments, chosen by name in tables that the film fills in. Colour only: never a local retouch of a face. |
+| `skin` | Skin tones: flash photos and over-eager enhancement turn faces pink or orange. Only the colour changes, nothing is distorted. |
 
 ### `atelier.image`
 
@@ -126,13 +163,22 @@ Each line is the first line of the tool's own documentation. Modules that are li
 
 | Name | |
 |---|---|
+| `board_game_map` | Board-game map: the route of a trip becomes the track of a game of the goose painted on the real map; the game is then played frame by frame for a 3D render. |
 | `coastlines` | The coastline of the world for every 2D map: reads the Natural Earth land polygons, picks those of a zone, draws the land. |
-| `figures` | Prepares the animated figures of the sea map (cart, sledge, longship): turns their silhouettes into polygons and describes their skeletons for Blender |
+| `cutout_map` | Cut-out map of a journey: an island of cut paper on a plain sea, the legs already travelled as dashes, today's leg being drawn. |
+| `embroidered_map` | Embroidered map: the land filled with stitches inside the real coastline, the route sewn in backstitch behind a needle, an embroidery hoop as magnifier. |
+| `embroidery` | Embroidery drawn stitch by stitch: a layer of straight stitches with their sewing order, satin-stitch lettering, the needle and its glint. |
+| `engraved_map` | A route map engraved in a stone slab: relief of the mountains, rivers carved and painted, names cut in the stone, the route as a line of paint. |
+| `figures` | Prepares the animated figures of the sea map (cart, sledge, longship): turns their silhouettes into polygons and describes their skeletons for Blender. |
+| `friends_map` | A route map drawn on tinted paper with soft relief: the camera follows the dotted line from stop to stop. |
 | `itinerary` | Fixed travel map, easy to follow: a dot moves and draws the trip as a dotted line, day after day, with no camera move at all. |
 | `light_map` | Light travel map for any country: real coastline, a track drawn from stage to stage, a camera that follows it. |
+| `map_camera` | The camera of an animated map: a path through keyframes, the zoom interpolated on a logarithmic scale. |
 | `map_labels` | Names written on a map: the halo that keeps them readable over the drawing, the side of the dot they go to, names turned along a line. |
 | `markers` | What is put on the line of a trip: the dot of a stop, a drawing or a cut-out photo riding at the tip of the track, their shadow. |
 | `osm_raster` | OpenStreetMap drawn as a map image: sorts the objects into layers by their tags, turns them into pixels, draws lines and fills, picks the names. |
+| `painted_map` | A hand-painted map shown on screen: the camera glides over it and the trip gets painted stage by stage, or a dot travels along it. |
+| `pictograms` | Pictograms of a hand-painted map, in the manner of the old painted itineraries: relief, rivers, buildings, trees, animals, a compass rose. |
 | `projection` | Map projections shared by every map: latitude and longitude to a plane, and a plane to the pixels of a frame. |
 | `road_map` | Draw the road map laid on the terrain of the road: roads, rivers, lakes, towns, tints by altitude. |
 | `route_line` | The line of a trip on a map: arcs between stops, lengths along the line, the part already travelled, dashes, sub-pixel strokes. |
@@ -153,7 +199,7 @@ Each line is the first line of the tool's own documentation. Modules that are li
 | Name | |
 |---|---|
 | `final` | The finished film, unattended: rendered in 4K segment by segment, resumed after an interruption, sound, assembly, then a 1080p copy. |
-| `patch` | Patches a film already rendered by `atelier final`: renders a few segments again after a small correction, then assembles the film with the sound alre |
+| `patch` | Patches a film already rendered by `atelier final`: renders a few segments again after a small correction, then assembles the film with the sound already mixed. |
 | `queue` | Run a heavy job without ever freezing the Mac: `atelier queue command…` |
 
 ### `atelier.sheets`
@@ -206,32 +252,26 @@ Each line is the first line of the tool's own documentation. Modules that are li
 
 | Name | |
 |---|---|
-| `casing` | Capitals that follow the rules of a language. |
+| `captions` | Captions written over a shot, letter by letter, with the engine's fonts: they come in after the shot starts and leave before it ends. |
+| `casing` | Capitals that follow the rules of a language, and other alphabets. |
+| `glyphs` | Words rasterised once, then laid over a picture. Each rasteriser keeps the margins, the anchor and the cache its first user gave it: they show on screen. |
+| `held_label` | A label held over several consecutive shots (joined by cuts): the place name stays for the whole group. |
+| `plates` | Place-name plates: a small picture with a name on it, drawn once, that comes into a corner of the shot and leaves before its end. |
+| `strokes` | Text as strokes: the skeleton of the letters, ordered as a hand would draw them (to stitch a word, to write it with light). |
 
-### `atelier.themes`
+### `atelier.textures`
 
 | Name | |
 |---|---|
-| `bare` | annapurna.py (Nepal): giant mountain. Views: Suite (3D scene prepared by suites.py), Vue (full-frame photo, slow drift), Haut (vertical photo travelle |
-| `bricks` | brique_b.py: style "all in bricks": every key object is first built in bricks exactly at its place in the photo, then becomes real. Dominant colours:  |
-| `bright` | tropique.py: bright and cheerful style, full screen 16:9, true colors. For a trip with friends in the wild. |
-| `carved_stone` | roc.py: « TOUT EST ROCHE » ("everything is rock"; Cappadocia, version A). The film is carved, engraved and lit in the tuff. |
-| `cloth_motifs` | lamba.py: the style of the Madagascar film — vibrant collage inspired by the lambahoany (flat colour, patterned border, title band), cutout stickers,  |
-| `colour_plates` | pote.py: « les copains d'abord » ("friends first"; Cappadocia, version B). The group of friends is the subject; Cappadocia is the setting. |
-| `dark_epic` | saga.py: "Nordic tale" — dark, dramatic look (storm skies, silhouettes), runes and engraved capitals, narration in italics. |
-| `illuminated` | mini.py: « la miniature ottomane » ("the Ottoman miniature"; Cappadocia, version C). The film is a travel notebook illuminated in the Turkish manner. |
-| `ivory_cartouche` | kapa.py: the final film « Cappadoce » (Cappadocia, made in December 2026): the best of versions A (roc.py), B (pote.py) and C (mini.py), brought toget |
-| `lacquer_silk` | viet_a.py: "silk, lacquer and lanterns", the arts of Vietnam in the service of the photos (Vietnam film, version A, 25/12/2026). |
-| `light_writing` | temps_c.py: style "The suspended instant": real photos, light, time that stops. No photo name here. |
-| `niche_gallery` | roc_galerie.py (run from the film folder): prepares then renders in Blender the friends' dovecote — a tuff rock face carved with niches painted in red |
-| `painted_poster` | viet_b.py: "the old friends make their own movie". Painted poster of 1960s Saigon, cinema hall, opening credits, game of the goose on the real map, li |
-| `parchment` | grimoire.py: "epic travel tale" style (parchment, sepia and red ink, old lettering, framed plates). |
-| `popup_paper` | viet_c.py: "pop-up book" style: everything is made of paper. The 3D scenes (book, maps, accordion, flaps, wheel, flip book) are rendered by ../blender |
-| `printed_cloth` | brousse.py: the views of the Madagascar film — full-frame reportage (photos, videos) + animated chapter cards and collages in the manner of printed cl |
-| `rock_windows` | tuf.py: "the film carved in the rock" (Cappadocia, 2009). Shapes borrowed from cave dwellings and from Turkish arts. |
-| `thread` | fil_a.py: style "The red thread": blue silks and papers (indigo, night, sky), ivory, gold fillets. A red silk thread in relief, the only red of the se |
-| `thread_bricks` | fil_briques.py: style "the thread draws, the bricks build, the real photo arrives" (remarriage film). It brings together brique_b (bricks), fil_a (red |
-| `white_page` | styles/banquise.py: light, graphic style (snow page, midnight-blue ink, slanted shards, cutout animals). Rejected for the Spitsbergen film, kept as an |
+| `cloth` | Woven materials: the grain of a printed cloth, a damask silk. |
+| `engraving` | Relief on a flat surface: a shape carved into it or standing out of it, lit from one side. |
+| `lacquer` | Lacquer worn through its layers: under the top coat, cinnabar red, then gold leaf, then what lies underneath; and the path of the stone that sands it. |
+| `night_lights` | A night sky of blurred points of light that drift past, as seen out of focus from a moving window. |
+| `noise` | Noise fields. Each generator is kept as its first user wrote it: the order of the draws and the seed define the texture. |
+| `paper` | Sheets of paper drawn once per size: aged parchment, cream paper with fibres, a white page with faint contour lines. |
+| `pigment` | Painted matter: gold laid in a shape, flat colours made uneven like hand-applied pigment, gouache laid in thousands of brushstrokes (and the rays of a painted sun to paint that way). |
+| `stone` | Stone surfaces drawn once per size: a soft volcanic tuff with its strata, stains and grain. |
+| `vignette` | Vignettes: the frame darkens towards its edges. Each returns a multiplier, kept in memory per frame size. |
 
 ### `atelier.video`
 
@@ -251,6 +291,87 @@ Each line is the first line of the tool's own documentation. Modules that are li
 
 | Name | |
 |---|---|
+| `backlit_opening` | The opening of a photo taken from inside, against the light: its mask, and views that dive through it into another photo. |
+| `beat_cuts` | Full-frame photos driven by the beat: hard cuts that settle, a walk pushed sideways, a sway, steps forward. |
+| `burst` | A burst of photos of one scene, registered on the first one so that they can be shown as a living photo. |
+| `carved_openings` | Openings carved into a photo of a wall: niches that receive portraits, a round shaft in which a photo turns. |
+| `clip_view` | Video excerpts: the frames are cut once into a folder of JPEG files, then replayed frame by frame. |
+| `collage` | A collage: cut-out subjects pasted as stickers on a plain ground, popping up one after the other on the beats. |
+| `cutout_hero` | A subject brought out of its setting: the subject stays sharp, the setting softens and darkens behind it. |
+| `day_to_night` | Day turns into night between two photos of the same place: the blue falls, then the lights come on one by one. |
+| `dive_through` | Diving through an opening of one photo into another photo. |
+| `effect_shots` | Views that stage one effect of `core.effects`: a title in window letters, a follow spot, a portrait out of its print, binoculars. |
+| `elevation_profile` | The elevation profile of a walk, drawn over a darkened view: the line advances with the kilometres. |
+| `engraved_title` | A title engraved in the rock of a photo: a plate is smoothed in the stone and the words are carved into it from left to right. |
+| `face_mosaic` | A wall of faces: a grid of tiles, each cropped on a face, popping up one per beat. |
+| `figurine_stage` | A fixed set and groups of people placed on it like figurines: each group hops in as if moved by hand, settles, changes pose, leaves. |
+| `filmstrip` | A strip of film scrolling at an angle in front of a blurred backdrop: for a series of photos of the same moment. |
+| `flip_tiles` | A wall of tiles that flip one by one, in time with the music; behind each one, a face. |
+| `folding_screen` | A folding screen that unfolds in front of the camera: one whole upright photo per leaf, a gleam running over the leaves, their reflection on the floor. |
+| `framed_page` | A page of whole photos, each in a border, laid on a ground with an ornamented margin and a plate astride the bottom edge. |
+| `freeze_print` | Time stopped: a frame held, a burst that freezes at its peak, a video whose freeze frame becomes a paper print. |
 | `full_frame` | Full-frame photo views: the photo fills the screen and the camera moves slowly. Three ways of moving it. |
+| `group_lineup` | A group photo taken apart: its people drop one by one to their place in front of the set, rebuilt in studs, before the photo comes back. |
+| `grove_approach` | The camera travels through a grove towards a photo: stalks pass on both sides, out of focus when close, and the photo at the far end grows to full frame. |
+| `hung_prints` | Prints hung on a cord in front of a cloth: scrolls that unroll, a rope line the camera sweeps along, two facing columns that meet in a knot. |
+| `kaleidoscope` | A true three-mirror kaleidoscope: one photo folds up into it, turns, and unfolds into another. |
+| `lamp_light` | A dark photo discovered by lamplight: a circle of warm light follows a path, then the whole photo lights up a little. |
+| `lidded_box` | A box with four compartments seen from above: on each beat a lid slides away and uncovers a photo; then the camera dives into the last one, full frame. |
+| `lit_frames` | Photos as lit frames passing in front of a moving night: a strip that streaks by and stops dead, shutters that freeze, round lanterns that rise. |
+| `look_hooks` | What a shared view asks of a look: how to read and crop a photo, grade it, caption the frame, make a print, remember a result. |
+| `medallions` | Round portraits: a disc cut from a photo, a row of medallions that open one by one. |
+| `moving_panels` | The screen divided into panels that move on the beats: a partition pushed back and forth between the two halves of one photo, a keyboard whose keys are photos. |
+| `over_a_view` | Views that show another view and add something to it: a label from a given second, a title at the bottom, a caption on each half, a pull-back. |
 | `page_sheet` | Views laid out on a page: a photo or a cut-out subject on one side, its caption on the other; a title page. |
+| `pano_view` | A panorama crossed slowly at full height. |
+| `parade` | Photos in procession between two sliding bands, each swaying in time with the music. |
+| `photo_mosaic` | The pull-back of a photo mosaic: we leave one full-frame photo, pull back, and it was only one tile among a thousand that draw another photo. |
+| `pressed_page` | Whole photos laid one by one on a page (a herbarium, an album leaf) that a tilted camera drifts over without stopping. |
+| `print_shots` | Shots built on paper prints: the snapshot that becomes a print, the print beside its caption, the album, the photo-booth strip. |
+| `prints` | Photos shown whole, as paper prints laid or thrown on a blurred backdrop. |
+| `projected` | A view shown on a screen inside a picture: a cinema hall whose curtain opens on it, an open-air projection on a wall. The camera then travels up to the screen. |
+| `registered` | Views made of several photos of one scene registered on each other: what they share stays still to the pixel, the rest changes on the beats. |
 | `sequence` | Replaying frames computed beforehand (a Blender scene, a map flight): the sequence plays once and holds on its last frame. |
+| `settled_prints` | Framed prints that come down one after the other and settle on a ground (a studded plate, a board), which the camera slowly approaches. |
+| `shadow_play` | Shadow theatre: cut-out subjects as rod puppets in front of a lit screen; shadows dancing on a wall, then the photo as a fresco. |
+| `shaken` | A shock that shakes the whole frame: any view can be shaken on given beats (the stroke of a bell, a door slamming). |
+| `side_by_side` | Whole photos standing side by side on a dark, blurred backdrop. |
+| `slow_push` | Full-frame photo and a very slow push: the camera is a window that travels inside the photo, from rest to rest. |
+| `speech` | Shots that follow a sound heard in one go (a speech, a piece being played): the pictures change, the sound never slips. |
+| `split_grid` | The screen divided into panels that arrive on the beats: strips that lift, panels that squeeze in, tiles that pop. |
+| `split_screen` | Split screen: two to four photos, each framed on its subject, slide into the panels of a grid. |
+| `staged_prints` | Prints staged as objects on a backdrop, on the beats of the music: standing side by side, balancing on a tilting beam, coupled as the wagons of a train. |
+| `staging` | The stage of a view: what a staged view asks of the look that plays it, with plain defaults. |
+| `tall_scan` | A tall photo shown at full width and travelled along its height. |
+| `tile_wall` | A full-screen wall of photos: the panels of a layout are revealed one after the other, each framed on its subject. |
+| `title_card` | Title cards laid over a photo: plates that snap in, one after the other, and a frieze that grows. |
+| `turning_plate` | A photo cut as a disc that turns by one notch per beat inside a decorated rim. |
+| `turning_prism` | A six-sided prism that turns in front of the camera, one photo per side: a sixth of a turn every few beats (a revolving lantern, a display column). |
+| `unrolled_band` | A band of cloth carrying whole upright photos, unrolled across the screen by a roller: the cloth ripples behind it, settles, and the light slides over it. |
+| `wall_frames` | Photos seen through frames cut in a wall: panels separated by mullions, arched niches that open one by one. |
+| `water_mirror` | Two stories mirrored on either side of a water line: one row of photos above, the other as a rippled reflection below; the water turns over and they swap. |
+| `water_reflection` | A photo that is first its own reflection in rippling water: the camera rises past the waterline and the reflection becomes the photo. |
+| `waving_print` | A photo that ripples gently inside its frame: for architecture with nobody in it. The edges and the protected areas never move. |
+| `whirl` | A whole print that turns slowly on a patterned ground. |
+| `whole_portrait` | An upright portrait shown whole on a wide screen: its sides are extended by its own background, blurred. |
+| `zoom_wall` | A giant wall of photos: the camera leaves one photo, pulls back to the whole wall, then dives into another. |
+
+### `atelier.wipes`
+
+| Name | |
+|---|---|
+| `accents` | Cuts with an accent on the beat: a white flash, a burst of colour, an image that lands slightly too close and settles. |
+| `band_sweep` | A band crosses the screen and leaves the new image behind it: a frieze, a strip of cloth, a carpet unrolling, flat colours, brushstrokes. |
+| `blinds` | Strips of the frame turn or travel one after the other: falling shutters, a slatted blind that pivots, ribbons that weave the new image. |
+| `camera_moves` | Transitions made by the camera itself: a whip pan with motion blur, a zoom through the image, a spin, a glare of sun. |
+| `crossing` | Something passes in front of the lens and the image changes behind it: a dark wing, leaves, a rolling stone, a cord, a towed load, a grove. |
+| `drum` | Drum transition: both images are fixed on a cylinder with metal hoops that turns by a quarter turn. |
+| `luma_wipe` | The new image arrives by its light: the bright areas first, the shadows last. |
+| `marbling` | Marbled paper: a sheet of marbling moves across the screen, carries the first image away and leaves the second behind. |
+| `mist` | Mist transition: a bank of fog drifts in, hides the first image, and clears on the second. |
+| `mosaic_flip` | The screen is a grid of small pieces that turn from one image to the other: wall tiles that flip, studded bricks that build up. |
+| `openings` | An opening grows in the middle of the image and shows the next one: a ringed circle, an eye, an arch, a flower cut in paper. |
+| `page_moves` | Paper moves: the page turns, folds like a screen, is pulled away by a tab, cracks in two, drops like a sheet, is laid down like a print, or soaks like an ink stain. |
+| `shatter` | The image breaks into pieces: shards of ice that fall away, shards of mother-of-pearl that flip over. |
+| `stage` | Stage and cinema business: a pleated curtain closes and opens, a clapperboard snaps shut, the film slips in the gate. |
+| `through` | Fades: straight from one image to the other, or through a colour, a page or black in between. |

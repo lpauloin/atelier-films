@@ -1,7 +1,7 @@
 """photo_relief.py: photo projected onto 3D surfaces, depth seen by a moving camera; optional frozen confetti (wedding film C).
 Usage: blender -b --factory-startup -P photo_relief.py -- scenario.json out_dir 0,1,2… width height samples   (0,1,2… = the frames to render)
-Scenario: relief {layers (layers) [{img, masque, z, ap}], f}, cam [[x, y, z, yaw, pitch, zoom, dx, dy, aperture, focus distance]] per frame (meters, radians; y = toward the photo),
-  ambience [one list [r, g, b] per frame for each layer] (share of the photo already visible), lights [{taille (size), rgb (rgb), path [[x, y, z, watts, target x, y, z]]}], confetti {n, taille, beats [τ per frame], …}"""
+Scenario: relief {layers [{img, mask, z, ap}], f}, cam [[x, y, z, yaw, pitch, zoom, dx, dy, aperture, focus distance]] per frame (meters, radians; y = toward the photo),
+  ambience [one list [r, g, b] per frame for each layer] (share of the photo already visible), lights [{size, rgb, path [[x, y, z, watts, target x, y, z]]}], confetti {n, size, times [τ per frame], …}"""
 
 import bpy, sys, os, json, math, time, numpy as np
 from mathutils import Vector
@@ -295,4 +295,4 @@ for f in IM:
         confetti(S["confetti"]["times"][f])
     sc.render.filepath = f"{OUT}/{f:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-print("TIME", round((time.time() - T0) / len(IM), 2), "s par image")
+print("TIME", round((time.time() - T0) / len(IM), 2), "s per frame")

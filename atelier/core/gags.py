@@ -1,16 +1,16 @@
 """Funny moments, always with whole photo prints, never with cut-out people.
 
-Jumps(photos, summit, bas, top)   prints of people jumping bounce higher and higher in the landscape of the previous
+Jumps(ns, summit, bottom, top)    prints of people jumping bounce higher and higher in the landscape of the previous
                                    photo, burst through the mist, catch sight of the summit, fall back and land askew.
                                    Timed on six and a half seconds: a gag is short.
-Bridge(fond, dossier)              a suspension bridge computed in Blender (blender/architecture/suspension_bridge.py) in front of a
+Bridge(background, folder)         a suspension bridge computed in Blender (blender/architecture/suspension_bridge.py) in front of a
                                    real photo of a valley; the photos jump onto it and make it sway.
 """
 
 import functools, math, cv2, numpy as np
 from atelier.compose import paste
 from atelier.core import photos
-from atelier.text.glyphs import shadowed as lay  # sharp text with a soft shadow (its name in the montages)
+from atelier.text.glyphs import shadowed as lay  # sharp text with a soft shadow
 
 # two easing curves from 0 to 1 (x is clamped): e is the smoother one (zero speed and zero acceleration at both ends), lin the plain smooth step
 e = lambda x: (lambda u: u * u * u * (u * (6 * u - 15) + 10))(min(1.0, max(0.0, x)))
@@ -19,10 +19,7 @@ lin = lambda x: (lambda u: u * u * (3 - 2 * u))(min(1.0, max(0.0, x)))
 
 @functools.lru_cache(16)
 def photo_print(n, h):
-    """The whole print of photo n, h pixels high, with its white edging; -> image.
-
-    (The French note also promised a little texture and an alpha: only the image is returned.)
-    """
+    """The whole print of photo n, h pixels high, with its white edging; -> image."""
     a = photos.photo(n, 1600)
     w = round(h * a.shape[1] / a.shape[0])
     return paste.with_border(cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA), max(3, round(h * 0.022)), (236, 241, 244))
@@ -54,7 +51,7 @@ def mist(k, W, H):
 class Jumps:
     """The jumping prints (see the module documentation).
 
-    ns: the photos, three prints; summit: the photo of the summit; bas, top: the altitudes, in meters, that the altimeter counts from and to.
+    ns: the photos, three prints; summit: the photo of the summit; bottom, top: the altitudes, in meters, that the altimeter counts from and to.
     """
 
     def __init__(s, ns, summit, bottom=4130, top=8091):
@@ -193,12 +190,12 @@ class Jumps:
 
 
 class Bridge:
-    """The suspension bridge (suspension_bridge.py, transparent frames in work/3d/P_pont) in front of a real photo of a valley.
+    """The suspension bridge (suspension_bridge.py, transparent frames in work/3d/P_bridge) in front of a real photo of a valley.
 
-    The photo we leave jumps onto it, the last one of the line jumps onto the screen. fond: the photo of the valley; dossier: the folder of the frames.
+    The photo we leave jumps onto it, the last one of the line jumps onto the screen. background: the photo of the valley; folder: the folder of the frames.
     """
 
-    def __init__(s, background, folder="work/3d/P_pont"):
+    def __init__(s, background, folder="work/3d/P_bridge"):
         s.background, s.do = background, folder
 
     def base(s, W, H):
@@ -213,7 +210,7 @@ class Bridge:
         from atelier.terrain.flight import _frozen, _scene
         from atelier.core.transitions import place_quad as quad
 
-        S = _scene(project.D + "/work/scenes/P_pont.json")
+        S = _scene(project.D + "/work/scenes/P_bridge.json")
         n = max(0.0, min(1.0, (t - 0.25) / (d - 0.5))) * S["N"]
         a = photos.photo(s.background, int(W * 1.5))
         u = n / S["N"]

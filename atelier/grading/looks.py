@@ -5,7 +5,7 @@
     cinema(o)                   contrast, cool shadows, warm highlights, darkened edges
     gentle(o, t)                a soft curve, slightly cool shadows, slightly warm highlights, light vignette
     blue_hour(a, k, warmth)      a set pushed towards the blue hour; its warm lights stay golden
-    night_blue(n, L, bas)       a night photo whose yellow floodlight becomes night blue
+    night_blue(n, L, bottom)    a night photo whose yellow floodlight becomes night blue
     reds_to_hue(a, tint…)     the reds of an image moved to another hue (indigo), golds and whites untouched
     night_backdrop(n, W, H, k)  a photo blurred, graded by `storm` and dimmed: a page background in its colours
 
@@ -17,7 +17,7 @@ import functools
 import cv2
 import numpy as np
 
-from atelier.core.photos import photo, view  # bound at import, as the themes had them (`transitions.depth` swaps the reader of the photos module for a while)
+from atelier.core.photos import photo, view  # bound at import (`transitions.depth` swaps the reader of the photos module for a while)
 from atelier.textures import vignette
 
 

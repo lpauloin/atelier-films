@@ -20,4 +20,4 @@ def film():
         P(RouteMap(STAGES, DAYS, 0), 10, "crossfade", 0.8),
         P(RouteMap(STAGES, DAYS, "all"), 14, "crossfade", 0.8),
     ]
-    return [Chapter("cartes", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("maps", "DEMO", 0, shots, end=1.0)]

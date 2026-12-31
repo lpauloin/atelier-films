@@ -7,7 +7,7 @@ frame", not a beautiful picture. The files are kept in the repository; this scri
 a required key. tests/test_blender_scenes.py says which script reads which scenario.
 
 Where the values come from: the terrain flights, the temples, the bridge and the titles are cut down from the scenarios
-of examples/nepal/scenes/; the brick, paper and thread scenarios follow what the styles write (atelier/themes/bricks.py,
+of examples/nepal/scenes/; the brick, paper and thread scenarios follow what the themes write (atelier/themes/bricks.py,
 popup_paper.py, thread.py); the cut-paper pieces come from blender/paper/cutout_drawings.py.
 
 Pictures are named with paths relative to the folder Blender is started from (img/p1.jpg…): smoke_pictures.py draws
@@ -24,7 +24,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [ROOT, ROOT + "/blender/paper", ROOT + "/blender/bricks", HERE]
-os.environ.setdefault("ATELIER_PROJECT", tempfile.mkdtemp(prefix="atelier-scenarios-"))  # the styles want a film folder
+os.environ.setdefault("ATELIER_PROJECT", tempfile.mkdtemp(prefix="atelier-scenarios-"))  # the themes want a film folder
 
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
@@ -582,7 +582,7 @@ def real_terrain_mist():
 
 @scenario
 def real_terrain_towers():
-    F = nepal("F_tours")
+    F = nepal("F_towers")
     return flight(camera=F["camera"], thread=F["thread"], towers=F["towers"], boldness=F["boldness"], towers_colour=F["towers_colour"])
 
 
@@ -595,7 +595,7 @@ def real_terrain_bus():
 
 @scenario
 def scale_model():
-    O = nepal("O_maquette")
+    O = nepal("O_model")
     return dict(O, camera=O["camera"][:4], smooth=6)
 
 
@@ -610,14 +610,14 @@ def standing_title():
 
 @scenario
 def temple():
-    C = nepal("C_montee")
+    C = nepal("C_climb")
     C.update(photos=[f"img/p{i}.jpg" for i in (1, 2, 3, 4)], mountain="img/mountain.png", prayer_wheels=2)
     return C
 
 
 @scenario
 def temple_realistic():
-    R = nepal("R_montee")
+    R = nepal("R_climb")
     for k in ("wheels", "sheets"):
         R.pop(k)
     R.update(
@@ -634,7 +634,7 @@ def temple_realistic():
 
 @scenario
 def suspension_bridge():
-    P = nepal("P_pont")
+    P = nepal("P_bridge")
     n = 4
     S = dict(x=P["x"], z=P["z"][:n], prints=[t[:2] for t in P["prints"][:n]], images=["p1", "p2"], width=P["width"], height=P["height"])
     return dict(S, camera=P["camera"][:n], entry=0, exit=n, sun=P["sun"])
@@ -646,7 +646,7 @@ def board_game():
     n = 4
     pawns = [[[100 + 60 * k + 5 * f, 120, 0.0, 0.0, 0.3 * k, 1.0] for k in range(3)] for f in range(n)]
     return dict(
-        board="img/board", W=480, H=270, n=n, pawns=pawns, de=[None, [240, 135, 0.2, 1, 0, 0, 0], [250, 140, 0.1, 0.92, 0.38, 0, 0], None], rank=[0, 3, 7, 12]
+        board="img/board", W=480, H=270, n=n, pawns=pawns, die=[None, [240, 135, 0.2, 1, 0, 0, 0], [250, 140, 0.1, 0.92, 0.38, 0, 0], None], rank=[0, 3, 7, 12]
     )
 
 
@@ -691,7 +691,7 @@ if __name__ == "__main__":
     for name in sys.argv[1:] or SCENARIOS:
         S = SCENARIOS[name]()
         if name in BRICK_SCENES:
-            S["fps"] = 30  # what the styles add; the toolbox would take 25
+            S["fps"] = 30  # what the themes add; the toolbox would take 25
         with open(f"{HERE}/{name}.json", "w") as f:
             json.dump(rounded(S), f, separators=(",", ":"))
             f.write("\n")

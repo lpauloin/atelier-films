@@ -1,13 +1,13 @@
 """Views made of one photo: the camera moves over it, and the cut-out subject stands out from the background.
 
-    Photo(n, cadre, direction, force, prof, anchor)   a photo in layers: gentle push, drift, the subject ahead of the background
-    Slide(n, direction, force, cy, cx)               the 16:9 window travels over the whole photo, or pushes in / pulls out
-    Dolly(n, cadre, direction, force, horizon)       camera on a rail: the far almost still, the ground sliding in perspective
+    Photo(n, frame, direction, strength, depth, anchor)   a photo in layers: gentle push, drift, the subject ahead of the background
+    Slide(n, direction, strength, cy, cx)            the 16:9 window travels over the whole photo, or pushes in / pulls out
+    Dolly(n, frame, direction, strength, horizon)    camera on a rail: the far almost still, the ground sliding in perspective
     Pano(n, direction, x0, x1, z)                    a real panorama travelled across its width
 
 A view has `base(W, H)` (prepare its files once, through `layers.prepare`; called before rendering, in parallel) and
 `image(t, d, W, H, under=None)` (its frame t seconds into a shot of d seconds; `under(frame, None)` draws
-between the background and the subject). `direction` is the direction: "forward", "backward", "left", "right", "up",
+between the background and the subject). `direction` is the direction: "forward", "back", "left", "right", "up",
 "down".
 """
 
@@ -28,9 +28,9 @@ class Photo:
     """A photo in layers; image(t, d, W, H) = what the camera sees t seconds after the shot starts, d = duration of the shot.
 
     n: name of the photo; frame: crop (x, y, width) as fractions, default = around the subject; direction: direction of the move
-    ("forward", "backward", "left", "right", "up", "down"); strength: strength of the move; depth: how much
+    ("forward", "back", "left", "right", "up", "down"); strength: strength of the move; depth: how much
     the subject stands out from the background; anchor: point (x, y) the move holds still, default = the feet of the subject;
-    other keywords (lum, warmth, plat...) go to `layers.prepare`.
+    other keywords (lum, warmth, flat...) go to `layers.prepare`.
     """
 
     def __init__(s, n, frame=None, direction="forward", strength=1.0, depth=1.0, anchor=None, **g):
@@ -89,7 +89,7 @@ def _layers(b):
 
 class Slide(Photo):
     """Camera move across a whole photo: the 16:9 window travels ("right", "left", "up", "down") or moves in / out
-    ("forward" / "backward"). cy: vertical position of the window from 0 (top) to 1 (bottom); cx: horizontal position from 0 (left) to 1 (right)."""
+    ("forward" / "back"). cy: vertical position of the window from 0 (top) to 1 (bottom); cx: horizontal position from 0 (left) to 1 (right)."""
 
     def __init__(s, n, direction="right", strength=1.0, cy=0.5, cx=0.5, **g):
         s.n, s.direction, s.strength, s.cy, s.cx, s.g = n, direction, strength, cy, cx, g
@@ -142,7 +142,7 @@ def _photo_size(n):
 
 class Dolly(Photo):
     """Camera on a rail in front of a real photo: distant background almost still, ground sliding in perspective, the animal locked to the ground under its paws.
-    direction "gauche" / "right" (rail) or "before" (dolly forward); horizon as a fraction of the height; force 1 = about 6 % of the width"""
+    direction "left" / "right" (rail) or "forward" (dolly forward); horizon as a fraction of the height; strength 1 = about 6 % of the width"""
 
     def __init__(s, n, frame=None, direction="right", strength=1.0, horizon=None, **g):
         super().__init__(n, frame, direction, strength, **g)

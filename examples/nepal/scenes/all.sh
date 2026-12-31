@@ -1,3 +1,3 @@
 #!/bin/zsh
-cd "$(dirname "$0")/../.."; while pgrep -f work/scenes/ouverture.sh >/dev/null; do sleep 5; done
-work/scenes/vols2.sh landruk:222 chhomrong:152 himalaya:166 abc:166 depart:260 ghandruk:224 pokhara:156 ville2:146 fin:568; work/scenes/monter.sh
+cd "$(dirname "$0")/../.."; while pgrep -f work/scenes/opening.sh >/dev/null; do sleep 5; done
+work/scenes/flights2.sh landruk:222 chhomrong:152 himalaya:166 abc:166 departure:260 ghandruk:224 pokhara:156 town2:146 end:568; work/scenes/assemble.sh

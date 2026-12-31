@@ -8,7 +8,7 @@ manner with a small mixin placed before the view:
 
     class _Poster:                      # in the theme
         def read(s, n, L): return ph(n, L)
-        def backdrop(s, W, H, t, *a, **k): return soleil(W, H, t, *a, **k)
+        def backdrop(s, W, H, t, *a, **k): return sun(W, H, t, *a, **k)
     class Standing(_Poster, staged_prints.StandingPrints): ...
 
 Views count in beats: `step` is the duration of a beat, beat 0 falls `lead` seconds into the shot.
@@ -146,7 +146,7 @@ class PushIn(Staging):
 
 
 class ClosingBars(Staging):
-    """the cinema format closes on the photo (black bands) during a slow push in. ferme = (first, last) beat of the closing; ratio = width / height that remains"""
+    """the cinema format closes on the photo (black bands) during a slow push in. closing = (first, last) beat of the closing; ratio = width / height that remains"""
 
     def __init__(s, n, step, anchor, z=(1.0, 1.08), closing=(0, 1.5), ratio=2.35):
         s.n, s.ns, s.step, s.a, s.z, s.f, s.r = n, [n], step, anchor, z, closing, ratio

@@ -1,21 +1,21 @@
-"""fil_a.py: style "The red thread": blue silks and papers (indigo, night, sky), ivory, gold fillets. A red silk thread in relief, the only red of the set, runs through the whole film.
-3D scenes (blender/thread/ and blender/lanterns/ at the root of the repository), replayed by Suite:
-  written      a thread writes the names on a silk cloth                 (text_strokes: skeleton of a font -> strokes)
-  node      the thread, loose, tightens into a double happiness 囍     (double_happiness_loop: the whole character as one single loop)
-  box      tunnel box of cut papers, the camera travels through it up to the full-frame photo
-  fans  brisé fans of silk, one cutout person per blade
-  lantern   đèn kéo quân: faceted paper lantern that spins, lit from inside
-  lanterns   pleated paper lanterns, flat then round, rising in the night above the water
-Views defined here (class names are kept in French):
+"""thread.py: style "The red thread": blue silks and papers (indigo, night, sky), ivory, gold fillets. A red silk thread in relief, the only red of the set, runs through the whole film.
+3D scenes (blender/thread/ and blender/lanterns/ at the root of the repository), replayed by Sequence:
+  thread_writing     a thread writes the names on a silk cloth                 (text_strokes: skeleton of a font -> strokes)
+  thread_writing     the thread, loose, tightens into a double happiness 囍     (double_happiness_loop: the whole character as one single loop)
+  paper_tunnel_box   tunnel box of cut papers, the camera travels through it up to the full-frame photo
+  silk_fans          brisé fans of silk, one cutout person per blade
+  revolving_lantern  đèn kéo quân: faceted paper lantern that spins, lit from inside
+  pleated_lanterns   pleated paper lanterns, flat then round, rising in the night above the water
+Views defined here:
   Print     full-frame photo, slow push-in, place label drawn with the thread
   Scrolls   vertical photos mounted as silk scrolls hanging from the red thread
   RopedPrints     prints hanging from the red thread; the camera sweeps from one to the next and stops on the beat
   Film       video excerpt re-edited at 30 frames per second; Canvas: the video goes on inside the woven canvas of a 3D scene
   Voice       a shot during a speech: the red thread vibrates with the voice
-  Legend    a view plus a place label; Titre: chapter opening with its title; PulledBack: the view pulls back to leave room for a title
+  Legend    a view plus a place label; Title: chapter opening with its title; PulledBack: the view pulls back to leave room for a title
   Mirror     two stories face to face, two lines of prints moving in opposite directions; Knotted: the two threads meet and tie a knot
-  Needlework    string-art piece sculpted by the thread, built by rowboat, ladybird, arche, oleron, taut_knot, teapot, piano
-Also here: the place label (etiquette) and the transitions "thread" (the cord crosses the image and changes it) and "weave" (the photo weaves itself in ribbons)."""
+  Needlework    string-art piece sculpted by the thread, built by rowboat, beetle, arch, oleron, taut_knot, teapot, piano
+Also here: the place label (place_label) and the transitions "thread" (the cord crosses the image and changes it) and "weave" (the photo weaves itself in ribbons)."""
 
 from atelier import paths
 import os, sys, math, functools
@@ -134,17 +134,17 @@ def _ribbon(vn, fr, h):
     return a[..., [2, 1, 0, 3]].astype(np.float32)
 
 
-def place_label(o, place, t, corner="bg", d=9.0, size=0.125):
-    """lieu = (Vietnamese, French and date). The thread enters from the edge, pulls the ribbon, then everything withdraws before the end (d)"""
+def place_label(o, place, t, corner="bl", d=9.0, size=0.125):
+    """place = (Vietnamese, French and date). The thread enters from the edge, pulls the ribbon, then everything withdraws before the end (d)"""
     H, W = o.shape[:2]
     h = round(size * H)
     a = _ribbon(*place, h)
     w = a.shape[1]
     e = soft(t / 0.9) * soft((d - t) / 0.5)
-    g = corner[1] == "g"
+    g = corner[1] == "l"
     if e <= 0.01:
         return o
-    y = int(0.085 * H) if corner[0] == "h" else int(H - h - 0.115 * H)
+    y = int(0.085 * H) if corner[0] == "t" else int(H - h - 0.115 * H)
     L = int((w + 0.035 * W) * e)
     mg = int(0.12 * h)
     x1 = L if g else W
@@ -236,7 +236,7 @@ class Needlework(string_art.StringArt):
 circle = string_art.circle
 
 
-corners = string_art.corners  # corners(o, L, H, n, y, ton, when): the four corners of the frame as parabolas of threads (envelopes of straight lines)
+corners = string_art.corners  # corners(o, L, H, n, y, tone, when): the four corners of the frame as parabolas of threads (envelopes of straight lines)
 
 
 def rowboat():
@@ -275,7 +275,7 @@ def rowboat():
     return o
 
 
-def ladybird():
+def beetle():
     """convertible Beetle, front to the left: body as sheets between two profiles, fenders, wheels as chords"""
     o = Needlework()
     P = np.array([(-1.27, -0.20), (-1.25, -0.04), (-1.12, 0.10), (-0.88, 0.20), (-0.60, 0.255), (-0.34, 0.275)])
@@ -299,8 +299,8 @@ def ladybird():
     o.sheet(ca(-W + 0.03), ca(W - 0.03), 26, 3, (5, 0, 1), (0.55, 0.72), True, True)
     for cx in (-0.74, 0.74):
         for y, q in ((W + 0.10, (0.45, 0.62)), (-W - 0.12, (0.58, 0.92))):
-            o.chords(circle((cx, y, -0.40), 0.245, 60), 30, 11, (3, 2, 3), q, "roue%d" % (cx > 0))
-            o.chords(circle((cx, y, -0.40), 0.115, 60), 12, 5, (4, 4), q, "roue%d" % (cx > 0))
+            o.chords(circle((cx, y, -0.40), 0.245, 60), 30, 11, (3, 2, 3), q, "wheel%d" % (cx > 0))
+            o.chords(circle((cx, y, -0.40), 0.115, 60), 12, 5, (4, 4), q, "wheel%d" % (cx > 0))
             an = np.linspace(math.radians(200), math.radians(-18), 50)
             wing = lambda r, yy: np.c_[cx + r * np.cos(an), np.full(50, yy), -0.40 + r * 1.02 * np.sin(an)]
             s_ = np.sign(y)
@@ -503,7 +503,7 @@ def piano():
         0,
         (4, 3, 4),
         (0.34, 0.56),
-        group="cordes",
+        group="strings",
     )
     o.sheet([(-0.79, -0.62, -0.03), (0.79, -0.62, -0.03)], [(-0.79, -0.38, -0.03), (0.79, -0.38, -0.03)], 68, 0, (3,), (0.40, 0.62))
     n = [k for k in range(42) if k % 7 not in (2, 6)]
@@ -536,19 +536,17 @@ def piano():
 import subprocess
 from atelier.views import clip_view, speech
 
-# names from before the translation, for montages that star-import this module
-
 
 class Film(clip_view.CroppedClip):
-    """re-edited excerpt: f = file from originals/, a = start (s), duration = useful duration; cadre = (x, y, w, h) as a fraction of the upright image, hlg = conversion from HLG to bt709.
-    Frames are extracted at 30 fps (25 -> 30 by motion compensation: no duplicated frame); margin of .25 s before and after if "edges" (edges)"""
+    """re-edited excerpt: f = file from originals/, a = start (s), duration = useful duration; frame = (x, y, w, h) as a fraction of the upright image, hlg = conversion from HLG to bt709.
+    Frames are extracted at 30 fps (25 -> 30 by motion compensation: no duplicated frame); before = seconds kept before `a`"""
 
     def label(s, o, u, d):
         return place_label(o, s.place, u - 0.35, s.corner, d - 1.0)
 
 
 class Canvas(clip_view.InsetClip):
-    """the video goes on inside the woven canvas, camera stopped: last 3D frame of the scene, excerpt laid exactly on the canvas (marge = the margin of the scene)"""
+    """the video goes on inside the woven canvas, camera stopped: last 3D frame of the scene, excerpt laid exactly on the canvas (margin = the margin of the scene)"""
 
 
 def _voice(f, a, n):

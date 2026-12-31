@@ -12,7 +12,7 @@ class LampLight:
     """Dark photo discovered by lamplight: the rest is in the dark, the circle of warm light follows a path and ends up lighting everything a little.
 
     path = [(x, y)…] the path of the lamp (fractions of the frame); r = radius of the light (fraction of the height);
-    z = (start, end) zoom; fin = how much the whole photo is lit at the end. A look gives `label(o, t, re)`.
+    z = (start, end) zoom; end = how much the whole photo is lit at the end. A look gives `label(o, t, re)`.
     """
 
     warmth = (0.90, 0.98, 1.06)  # BGR gains of the light

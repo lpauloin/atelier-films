@@ -49,7 +49,7 @@ def falling_pieces(A, B, e, glare=235):
 
 def shard_field(W, H, noise, n=330, keep=None):
     """The frame inlaid with n shards: -> dict(lab = shard of each pixel, bo, bp = distance to the joint (relative, in pixels),
-    cx, cy = centre of each shard, stries = its grain, ph = a random phase per shard).
+    cx, cy = centre of each shard, streaks = its grain, ph = a random phase per shard).
 
     noise(W, H, seed, cell) -> a noise field 0..1. keep(name, key, make) -> dict stores the slow part on disk (None: computed each time).
     """

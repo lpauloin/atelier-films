@@ -1,10 +1,10 @@
-"""The printed_cloth theme and its lamba building blocks: printed cloth, cut-out stickers, painted lettering, prepared clips."""
+"""The printed_cloth theme and its cloth_motifs building blocks: printed cloth, cut-out stickers, painted lettering, prepared clips."""
 
 from atelier import project
 import _assets
 
 _assets.motif("visuals/motifs/motif_lamba1.png")
-for _i, _n in enumerate(("demo_ballon", "planche1_0")):  # cut-out illustrations
+for _i, _n in enumerate(("demo_balloon", "sheet1_0")):  # cut-out illustrations
     _assets.image(f"visuals/el/{_n}.png", 400, 400, 20 + _i, alpha="subject")
 _assets.image("visuals/made/madagascar.png", 1300, 2300, 9, alpha="oval")  # the island of the route map
 _assets.film("work/clips/demo_clip.mp4", 3.0, seed=3)  # a prepared clip: Vid cuts it into frames itself
@@ -21,7 +21,7 @@ def _lake(o, t, remaining):
 
 
 class Still:
-    """a still composition of lamba: f(W, H) -> image"""
+    """a still composition of cloth_motifs: f(W, H) -> image"""
 
     def __init__(s, f):
         s.f = f
@@ -49,7 +49,7 @@ def _stickers(W, H):
 
 def film():
     one = [
-        P(TitleCard(LATERITE, "BROUSSE", "un essai", [("demo_ballon", 0.78, 0.52, 0.5, -4)]), 6),
+        P(TitleCard(LATERITE, "BROUSSE", "un essai", [("demo_balloon", 0.78, 0.52, 0.5, -4)]), 6),
         P(TitleCard(IND, "UN TITRE PLUS LONG", k=1, title_colour=PAP), 4, "frieze", 0.8),
         P(Collage(LAGOON, [(N[0], 0.28, 0.5, 0.6, -3), (N[1], 0.7, 0.52, 0.5, 4)], "LES BALLONS", step=0.5), 6, "frieze-", 0.8),
         P(Prints([N[3], N[8]], step=0.5), 4, "lightning", 0.5),
@@ -59,13 +59,13 @@ def film():
         P(Souvenir("demo_clip", 0.5, 0.8, legend="SOUVENIR"), 6, "slide", 0.6),
     ]
     two = [
-        P(Route("ITASY", vehicle="demo_ballon"), 6),
-        P(Route("TSINGY", MANGO, "demo_ballon", zoom=3.0), 6, "crossfade", 0.6),
+        P(Route("ITASY", vehicle="demo_balloon"), 6),
+        P(Route("TSINGY", MANGO, "demo_balloon", zoom=3.0), 6, "crossfade", 0.6),
         P(wall([(n, *f) for n, f in zip(N[5:8], FORMS["1+2"])], step=0.5), 6, "rise", 0.6),
         P(Mosaic(N[:5] + [None], 3, 2, step=0.25, title="TOUS"), 6, "crossfade", 0.6),
-        P(Still(lambda W, H: cloth_motifs.title_card(W, H, MANGO, "LAMBA", "le tissu", [("demo_ballon", 0.8, 0.52, 0.6, 0)], 2, IND)), 2, "crossfade", 0.4),
+        P(Still(lambda W, H: cloth_motifs.title_card(W, H, MANGO, "LAMBA", "le tissu", [("demo_balloon", 0.8, 0.52, 0.6, 0)], 2, IND)), 2, "crossfade", 0.4),
         P(Still(lambda W, H: cloth_motifs.full(_photo(N[9]), W, H, "SUR LA PISTE")), 2, "crossfade", 0.4),
         P(Still(_stickers), 2, "crossfade", 0.4),
         P(Still(_fabric), 4, "crossfade", 0.4),
     ]
-    return [Chapter("brousse", "DEMO", 0, one, end=0.5), Chapter("brousse 2", "DEMO", 0, two, end=1.0)]
+    return [Chapter("printed_cloth", "DEMO", 0, one, end=0.5), Chapter("printed_cloth 2", "DEMO", 0, two, end=1.0)]

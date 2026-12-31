@@ -19,8 +19,6 @@ def test_side_of_a_name():
     assert map_labels.beside(100.0, 40.0, "l", 6.0) == 54.0, "to the left: ends before the gap"
     assert map_labels.beside(100.0, 40.0, "t", 6.0) == map_labels.beside(100.0, 40.0, "b") == 80.0, "above or below: centred"
     assert map_labels.beside(100.0, 40.0) == 100.0, "by default to the right, against the dot"
-    for french, english in (("d", "r"), ("g", "l"), ("h", "t"), ("b", "b")):
-        assert map_labels.beside(100.0, 40.0, french, 6.0) == map_labels.beside(100.0, 40.0, english, 6.0), "the letters from before the translation"
     with pytest.raises(KeyError):
         map_labels.beside(100.0, 40.0, "x")
 

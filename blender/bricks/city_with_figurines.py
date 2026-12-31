@@ -9,14 +9,14 @@ Usage (the arguments are read by brick_toolbox.py; 1 unit = 1 stud; times in sec
 With --module on the command line the scene is built but not rendered.
 
 Scenario keys: those of city.py, plus:
-    "tenues"   [her outfit, his outfit]  ["robe", "suit"]
-    "gag"      "chapeau" (hat) | "cadeaux" (gifts) | "mouette" (seagull) | "boxes" (tins) | "chanson" (song) |
-               "epaule" (shoulder); "mine": their expression when there is no gag  ["sourire"]; "beats": beat of the song
+    "outfits"   [her outfit, his outfit]  ["dress", "suit"]
+    "gag"      "hat" | "gifts" | "seagull" | "boxes" (tins) | "song" | "shoulder";
+               "expression": their expression when there is no gag  ["smile"]; "beat": beat of the song
     "route"    [(t, x), ...]: the abscissa of the car over time
     "cam2"     [(t, position, target, focal, share that follows the car), ...]; "aperture": aperture  [0.5]
     "signboard", "thread"  the sign whose frame the thread draws, and the [a, b] of that drawing
     "names"     the final, [n0, n1, m0, m1]: a tightened city, a sea of bricks, the first names standing above the roofs;
-               with "contours", "titre", "ech_noms", "x_names", "z_names", "jetee", "lights", "scene", "pasx"
+               with "contours", "title", "names_scale", "x_names", "z_names", "jetty", "lights", "scene", "step_x"
 """
 
 import sys, os
@@ -35,16 +35,16 @@ def swap(text, old, new):
 
 src = open(BLA + "/city.py").read()
 src = swap(src, "os.path.dirname(os.path.abspath(__file__))", "BLA")
-src = swap(src, "PASX = 250.0\n", "PASX = S.get('pasx', 250.0)\n")
+src = swap(src, "STEP_X = 250.0\n", "STEP_X = S.get('step_x', 250.0)\n")
 src = swap(
     src,
-    "        QU[q](PASX * n)\n        cadre(PASX * n, q)\n",
-    "        nE = len(E)\n        QU[q](PASX * n)\n        serre(n, nE)\n        cadre(PASX * n, q)\n",
+    "        QU[q](STEP_X * n)\n        frame(STEP_X * n, q)\n",
+    "        nE = len(E)\n        QU[q](STEP_X * n)\n        tighten(n, nE)\n        frame(STEP_X * n, q)\n",
 )
 src = swap(
-    src[: src.rindex("rendre(maj_enseigne")],
-    "objet(brique(w, 1, 0.8), plastique(rug=0.25, lueur=0.46), c, (x * 4.6 + 1.5 * PASX, y * 4.6 - 147, e * 1.5 + 0.1)).scale = (4.6, 4.6, 1.6)",
-    "LT.append(objet(brique(w, 1, 0.8), plastique(rug=0.25, lueur=0.46), c, (x * 4.6 + 1.5 * PASX, y * 4.6 - 147, e * 1.5 + 0.1)))\n        LT[-1].scale = (4.6, 4.6, 1.6)",
+    src[: src.rindex("render(update_sign")],
+    "make_object(brick(w, 1, 0.8), plastic(roughness=0.25, glow=0.46), c, (x * 4.6 + 1.5 * STEP_X, y * 4.6 - 147, e * 1.5 + 0.1)).scale = (4.6, 4.6, 1.6)",
+    "LT.append(make_object(brick(w, 1, 0.8), plastic(roughness=0.25, glow=0.46), c, (x * 4.6 + 1.5 * STEP_X, y * 4.6 - 147, e * 1.5 + 0.1)))\n        LT[-1].scale = (4.6, 4.6, 1.6)",
 )
 LT = []
 
@@ -59,7 +59,7 @@ def tighten(n, nE):
             o.hide_render = True
 
 
-exec(compile(src, "ville", "exec"), globals())
+exec(compile(src, "city", "exec"), globals())
 from figurines import *
 
 

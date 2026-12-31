@@ -23,7 +23,7 @@ class Flat:
 
     n = "flat"
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         return np.full((H, W, 3), 200 + 50 * u, np.uint8)
 
 

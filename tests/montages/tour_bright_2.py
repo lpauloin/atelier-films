@@ -21,4 +21,4 @@ def film():
         P(Film("DEMO_0002", 0, 2, said=["Un extrait", "sur deux lignes"]), 4, "crossfade", 0.6),
         P(Pano("demo_pano.jpg", x=(1.0, 0.3)), 4, "iris", 0.6),
     ]
-    return [Chapter("tropique 2", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("bright 2", "DEMO", 0, shots, end=1.0)]

@@ -62,7 +62,7 @@ def _scale(region, data):
 class ElevationProfile:
     """The elevation profile of the walk of `region`: the line advances, the summit stays far above.
 
-    fond = the view shown darkened behind; duration = seconds of the shot; names = [(place of the trace, dy)], each name
+    background = the view shown darkened behind; duration = seconds of the shot; names = [(place of the trace, dy)], each name
     written dy (fraction of the height) above its point when the line reaches it.
     """
 
@@ -102,7 +102,7 @@ class ElevationProfile:
         for al in c["levels"]:
             row = o[int(Y(al))]
             row[int(0.06 * W) : int(0.94 * W)] = (row[int(0.06 * W) : int(0.94 * W)] * 0.7 + 60).astype(np.uint8)
-            o = glyphs.shadowed(o, f"{al:,}".replace(",", " "), 0.055, Y(al) / H - 0.018, 0.03, (200, 200, 200), a0, "d", s.font)
+            o = glyphs.shadowed(o, f"{al:,}".replace(",", " "), 0.055, Y(al) / H - 0.018, 0.03, (200, 200, 200), a0, "r", s.font)
         if i > 2:
             pts = np.stack([X(dk[:i]), Y(z[:i])], 1)
             po = np.int32(np.r_[pts, [[pts[-1, 0], Y(floor)], [pts[0, 0], Y(floor)]]])
@@ -122,5 +122,5 @@ class ElevationProfile:
             ys = int(Y(c["summit"]["altitude"]))
             o[ys - max(1, H // 500) : ys + max(1, H // 500), int(0.06 * W) : int(0.06 * W + 0.88 * W * a0)] = s.line
             o = glyphs.shadowed(o, c["summit"]["label"], 0.065, ys / H + 0.012, 0.055, s.figures, a0, font=s.font)
-        o = glyphs.shadowed(o, f"{km:.0f} km", 0.94, 0.22, 0.13, s.figures, a0, "d", s.font)
+        o = glyphs.shadowed(o, f"{km:.0f} km", 0.94, 0.22, 0.13, s.figures, a0, "r", s.font)
         return o

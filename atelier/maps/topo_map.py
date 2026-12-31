@@ -3,7 +3,7 @@
     atelier topo_map [--region NAME]
 
 Reads in data/<region>/:
-  top.npy, frame.json     the elevation (`atelier elevation`)
+  elevation.npy, frame.json   the elevation (`atelier elevation`)
   osm.json                 all of OpenStreetMap inside the frame (Overpass answer with "geometry"): water, woods,
                            farmland, glaciers, buildings, roads, tracks, trails
   names.json                villages (place) and summits (natural=peak) of OpenStreetMap; if missing, the one of data/route
@@ -39,7 +39,7 @@ import numpy as np
 
 from atelier import paths
 from atelier.maps import osm_raster, route_line as route, shading
-from atelier.maps.osm_raster import layer_of  # noqa: F401  (former place of this function)
+from atelier.maps.osm_raster import layer_of  # noqa: F401
 from atelier.maps.projection import RasterFrame
 from atelier.terrain import region
 
@@ -69,7 +69,7 @@ def frame(R):
 
 
 def __getattr__(name):
-    """The former constants of the module, read from the settings of the region `annapurna` at the time they are asked for."""
+    """Module attributes read from the settings of the region `annapurna` at the time they are asked for: X0, X1, Y0, Y1, CHECK_CENTRE, ANNAPURNA_STAGES."""
     s = settings(region.DEFAULT)
     if name in ("X0", "X1", "Y0", "Y1") and "frame" in s:
         return s["frame"][("X0", "X1", "Y0", "Y1").index(name)]

@@ -3,7 +3,7 @@
 from atelier import project
 import _assets
 
-# three friends on one photo: every reframing of pote checks that no face is cut
+# three friends on one photo: every reframing of colour_plates checks that no face is cut
 _assets.faces("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
 
 from atelier.core.montage import P, Chapter
@@ -12,15 +12,15 @@ from atelier.themes.colour_plates import *
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 STEP = 0.5
 G = "DEMO_0012"
-# The big whole prints go without the enhancement (BRUT: the gentle grading only), which is slow on large photos;
+# The big whole prints go without the enhancement (RAW: the gentle grading only), which is slow on large photos;
 # the other photos go through it.
 RAW.update([N[2], N[3], N[4], G])
 
 STAGES = [
-    ("Güzelyurt", (38.277, 34.372), "d", 1.6, N[0], (0.20, -0.16)),
-    ("Derinkuyu", (38.374, 34.735), "d", 1.8, None, (0, 0)),
-    ("Uçhisar", (38.630, 34.806), "g", 2.2, N[1], (-0.22, 0.14)),
-    ("Avanos", (38.715, 34.847), "d", 2.2, None, (0, 0)),
+    ("Güzelyurt", (38.277, 34.372), "r", 1.6, N[0], (0.20, -0.16)),
+    ("Derinkuyu", (38.374, 34.735), "r", 1.8, None, (0, 0)),
+    ("Uçhisar", (38.630, 34.806), "l", 2.2, N[1], (-0.22, 0.14)),
+    ("Avanos", (38.715, 34.847), "r", 2.2, None, (0, 0)),
 ]
 
 
@@ -48,7 +48,7 @@ def film():
                 labels=[("KAPADOKYA", (38.50, 34.50), 0.08, (150, 170, 190))],
                 views=[(0, (38.35, 34.55), 1.6), (2, (38.55, 34.78), 2.2), (3, (38.66, 34.83), 2.6)],
                 decor=[("chimneys", (38.60, 34.95), 1.0, 2), ("balloon", (38.70, 34.70), 1.0, 0)],
-                cities=[("Nevşehir", (38.62, 34.71), "g")],
+                cities=[("Nevşehir", (38.62, 34.71), "l")],
                 tr="Yol",
                 fr="la route",
                 step=STEP,
@@ -60,6 +60,6 @@ def film():
             0.6,
         ),
         P(Loop([(N[0], 2), (N[1], 2), (N[0], 1), (N[1], 1), (N[2], 1)], step=STEP), 4, "spin", 0.8),
-        P(Portrait(N[3], tr="Rehber", fr="le guide", side="g", height=0.8), 4, "crossfade", 0.6),
+        P(Portrait(N[3], tr="Rehber", fr="le guide", side="l", height=0.8), 4, "crossfade", 0.6),
     ]
-    return [Chapter("pote", "DEMO", 0, one, end=0.5), Chapter("pote 2", "DEMO", 0, two, end=1.0)]
+    return [Chapter("colour_plates", "DEMO", 0, one, end=0.5), Chapter("colour_plates 2", "DEMO", 0, two, end=1.0)]

@@ -130,7 +130,7 @@ class Friends(friends_map.FriendsMap):
         return s.memory[key]
 
 
-STOPS = [("A", (38.2, 34.0), "d", 1.5, "photo", (0.2, -0.2)), ("B", (38.5, 34.6), "g", 2.0, None, (0, 0)), ("C", (38.7, 35.2), "h", 2.0)]
+STOPS = [("A", (38.2, 34.0), "r", 1.5, "photo", (0.2, -0.2)), ("B", (38.5, 34.6), "l", 2.0, None, (0, 0)), ("C", (38.7, 35.2), "t", 2.0)]
 
 
 def test_friends_map_without_views_shows_the_whole_map():
@@ -180,7 +180,7 @@ def test_write_name_sides_and_sketches():
         friends_map.write_name(o, "name", 100, 50, 20, side, glyphs=mask_of, remember=lambda k, make, n: make())
         return np.argwhere((o < 100).all(2))
 
-    assert lit("d")[:, 1].min() > 100 and lit("g")[:, 1].max() < 100 and lit("h")[:, 0].max() < 50 and lit("b")[:, 0].min() > 50
+    assert lit("r")[:, 1].min() > 100 and lit("l")[:, 1].max() < 100 and lit("t")[:, 0].max() < 50 and lit("b")[:, 0].min() > 50
     o = np.full((100, 200, 3), 250, np.uint8)
     friends_map.write_name(o, "name", 100, 50, 20, a=0.0, glyphs=mask_of)
     assert (o == 250).all(), "invisible: nothing is written"
@@ -194,7 +194,7 @@ def test_the_theme_map_runs_with_its_defaults(film, env):
     code = """
 from atelier import project
 from atelier.themes import colour_plates as th
-E = [("A", (38.2, 34.0), "d", 1.5), ("B", (38.5, 34.6), "g", 2.0), ("C", (38.7, 35.2), "h", 2.0)]
+E = [("A", (38.2, 34.0), "r", 1.5), ("B", (38.5, 34.6), "l", 2.0), ("C", (38.7, 35.2), "t", 2.0)]
 a = th.MapOfFriends(E)
 print(a.image(3.0, 8.0, 320, 180).shape)
 b = th.MapOfFriends(E, mounts=[(None, (38.4, 34.5), 1.0, 0.15)])
@@ -236,7 +236,7 @@ def test_engraved_map_paints_the_route_stop_by_stop(tmp_path):
     chart = dict(
         title="",
         frame=dict(lat0=0.0, lat1=9.0, lon_mid=8.0, squeeze=1.0),
-        places={"a": (4.5, 2.0, "d"), "b": (4.5, 8.0, "b"), "c": (4.5, 14.0, "g")},
+        places={"a": (4.5, 2.0, "r"), "b": (4.5, 8.0, "b"), "c": (4.5, 14.0, "l")},
         route=["a", "b", "c"],
         rivers=[[(8.0, 0.0), (8.0, 16.0)]],
         river_widths=[20],

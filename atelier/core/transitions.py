@@ -2,17 +2,17 @@
 
     P(view, beats, Through(), 1.8)                   transition of a shot
 
-Through(force)        the far distance of the photo opens up, we move forward between its foregrounds, the next photo is
+Through(strength)     the far distance of the photo opens up, we move forward between its foregrounds, the next photo is
                       behind. A person keeps one single depth from head to feet: they are not distorted.
-Neighbor(direction, fond)  the camera pulls back, the photo appears standing in the landscape `background` (visuals/backgrounds/<fond>.jpg),
-                      it slides to the photo next to it and goes into it. direction: "right" (right), "gauche" (left),
-                      "top" (up), "bas" (down).
+Neighbor(direction, background)  the camera pulls back, the photo appears standing in the landscape `background`
+                      (visuals/backdrops/<background>.jpg), it slides to the photo next to it and goes into it.
+                      direction: "right", "left", "up", "down".
 
 Through needs one depth map per photo (visuals/depth), computed once:
 
     atelier tool transitions NAME...       or, in a program: transitions.prepare(film)
 
-Model: Depth Anything V2 Small, expected in data/profondeur (see docs/data.md); the [ia] extra is required.
+Model: Depth Anything V2 Small, expected in data/depth (see docs/data.md); the [ai] extra is required.
 
 `ME` is the folder of the depth maps.
 """
@@ -20,7 +20,7 @@ Model: Depth Anything V2 Small, expected in data/profondeur (see docs/data.md); 
 import cv2, numpy as np, math, os, sys, functools
 from atelier import project
 from atelier.compose import paste
-from atelier.core.engine import class_key, smooth, D  # noqa: F401  (smooth: former name of smooth, still importable from here)
+from atelier.core.engine import class_key, smooth, D  # noqa: F401
 
 ME = D + "/visuals/depth/"
 
@@ -140,7 +140,7 @@ def zoom(a, z, cx=0.5, cy=0.5):
 
 
 class Through:
-    """Transition through the depth of the photo we leave: its far distance opens first onto the next shot. force = how far we move forward."""
+    """Transition through the depth of the photo we leave: its far distance opens first onto the next shot. strength = how far we move forward."""
 
     def __init__(s, strength=1.0):
         s.f = strength
@@ -165,7 +165,7 @@ class Through:
 
 @functools.lru_cache(12)
 def _backdrop(f, W, H):
-    """The landscape visuals/backgrounds/<f>.jpg, larger than the frame, slightly blurred and darkened."""
+    """The landscape visuals/backdrops/<f>.jpg, larger than the frame, slightly blurred and darkened."""
     a = cv2.imread(D + "/visuals/backdrops/" + f + ".jpg")
     z = max(W * 1.35 / a.shape[1], H * 1.35 / a.shape[0])
     return cv2.convertScaleAbs(cv2.GaussianBlur(cv2.resize(a, None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC), (0, 0), W / 700), alpha=0.86)
@@ -174,7 +174,7 @@ def _backdrop(f, W, H):
 class Neighbor:
     """Transition where the camera pulls back and slides to the next photo, standing next to the first one in a landscape.
 
-    direction: side where the next photo stands ("right", "gauche", "top", "bas"); fond: name of the landscape; pullback: how far the camera pulls back.
+    direction: side where the next photo stands ("right", "left", "up", "down"); background: name of the landscape; pullback: how far the camera pulls back.
     """
 
     def __init__(s, direction="right", background=None, pullback=0.55):
@@ -214,7 +214,7 @@ class Neighbor:
 
 
 def place_quad(o, I, c, shadow=0.5, border=0.010):
-    """Photo I laid on the quadrilateral c (top-left, top-right, bottom-right, bottom-left), light edging (bord), soft shadow behind (shadow)."""
+    """Photo I laid on the quadrilateral c (top-left, top-right, bottom-right, bottom-left), light edging (border), soft shadow behind (shadow)."""
     return paste.place_quad(o, I, c, shadow, border)
 
 

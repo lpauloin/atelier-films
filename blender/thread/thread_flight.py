@@ -1,6 +1,6 @@
 """thread_flight.py: the flight of the thread. The red thread races through a sky of cut-out clouds, loops and catches the photos as it passes; the camera flies behind it, stops dead in front of each one, sets off again; it ends full frame on the last one.
 Usage: blender -b -P thread_flight.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
-Scenario: photos = [{img, w, h, hold (seconds in front of the photo)}], the last one in 16:9; vol (seconds between two photos), sky (sky), clouds (clouds) = [png], night (small lights), seed (random seed)"""
+Scenario: photos = [{img, w, h, hold (seconds in front of the photo)}], the last one in 16:9; flight (seconds between two photos), sky, clouds = [png], night (small lights), seed (random seed)"""
 
 import sys, os
 

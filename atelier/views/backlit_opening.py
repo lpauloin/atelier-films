@@ -6,11 +6,11 @@
                             (the mask comes from `opening_mask`, with per-photo settings)
     BacklitDive             the same idea with no setting: the largest bright area of the frame is the opening
 
-Per-photo settings `c` (all optional): mode "bright" (bright area, the default), "sombre" (dark area: a shaft) or "poly"
-(outline given by hand, refined by GrabCut); seed = (x, y) a point inside the opening; threshold = threshold (Otsu when
-absent); vert = True when dark green trees outside must count as outside; opening, ferme, crop, blur = sizes of the
+Per-photo settings `c` (all optional): mode "bright" (bright area, the default), "dark" (dark area: a shaft) or "poly"
+(outline given by hand, refined by GrabCut); seed = (x, y) a point inside the opening; threshold = brightness threshold (Otsu when
+absent); green = True when dark green trees outside must count as outside; opening, closing, crop, blur = sizes of the
 cleaning steps (pixels of a photo 1600 wide); filled = False keeps the holes of the mask; poly = [(x, y)…]; and for the
-view: tenir = True (upright photo shown whole), centre = (x, y) of the framing, vise = (x, y) where the camera dives.
+view: held = True (upright photo shown whole), centre = (x, y) of the framing, aim = (x, y) where the camera dives.
 """
 
 import math
@@ -123,7 +123,7 @@ class DiveThrough(_Dive):
     """Change of place by rushing into a real opening: the photo nr is taken from inside; its opening first shows its own landscape,
     then that of nd, and the camera dives in until nd fills the screen (the next shot picks up nd with a straight cut, start zoom 1.0).
 
-    depart = when the other landscape appears (fraction of the shot). A look gives `settings(n)` and `opening(n)`, the
+    departure = when the other landscape appears (fraction of the shot). A look gives `settings(n)` and `opening(n)`, the
     mask of the opening of nr (any size: it is brought to the size of the photo).
     """
 

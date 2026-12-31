@@ -41,7 +41,7 @@ attempt was turned down. They apply to a travel or family film of five to fiftee
   market, street, beach, gags are lively. Alternate.
 - One track per chapter; take the soft opening of a track for a calm chapter, its full part for a lively one, and
   its real ending for the end of the film.
-- Between two tracks, a true crossfade of 4 to 5 seconds (`Chapter(..., croise=4.5)`).
+- Between two tracks, a true crossfade of 4 to 5 seconds (`Chapter(..., crossfade=4.5)`).
 - Loudness: −15 LUFS, peaks around −1.5 dB. Measure every block (`atelier tool loudness`, `levels`).
 - A gag lasts six to seven seconds and has a punchline.
 

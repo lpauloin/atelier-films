@@ -1,19 +1,17 @@
-"""roc_galerie.py (run from the film folder): prepares then renders in Blender the friends' dovecote — a tuff rock face carved with niches painted in red, a portrait at the back of each niche;
+"""niche_gallery.py (run from the film folder): prepares then renders in Blender the friends' dovecote — a tuff rock face carved with niches painted in red, a portrait at the back of each niche;
 the camera travels along it by lamplight and ends full frame on the last photo.
 
 `prepare` writes what the Blender script needs into work/niche_gallery/<name>: the photos framed for the niches, the relief of the rock face (relief.npy), its grain, its painted color
-(rock_wall.jpg) and the description of the scene (scene.json). The main program then runs Blender on blender/architecture/niche_gallery.py.
+(rock_face.jpg) and the description of the scene (scene.json). The main program then runs Blender on blender/architecture/niche_gallery.py.
 
-usage: python roc_galerie.py name images L H [--trial i] NICHE… FINALE   with name = name of the view, images = number of frames, L H = width and height in pixels,
+usage: python -m atelier.themes.niche_gallery name images W H [--trial i] NICHE… FINALE   with name = name of the view, images = number of frames, W H = width and height in pixels,
 --trial i = test render of only the frames i (numbers separated by commas), written to work/trials/gal_<name> instead, NICHE = name[:p|l[:zoom[:cx,cy]]] (p = portrait, l = landscape),
-FINALE = the last photo   ->  visuals/<name>/0001.jpg…  (to be shown with roc.Gallery(name))"""
+FINALE = the last photo   ->  visuals/<name>/0001.jpg…  (to be shown with carved_stone.Gallery(name))"""
 
 import sys, os, subprocess, cv2, numpy as np, json, math, shutil
 from atelier import project
 from atelier.themes import carved_stone
 from atelier.themes.carved_stone import fitted, tuff, _noise, RED, cut_faces, window_of
-
-# names from before the translation, for montages that star-import this module
 
 PPM = 80  # relief points per meter
 HM = 3.3  # height of the rock face (m)
@@ -37,7 +35,7 @@ def prepare(name, niches, finale, W, H):
         cv2.imwrite(f"{d}/p{i:02d}.jpg", fitted(n, pw, ph, z, anchor), [cv2.IMWRITE_JPEG_QUALITY, 95])
         c = cut_faces(n, *window_of(n, pw, ph, z, anchor))
         if c:
-            print("!! visage coupé dans la niche", n, c)
+            print("!! face cut off in the niche", n, c)
         N.append(dict(x=x + w / 2, w=w, h=h, f=f"p{i:02d}.jpg"))
         x += w + 0.62
     x += 0.9
@@ -112,8 +110,8 @@ def prepare(name, niches, finale, W, H):
 if __name__ == "__main__":
     a = sys.argv[1:]
     trial = None
-    if "--essai" in a:
-        i = a.index("--essai")
+    if "--trial" in a:
+        i = a.index("--trial")
         trial = a[i + 1]
         del a[i : i + 2]
     name, nf, W, H = a[0], int(a[1]), int(a[2]), int(a[3])

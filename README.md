@@ -3,8 +3,7 @@
 Build films from photos and videos, in Python. Every shot sits on the beats of the music, every frame is a
 pure function of time, and a whole film is described in a single file.
 
-Atelier ("workshop" in French) was used to edit a dozen travel and family films of 5 to 16 minutes, in 4K.
-It contains:
+Atelier was used to edit a dozen travel and family films of 5 to 16 minutes, in 4K. It contains:
 
 - an **engine**: views (layered photo, dolly, panorama, split screen, video), transitions, animated text;
 - **editing on the music**: tempo, beat and bar detection, so cuts always fall in time;
@@ -59,7 +58,7 @@ atelier preview
 ```
 
 The film is `trial/trial - preview.mp4`. `atelier sheet` writes one frame per shot to
-`work/film_planche.jpg`: the fastest way to proofread a montage.
+`work/film_sheet.jpg`: the fastest way to proofread a montage.
 
 ## Make a film
 
@@ -67,21 +66,18 @@ A film is a folder, anywhere on disk:
 
 ```
 My film/
-  originaux/    photos and videos, flat, never modified
-  musique/      tracks, as .wav
-  visuels/      images you make (illustrations, 3D sequences)
+  originals/    photos and videos, flat, never modified
+  music/        tracks, as .wav
+  visuals/      images you make (illustrations, 3D sequences)
   work/         everything Atelier computes (index, rhythm, caches): safe to delete
   story.py      the montage
   notes.md      decisions, as you go
 ```
 
-The folder names inside a film are French (`originaux` = originals, `musique` = music, `visuels` = visuals):
-they are a file format shared with films made before the project was translated.
-
-1. `atelier new "My film"`, then copy the photos into `originaux/` and the tracks into `musique/`.
+1. `atelier new "My film"`, then copy the photos into `originals/` and the tracks into `music/`.
 2. `atelier index`: date, faces, subject, aesthetic score and thumbnail of each photo, then contact sheets
-   (`work/planche_NN.jpg`).
-3. `atelier rhythm`: tempo, beats and bars of each track (`work/rythme.json`).
+   (`work/sheet_NN.jpg`).
+3. `atelier rhythm`: tempo, beats and bars of each track (`work/rhythm.json`).
 4. Write `story.py`. As created by `atelier new`, it already edits a first draft from the best photos.
 5. `atelier sheet`, `atelier preview`, `atelier verify`, `atelier inspect`; fix; repeat.
 6. `atelier final`: 4K in segments (resumable), the sound, then the 1080p version.
@@ -92,28 +88,25 @@ All commands run from the film folder. `atelier tools` lists every tool, `atelie
 
 ```python
 from atelier.core.montage import P, Chapter
-from atelier.themes.bright import Plein, Lettres, Mosaique
+from atelier.themes.bright import FullFrame, Letters, Mosaic
 
 
 def film():
     opening = [
-        P(Lettres("NORWAY", "IMG_0412", "summer 2024"), 8),  # title card: 8 beats
-        P(Plein("IMG_0420", lieu="Reine"), 4, "luma", 0.8),  # full-frame photo, 0.8 s transition in
-        P(Mosaique(["IMG_0431", "IMG_0433", "IMG_0440"]), 8, "bandes", 0.6),
+        P(Letters("NORWAY", "IMG_0412", "summer 2024"), 8),  # title card: 8 beats
+        P(FullFrame("IMG_0420", place="Reine"), 4, "luma", 0.8),  # full-frame photo, 0.8 s transition in
+        P(Mosaic(["IMG_0431", "IMG_0433", "IMG_0440"]), 8, "bands", 0.6),  # split screen
     ]
     return [Chapter("Opening", "TRACK1", 0, opening)]
 ```
 
 - a **shot** `P(view, beats, transition, transition seconds)` lasts a number of *beats* of the music;
-- a **chapter** `Chapter(name, track, first bar, shots)` plays one track from `musique/`;
-- a **view** is any object with an `image(t, d, W, H, dessous)` method that returns a frame: the engine's views,
-  a style's views, or your own.
+- a **chapter** `Chapter(name, track, first bar, shots)` plays one track from `music/`;
+- a **view** is any object with an `image(t, d, W, H, under)` method that returns a frame: the engine's views,
+  a theme's views, or your own.
 
-The full guide (views, transitions, text, videos, framing) is in [docs/montage.md](docs/montage.md), the styles in
+The full guide (views, transitions, text, videos, framing) is in [docs/montage.md](docs/montage.md), the themes in
 [docs/themes.md](docs/themes.md), and complete montages in [examples/](examples).
-
-The view classes of the themes keep the French names of the films they were made for (`Plein` = full frame, `Titre` = title,
-`lieu` = place name…); each module documents its views in English.
 
 ## Documentation
 
@@ -132,8 +125,8 @@ The view classes of the themes keep the French names of the films they were made
 ## Repository layout
 
 ```
-atelier/     the Python package: core (engine), views, themes, text, compose, framing, grading, maps, terrain,
-             media, sheets, image, video, audio, sorting, checks, render
+atelier/     the Python package: core (engine), views, themes, text, compose, framing, grading, textures, wipes,
+             maps, terrain, media, sheets, image, video, audio, sorting, checks, render
 blender/     3D scene scripts by kind (terrain, architecture, bricks, paper…), run inside Blender
 swift/       small Apple programs (Vision, machine probe), compiled on demand
 template/    the empty film copied by `atelier new`
@@ -149,14 +142,8 @@ data/        elevation, coastlines, textures, models: to download, see docs/data
 .venv/bin/pip install -e ".[dev]" && .venv/bin/pytest
 ```
 
-The tests build their own demo film. Among other things they compare 158 rendered frames with reference
-frames, so that no code change alters a film unnoticed.
-
-## Montages written before the translation
-
-The project was first written in French, as a folder of flat modules: `import projet`, `from montage import P`,
-`from saga import *`, `atelier preview`. All of this still works: French module, function and command names are
-kept as aliases (see `atelier/compat.py`).
+The tests build their own demo film. Among other things they render 26 trial montages and compare some 800
+frames with reference frames, so that no code change alters a film unnoticed.
 
 ## Status
 

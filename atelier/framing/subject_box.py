@@ -6,7 +6,7 @@ photo was turned afterwards.
 
     seen_size(path)                    (width, height) of an image as it is seen, EXIF orientation included
     index_boxes(index)                 {photo: (faces, landscape?, attention areas)} of an index.jsonl
-    boxes(n, size, kind, index)        the face boxes ("v") or attention boxes ("a") of photo n, when still valid
+    boxes(n, size, kind, index)        the face boxes ("f") or attention boxes ("a") of photo n, when still valid
     subject(faces, attention)          (x0, y0, x1, y1) to keep whole, or None
     anchor(subject, ar, R)             (cx, cy) for a slide that fills a window of aspect ratio R
     may_cut(subject, ar, R, zoom)      True when filling such a window may cut the subject
@@ -46,13 +46,13 @@ def index_boxes(index):
 
 
 def boxes(n, size, kind, index):
-    """Boxes (x, y, width, height as fractions, origin top left) of photo n: kind "v" = faces, otherwise attention areas.
+    """Boxes (x, y, width, height as fractions, origin top left) of photo n: kind "f" = faces, otherwise attention areas.
 
     size = (width, height) of the photo as seen: when it no longer has the orientation it was analysed in, no box is returned.
     """
     v, landscape, attention = index_boxes(index).get(n, ([], True, []))
     w, h = size
-    return [] if (w >= h) != landscape else (v if kind == "v" else attention)
+    return [] if (w >= h) != landscape else (v if kind == "f" else attention)
 
 
 def subject(faces, attention):

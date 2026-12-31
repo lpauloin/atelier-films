@@ -1,7 +1,7 @@
 """Relief on a flat surface: a shape carved into it or standing out of it, lit from one side.
 
 Both work on a float BGR image `o` and a mask `c` (float32, 0..1) of the shape. ang = direction the light comes from
-(radians, 0 = right, -pi/2 = top); prof = depth in pixels.
+(radians, 0 = right, -pi/2 = top); depth = depth in pixels.
 """
 
 import math

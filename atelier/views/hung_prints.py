@@ -270,7 +270,7 @@ class FacingColumns:
         return x + 0.016 * (t / T[-1] - 0.5)
 
     def one_frame(s, c, t, W, H, threads=True, dates=1.0):
-        """the frame with the columns at position c; fils = draw the cords; dates = opacity of the dates"""
+        """the frame with the columns at position c; threads = draw the cords; dates = opacity of the dates"""
         F = soft_backdrop(W, H, s.f)
         o = F[int(0.12 * H) : int(0.12 * H) + H, int(0.12 * W) : int(0.12 * W) + W].copy()
         T = np.r_[0, np.cumsum(s.ar)]
@@ -308,7 +308,7 @@ class FacingColumns:
 
 
 class KnotReveal:
-    """The two columns of `mirror` (a FacingColumns) leave, the two cords come together, tie a knot, then part to reveal the shared photo `end` (a view with `nu`)."""
+    """The two columns of `mirror` (a FacingColumns) leave, the two cords come together, tie a knot, then part to reveal the shared photo `end` (a view with `bare`)."""
 
     def __init__(s, mirror, end):
         s.m, s.end = mirror, end
@@ -337,7 +337,7 @@ class KnotReveal:
         xa, xb = W * (0.5 - A * np.cos(ph) + sway), W * (0.5 + A * np.cos(ph) - sway)
         o = s.m.one_frame(c, T0 + t, W, H, False, 1 - z(t / 0.5)) if opens < 1 else None
         if opens > 0:
-            P = s.end.nu(max(0.0, t - 1.65) / max(0.1, d - 1.65), W, H)
+            P = s.end.bare(max(0.0, t - 1.65) / max(0.1, d - 1.65), W, H)
             if opens >= 1:
                 return P
             l = 0.56 * W * opens

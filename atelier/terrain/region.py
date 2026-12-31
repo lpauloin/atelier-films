@@ -1,6 +1,6 @@
 """A region of the world for 3D journeys: its data folder, its frame in metres, its terrain.
 
-A region is a folder of `data/` (elevation `top.npy`, ground image `sat.jpg`, trails) plus a frame: metres
+A region is a folder of `data/` (elevation `elevation.npy`, ground image `sat.jpg`, trails) plus a frame: metres
 counted east (x) and north (y) from a chosen origin — for the Annapurna, the base camp — in the UTM projection of
 a central meridian. Every terrain tool works in this frame; camera flights use it in kilometres.
 
@@ -20,7 +20,7 @@ To declare a region, write `data/<name>/region.json`, then run `atelier elevatio
      "same_frame_as": "other"}                  same origin and meridian as the region "other"
 
 Only `origin` (or `same_frame_as`) is required. Without a `region.json`, the three regions of the Nepal film
-(`annapurna`, `route`, `route2`) keep their original values, written below.
+(`annapurna`, `route`, `route2`) take the values written below.
 
 The current region is the one given by the `--region` option of the tools, else by the `ATELIER_REGION`
 environment variable, else `annapurna`.
@@ -43,8 +43,8 @@ VARIABLE = "ATELIER_REGION"
 DEFAULT = "annapurna"
 KEYS = ("origin", "meridian", "frame", "step", "stages", "days", "return_days", "summits", "satellite", "same_frame_as", "metres_per_degree")
 
-# The regions of the Nepal film, exactly as they were hard-coded in the tools. The data already computed
-# (data/annapurna, data/route, data/route2) depends on them to the metre: do not change them.
+# The regions of the Nepal film. The data already computed (data/annapurna, data/route, data/route2)
+# depends on these values to the metre: do not change them.
 _BASE_CAMP = (28.5305, 83.8779)
 _NEPAL = {
     "annapurna": {
@@ -212,7 +212,7 @@ class Region(UTMFrame):
     # ---------- the terrain
 
     def elevation(self):
-        """Return (altitudes in metres, rows from north to south; frame {STEP, X0, X1, Y0, Y1} in metres), read from top.npy and frame.json."""
+        """Return (altitudes in metres, rows from north to south; frame {STEP, X0, X1, Y0, Y1} in metres), read from elevation.npy and frame.json."""
         return elevation(self.folder, f"elevation --region {self.name}")
 
     def elevation_km(self, k=1):
@@ -260,7 +260,7 @@ _ELEVATIONS = {}  # (region folder, k) -> elevation in km
 
 
 def elevation(folder, tool=None):
-    """Return (altitudes in metres, frame) of an elevation folder: top.npy and frame.json.
+    """Return (altitudes in metres, frame) of an elevation folder: elevation.npy and frame.json.
 
     `tool`: the command that makes them, for the message if they are missing."""
     for name, what in (("frame.json", "the frame of the elevation"), ("elevation.npy", "the elevation")):

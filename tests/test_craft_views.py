@@ -51,7 +51,7 @@ class Still:
     def __init__(s, v, n="X"):
         s.v, s.n, s.form = v, n, "full"
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         return flat(s.v, W, H)
 
     def image(s, t, d, W, H, under=None):
@@ -95,7 +95,7 @@ def test_cover_window_and_cut(names):
     assert slow_push.cover_window(n, 1.0, 2.0)[2] == pytest.approx(w / 2)
     assert slow_push.cut(n, 64, 100).shape == (100, 64, 3)
     v = slow_push.CentredPush(n, (1.0, 1.5))
-    assert np.array_equal(v.nu(0.0, W, H), slow_push.cut(n, W, H, 1.0)) and np.array_equal(v.nu(1.0, W, H), slow_push.cut(n, W, H, 1.5))
+    assert np.array_equal(v.bare(0.0, W, H), slow_push.cut(n, W, H, 1.0)) and np.array_equal(v.bare(1.0, W, H), slow_push.cut(n, W, H, 1.5))
 
 
 def test_limited_window_stays_in_its_area(names):
@@ -202,7 +202,7 @@ def test_kaleidoscope_starts_on_one_photo_and_ends_on_the_other():
     grad = np.tile(np.linspace(0, 255, W, dtype=np.uint8)[None, :, None], (H, 1, 3))
 
     class Gradient(Still):
-        def nu(s, u, W, H):
+        def bare(s, u, W, H):
             return grad
 
     class G(kaleidoscope.Kaleidoscope):
@@ -390,13 +390,13 @@ def test_the_three_lit_views(names):
 # ---------------------------------------------------------------- day to night, water mirror
 def test_dusk_goes_from_the_day_to_the_lights_of_the_night():
     class Lights(Still):
-        def nu(s, u, W, H):
+        def bare(s, u, W, H):
             o = flat(5, W, H)
             o[40:50, 70:90] = 250
             return o
 
     v = day_to_night.Dusk(Still(180, "day"), Lights(0), 0.2, 0.8)
-    assert v.n == "day" and (v.image(0.5, 5.0, W, H) == 180).all() and np.array_equal(v.image(4.8, 5.0, W, H), Lights(0).nu(0, W, H))
+    assert v.n == "day" and (v.image(0.5, 5.0, W, H) == 180).all() and np.array_equal(v.image(4.8, 5.0, W, H), Lights(0).bare(0, W, H))
     falling = v.image(2.0, 5.0, W, H)
     assert falling[10, 10, 0] > falling[10, 10, 2] and falling[10, 10].max() < 180, "the day turns blue and darker"
     late = v.image(3.6, 5.0, W, H)
@@ -447,7 +447,7 @@ def test_settled_prints_come_down_at_their_time(names):
     class Living:
         dc = 0.0
 
-        def nu(s, t, w, h):
+        def bare(s, t, w, h):
             return flat(130, w, h)
 
     v = Board([("N", 0.1, 0.2, 0.3, 0.5, 0.5, 1.0, None), (Living(), 0.6, 0.2, 0.3, 0.5, 1.5, 1.0, None)])

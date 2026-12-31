@@ -151,7 +151,7 @@ def test_label_sides_and_fades(monkeypatch):
     monkeypatch.setattr(settings, "CINE", False)
     columns = lambda o: np.where(o.max((0, 2)) > 0)[0]
     left = typeset.label(grey(0), "MARMOT", 2.0, 2.0, W, H)
-    right = typeset.label(grey(0), "MARMOT", 2.0, 2.0, W, H, "d")
+    right = typeset.label(grey(0), "MARMOT", 2.0, 2.0, W, H, "r")
     assert columns(left).max() < W / 2 < columns(right).min()
     assert np.where(left.max((1, 2)) > 0)[0].min() > H * 0.75, "the label stays at the bottom"
     underline = left[int((0.925 + 0.017) * H)]
@@ -297,7 +297,7 @@ def test_black():
 
 def test_split_screen():
     left, right = Plain((200, 0, 0)), Plain((0, 0, 200))
-    view = screen_views.Split([(left, 0, 0, 0.5, 1, 0.0, ""), (right, 0.5, 0, 0.5, 1, 1.0, "d")], background=(9, 9, 9), j=0.01)
+    view = screen_views.Split([(left, 0, 0, 0.5, 1, 0.0, ""), (right, 0.5, 0, 0.5, 1, 1.0, "r")], background=(9, 9, 9), j=0.01)
     early = view.image(0.5, 4.0, 200, 100)
     assert early[50, 40].tolist() == [200, 0, 0] and early[50, 160].tolist() == [9, 9, 9], "the second panel has not come in yet"
     assert early[50, 99].tolist() == [9, 9, 9], "half of the gap is on each side of the join"
@@ -407,7 +407,7 @@ def test_video_path(folder):
     assert video_views.video_path("MVI_0259") == o + "MVI_0259.MP4"
     assert video_views.video_path(4825) == video_views.video_path("4825") == o + "DSCF4825.MOV", "the number of a camera file, as in the first films"
     assert video_views.video_path("originals/other/far.mov") == o + "other/far.mov" and video_views.video_path("/elsewhere/x.mp4") == "/elsewhere/x.mp4"
-    assert video_views.video_path("nothing") == o + "DSCFnothing.MOV", "what is not found keeps the old rule, and `prep` says it is missing"
+    assert video_views.video_path("nothing") == o + "DSCFnothing.MOV", "what is not found keeps the camera-number rule, and `prep` says it is missing"
 
 
 def small_video(path, seconds=1.0):

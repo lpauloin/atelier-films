@@ -3,7 +3,7 @@
 from atelier import project
 import _assets
 
-# three friends on one photo: the reframings of kapa are checked against the faces of the index
+# three friends on one photo: the reframings of ivory_cartouche are checked against the faces of the index
 _assets.faces("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
 
 from atelier.core.montage import P, Chapter
@@ -12,7 +12,7 @@ from atelier.themes.ivory_cartouche import *
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
 STEP = 0.5
 G = "DEMO_0012"
-# The big whole prints go without the enhancement (BRUT: the gentle grading only), which is slow on large photos;
+# The big whole prints go without the enhancement (RAW: the gentle grading only), which is slow on large photos;
 # the other photos go through it.
 RAW.update([N[2], N[4], N[5], G])
 
@@ -31,7 +31,7 @@ def film():
         P(Refrain(G, tr="Hep beraber", fr="tous ensemble", step=STEP), 6, "slap", 0.4),
     ]
     top = P(View(N[9], anchor=(0.5, 0.4)), 4, "crossfade", 0.6)
-    place("Yukarı", "en haut, à droite", top, side="d", top=True)
+    place("Yukarı", "en haut, à droite", top, side="r", top=True)
     two = [
         P(
             Wall(
@@ -55,4 +55,4 @@ def film():
         P(End(N[0], black=1.5), 4, "crossfade", 0.6),
         P(Black(), 1),
     ]
-    return [Chapter("kapa", "DEMO", 0, one, end=0.5), Chapter("kapa 2", "DEMO", 0, two, end=1.0)]
+    return [Chapter("ivory_cartouche", "DEMO", 0, one, end=0.5), Chapter("ivory_cartouche 2", "DEMO", 0, two, end=1.0)]

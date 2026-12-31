@@ -2,13 +2,13 @@
 
 Views:
 - View: full-screen photo with the place name in two languages (Turkish and French);
-- Grave: title engraved in a cliff;
+- Engraved: title engraved in a cliff;
 - Window: change of place through a real cave opening;
 - Niches: portraits in painted niches carved in the rock;
 - Karagoz: Turkish shadow theater, the cut-out subjects become rod puppets.
 Transition: ebru (Turkish marbled paper).
-Helpers: cad (frame a photo), upper_case (Turkish capitals), two_languages (place name in two languages), graver (engrave a mask into an image).
-The photos go through enhance.improve (dark, bright or soft photos); the results are kept in work/improve/."""
+Helpers: fitted (frame a photo), upper_case (Turkish capitals), two_languages (place name in two languages), engrave (engrave a mask into an image).
+The photos go through enhance.improve (dark, bright or soft photos); the results are kept in work/enhanced/."""
 
 import cv2, numpy as np, math, functools, os
 from atelier import project
@@ -24,8 +24,6 @@ from atelier.views import backlit_opening, engraved_title, shadow_play, wall_fra
 from atelier.core.engine import smooth, ease_out, write_text, text_width
 from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.themes.bright import FullFrame, Prints, Mosaic, Filmstrip, Scatter, Punch, bright_grade, upright
-
-# names from before the translation, for montages that star-import this module
 
 RAW = set()  # photos that must not be enhanced (the enhancement damages them): they keep the usual gentle color grading
 

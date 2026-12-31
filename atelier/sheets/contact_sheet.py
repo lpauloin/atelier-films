@@ -6,7 +6,7 @@ nothing about a film.
     from atelier.sheets import contact_sheet
 
     tile = contact_sheet.label(image, contact_sheet.timestamp(125.3), (5, 16))       # "2:05.3" written in yellow
-    tile = contact_sheet.banner(image, "12 2.0s fondu FullFrame DEMO_0003")              # the same on a black strip
+    tile = contact_sheet.banner(image, "12 2.0s crossfade FullFrame DEMO_0003")          # the same on a black strip
     cell = contact_sheet.cell(contact_sheet.fitted(photo, 256, 171), 256, 190, "DSCF1234", (3, 185))
     sheet = contact_sheet.grid(tiles, 5)                                             # rows of 5, padded with black
     sheet = contact_sheet.fixed_grid(captioned, 8, 6, 316, 211, band=18, baseline=13)  # 8 x 6 cells with captions under

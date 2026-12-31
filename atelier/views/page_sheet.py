@@ -103,7 +103,7 @@ class PhotoPage:
     """A large photo on one side of the page, title, subtitle and line on the other.
 
     The style gives `look`, `rows`, `text_x` = left edge of the caption when the photo is on the right, on the left,
-    and writes `plate(o, t, u, W, H) -> o` that lays the photo. The instance holds n, titre, subtitle, ligne, cote ("d":
+    and writes `plate(o, t, u, W, H) -> o` that lays the photo. The instance holds n, title, subtitle, line, side ("r":
     photo on the right), g (seed of the page), T (size of the title).
     """
 
@@ -118,7 +118,7 @@ class PhotoPage:
         o = s.look.page(W, H, s.g)
         u = min(1.0, t / max(d, 0.1))
         o = s.plate(o, t, u, W, H)
-        x = s.text_x[0] if s.side == "d" else s.text_x[1]
+        x = s.text_x[0] if s.side == "r" else s.text_x[1]
         return caption(o, s.look, x, (s.title, s.subtitle, s.line), s.T, s.rows, t, d - t - 0.1)
 
 
@@ -128,7 +128,7 @@ class CutoutPage:
     The style gives `look`, `rows`, `T` (size of the title), `text_x`, and the move: `entry` = seconds of the entrance,
     `stand` = where the subject stops (from the centre, fraction of the width), `drift` = how far it keeps sliding
     during the shot, `ground` = height of its feet. `ornament(o, t, sg, W, H) -> o` draws what goes behind it.
-    The instance holds n, titre, subtitle, ligne, h (height of the subject), cote ("d": subject on the right), g, mirror.
+    The instance holds n, title, subtitle, line, h (height of the subject), side ("r": subject on the right), g, mirror.
     """
 
     look = None
@@ -144,10 +144,10 @@ class CutoutPage:
         o = s.look.page(W, H, s.g)
         e = ease_out(t / s.entry, 3)
         u = t / max(d, 0.1)
-        sg = 1 if s.side == "d" else -1
+        sg = 1 if s.side == "r" else -1
         xc = 0.5 + sg * (s.stand + 0.34 * (1 - e) - s.drift * u)
         o = s.ornament(o, t, sg, W, H)
-        x = s.text_x[0] if s.side == "d" else s.text_x[1]
+        x = s.text_x[0] if s.side == "r" else s.text_x[1]
         o = caption(o, s.look, x, (s.title, s.subtitle, s.line), s.T, s.rows, t, d - t - 0.1)
         return s.look.cutout(o, s.n, s.h * H, xc * W, H * s.ground, s.mirror)
 
@@ -226,7 +226,7 @@ class PlateRow:
 
     The style writes `page(W, H, g)` (a fresh page), `finish(p)` (the grade of a photo), `lay(o, p, x0, y0, e, i, H) -> o`
     (plate i laid at (x0, y0) pixels; e grows from 0, the plate is complete at 1: the style reveals and frames it its
-    own way) and `legend(o, t, d) -> o`. The instance holds ns, g, anchors (forced centres), leg (the legend or None).
+    own way) and `legend(o, t, d) -> o`. The instance holds ns, g, anchors (forced centres), legend_text (the legend or None).
     """
 
     margin, gap = 0.055, 0.034  # at both ends and between two plates, fractions of the width
@@ -235,7 +235,7 @@ class PlateRow:
     stagger, reveal = 0.22, 1.0  # seconds between two plates; seconds a plate takes to appear
 
     def __init__(s, ns, g=1, anchors=None, legend=None):
-        s.ns, s.g, s.anchors, s.leg = ns, g, anchors or {}, legend
+        s.ns, s.g, s.anchors, s.legend_text = ns, g, anchors or {}, legend
 
     def page(s, W, H, g):
         raise NotImplementedError
@@ -259,7 +259,7 @@ class PlateRow:
         u = min(1.0, t / max(d, 0.1))
         mx, gp = s.margin * W, s.gap * W
         y0 = int(s.top * H)
-        bh = int(H * (s.heights[1] if s.leg else s.heights[0]))
+        bh = int(H * (s.heights[1] if s.legend_text else s.heights[0]))
         bw = int((W - 2 * mx - (n - 1) * gp) / n)
         for i, nm in enumerate(s.ns):
             e = (t - s.stagger * i) / s.reveal
@@ -268,4 +268,4 @@ class PlateRow:
             cx, cy = s.anchors.get(nm) or center(nm)
             p = s.finish(view(photo(nm, int(max(bw, bh) * 1.7)), bw, bh, cx, cy, 1.02 + 0.05 * u))
             o = s.lay(o, p, int(mx + i * (bw + gp)), y0, e, i, H)
-        return s.legend(o, t, d) if s.leg else o
+        return s.legend(o, t, d) if s.legend_text else o

@@ -19,4 +19,4 @@ def film():
         P(s.Pose(N[5], "LE BALLON", "de face"), 6, "crossfade", 0.6),
         P((s.Splinters if STYLE == "white_page" else s.Plates)(N[6:9]), 6, "crossfade", 0.6),
     ]
-    return [Chapter({"white_page": "banquise", "parchment": "grimoire"}[STYLE], "DEMO", 0, shots, end=1.0)]
+    return [Chapter(STYLE, "DEMO", 0, shots, end=1.0)]

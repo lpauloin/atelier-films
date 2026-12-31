@@ -7,7 +7,7 @@ import _assets
 _assets.image("visuals/poster.png", 1344, 756, 13)  # the painted poster
 _assets.image("visuals/neons.png", 1344, 756, 14)  # the night street of the open-air cinema
 POSES = _assets.poses("visuals/demo_pose{}.png", 3)[:2]  # two registered poses of one scene, as visuals: V_demo_pose1, V_demo_pose2
-_assets.frame_sequence("work/painted_poster/demo_oie_img", 70, seed=6, name="{:04d}.jpg", start=0)  # frames of the game of the goose
+_assets.frame_sequence("work/painted_poster/demo_goose_img", 70, seed=6, name="{:04d}.jpg", start=0)  # frames of the game of the goose
 # three friends on one photo: the keys of the piano and the framings look for faces
 _assets.faces("DEMO_0012", [(0.22, 0.42, 0.07, 0.11), (0.47, 0.40, 0.07, 0.11), (0.72, 0.43, 0.07, 0.11)])
 
@@ -35,7 +35,7 @@ def film():
         *held_ticket([P(FullFrame(N[2]), 4, "brush", 0.7), P(FullFrame(N[4], z=(1.05, 1.0), pan=((0.3, 0.5), (0.7, 0.5))), 4)], "Sài Gòn", "Saigon", "10–15"),
         P(Living(POSES, STEP), 6, "clap", 0.6),
         P(Living(POSES, STEP, pattern=[0, 1, 1, 0], per=2, whole=True), 4, "crossfade", 0.5),
-        P(Board(f"{CACHE}/demo_oie_img"), 4, "clap", 0.6),
+        P(Board(f"{CACHE}/demo_goose_img"), 4, "clap", 0.6),
         P(Standing([N[3], N[8]], STEP, 1), 6),
         P(Duel(G, STEP, (0, 0.46, 0.45), (0.45, 1.0, 0.45), end=5), 8),
     ]
@@ -46,11 +46,11 @@ def film():
             8,
         ),
         P(Hall(N[1], FullFrame(N[9]), STEP, black=(3, 6), opens=(2, 5), advance=(0, 4), direction=-1, on_top=_intermission, **HALL), 8),
-        *held_ticket([P(Scope(N[10], STEP, (0.5, 0.5)), 6, "clap", 0.6)], "Thác", "la cascade", "20", corner="hg"),
+        *held_ticket([P(Scope(N[10], STEP, (0.5, 0.5)), 6, "clap", 0.6)], "Thác", "la cascade", "20", corner="tl"),
         P(Convoy([N[5], N[6], N[7], N[9]], STEP, trials=2, every=1), 8),
         P(Shaking(FullFrame(N[11]), STEP, (1, 3)), 4),
         P(PointLock(POSES, [((0.3, 0.4), (0.3, 0.7)), ((0.5, 0.45), (0.5, 0.75))], STEP, per=2, strokes=True), 6),
         P(FixedFrame(POSES, STEP, [[(CARDBOARD, 255)]] * 2, CARDBOARD, HOLE, per=2), 6),
         P(CinemaWall(Living(POSES, STEP), STEP, advance=(2, 5)), 8),
     ]
-    return [Chapter("viet_b", "DEMO", 0, one, end=0.5), Chapter("viet_b 2", "DEMO", 0, two, end=1.0)]
+    return [Chapter("painted_poster", "DEMO", 0, one, end=0.5), Chapter("painted_poster 2", "DEMO", 0, two, end=1.0)]

@@ -1,7 +1,7 @@
 {
  "about": "Retouching of the sheets of ink drawings pasted on the board-game map (visuals/<sheet>.png), in pixels of the sheet.",
  "holes": {
-  "dessins": [
+  "drawings": [
    [
     488,
     195
@@ -65,7 +65,7 @@
   ]
  },
  "fills": {
-  "dessins": [
+  "drawings": [
    [
     [
      725.0,
@@ -231,7 +231,7 @@
   ]
  },
  "mirrors": {
-  "dessins": [
+  "drawings": [
    [
     892,
     904,

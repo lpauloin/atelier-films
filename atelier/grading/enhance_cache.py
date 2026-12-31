@@ -5,7 +5,7 @@
 A style plugs it into the photo reader and chooses its own folder (two styles whose enhancement differs must not
 share one):
 
-    photos.IMPROVE = lambda a, n: enhance_cache.enhanced(a, n, D + "/work/improve", BRUT)
+    photos.IMPROVE = lambda a, n: enhance_cache.enhanced(a, n, D + "/work/enhanced", RAW)
 """
 
 import os

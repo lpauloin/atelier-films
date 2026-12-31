@@ -1,4 +1,4 @@
-"""The projections shared by every map (atelier/maps/projection.py): known values, round trips, and the old names that now lead to them."""
+"""The projections shared by every map (atelier/maps/projection.py): known values, round trips, and the names terrain/region.py gives them."""
 
 import math
 

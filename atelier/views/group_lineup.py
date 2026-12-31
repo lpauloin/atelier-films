@@ -14,7 +14,7 @@ class StudLineUp:
     """The people of a group photo drop one by one to their exact place on a set rebuilt in studded bricks, which then becomes the photo again.
 
     n = photo; mask() -> matte 0..1 of the whole group; strokes = broken lines (as fractions of the photo) that separate
-    neighbours, from left to right; order = order of arrival; step = seconds between two arrivals; debut = seconds before the
+    neighbours, from left to right; order = order of arrival; step = seconds between two arrivals; start = seconds before the
     first; hold = seconds the photo stays at the end; c, z = centre and zoom of the framing; nx = studs across the frame.
     """
 

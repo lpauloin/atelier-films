@@ -9,7 +9,7 @@
 No depth of field at this scale: a blurred background would look like a scale model, and the mountain must look gigantic.
 
 hermite_curve is the plain rule (tangent = mean of the two slopes, flat ends) of the two temple scenes. The terrain
-scenes keep their own curves: their tangent rules differ ("monotone", "elan"), and merging them would change the flights.
+scenes keep their own curves: their tangent rules differ ("monotone", "momentum"), and merging them would change the flights.
 """
 
 import bpy

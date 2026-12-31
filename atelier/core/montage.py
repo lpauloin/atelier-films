@@ -5,10 +5,10 @@ returns a list of `Chapter`. Each chapter has one piece of music and a series of
 number of BEATS of that music (not seconds): the cuts therefore always fall on the beat.
 
     from atelier.core.montage import P, Chapter
-    from atelier.themes.dark_epic import FullFrame, Titre
+    from atelier.themes.dark_epic import FullFrame, Title
 
     def film():
-        return [Chapter("Ouverture", "MUSIQUE", 0, [P(Titre("photo1", "MON FILM"), 8), P(FullFrame("photo2"), 4, "fondu", .8)])]
+        return [Chapter("Opening", "MUSIC", 0, [P(Title("photo1", "MY FILM"), 8), P(FullFrame("photo2"), 4, "crossfade", .8)])]
 
 On the command line (this is what `atelier sheet`, `atelier preview` and `atelier 4k` run):
 
@@ -19,16 +19,11 @@ On the command line (this is what `atelier sheet`, `atelier preview` and `atelie
 - `--chapter 0,2`: only these chapters (numbered from 0);
 - `--mute`: without the sound; a film with a piece of music missing from music/ comes out mute as well.
 
-The former options still work: --preview (--preview), --sheet (--sheet), --mute (--mute), --chapter (--chapter),
---sortie (--output), --film (--montage), --processes (--processes).
-
 The rhythm of the music (work/rhythm.json) comes from `atelier rhythm`; `R` gives it, read on first use.
 
 In a program: layout(load()) -> shots, sounds, duration; frame(shots, duration, t, W, H) -> one frame;
-render(...) -> the film. The former French names still work: Chapter (Chapter), layout (layout), shot_frame
-(shot_frame), passage (blend), image (frame), charger (load), views (views), preparer (prepare), son (mix_audio),
-sheet (contact_sheet), render (render). Parameter and attribute names (view, beats, tr, dt, name, cote, text, over,
-halo, specks, bruit...) are the ones the montages are written with: `P` and `Chapter` explain them.
+render(...) -> the film. Also: shot_frame, blend, views, prepare, mix_audio, contact_sheet. The parameters of a shot
+(view, beats, tr, dt, name, side, text, over, halo, specks, sound) and of a chapter: `P` and `Chapter` explain them.
 """
 
 import argparse
@@ -50,7 +45,7 @@ from atelier.sheets import contact_sheet as _sheets
 
 
 class _Rhythm(dict):
-    """work/rhythm.json, read on first use: {music: {"bpm", "duration" (duration in s), "beats": [time of each beat], "bars": [time of each bar]}}"""
+    """work/rhythm.json, read on first use: {music: {"bpm", "duration" (in s), "beats": [time of each beat], "bars": [time of each bar]}}"""
 
     _loaded = False
 
@@ -101,17 +96,17 @@ class P:
 
     view    : what is seen (a view of the engine or of a style: it has a method `image(t, d, W, H, under)`);
     beats  : duration, in beats of the music of the chapter;
-    tr, dt : entry transition ("coupe" cut, "fondu" dissolve, "glisse", "monte", "zoom", "soleil", those of the
+    tr, dt : entry transition ("cut", "crossfade" dissolve, "slide", "rise", "zoom", "sun", those of the
              style, or a callable object such as `transitions.Through()`) and its duration in seconds;
-    name, cote : label shown on screen, on the left ("g") or on the right ("d");
+    name, side : label shown on screen, on the left ("l") or on the right ("r");
     text(o, t, remaining)  : drawing slipped BEHIND the cut-out subject; over(o, t, remaining): drawing over everything
                           (o: the frame, t: seconds since the shot started, remaining: seconds left);
-    halo, specks : light (arguments of `glow`) and dust (strength); bruit = (sound file, start in s, gain in dB) played under the shot.
+    halo, specks : light (arguments of `glow`) and dust (strength); sound = (sound file, start in s, gain in dB) played under the shot.
 
-    `layout` then adds t0 and t1 (start and end in the film, in seconds), step (duration of one beat) and chap (name of the chapter).
+    `layout` then adds t0 and t1 (start and end in the film, in seconds), step (duration of one beat) and chapter (name of the chapter).
     """
 
-    def __init__(s, view, beats, tr="cut", dt=0.42, name=None, side="g", text=None, over=None, halo=None, specks=0.0, sound=None):
+    def __init__(s, view, beats, tr="cut", dt=0.42, name=None, side="l", text=None, over=None, halo=None, specks=0.0, sound=None):
         s.view, s.beats, s.tr, s.dt, s.name, s.side, s.text, s.over, s.halo, s.specks, s.sound = (
             view,
             beats,
@@ -130,13 +125,13 @@ class P:
 class Chapter:
     """A series of shots on one piece of music.
 
-    name: name of the chapter; music: name of the file in music/ without .wav (kept as `mus`); m0: number of the
-    bar where the piece is entered; shots: the shots; fin, entree: fade-out and fade-in of the sound, in seconds;
+    name: name of the chapter; music: name of the file in music/ without .wav; m0: number of the
+    bar where the piece is entered; shots: the shots; end, entry: fade-out and fade-in of the sound, in seconds;
     gain: volume in dB; crossfade: seconds of true cross-fade with the previous piece.
     """
 
     def __init__(s, name, music, m0, shots, end=1.2, entry=0.05, gain=0.0, crossfade=0.0):
-        s.name, s.mus, s.m0, s.shots, s.end, s.entry, s.gain, s.crossfade = name, music, m0, shots, end, entry, gain, crossfade
+        s.name, s.music, s.m0, s.shots, s.end, s.entry, s.gain, s.crossfade = name, music, m0, shots, end, entry, gain, crossfade
 
 
 def layout(chapters):
@@ -147,10 +142,10 @@ def layout(chapters):
     """
     T, L, S = 0.0, [], []
     for c in chapters:
-        r = R[c.mus]
+        r = R[c.music]
         b = r["beats"]
         if not 0 <= c.m0 < len(r["bars"]):
-            raise SystemExit(f"chapter '{c.name}': the starting bar {c.m0} does not exist in {c.mus} ({len(r['bars'])} bars)")
+            raise SystemExit(f"chapter '{c.name}': the starting bar {c.m0} does not exist in {c.music} ({len(r['bars'])} bars)")
         i = min(range(len(b)), key=lambda k: abs(b[k] - r["bars"][c.m0]))
         d0 = b[i]
         k = i
@@ -166,7 +161,7 @@ def layout(chapters):
         duration = tb(k) - d0
         if d0 + duration > r["duration"] + 0.3:
             print(f"!! {c.name}: music too short ({d0 + duration:.1f} > {r['duration']:.1f})")
-        S.append((c.mus, d0, T, duration, c.entry, c.end, c.gain, c.crossfade))
+        S.append((c.music, d0, T, duration, c.entry, c.end, c.gain, c.crossfade))
         T += duration
     for i, p in enumerate(L):  # a view may ask for its neighbors (terrain/flight.py: the photo we come out of, the one we go into)
         if hasattr(p.view, "link_shots"):
@@ -227,7 +222,7 @@ def segment(a):
 
 
 def load(mod=None, chapter=None):
-    """The chapters of montage `mod` (that of `project.MONTAGE` by default); chap = numbers to keep, or None for all."""
+    """The chapters of montage `mod` (that of `project.MONTAGE` by default); chapter = numbers to keep, or None for all."""
     m = project.montage(mod)  # a missing montage stops there, with a message that names it
     if not hasattr(m, "film"):
         raise SystemExit(f"{m.__name__}.py does not define a film() function")
@@ -351,7 +346,7 @@ def render(mod, chapters=None, preview=False, output=None, mute=False, processes
     """Render the film (or its contact sheet); returns the file written.
 
     mod: module of the montage; chapters: numbers of the chapters to keep, None for all; preview: preview in 1280 x 720
-    instead of 3840 x 2160; sortie: file to write; mute: without the sound; processes: number of parallel processes;
+    instead of 3840 x 2160; output: file to write; mute: without the sound; processes: number of parallel processes;
     sheet_only: only the contact sheet.
     """
     W, H = (1280, 720) if preview else (3840, 2160)

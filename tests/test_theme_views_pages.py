@@ -188,7 +188,7 @@ def test_lifted_subject_moves_faster_than_its_setting(film, names):
     f, m = cutout_hero.soft_setting(n, 480)
     assert f.shape[:2] == m.shape and f.mean() < photos.photo(n, 480).mean()
     v = cutout_hero.LiftedSubject(n, "NAME", z=(1.0, 1.4), anchor=(0.5, 0.5))
-    assert (v.name, v.side, v.bottom) == ("NAME", "g", False)
+    assert (v.name, v.side, v.bottom) == ("NAME", "l", False)
     a, b = v.image(0.0, 4.0, W, H), v.image(4.0, 4.0, W, H)
     assert a.shape == (H, W, 3) and not np.array_equal(a, b)
     sharp = lambda o: cv2.Laplacian(cv2.cvtColor(o, cv2.COLOR_BGR2GRAY), cv2.CV_32F).var()  # noqa: E731

@@ -1,5 +1,5 @@
 """portraits.py: crops the fifteen lantern portraits into work/portraits/ (squares, same face size). Centres picked by hand on DSCF6610; checked against clothes and hairstyle."""
-import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + "/../atelier")
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__))
 import cv2, numpy as np
 from atelier import project
 from atelier.core.photos import FILES, IDX

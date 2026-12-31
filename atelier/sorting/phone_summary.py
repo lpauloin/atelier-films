@@ -2,7 +2,7 @@
 
     atelier phone_summary [FOLDER] [--output phone]
 
-- FOLDER: folder of the photos, inside the film folder (originals/Portable by default);
+- FOLDER: folder of the photos, inside the film folder (originals/Phone by default);
 - --output NAME: start of the names of the sheets (phone).
 
 These photos are not in the index: the date comes from the file name (20240518_143000.jpg,
@@ -64,7 +64,7 @@ def thumbnail(path):
         return cv2.cvtColor(np.array(im.convert("RGB")), cv2.COLOR_RGB2BGR)
 
 
-def summarize(folder="originals/Portable", output="phone"):
+def summarize(folder="originals/Phone", output="phone"):
     """Write the sheets of the photos of the folder; return (number of photos, number of series, files written)."""
     d = os.path.join(project.D, folder)
     if not os.path.isdir(d):
@@ -82,10 +82,8 @@ def summarize(folder="originals/Portable", output="phone"):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier phone_summary", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument(
-        "folder", nargs="?", default="originals/Portable", metavar="FOLDER", help="folder of the photos, inside the film folder (originals/Portable)"
-    )
-    p.add_argument("--output", default="phone", help="start of the sheet names: work/<output>_N.jpg (tel)")
+    p.add_argument("folder", nargs="?", default="originals/Phone", metavar="FOLDER", help="folder of the photos, inside the film folder (originals/Phone)")
+    p.add_argument("--output", default="phone", help="start of the sheet names: work/<output>_N.jpg (phone)")
     a = p.parse_args(argv)
     photos, groups, written = summarize(a.folder, a.output)
     print(f"{photos} photos, {groups} series" + (f" -> work/{a.output}_N.jpg" if written else ""))

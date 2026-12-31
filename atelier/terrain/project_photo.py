@@ -4,11 +4,11 @@
 
   PHOTO        name of the photo, without extension: originals/PHOTO.JPG, located in work/views3d/PHOTO.json
   WIDTH        working width in pixels (4896 by default: the whole photo)
-  --sharp      (or the NET variable) also write PHOTO_sharp.png: a clean cut along the ridge, to put the mountain
+  --sharp      (or the ATELIER_SHARP_CUT variable) also write PHOTO_sharp.png: a clean cut along the ridge, to put the mountain
                alone in a set
-  --threshold  (or the THRESHOLD variable) colour difference where the sky ends, as for viewpoint
+  --threshold  (or the ATELIER_SKYLINE_THRESHOLD variable) colour difference where the sky ends, as for viewpoint
 
-Reads the elevation of the region (data/<region>/top.npy and frame.json, made by `atelier elevation`).
+Reads the elevation of the region (data/<region>/elevation.npy and frame.json, made by `atelier elevation`).
 Writes in work/views3d/ of the film folder:
   PHOTO.png        the photo warped so that its skyline falls on the computed ridge line, sky transparent
   PHOTO_seen.npy     for each elevation sample, how much of it the camera could see (0 = hidden, 1 = seen)
@@ -145,8 +145,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier project_photo", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("photo", metavar="PHOTO", help="name of the photo in originals/, without extension")
     p.add_argument("width", metavar="WIDTH", nargs="?", type=int, default=WIDTH, help=f"working width in pixels ({WIDTH} by default)")
-    p.add_argument("--sharp", action="store_true", help="also write PHOTO_sharp.png, a clean cut along the ridge (or the NET variable)")
-    p.add_argument("--threshold", type=float, help="colour difference where the sky ends (default: the SEUIL variable, else 9)")
+    p.add_argument("--sharp", action="store_true", help="also write PHOTO_sharp.png, a clean cut along the ridge (or the ATELIER_SHARP_CUT variable)")
+    p.add_argument("--threshold", type=float, help="colour difference where the sky ends (default: the ATELIER_SKYLINE_THRESHOLD variable, else 9)")
     region.add_option(p)
     a = p.parse_args(argv)
     region.select(a.region)

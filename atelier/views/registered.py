@@ -45,7 +45,7 @@ class LivingPhoto(staging.Staging):
 
 
 class CastPanels(staging.Staging):
-    """the cast in order of appearance: portraits taken from the registered poses of a group photo, one painted panel per person, one per beat, and each person moves from one pose to the next. heads (heads) = [(cx, cy, frame height)] as fractions of the photo"""
+    """the cast in order of appearance: portraits taken from the registered poses of a group photo, one painted panel per person, one per beat, and each person moves from one pose to the next. heads = [(cx, cy, frame height)] as fractions of the photo"""
 
     def __init__(
         s,
@@ -98,7 +98,7 @@ def head_crop(f, cx, cy, hh, w, h):
 
 
 class TwoPointLock(staging.Staging):
-    """photos taken from slightly different spots, locked on two common points (head and feet, the two ends of a beam…): the subject no longer moves, the rest changes on each beat. pts = [((xa, ya), (xb, yb))] as fractions; cadre = (cx, cy, width) in the first photo; ratio = width / height of the image shown"""
+    """photos taken from slightly different spots, locked on two common points (head and feet, the two ends of a beam…): the subject no longer moves, the rest changes on each beat. pts = [((xa, ya), (xb, yb))] as fractions; frame = (cx, cy, width) in the first photo; ratio = width / height of the image shown"""
 
     def __init__(
         s,
@@ -153,7 +153,7 @@ class TwoPointLock(staging.Staging):
 
 class PinnedFrame(staging.Staging):
     """a cardboard frame through which everyone puts their head, from one photo to the next: the frame is pinned to the pixel, straightened until it fills a rectangle, and it is the friends who change inside it, on the beats. No cutout: the photo is shown, framed right on the edge of the cardboard.
-    zones = polygons of the cardboard in each photo [(points, 255 or 0)] (registration uses it alone); corners = its four corners (top-left, top-right, bottom-right, bottom-left) in the ref photo; hole = the opening; fallback = order of the photos that complete the cardboard where one photo stops; sauf = {rank: polygons not to borrow (hands)}, filled by extending the cardboard"""
+    zones = polygons of the cardboard in each photo [(points, 255 or 0)] (registration uses it alone); corners = its four corners (top-left, top-right, bottom-right, bottom-left) in the ref photo; hole = the opening; fallback = order of the photos that complete the cardboard where one photo stops; excluded = {rank: polygons not to borrow (hands)}, filled by extending the cardboard"""
 
     def __init__(s, ns, step, zones, corners, hole, ref=0, per=2, pattern=None, height=0.94, seed=2, ratio=0.76, fallback=None, excluded=None):
         s.excluded = excluded or {}

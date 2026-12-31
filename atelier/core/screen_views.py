@@ -1,7 +1,7 @@
 """Views that arrange the screen rather than show a picture: a plain colour, several views side by side, a burst.
 
     Black(c)               a plain screen of colour c (BGR)
-    Split(panels, fond, j)  split screen: each panel holds a view and slides in from a side
+    Split(panels, background, j)  split screen: each panel holds a view and slides in from a side
     panel_box(...)         the pixels of a panel: the render and the preparation of the views must agree on them
     Burst(views, beats)     a series of views cut on the beats
 
@@ -36,7 +36,7 @@ def panel_box(x, y, w, h, gap, W, H):
 class Split:
     """Several views at once. panels = [(view, x, y, w, h, entry time in s, side it comes from)], as fractions of the screen.
 
-    Side: "g" left, "d" right, "h" top, "b" bottom, "" none. fond: background color; j: gap between panels, as a fraction of the width.
+    Side: "l" left, "r" right, "t" top, "b" bottom, "" none. background: background color; j: gap between panels, as a fraction of the width.
     """
 
     def __init__(s, panels, background=(16, 14, 12), j=0.006):
@@ -51,7 +51,7 @@ class Split:
             X0, Y0, X1, Y1 = panel_box(x, y, w, h, j, W, H)
             p = v.image(t - t0, max(0.5, d - t0), X1 - X0, Y1 - Y0)
             e = 1 - ease_out((t - t0) / 0.45, 4)
-            dx, dy = {"g": (-1, 0), "d": (1, 0), "h": (0, -1), "b": (0, 1), "": (0, 0)}[de]
+            dx, dy = {"l": (-1, 0), "r": (1, 0), "t": (0, -1), "b": (0, 1), "": (0, 0)}[de]
             dx, dy = round(dx * e * (X1 - X0)), round(dy * e * (Y1 - Y0))  # the view is revealed inside its panel
             a, b = max(0, dx), max(0, dy)
             w2, h2 = X1 - X0 - abs(dx), Y1 - Y0 - abs(dy)

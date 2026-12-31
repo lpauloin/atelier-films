@@ -1,7 +1,7 @@
-"""brousse.py: the views of the Madagascar film — full-frame reportage (photos, videos) + animated chapter cards and collages in the manner of printed cloth.
+"""printed_cloth.py: the views of the Madagascar film — full-frame reportage (photos, videos) + animated chapter cards and collages in the manner of printed cloth.
 Each view has image(t, d, W, H, under) as in engine.py.
-Views: Vid (prepared video clip), Carton (animated chapter card), Collage (cutout subjects popping up as stickers on the beats), Prints (whole photos laid on the cloth like paper prints), Vedette (animal kept sharp while the background softens and darkens), Souvenir (video, then freeze frame that becomes a print), Route (map of the journey: paper-cut island, today's leg is drawn and the vehicle moves along it), wall (full-screen wall of images revealed one after the other), Mosaic (wall of faces, one tile per beat).
-Framing helpers: taille, faces, subject, framing, coupe. The style registers itself in the engine at the end of the module (font, look, cloth transitions)."""
+Views: Vid (prepared video clip), TitleCard (animated chapter card), Collage (cutout subjects popping up as stickers on the beats), Prints (whole photos laid on the cloth like paper prints), Star (animal kept sharp while the background softens and darkens), Souvenir (video, then freeze frame that becomes a print), Route (map of the journey: paper-cut island, today's leg is drawn and the vehicle moves along it), wall (full-screen wall of images revealed one after the other), Mosaic (wall of faces, one tile per beat).
+Framing helpers: size, faces, subject, framing, cut. The style registers itself in the engine at the end of the module (font, look, cloth transitions)."""
 
 import cv2, numpy as np, os, math, functools, subprocess, json
 from PIL import Image, ImageDraw
@@ -19,8 +19,6 @@ from atelier.themes.cloth_motifs import LATERITE, MANGO, LAGOON, IND, LEAF_GREEN
 from atelier.grading import looks
 from atelier.textures import vignette
 
-# names from before the translation, for montages that star-import this module
-
 NAMES = {os.path.splitext(f)[0]: f for f in os.listdir(D + "/originals")}
 
 
@@ -30,7 +28,7 @@ def F(n):
 
 text_sticker = (
     glyphs.sticker
-)  # text_sticker(txt, T, coul, shadow, name="phosphate"): painted lettering -> sticker (premultiplied rgb, alpha), hard offset shadow
+)  # text_sticker(txt, T, colour, shadow, name="phosphate"): painted lettering -> sticker (premultiplied rgb, alpha), hard offset shadow
 
 
 pop = easing.pop  # pop(u): a sticker appearing: grows fast, overshoots a little, settles
@@ -179,7 +177,7 @@ class Souvenir(freeze_print.FreezePrint, Vid):
 
     def __init__(s, name, start, freeze, colour=LAGOON, k=1, legend=None, speed=1.0, angle=-3.0):
         Vid.__init__(s, name, start, speed)
-        s.freeze, s.colour, s.k, s.leg, s.an = freeze, colour, k, legend, angle
+        s.freeze, s.colour, s.k, s.legend_text, s.an = freeze, colour, k, legend, angle
 
     def play(s, t, d, W, H):
         return Vid.image(s, t, d, W, H)
@@ -194,7 +192,7 @@ class Souvenir(freeze_print.FreezePrint, Vid):
         return cloth_motifs.lay(o, sticker, x, y, height, angle, shadow)
 
     def caption(s, H):
-        return text_sticker(s.leg, int(H * 0.075), MANGO if s.colour != MANGO else IND, BLK)
+        return text_sticker(s.legend_text, int(H * 0.075), MANGO if s.colour != MANGO else IND, BLK)
 
     def finish(s, o):
         return cloth_motifs.finish(o)
@@ -257,7 +255,7 @@ def _boxes(n, key):
 
 def faces(n):
     """face boxes (x, y, width, height as fractions, origin at top left); none if the photo was rotated after the analysis (boxes unusable)"""
-    return _boxes(n, "v")
+    return _boxes(n, "f")
 
 
 def subject(n):
@@ -290,7 +288,7 @@ def _tile(n, tw, th, part):
     if n is None:
         o = np.zeros((th, tw, 3), np.uint8)
         o[:] = MANGO
-        return cloth_motifs.lay(o, cloth_motifs.element("planche1_0"), 0.5, 0.52, 0.78, 0, 0.3)
+        return cloth_motifs.lay(o, cloth_motifs.element("sheet1_0"), 0.5, 0.52, 0.78, 0, 0.3)
     n, box = n if isinstance(n, tuple) else (n, None)  # (photo, (cx, cy, face height) in pixels): one particular face in a group photo
     return layers.grade(face_mosaic.face_crop(cv2.imread(f"{D}/originals/{F(n)}"), faces(n), tw, th, part, box))
 
@@ -330,7 +328,7 @@ from atelier.wipes import accents, band_sweep, camera_moves, page_moves, through
 
 
 def _cloth_transition(A, B, e, kind):
-    """the transitions of the look, by name (genre)"""
+    """the transitions of the look, by name (kind)"""
     if kind in ("frieze", "frieze-"):  # a panel of cloth crosses the screen and uncovers the next shot
         return band_sweep.cloth_band(A, B, e, lambda H, bw: cv2.rotate(cloth_motifs.band(H, bw, 0), cv2.ROTATE_90_CLOCKWISE), kind == "frieze-")
     if kind in ("lightning", "lightning2"):  # burst of bold colour on the accent, then the next shot

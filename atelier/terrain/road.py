@@ -11,14 +11,14 @@ Reads in data/<region>/ (elevation tiles are also looked for in the folder of th
   s2.jpg                                            cloudless ground image
   osrm.json                                         the itinerary computed by OSRM (longitude, latitude of each point)
 Writes in the same folder:
-  top.npy     altitudes in metres, one sample every 75 m, rows from north to south
+  elevation.npy   altitudes in metres, one sample every 75 m, rows from north to south
   frame.json   {STEP, X0, X1, Y0, Y1} in metres
   sat.jpg      the ground image, 50 m per pixel, low clouds removed
   road.json   {"pts": [[x, y, z] every 100 m, in metres], "places": {town: [km from the start, altitude]}}
 and a check image work/t/m.jpg in the current film folder.
 
 What comes next: `atelier satellite` and `atelier satellite_tone` redo the elevation at 50 m and a sharp ground image (they
-replace top.npy, frame.json and sat.jpg), `atelier road_wide` widens the road, `atelier rivers` lays the water.
+replace elevation.npy, frame.json and sat.jpg), `atelier road_wide` widens the road, `atelier rivers` lays the water.
 
 Data sources: Copernicus DEM GLO-30 elevation; s2.jpg: Sentinel-2 cloudless by EOX (s2maps.eu, licence to check
 before any public release); osrm.json: OSRM, © OpenStreetMap contributors (ODbL). The credits to reproduce are in
@@ -85,7 +85,7 @@ def remove_clouds(t, h):
 
 
 def prepare(R):
-    """Make top.npy, frame.json, sat.jpg and road.json of the region R."""
+    """Make elevation.npy, frame.json, sat.jpg and road.json of the region R."""
     X0, X1, Y0, Y1 = R.declared_frame
     d = R.folder
     massif = [region.load(R.same_frame_as).folder] if R.same_frame_as else []

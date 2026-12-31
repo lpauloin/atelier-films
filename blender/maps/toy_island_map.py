@@ -3,8 +3,8 @@ from stage to stage.
 
 Usage:
     blender -b -P toy_island_map.py -- i0 i1 [W H]
-Renders frames i0 to i1 (1920x1080 by default) to carte/0001.jpg... next to this script. When i0 is 1 it also writes
-carte/stages.json: the first and last frame of each leg, and the position on screen of each stage and of the traveller
+Renders frames i0 to i1 (1920x1080 by default) to map/0001.jpg... next to this script. When i0 is 1 it also writes
+map/stages.json: the first and last frame of each leg, and the position on screen of each stage and of the traveller
 for each frame (for the layer of place names).
 There is no scenario file: the places and the legs are written in the script (PLACES, JOURNEYS); coastlines come from
 toy_island_map_coasts.json. 1 unit = 10 km.
@@ -92,11 +92,11 @@ def mat(name, c, roughness=0.85, grain=0.0, scale=40.0, relief=0.0, c2=None, str
 SEA = mat("sea", (0.035, 0.23, 0.37), 0.32, 0.45, 5.0, 0.35, (0.02, 0.13, 0.25), (1, 2.6, 1))
 GRASS = mat("grass", (0.17, 0.42, 0.12), 0.95, 0.45, 90.0, 0.9, (0.07, 0.24, 0.07))
 SAND = mat("sand", (0.80, 0.66, 0.40), 0.95, 0.25, 260.0, 0.6)
-ROCK = mat("roc", (0.20, 0.22, 0.25), 0.9, 0.55, 34.0, 0.9, (0.09, 0.10, 0.12), (1, 1, 0.25))
+ROCK = mat("rock", (0.20, 0.22, 0.25), 0.9, 0.55, 34.0, 0.9, (0.09, 0.10, 0.12), (1, 1, 0.25))
 SNOW = mat("snow", (0.88, 0.90, 0.93), 0.7, 0.12, 60.0, 0.4)
 RED, YELLOW, WHITE, BLACK, WOOD, ORANGE = (
     mat("red", (0.62, 0.09, 0.07), 0.8, 0.3, 70.0, 0.5, stretch=(1, 12, 1)),
-    mat("jaune", (0.86, 0.60, 0.08), 0.8, 0.3, 70.0, 0.5, stretch=(1, 12, 1)),
+    mat("yellow", (0.86, 0.60, 0.08), 0.8, 0.3, 70.0, 0.5, stretch=(1, 12, 1)),
     mat("white", (0.90, 0.89, 0.85), 0.8, 0.12, 60.0, 0.3),
     mat("black", (0.04, 0.05, 0.07)),
     mat("wood", (0.36, 0.22, 0.11), 0.8, 0.4, 50.0, 0.6, stretch=(1, 1, 8)),
@@ -116,7 +116,7 @@ def island(cx, cy, rx, ry, rot=0.0, n=40, noise=0.22, h=0.10):
         r = 1 + noise * (math.sin(3 * t + cx) * 0.5 + math.sin(5 * t + cy * 2) * 0.3 + math.sin(9 * t) * 0.2)
         x, y = rx * r * math.cos(t), ry * r * math.sin(t)
         pts.append((cx + x * math.cos(rot) - y * math.sin(rot), cy + x * math.sin(rot) + y * math.cos(rot)))
-    for name, e, z0, z1, m in (("plage", 1.06, -0.02, 0.035, SAND), ("terre", 1.0, 0.0, h, GRASS)):
+    for name, e, z0, z1, m in (("beach", 1.06, -0.02, 0.035, SAND), ("land", 1.0, 0.0, h, GRASS)):
         q = [(cx + (x - cx) * e, cy + (y - cy) * e) for x, y in pts]
         v = [(x, y, z0) for x, y in q] + [(x, y, z1) for x, y in q] + [(cx, cy, z1)]
         f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [(n + i, n + (i + 1) % n, 2 * n) for i in range(n)]
@@ -227,9 +227,9 @@ for i, pts in enumerate(COASTS):
         -0.02,
         0.03,
         SAND,
-        f"plage{i}",
+        f"beach{i}",
     )
-    land(pts, 0.0, 0.10, GRASS, f"terre{i}")
+    land(pts, 0.0, 0.10, GRASS, f"land{i}")
 
 
 def on_land(x, y, margin=0.0):
@@ -287,7 +287,7 @@ for loc, sc_, m in (((0, 0, 0.05), (0.34, 0.14, 0.07), RED), ((-0.02, 0, 0.115),
     o.parent = boat
     o.location = loc
 boat.scale = (1.25, 1.25, 1.25)
-hiker = group("randonneur")
+hiker = group("hiker")
 hiker.scale = (1.25, 1.25, 1.25)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=0.085, segments=24, ring_count=12, location=(0, 0, 0.22))
 o = bpy.context.active_object
@@ -324,8 +324,8 @@ f = 1
 STAGES = []
 POS = {}
 pins = []
-for de, towards, mode, midpoints in JOURNEYS:
-    pts = [PLACES[de][1]] + midpoints + [PLACES[towards][1]]
+for origin, towards, mode, midpoints in JOURNEYS:
+    pts = [PLACES[origin][1]] + midpoints + [PLACES[towards][1]]
     ch = path(pts, TRAVEL_FRAMES)
     f0 = f + PAUSE // 2
     for i, (x, y) in enumerate(ch):
@@ -344,7 +344,7 @@ for de, towards, mode, midpoints in JOURNEYS:
     f1 = f0 + TRAVEL_FRAMES
     for fr in range(f1, f1 + PAUSE - PAUSE // 2 + 1):
         POS[fr] = (*ch[-1], mode)
-    STAGES.append(dict(de=de, towards=towards, mode=mode, i0=f, i1=f1 + PAUSE - PAUSE // 2))
+    STAGES.append({"from": origin, "towards": towards, "mode": mode, "i0": f, "i1": f1 + PAUSE - PAUSE // 2})
     f = f1 + PAUSE - PAUSE // 2
 NB = f
 sc.frame_start, sc.frame_end = 1, NB
@@ -429,5 +429,5 @@ if I0 == 1:  # layer of place names: position on screen of each stage and of the
     json.dump(dict(stages=STAGES, nb=NB, places={k: v[0] for k, v in PLACES.items()}, screen=SCREEN), open(f"{D}/map/stages.json", "w"), ensure_ascii=False)
 for i in range(I0, min(I1, NB) + 1):
     sc.frame_set(i)
-    sc.render.filepath = f"{D}/carte/{i:04d}.jpg"
+    sc.render.filepath = f"{D}/map/{i:04d}.jpg"
     bpy.ops.render.render(write_still=True)

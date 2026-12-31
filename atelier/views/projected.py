@@ -13,7 +13,7 @@ from atelier.views import staging
 
 
 class CinemaHall(staging.Staging):
-    """the real red hall. screen (screen), rideau (curtain) = (x0, y0, x1, y1) as fractions of the photo; content = projected view. Timings (in beats): noir = the lights go down (a, b), opens = the curtain parts, advance = tracking move up to the screen at full frame.
+    """the real red hall. screen, curtain = (x0, y0, x1, y1) as fractions of the photo; content = projected view. Timings (in beats): black = the lights go down (a, b), opens = the curtain parts, advance = tracking move up to the screen at full frame.
     direction = -1: everything in reverse (we pull back from the screen, the curtain closes, the lights come back); on_top(o, b): drawing on top"""
 
     def __init__(s, n, content, step, screen, curtain, black=(1, 4), opens=(4, 7), advance=(6, 12), direction=1, on_top=None, shift=0.0):

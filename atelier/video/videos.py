@@ -18,8 +18,8 @@ Writes into work/clips/:
     <name>.mp4                          the clip, without sound (H.264 at 30 Mb/s)
     <name>.wav                          original sound (48 kHz, stereo), if "sound"
     <name>_before.jpg, <name>_after.jpg  the middle image before and after the rework (480x270), for the contact sheet
-    catalogue.json                      the whole list: [{"name", "source", "debut", "duration", "son"}] (name, source,
-                                        start, duration, sound), read by `atelier shake` and by the montages
+    catalogue.json                      the whole list: [{"name", "source", "start", "duration", "sound"}], read by
+                                        `atelier shake` and by the montages
 
 A clip that is already made is not redone: delete its .mp4 to compute it again. A clip whose source is missing
 or that gives fewer than 8 images is reported as "(empty)", and the tool ends with code 1.

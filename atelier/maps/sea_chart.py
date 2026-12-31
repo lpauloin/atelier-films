@@ -29,9 +29,9 @@ own. Names appear when the track passes. So at least three places are needed, in
 The figure changes with the terrain under the track: a cart on land, a longship at sea, a sledge on the land north
 of 74° N. A strait or an island shorter than 320 km does not change the figure.
 
-The look: the chart was drawn for the saga style (dark image, wide 2.35 format) and takes two colours, its way of
-writing a word and its final colour grade from it. This module does not load any style: the saga style is loaded
-when a `SeaMap` is built without a look. For another style, `SeaMap(look=sea_chart.Look(pale, ice, write, grade))`.
+The look: the chart was drawn for the `dark_epic` theme (dark image, wide 2.35 format) and takes two colours, its way of
+writing a word and its final colour grade from it. This module does not load any theme: `dark_epic` is loaded
+when a `SeaMap` is built without a look. For another theme, `SeaMap(look=sea_chart.Look(pale, ice, write, grade))`.
 
 Limits:
 - only the coastline north of 38° N, between 20° W and 50° E, is drawn: this is a map of Europe and the North
@@ -39,7 +39,7 @@ Limits:
 
 Data, in `data/` (can be moved with `ATELIER_DATA`):
 - `coastlines/ne_10m_land.shp`: the Natural Earth "10m land" coastline (see `coastlines`);
-- `figures/charrette.png`, `drakkar_noir.png`, `luge.png`, `kraken.png`: black silhouettes on a white background;
+- `figures/cart.png`, `black_longship.png`, `sled.png`, `kraken.png`: black silhouettes on a white background;
 - `figures/<name>/0001.png` … `0036.png` (optional): the animated loop of the figure, rendered by Blender from the
   silhouette (see `figures`). Without it, the silhouette is animated here, more simply.
 A missing figure is replaced by a plain dot at the tip of the track.
@@ -60,7 +60,7 @@ from atelier.core.engine import smooth
 from atelier.core.photos import FILES, _noise, paste, photo, view
 from atelier.maps import coastlines, map_labels, markers, route_line as route
 from atelier.maps.figures import FIGURES_DIR, silhouette
-from atelier.maps.projection import EARTH_RADIUS, AzimuthalEquidistant, View  # noqa: F401  (EARTH_RADIUS: former name of this module)
+from atelier.maps.projection import EARTH_RADIUS, AzimuthalEquidistant, View  # noqa: F401
 
 FILM_TRIP = "sea_chart.json"  # in the film folder: the trip, when `configure` is not called
 SAMPLE_TRIP = paths.ROOT + "/examples/maps/northern_route.json"  # the trip shown when the film gives none
@@ -96,11 +96,11 @@ PLACE_RADIUS = 0.007
 WIDE_VIEW, ARRIVAL_VIEW = 1050.0, 230.0
 
 
-# ---------- the look, borrowed from a style
+# ---------- the look, borrowed from a theme
 
 
 class Look:
-    """What the chart takes from a style.
+    """What the chart takes from a theme.
 
     `pale`, `ice`: two colours (blue, green, red) for the dots of the places and the compass rose;
     `write(image, text, x, y, size, font, t, remaining, spacing=…, step=…, shadow=…)`: writes a word and returns the image
@@ -113,7 +113,7 @@ class Look:
 
 
 def dark_epic_look():
-    """Return the look of the saga style, which the chart was drawn for; this loads that style (dark image, wide 2.35 format)."""
+    """Return the look of the `dark_epic` theme, which the chart was drawn for; this loads that theme (dark image, wide 2.35 format)."""
     from atelier.themes import dark_epic
 
     return Look(dark_epic.PALE, dark_epic.ICE, dark_epic.word, dark_epic.dark)
@@ -176,7 +176,7 @@ class Trip:
     def terrain(self):
         """the terrain under each point of the path: ((terrains, distances) of the long journey, (terrains, distances) of the last leg)
 
-        A terrain is "charrette" (land), "drakkar" (sea) or "luge" (land north of 74° N), smoothed over 55 km so that it does not flicker along the coast.
+        A terrain is "cart" (land), "longship" (sea) or "sled" (land north of 74° N), smoothed over 55 km so that it does not flicker along the coast.
         """
         P1, P2 = self.path
         P = np.vstack([P1, P2])
@@ -258,7 +258,7 @@ def trip():
 
 
 def configure(places=None, overlays=None, center=None, kraken=0, title=None):
-    """Set the trip of the film (see the instructions at the top), and forget what was computed for the former one.
+    """Set the trip of the film (see the instructions at the top), and forget what was computed for the previous one.
 
     An argument left out keeps its setting; `kraken=None` removes the monster.
     """
@@ -306,7 +306,7 @@ def pace():
 
 
 def __getattr__(name):
-    """The former settings of the module, read from the trip of the film: PLACES, OVERLAYS, LAT0, LON0, KRAKEN."""
+    """Module attributes read from the trip of the film at the time they are asked for: PLACES, OVERLAYS, LAT0, LON0, KRAKEN."""
     if name in ("PLACES", "OVERLAYS", "LAT0", "LON0", "KRAKEN"):
         t = trip()
         return {"PLACES": t.places, "OVERLAYS": t.overlays, "LAT0": t.center[0], "LON0": t.center[1], "KRAKEN": t.kraken}[name]
@@ -506,7 +506,7 @@ def _wind(o, m, pos, y, h, mirror, t):
 
 
 def draw_figure(o, name, pos, h, angle=None, mirror=False, t=None):
-    """puts the silhouette `name` (charrette, drakkar_noir, luge), h pixels high, centred on pos; t = time, to animate it
+    """puts the silhouette `name` (cart, black_longship, sled), h pixels high, centred on pos; t = time, to animate it
 
     Returns False if the figure is not in data/figures (nothing is drawn), True otherwise.
     """
@@ -680,7 +680,7 @@ class SeaMap:
     """the map of a trip; the title shows at the top left during the first half of the shot
 
     `title`: None for the title of the trip, "" for none; `trip`: a `Trip`, by default the trip of the film (see
-    `configure`); `look`: a `Look`, by default the one of the saga style (which is then loaded).
+    `configure`); `look`: a `Look`, by default the one of the `dark_epic` theme (which is then loaded).
     """
 
     def __init__(self, title=None, trip=None, look=None):

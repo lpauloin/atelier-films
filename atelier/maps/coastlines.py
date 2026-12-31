@@ -1,7 +1,7 @@
 """The coastline of the world for every 2D map: reads the Natural Earth land polygons, picks those of a zone, draws the land.
 
 A library, not a tool. One reader for all the maps (`light_map`, `itinerary`, `sea_chart`, and the maps drawn by the
-styles):
+themes):
 
     from atelier.maps import coastlines
     rings = coastlines.rings(41.0, 43.2, 8.0, 10.0)    # Corsica: a list of arrays of (longitude, latitude)

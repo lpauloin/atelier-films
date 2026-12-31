@@ -1,9 +1,9 @@
 """paper_toys.py: four paper toys. Usage: blender -b -P paper_toys.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]
 The scenario key S["mode"] picks the toy:
-accordeon  S["images"], w, h: a strip folded in zigzag unfolds, the camera travels along it
-flaps     S["panels"] = [{x, y, w, img, when, coul, motif}]: paper flaps lift (the tip follows with a delay); S["dive"]: the camera ends inside the photo S["finale"]
-roue       S["images"] turn behind a cut-out window, one notch at each time of S["notches"]; S["face"] = pieces of the front card; final dive into the window
-folio      S["images"] = one video frame per sheet, S["debit"] sheets per second: a real flip book, several curved sheets in the air at once"""
+accordion  S["images"], w, h: a strip folded in zigzag unfolds, the camera travels along it
+flaps      S["cells"] = [{x, y, w, img, when, colour, motif}]: paper flaps lift (the tip follows with a delay); S["dive"]: the camera ends inside the photo S["finale"]
+wheel      S["images"] turn behind a cut-out window, one notch at each time of S["notches"]; S["face"] = pieces of the front card; final dive into the window
+folio      S["images"] = one video frame per sheet, S["rate"] sheets per second: a real flip book, several curved sheets in the air at once"""
 
 import sys, os, math
 
@@ -95,7 +95,7 @@ class Flaps:
                 MI += [2, 0, 1, 1]
             F.append((2 * n, 2 * n + 1, k + 2 * n + 1, k + 2 * n))
             MI.append(1)
-            ob = mesh("rabat", G, F, MI, [paper_stock(c["colour"]), paper_stock("#EFE6D2"), paper_stock(c.get("back", "#F6EEDD"))])
+            ob = mesh("flap", G, F, MI, [paper_stock(c["colour"]), paper_stock("#EFE6D2"), paper_stock(c.get("back", "#F6EEDD"))])
             se = -1.0 if c.get("bottom") else 1.0
             s.V.append(
                 (

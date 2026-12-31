@@ -15,13 +15,13 @@ searched between 70 and 170 bpm.
 
 Format of work/rhythm.json: one entry per piece, under the file name without ".wav".
 
-    {"AB1": {"duration": 183.4,              length of the piece, in seconds
+    {"AB1": {"duration": 183.4,         length of the piece, in seconds
              "bpm": 96.0,               tempo: 60 / median gap between two beats
              "beats": [0.37, 0.995, …], the time of each beat, in seconds from the start of the file
-             "bars": [0.37, 2.87, …],the time of the first beat of each bar (one beat out of four)
+             "bars": [0.37, 2.87, …],   the time of the first beat of each bar (one beat out of four)
              "db": [-14.2, …],          mean level (RMS, dB) of each bar: one value fewer than there are bars
-             "grave": [31.5, …],        bass energy (20 to 130 Hz, dB) of each bar
-             "force": [2.31, …]}}       sharpness of the attack on each beat (in standard deviations of the novelty)
+             "bass": [31.5, …],         bass energy (20 to 130 Hz, dB) of each bar
+             "strength": [2.31, …]}}    sharpness of the attack on each beat (in standard deviations of the novelty)
 
 Bars always have four beats. The silent rhythm only has "duration", "bpm", "beats" and "bars".
 
@@ -146,7 +146,7 @@ def downbeat(b, o, gr):
 
 
 def analyze(path):
-    """Return (name of the piece, its entry for work/rhythm.json: duration, bpm, beats, bars, db, grave, force)."""
+    """Return (name of the piece, its entry for work/rhythm.json: duration, bpm, beats, bars, db, bass, strength)."""
     x = read(path)
     if len(x) < MIN_SECONDS * SR:
         raise SystemExit(f"music too short to find a rhythm in it ({len(x) / SR:.1f} s): {path}")

@@ -1,15 +1,15 @@
 """Light added to a frame: sun glow, dust in the air, bloom of the highlights, rays starting from the sun.
 
-    glow(o, x, y, force, coul, r)      a soft sun glow centered on (x, y), fractions of the frame (`P(..., halo=...)`)
-    dust(o, t, force, coul, g)         specks of light drifting in front of the lens (`P(..., specks=...)`)
+    glow(o, x, y, strength, colour, r) a soft sun glow centered on (x, y), fractions of the frame (`P(..., halo=...)`)
+    dust(o, t, strength, colour, g)    specks of light drifting in front of the lens (`P(..., specks=...)`)
     find_sun(o)                        position and strength of the brightest source of the frame
-    bloom(o, force, threshold, rayon)      the halo a real lens puts around the very bright areas
-    rays(o, x, y, force, t, ...)       the highlights stretched away from the sun; t makes the beams turn slowly
+    bloom(o, strength, threshold, radius)  the halo a real lens puts around the very bright areas
+    rays(o, x, y, strength, t, ...)    the highlights stretched away from the sun; t makes the beams turn slowly
 
 Every function returns the frame with the light added (screen blend: a white area stays white). Nothing here
 depends on the film or on the settings: a frame in, a frame out.
 
-`threshold` is the brightness threshold, `radius` the radius, `colour` the colour (BGR), `length` the length.
+`threshold` is the brightness threshold; `colour` is BGR.
 """
 
 import functools

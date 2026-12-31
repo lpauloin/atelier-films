@@ -1,7 +1,7 @@
 """Full-frame photo views: the photo fills the screen and the camera moves slowly. Three ways of moving it.
 
     ClampedFrame      zoom, pan or tilt around the subject found by `photos.framing`; the zoom is capped so that no face
-                      and no cut-out subject is cropped (the bright, stone, miniature, ivory and lacquer styles)
+                      and no cut-out subject is cropped (the bright, stone, illuminated, ivory and lacquer styles)
     SoftCentreFrame   a push towards a centre softened towards the middle of the photo; a very wide photo is swept
                       from left to right instead (the white-page and parchment styles)
     WindowFrame       the camera is a rectangle travelling inside the photo, extracted with a bicubic filter; the
@@ -154,23 +154,23 @@ def extract(a, window, W, H):
 class WindowFrame:
     """Full-frame photo seen through a rectangle that travels inside it. The shot starts and ends on a still image (`lead` seconds each).
 
-    A style writes `nu(u, W, H)`, the bare frame at progress u (it chooses its window, its easing and how the photo is
+    A style writes `bare(u, W, H)`, the bare frame at progress u (it chooses its window, its easing and how the photo is
     reduced beforehand: those three choices are visible), and `label(o, t, d)` that lays its place name; the instance
-    holds `place` (nothing is laid when it is empty). from_zero = False hands `nu` a negative progress during the lead-in
+    holds `place` (nothing is laid when it is empty). from_zero = False hands `bare` a negative progress during the lead-in
     (a style whose easing clamps it itself).
     """
 
     lead = 0.25
     from_zero = True
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         raise NotImplementedError
 
     def label(s, o, t, d):
         return o
 
     def image(s, t, d, W, H, under=None):
-        o = s.nu((max(0.0, t - s.lead) if s.from_zero else t - s.lead) / max(0.1, d - 2 * s.lead), W, H)
+        o = s.bare((max(0.0, t - s.lead) if s.from_zero else t - s.lead) / max(0.1, d - 2 * s.lead), W, H)
         return s.label(o, t, d) if s.place else o
 
 
@@ -178,10 +178,10 @@ class WindowFrame:
 def drift(a, n, u, W, H, direction="forward", cy=None, strength=1.0):
     """The frame W x H cut in the photo `a` (name `n`) at progress u (0 -> 1) of a slow drift.
 
-    direction     "before" / "arriere": the camera moves forward / backward (zoom up to 9 %, less when a face is near the
-             edge); "right" / "gauche": it slides sideways; "monte": it rises. Sideways and upward moves are made at
+    direction     "forward" / "back": the camera moves forward / backward (zoom up to 9 %, less when a face is near the
+             edge); "right" / "left": it slides sideways; "rise": it rises. Sideways and upward moves are made at
              a fixed zoom (up to 7 %).
-    cy       forces the height of the centre (fraction of the photo); force scales the amount of movement
+    cy       forces the height of the centre (fraction of the photo); strength scales the amount of movement
     """
     cx, cy0, zm = photos.framing(n, a.shape[1] / a.shape[0])  # read at call time: a montage may replace it
     cy = cy if cy is not None else cy0
@@ -206,7 +206,7 @@ def drift(a, n, u, W, H, direction="forward", cy=None, strength=1.0):
 
 
 class DriftFrame:
-    """Full-frame photo; the camera drifts without ever cutting a face. direction: before, arriere, gauche, right, monte (see `drift`)."""
+    """Full-frame photo; the camera drifts without ever cutting a face. direction: forward, back, left, right, rise (see `drift`)."""
 
     read_factor = 1.35  # the photo is read at this many times the width of the frame,
     read_max = 4896  # never beyond this width
@@ -266,8 +266,8 @@ class SteppedFrame:
 
 # ---------------------------------------------------------------- soft centre, graded, under a banner
 class BannerFrame(SoftCentreFrame):
-    """A SoftCentreFrame that the look grades (`finish`) and titles: bandeau = (gros, fin), a big and a small text that the
-    look lays on its own band (`banner(o, t, d, W, H) -> o`, called only when there is a bandeau)."""
+    """A SoftCentreFrame that the look grades (`finish`) and titles: banner_text = (big, small), a big and a small text that the
+    look lays on its own band (`banner(o, t, d, W, H) -> o`, called only when there is a banner_text)."""
 
     z = (1.0, 1.07)
 
@@ -317,8 +317,8 @@ def letterbox_move(a, n, t, u, W, H, z, anchor=None, pan=None, tilt=None, punch=
 class LetterboxFrame:
     """Full-frame photo that moves forward slowly between the bars of a wide format, breathing with the music.
 
-    step = duration of one beat (the punch on the beats); eclat = strength of a glint (`engine.bloom`); rays = (x, y) the
-    source of light rays (`engine.rays`); dit, lieu, top, k and tight are for the look: `finish(o)` grades the frame,
+    step = duration of one beat (the punch on the beats); bloom = strength of a glint (`engine.bloom`); rays = (x, y) the
+    source of light rays (`engine.rays`); said, place, top, k and tight are for the look: `finish(o)` grades the frame,
     `caption(o, t, d)` writes on it.
     """
 

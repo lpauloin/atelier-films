@@ -3,7 +3,7 @@
     atelier road_map [route]          (or route2: the map of the way back)
 
 Reads:
-  data/route/top.npy, frame.json     the elevation (`atelier road_wide`, `atelier rivers`)
+  data/route/elevation.npy, frame.json   the elevation (`atelier road_wide`, `atelier rivers`)
   data/route/osm.json                 roads, rivers and water bodies of OpenStreetMap, with "geometry"
   data/route/names.json                towns of OpenStreetMap (place=city, town)
   data/<road>/rivers.json           the rivers fitted to the road (`atelier rivers <road>`)
@@ -50,7 +50,7 @@ from atelier.terrain import region
 
 DEFAULT_ROAD = "route"  # the road that holds the elevation and OpenStreetMap
 SETTINGS = "road_map.json"  # in data/<road>/, else in examples/regions/<road>/
-D = paths.DATA + "/route/"  # former name; `draw_map` asks paths.DATA again, so that it follows ATELIER_DATA at any time
+D = paths.DATA + "/route/"  # as it is at import; `draw_map` asks paths.DATA again, so that it follows ATELIER_DATA at any time
 METRES_PER_PIXEL = 14.0
 FONT = "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"  # a macOS font
 
@@ -83,7 +83,7 @@ def frame(road=DEFAULT_ROAD):
 
 
 def __getattr__(name):
-    """The former constants of the module, read from the settings of the road `route` at the time they are asked for."""
+    """Module attributes read from the settings of the road `route` at the time they are asked for: X0, X1, Y0, Y1, M, FRENCH_NAMES, EXTRA_TOWNS, BIG_TOWNS, CHECK_CENTRE."""
     if name in ("X0", "X1", "Y0", "Y1", "M"):
         f = frame()
         return {"X0": f.x0, "X1": f.x1, "Y0": f.y0, "Y1": f.y1, "M": f.m}[name]
@@ -128,7 +128,7 @@ def draw_map(reg=DEFAULT_ROAD):
         (D + "elevation.npy", "road_wide", "the elevation of the road"),
         (D + "osm.json", None, "roads and rivers of OpenStreetMap"),
         (D + "names.json", None, "towns of OpenStreetMap"),
-        (DS + "rivers.json", f"rivieres {reg}", "the rivers fitted to the road"),
+        (DS + "rivers.json", f"rivers {reg}", "the rivers fitted to the road"),
         (FONT, None, "the macOS font DIN Condensed Bold; set road_map.FONT to use another one"),
     ):
         if not os.path.exists(path):

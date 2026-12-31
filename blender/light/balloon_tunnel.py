@@ -1,6 +1,6 @@
 """balloon_tunnel.py: tunnel of arches of real balloons, a cut-out group under each arch, at night (wedding film C).
 Usage: blender -b --factory-startup -P balloon_tunnel.py -- scenario.json out_dir 0,1,2… width height samples   (0,1,2… = the frames to render)
-Scenario: arches [{y, img, masque (mask), l, h, x, lum [0..1 per frame], vis [0..1 per frame]}] (meters), cam [[x, y, z, target x, y, z, focal length mm, aperture, focus distance]] per frame, rayon (radius), top (height)"""
+Scenario: arches [{y, img, mask, l, h, x, lum [0..1 per frame], vis [0..1 per frame]}] (meters), cam [[x, y, z, target x, y, z, focal length mm, aperture, focus distance]] per frame, radius, height"""
 
 import bpy, sys, os, json, math, time, numpy as np
 from mathutils import Vector, Quaternion
@@ -231,4 +231,4 @@ for f in IM:
         o.hide_render = A["vis"][f] < 0.004
     sc.render.filepath = f"{OUT}/{f:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-print("TIME", round((time.time() - T0) / len(IM), 2), "s par image")
+print("TIME", round((time.time() - T0) / len(IM), 2), "s per frame")

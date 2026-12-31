@@ -164,9 +164,9 @@ def plain(c, roughness=0.6, metal=0.0):
 
 M_bal = mat("ballast", real_texture("gravel_floor_02", 2.6, 0.78))
 M_ground = mat("ground", real_texture("gravel_stones", 5.0, 1.25))
-M_tr = mat("traverse", wood)
+M_tr = mat("sleeper", wood)
 M_rail = mat("rail", plain((0.13, 0.055, 0.028), 0.8, 0.2))
-M_head = mat("tete", plain((0.62, 0.63, 0.66), 0.22, 1.0))
+M_head = mat("rail_head", plain((0.62, 0.63, 0.66), 0.22, 1.0))
 L = 120.0
 mob = []
 
@@ -175,16 +175,16 @@ def track(y0):
     b = box("ballast", 0, y0, -0.17, L, 3.3, 0.30, M_bal)
     mob.append(b)
     for sg in (-1, 1):  # embankment
-        t = box("talus", 0, y0 + sg * 2.05, -0.30, L, 1.1, 0.08, M_bal)
+        t = box("embankment", 0, y0 + sg * 2.05, -0.30, L, 1.1, 0.08, M_bal)
         t.rotation_euler = (sg * -math.radians(24), 0, 0)
         mob.append(t)
     n = int(L / 0.6)
     for i in range(n):
-        mob.append(box("tr", (i - n / 2) * 0.6, y0, -0.005, 0.25, 2.5, 0.13, M_tr))
+        mob.append(box("sleeper", (i - n / 2) * 0.6, y0, -0.005, 0.25, 2.5, 0.13, M_tr))
     for sg in (-1, 1):
         box("rail", 0, y0 + sg * 0.7175, 0.10, L, 0.035, 0.15, M_rail)
-        box("tete", 0, y0 + sg * 0.7175, 0.155, L, 0.068, 0.035, M_head)
-        box("patin", 0, y0 + sg * 0.7175, 0.03, L, 0.14, 0.02, M_rail)
+        box("rail_head", 0, y0 + sg * 0.7175, 0.155, L, 0.068, 0.035, M_head)
+        box("rail_foot", 0, y0 + sg * 0.7175, 0.03, L, 0.14, 0.02, M_rail)
 
 
 track(0.0)
@@ -249,5 +249,5 @@ json.dump(dict(r0=r0, pxm=W / S, W=W, H=H, step=STEP, gauge=1.435 * math.sin(TH)
 sc.frame_start, sc.frame_end = 1, 400
 for i in range(I0, I1 + 1):
     sc.frame_set(i)
-    sc.render.filepath = f"{D}/voie/{i:04d}.png"
+    sc.render.filepath = f"{D}/track/{i:04d}.png"
     bpy.ops.render.render(write_still=True)

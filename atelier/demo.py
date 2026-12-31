@@ -78,7 +78,7 @@ def create(folder, photos=12, seconds=40, bpm=120, seed=1):
     folder = os.path.abspath(folder)
     if os.path.exists(folder):
         raise FileExistsError(f"'{folder}' already exists")
-    shutil.copytree(paths.TEMPLATE, folder, ignore=shutil.ignore_patterns(".DS_Store", ".keep", ".keep"))
+    shutil.copytree(paths.TEMPLATE, folder, ignore=shutil.ignore_patterns(".DS_Store", ".keep"))
     for d in ("originals", "music", "visuals", "work/thumbnails", "work/masks"):
         os.makedirs(f"{folder}/{d}", exist_ok=True)
     with open(f"{folder}/work/index.jsonl", "w") as index:

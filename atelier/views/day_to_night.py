@@ -7,7 +7,7 @@ from atelier.compose.easing import smootherstep
 
 
 class Dusk:
-    """day, night = two full-frame views of the same place (objects with `nu(u, W, H)`), framed alike.
+    """day, night = two full-frame views of the same place (objects with `bare(u, W, H)`), framed alike.
 
     The day turns blue and falls; then the lights of the night come on, from the brightest to the faintest. a, b = progress
     of the shot (0..1) at which the change starts and ends.
@@ -26,11 +26,11 @@ class Dusk:
 
     def image(s, t, d, W, H, under=None):
         u = min(1.0, max(0.0, (t - s.lead) / (d - 2 * s.lead)))
-        J = s.j.nu(u, W, H).astype(np.float32) / 255
+        J = s.j.bare(u, W, H).astype(np.float32) / 255
         e = (u - s.a) / (s.b - s.a)
         if e <= 0:
             return (J * 255).astype(np.uint8)
-        N = s.night_view.nu(u, W, H).astype(np.float32) / 255
+        N = s.night_view.bare(u, W, H).astype(np.float32) / 255
         if e >= 1:
             return (N * 255).astype(np.uint8)
         so = smootherstep(e / 0.62)

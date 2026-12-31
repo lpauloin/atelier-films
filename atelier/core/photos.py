@@ -2,8 +2,8 @@
 
 On import, reads the index of the film (work/index.jsonl, written by `atelier index`):
     FILES   short name -> file of originals/; a visual visuals/x.png is named "V_x"
-    IDX    short name -> record (date; faces, gens, attention, obj: boxes x, y, w, h as fractions of the image, for the
-           faces, the people, the attention areas and the objects; beau: beauty score)
+    IDX    short name -> record (date; faces, people, attention, obj: boxes x, y, w, h as fractions of the image, for the
+           faces, the people, the attention areas and the objects; beauty: beauty score)
     ROT    work/rotations.json: photos lying on their side, to be set upright, {name: quarter turns}
     IMPROVE  a hook for a film: IMPROVE(image, name) -> image, used instead of the gentle grading `soft_grade`
            (`import atelier.image.grade` sets it)

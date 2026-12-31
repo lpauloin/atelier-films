@@ -1,4 +1,4 @@
-"""thread_workshop.py: the silk and thread workshop of the "Le thread rouge" (the red thread) scenes (thread/ and two scenes of lanterns/). Built on ../paper/paper_studio.py (render, camera, paper).
+"""thread_workshop.py: the silk and thread workshop of the red thread scenes (thread/ and two scenes of lanterns/). Built on ../paper/paper_studio.py (render, camera, paper).
   Thread(P, r)            twisted silk cord along a polyline (n, 3); .pose(P, a, b) redraws it between the lengths a and b (0..1), tapered ends
   Silk(...)            printed silk cloth that ripples very slowly; .z(x, y, t) gives its surface, to lay the thread on it
   paper_cutout(img, ...)    paper cut out following the transparency of an image, stacked in several sheets: a real light-colored edge
@@ -131,7 +131,7 @@ class Thread:
 
 def tassel(x, y, z, h=0.5, r=0.05, mat=None, n=46):
     """tassel hanging at (x, y, z): gold bead, head, fringe -> empty object that carries it (rotation = sway)"""
-    e = bpy.data.objects.new("gland", None)
+    e = bpy.data.objects.new("tassel", None)
     sc.collection.objects.link(e)
     e.location = (x, y, z)
     mat = mat or red_thread()
@@ -148,7 +148,7 @@ def tassel(x, y, z, h=0.5, r=0.05, mat=None, n=46):
             R = r * q * (0.75 + 0.35 * u)
             V += [(R * c - w * d, R * d + w * c, -r * 1.6 - u * h), (R * c + w * d, R * d - w * c, -r * 1.6 - u * h)]
         F += [(b + 2 * j, b + 2 * j + 1, b + 2 * j + 3, b + 2 * j + 2) for j in range(k - 1)]
-    o = [mesh("frange", V, F, [0] * len(F), [mat])]
+    o = [mesh("fringe", V, F, [0] * len(F), [mat])]
     for zz, rr, m, sz in ((-r * 0.55, r * 0.62, gilded(), 1.0), (-r * 1.5, r * 0.95, mat, 0.9)):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=rr, location=(0, 0, zz))
         q = bpy.context.object
@@ -209,13 +209,13 @@ class Silk:
 
 
 # ---------- the cut paper
-def paper_cutout(img, w, h, y=0.0, leaves=4, e=0.006, name="decoupe", glow=0.0, edge="#DCE8F2"):
+def paper_cutout(img, w, h, y=0.0, leaves=4, e=0.006, name="cutout", glow=0.0, edge="#DCE8F2"):
     """vertical sheet (x-z plane, centered) cut out following the transparency of the image, facing -y; the following sheets = light-colored edge"""
     p = bpy.data.objects.new(name, None)
     sc.collection.objects.link(p)
     p.location = (0, y, 0)
     for k in range(leaves):
-        m = bpy.data.materials.new("dec")
+        m = bpy.data.materials.new("cutout")
         m.use_nodes = True
         nt = m.node_tree
         N, li = nt.nodes.new, nt.links.new
@@ -339,7 +339,7 @@ def render_blurred(X, fcam=None):
             fc(t)
             bpy.context.view_layer.update()
         render_frame(sc, f, f[:-4] + "_tmp.jpg")
-        print(f"image {i} {time.time() - d:.1f} s", flush=True)
+        print(f"frame {i} {time.time() - d:.1f} s", flush=True)
 
 
 def ball(p, r, mat):
@@ -350,7 +350,7 @@ def ball(p, r, mat):
     return o
 
 
-def atelier(z=-1.28, key_light=None):
+def workshop(z=-1.28, key_light=None):
     """the midnight-blue workshop, shared by all the pieces: lacquered table that rises into a curved backdrop, warm key light on the left, blue backlight, distant lamps"""
     world("#12307A", S.get("ambience", 0.62))
     area((-4.2, -4.4, 4.4), (0, 0, 0), key_light or S.get("key_light", 620), 1.4, (1, 0.94, 0.86))
@@ -383,4 +383,4 @@ def atelier(z=-1.28, key_light=None):
         [(-6.4, 6.3, 1.6), (-3.1, 7.2, 3.4), (3.9, 7.1, 2.7), (6.8, 6.2, 0.6), (1.2, 7.4, 4.6), (-8.4, 6.0, 3.9), (8.6, 6.4, 3.6)],
         ["#FFD79A", "#9CCBFF", "#FFD79A", "#9CCBFF", "#FFD79A", "#FFD79A", "#9CCBFF"],
     ):
-        ball(p, 0.13, principled("loin", c, 0.5, em=2.2))
+        ball(p, 0.13, principled("far", c, 0.5, em=2.2))

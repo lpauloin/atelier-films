@@ -1,8 +1,8 @@
-import sys;sys.path[:0]=['../atelier','../atelier/styles','.']
-import voyage
+import sys;sys.path[:0]=['.']
+import journey
 from atelier import project
 from atelier.core import montage
-L,S,T=montage.layout(voyage.film())
+L,S,T=montage.layout(journey.film())
 if __name__=="__main__":
     for i,p in enumerate(L):
         v=p.view;n=type(v).__name__;tr=p.tr if isinstance(p.tr,str) else type(p.tr).__name__

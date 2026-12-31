@@ -1,8 +1,8 @@
 """Bare theme: nothing but the photos. Full-frame drifts, tall and wide photos travelled, photos side by side, a zooming wall, prepared sequences, an elevation profile.
 
-Views: Suite (3D scene prepared by sequences.py), View (full-frame photo, slow drift), TallScan (vertical photo travelled from bottom to top: the height),
-Cote (vertical photos side by side), Large (panorama), Profile (elevation profile of the trek), Wall (giant wall of photos: the camera pulls back from
-one photo to the whole wall, then dives into another). Transitions: cloud (the mist passes), moulin (the photo turns on a large gilded cylinder).
+Views: Sequence (3D scene computed beforehand), View (full-frame photo, slow drift), TallScan (vertical photo travelled from bottom to top: the height),
+SideBySide (vertical photos side by side), Wide (panorama), Profile (elevation profile of the trek), Wall (giant wall of photos: the camera pulls back from
+one photo to the whole wall, then dives into another). Transitions: cloud (the mist passes), prayer_wheel (the photo turns on a large gilded cylinder).
 place(name, altitude): the only text allowed.
 
 Everything here is generic and lives in the functional modules (views/, text/, wipes/, textures/); this module gives the look its defaults (white
@@ -19,7 +19,6 @@ from atelier.textures import noise
 from atelier.views import elevation_profile, full_frame, pano_view, sequence, side_by_side, tall_scan, zoom_wall
 from atelier.wipes import drum, mist
 
-# names from before the translation, for montages that star-import this module
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402, F401
 
 DIN = glyphs.DIN
@@ -39,7 +38,7 @@ class Sequence(sequence.TimedSequence):
 
 
 class View(full_frame.DriftFrame):
-    """full frame; the camera drifts without ever cutting a face; direction (direction): before (forward), arriere (backward), gauche (left), right (right), monte (up)"""
+    """full frame; the camera drifts without ever cutting a face; direction: "forward", "back", "left", "right", "rise" (up)"""
 
 
 class TallScan(tall_scan.TallScan):
@@ -69,7 +68,7 @@ prayer_wheel = drum.drum
 engine.EXTRA.update(cloud=cloud, prayer_wheel=prayer_wheel)
 
 
-# helpers of the views, under the names they had here
+# helpers of the views
 _word = glyphs.word_mask
 _fog = noise.fog
 _tile = zoom_wall.tile

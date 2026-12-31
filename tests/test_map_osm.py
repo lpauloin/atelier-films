@@ -128,7 +128,7 @@ def test_settings_are_read_from_the_region_folder_first(empty_data):
 
 
 def test_the_nepal_maps_keep_their_settings(empty_data):
-    """the names that the tools and the montages of the Nepal film use still give its values, now read from examples/regions"""
+    """the names that the tools and the montages of the Nepal film use give its values, read from examples/regions"""
     from atelier.maps import road_map, topo_map
 
     assert (road_map.X0, road_map.X1, road_map.Y0, road_map.Y1, road_map.M) == (-20.0, 157.0, -102.0, -5.0, 14.0)

@@ -2,7 +2,7 @@
 
     overlay(o, fg, al)            lay fg over o through the mask al (0-255)
     transition(A, B, e, kind)     the frame of the transition A -> B at e (0..1)
-    motion_blur(o, n, vert)       blur along one direction, for the whip pans
+    motion_blur(o, n, vertical)   blur along one direction, for the whip pans
     zoomed(o, z)                  the frame enlarged around its center, for the zoom
 
 Transitions by name: "crossfade" (dissolve), "slide" / "slide-" (whip pan left / right), "rise" / "rise-" (whip

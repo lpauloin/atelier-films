@@ -1,20 +1,18 @@
 """Text drawn on a frame: fonts, letters that come in one by one, the label of a shot, place pins.
 
     font(name, t)                       the font of short name `name` at t pixels (`settings.FONTS` lists them)
-    glyph(c, name, taille, coul)        one letter: its coverage and its advance width (kept in memory)
-    write_text(o, text, x, y, taille, name, coul, t, sortie, ...)   text, letter by letter, on frame o
-    text_width(text, name, taille)     its width, in the unit of `size`
-    label(o, text, t, remaining, W, H, cote)   the discreet name at the bottom of a shot (`P(..., name=...)`)
-    pin(o, text, x, y, e, taille, subtitle)    a place pin with its tip on (x, y)
+    glyph(c, name, size, colour)        one letter: its coverage and its advance width (kept in memory)
+    write_text(o, text, x, y, size, name, colour, t, out, ...)   text, letter by letter, on frame o
+    text_width(text, name, size)        its width, in the unit of `size`
+    label(o, text, t, remaining, W, H, side)   the discreet name at the bottom of a shot (`P(..., name=...)`)
+    pin(o, text, x, y, e, size, subtitle)      a place pin with its tip on (x, y)
 
 Positions and sizes are fractions of the frame, so that the preview and the 4K film show the same thing.
 A theme adds a font with `engine.FONTS["name"] = (file, index, weight or None)`; `label` sits higher in cinema
 mode (`settings.CINE`), above the bar.
 
-Former French names, still valid: police (font), letter (glyph), write (write_text), width (text_width),
-etiquette (label), pastille (pin). Parameter names are the ones the montages use as keywords: `text` (text),
-`size` (size), `name` (font name), `colour` (colour, BGR), `out` and `remaining` (time left), `spacing` (letter spacing),
-`centre` (centered), `step` (delay between letters), `shadow` (shadow), `side` (side), `subtitle` (subtitle).
+Keyword parameters: `text`, `size`, `name` (font name), `colour` (BGR), `out` and `remaining` (time left), `spacing`
+(letter spacing), `centre` (centered), `step` (delay between letters), `shadow`, `side`, `subtitle`.
 """
 
 import functools
@@ -29,7 +27,7 @@ from atelier.core.tweens import ease_out
 
 
 def font(name, t):
-    """Font by short name, at size t pixels; a style can add one: engine.FONTS["titre"] = (file, index, weight or None)."""
+    """Font by short name, at size t pixels; a style can add one: engine.FONTS["title"] = (file, index, weight or None)."""
     f, i, w = settings.FONTS[name]
     F = ImageFont.truetype(f, int(t), index=i)
     if w:
@@ -49,9 +47,9 @@ def glyph(c, name, size, colour):
 
 
 def write_text(o, text, x, y, size, name="big", colour=(255, 255, 255), t=9.0, out=9.0, spacing=0.0, alpha=1.0, centre=True, step=0.035, shadow=0.0):
-    """Text, letter by letter; x, y, taille as fractions of the frame (taille: of its height); t = time since the text entered; sortie = time left.
+    """Text, letter by letter; x, y, size as fractions of the frame (size: of its height); t = time since the text entered; out = time left.
 
-    name: font; coul: color (BGR); inter: extra letter spacing; alpha: opacity; centre: x is the middle of the text instead of
+    name: font; colour: color (BGR); spacing: extra letter spacing; alpha: opacity; centre: x is the middle of the text instead of
     its left edge; step: delay between two letters, in seconds; shadow: strength of a dark cushion behind the text.
     """
     H, W = o.shape[:2]
@@ -87,19 +85,19 @@ def write_text(o, text, x, y, size, name="big", colour=(255, 255, 255), t=9.0, o
 
 
 def text_width(text, name, size, spacing=0.0):
-    """Width of a text in font `name`, in the unit of `size` (a fraction of the frame height); inter = extra letter spacing."""
+    """Width of a text in font `name`, in the unit of `size` (a fraction of the frame height); spacing = extra letter spacing."""
     f = font(name, 200)
     return (sum(f.getlength(c) for c in text) / 200 + spacing * (len(text) - 1)) * size
 
 
-def label(o, text, t, remaining, W, H, side="g"):
-    """Name of the animal, discreet, at the bottom; cote: "g" on the left, "d" on the right; t, remaining: time since the shot started, time left."""
+def label(o, text, t, remaining, W, H, side="l"):
+    """Name of the animal, discreet, at the bottom; side: "l" on the left, "r" on the right; t, remaining: time since the shot started, time left."""
     a = min(1, max(0, (t - 0.25) / 0.3)) * min(1, max(0, remaining / 0.25))
     if a <= 0:
         return o
     T = 0.046
     l = text_width(text, "demi", T, 0.10) * H / W
-    x = 0.045 if side == "g" else 0.955 - l
+    x = 0.045 if side == "l" else 0.955 - l
     y = 0.835 if settings.CINE else 0.925
     e = ease_out((t - 0.25) / 0.5)
     o = write_text(o, text, x, y, T, "demi", t=t - 0.25, out=remaining, spacing=0.10, centre=False, step=0.012, shadow=0.42)
@@ -112,7 +110,7 @@ def label(o, text, t, remaining, W, H, side="g"):
 
 @functools.lru_cache(64)
 def _pin_art(text, T, subtitle):
-    """Place pin: rounded white plate, dark letters, tip at the bottom, soft shadow; `subtitle` = small red plate above it ("JOUR 3", day 3)."""
+    """Place pin: rounded white plate, dark letters, tip at the bottom, soft shadow; `subtitle` = small red plate above it ("DAY 3")."""
     T = int(T)
     f = font("big", T)
     tw = int(f.getlength(text))

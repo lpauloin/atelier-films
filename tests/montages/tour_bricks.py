@@ -4,7 +4,7 @@ and the poses of one scene are drawn stand-ins."""
 from atelier import project
 import _assets
 
-_assets.frame_sequence("visuals/demo_briques", 70, seed=10, name="{:04d}.jpg", start=0)  # a 3D scene, numbered from 0000
+_assets.frame_sequence("visuals/demo_bricks", 70, seed=10, name="{:04d}.jpg", start=0)  # a 3D scene, numbered from 0000
 _assets.image("visuals/trailer/0000.png", 600, 400, 21, alpha="subject")  # the brick car of the "tow" transition
 _assets.film("visuals/demo_clip.mov", 3.0, seed=9)  # a video, named from originals/ as "../visuals/demo_clip.mov"
 _assets.folder("work/bl")  # where Mosaic keeps its sheet of bricks: the folder normally exists once a 3D scene has been prepared
@@ -34,8 +34,8 @@ def film():
     video = Video("demo", CLIP, 0.5, 2.0, place=("Phim", "le film"))
     one = [
         P(FullFrame(N[0], place=("Viên gạch", "la brique")), 4),
-        P(FullFrame(N[1], z=(1.05, 1.0), c=(0.4, 0.5), place=("Ở trên", "en haut"), corner="hd"), 4, "bricks", 0.8),
-        P(Sequence("demo_briques", end=FullFrame(N[2]), place=("Cảnh", "la scène")), 6, "crossfade_b", 0.6),
+        P(FullFrame(N[1], z=(1.05, 1.0), c=(0.4, 0.5), place=("Ở trên", "en haut"), corner="tr"), 4, "bricks", 0.8),
+        P(Sequence("demo_bricks", end=FullFrame(N[2]), place=("Cảnh", "la scène")), 6, "crossfade_b", 0.6),
         P(Alive(POSES, step=0.5, place=("Sống", "vivante")), 4, "tow", 1.0),
         P(
             Wall([(N[3], 0.08, 0.1, 0.25, 0.8, 0.2, 1.0, None), (N[4], 0.4, 0.15, 0.5, 0.5, 0.6, 1.1, (0.5, 0.5))], place=("Bức tường", "le mur")),
@@ -64,4 +64,4 @@ def film():
             0.6,
         ),
     ]
-    return [Chapter("brique_b", "DEMO", 0, one, end=0.5), Chapter("brique_b 2", "DEMO", 0, two, end=1.0)]
+    return [Chapter("bricks", "DEMO", 0, one, end=0.5), Chapter("bricks 2", "DEMO", 0, two, end=1.0)]

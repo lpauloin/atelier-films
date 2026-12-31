@@ -3,11 +3,11 @@
     atelier figures [NAME …] [--output FOLDER]
 
     atelier figures                 every figure
-    atelier figures luge            only one
+    atelier figures sled            only one
 
 For each figure, reads the silhouette `data/figures/NAME.png` (black on a white background) and writes, in
 `data/figures` or in the folder given by `--output`:
-- `vecteurs/NAME.svg`: the silhouette as polygons, to look at it;
+- `vectors/NAME.svg`: the silhouette as polygons, to look at it;
 - `NAME.json`: the polygons, the bones, the wheel: everything Blender needs.
 
 Nothing is rendered here. Next, for each figure, Blender makes the loop of 36 transparent images that
@@ -72,13 +72,13 @@ SKELETONS = {
             bone("stick", (0.105, 0.50), (0.135, 0.84), sig=0.014, amp=5, per=12, ph=PI),
             bone("torso", (0.14, 0.58), (0.14, 0.22), sig=0.060, amp=1.4, per=6, ph=0.5, ty=0.004, pt=6),
         ]
-        + leg("post1", (0.525, 0.60), (0.524, 0.74), (0.500, 0.86), 0.0, step=0.070, lift=0.040)
-        + leg("ant1", (0.350, 0.58), (0.345, 0.70), (0.365, 0.83), 0.25, step=0.070, lift=0.050)  # the horse at a walk: hind leg, fore leg of the same side,
-        + leg("post2", (0.600, 0.58), (0.622, 0.73), (0.620, 0.86), 0.5, step=0.070, lift=0.040)
-        + leg("ant2", (0.392, 0.60), (0.388, 0.73), (0.400, 0.87), 0.75, step=0.070, lift=0.050)  # then the other side, a quarter of a cycle apart
+        + leg("hind1", (0.525, 0.60), (0.524, 0.74), (0.500, 0.86), 0.0, step=0.070, lift=0.040)
+        + leg("fore1", (0.350, 0.58), (0.345, 0.70), (0.365, 0.83), 0.25, step=0.070, lift=0.050)  # the horse at a walk: hind leg, fore leg of the same side,
+        + leg("hind2", (0.600, 0.58), (0.622, 0.73), (0.620, 0.86), 0.5, step=0.070, lift=0.040)
+        + leg("fore2", (0.392, 0.60), (0.388, 0.73), (0.400, 0.87), 0.75, step=0.070, lift=0.050)  # then the other side, a quarter of a cycle apart
         + [
             bone("neck", (0.330, 0.34), (0.250, 0.38), sig=0.070, amp=2.4, per=6, ph=1.0),
-            bone("queue", (0.618, 0.52), (0.635, 0.72), sig=0.026, amp=7, per=18),
+            bone("tail", (0.618, 0.52), (0.635, 0.72), sig=0.026, amp=7, per=18),
         ],
     ),
     "sled": dict(  # the sledge
@@ -98,7 +98,7 @@ SKELETONS = {
             bone("driver", (0.835, 0.70), (0.815, 0.12), parent="sled", sig=0.060, amp=3.2, per=36),
             bone("knees", (0.850, 0.70), (0.850, 0.86), parent="sled", sig=0.030, amp=2.5, per=18, ph=1.0),
             bone("cape", (0.865, 0.33), (0.910, 0.54), parent="driver", sig=0.035, amp=9, per=9),
-            bone("renes", (0.78, 0.33), (0.50, 0.50), sig=0.020, amp=0.8, per=9),
+            bone("reins", (0.78, 0.33), (0.50, 0.50), sig=0.020, amp=0.8, per=9),
         ],
     ),
     "black_longship": dict(  # the longship
@@ -110,7 +110,7 @@ SKELETONS = {
             bone("sail3", (0.50, 0.52), (0.50, 0.64), parent="sail2", sig=0.16, amp=4.0, per=18, ph=-1.8),
         ]
         + [
-            bone(f"rame{i}", (x, 0.815), (x + 0.030, 0.900), parent="hull", sig=0.020, amp=16, per=18)
+            bone(f"oar{i}", (x, 0.815), (x + 0.030, 0.900), parent="hull", sig=0.020, amp=16, per=18)
             for i, x in enumerate(np.linspace(0.365, 0.785, 10).round(3).tolist())
         ],
     ),
@@ -182,7 +182,7 @@ def new_wheel(r):
 
 
 def prepare(name, output):
-    """turns the figure `name` into polygons and writes output/NAME.json and output/vecteurs/NAME.svg; returns its description"""
+    """turns the figure `name` into polygons and writes output/NAME.json and output/vectors/NAME.svg; returns its description"""
     read = silhouette(name, HEIGHT)
     if read is None:
         raise SystemExit(f"silhouette missing: {FIGURES_DIR}/{name}.png (a black image on a white background)")

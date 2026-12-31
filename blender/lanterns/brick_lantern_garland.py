@@ -6,12 +6,12 @@ Usage (the arguments are read by ../bricks/brick_toolbox.py; 1 unit = 1 stud; ti
 
 Scenario keys:
     "duration"    duration
-    "photos"   [{"img": photo file, "coul": "#rrggbb" colour of the lantern}, ...]
+    "photos"   [{"img": photo file, "colour": "#rrggbb" colour of the lantern}, ...]
     "light_up"   [t, ...]: when each lantern lights up
     "thread_speed", "thread0"  speed of the tip of the thread and its starting abscissa
     "cam"      [(t, abscissa along the thread, distance back, height, focal, sideways offset), ...]
-    "cadre"    how much of the photo the round opening shows  [0.41]
-    "gros", "bascule"  optional second set of camera keys, relative to the raft, and the [t0, t1] of the switch to it
+    "frame"    how much of the photo the round opening shows  [0.41]
+    "close_up", "switch"  optional second set of camera keys, relative to the raft, and the [t0, t1] of the switch to it
 """
 
 import sys, os

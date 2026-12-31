@@ -11,7 +11,7 @@ from atelier.views import shaken, staging
 
 
 class PushedPartition(staging.Staging):
-    """shot/reverse shot inside a single photo: on each beat one gains ground and pushes the partition towards the other; at the end, the whole photo. g, d (left, right) = (x0, x1, cy) of each half; moves = positions of the partition on each beat; fin = beat at which the photo is revealed"""
+    """shot/reverse shot inside a single photo: on each beat one gains ground and pushes the partition towards the other; at the end, the whole photo. g, d (left, right) = (x0, x1, cy) of each half; moves = positions of the partition on each beat; end = beat at which the photo is revealed"""
 
     def __init__(s, n, step, g, d, moves=(0.5, 0.5, 0.5, 0.43, 0.47, 0.39, 0.37), end=7, turn=1.0):
         s.n, s.ns, s.step, s.g, s.d, s.c, s.end, s.turn = n, [n], step, g, d, moves, end, turn
@@ -54,13 +54,13 @@ class PushedPartition(staging.Staging):
 
 
 class PhotoKeyboard(staging.Staging):
-    """the screen is a keyboard: each white key carries a photo, it goes down on its note and changes photo. touches = [[names…] per key]; notes = [(beat, key)]"""
+    """the screen is a keyboard: each white key carries a photo, it goes down on its note and changes photo. keys = [[names…] per key]; notes = [(beat, key)]"""
 
     BLACK = {1, 2, 4, 5, 6}  # the white keys of an octave that have a black key on their left
 
-    def __init__(s, touches, step, notes, black=0.34, head=0.60):
-        s.to, s.step, s.no, s.nr, s.te = touches, step, notes, black, head
-        s.ns = [n for x in touches for n in x]
+    def __init__(s, keys, step, notes, black=0.34, head=0.60):
+        s.to, s.step, s.no, s.nr, s.te = keys, step, notes, black, head
+        s.ns = [n for x in keys for n in x]
 
     def key(s, n, w, h, head):
         """the picture of one key, kept for the shot"""

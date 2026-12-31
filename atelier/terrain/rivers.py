@@ -10,9 +10,9 @@ Reads:
   data/route/elevation_raw.npy     the original elevation (`atelier satellite`)
   data/route/osm.json          rivers (waterway=river) and water bodies (natural=water) of OpenStreetMap, with "geometry"
   data/<road>/frame.json, wide.json      the frame and the widened road (`atelier road_wide`)
-  the real course of the road     trail.trace(road, brut=True)
+  the real course of the road     trail.trace(road, raw=True)
 Writes in data/<road>/:
-  top.npy        the elevation: beds dug, roadbed carved again on top
+  elevation.npy  the elevation: beds dug, roadbed carved again on top
   rivers.json   [{"l": width in km, "pts": [[x, y] in km]}]
   water.png         the water mask (rivers and lakes), in the frame and at the scale of the road map
 
@@ -91,7 +91,7 @@ def fit_to_road(q, P, B, tn, hw):
 
 
 def lay_rivers(reg):
-    """Fit the rivers to the road `reg`, dig their bed and write top.npy, rivers.json and water.png."""
+    """Fit the rivers to the road `reg`, dig their bed and write elevation.npy, rivers.json and water.png."""
     from atelier.terrain import trail
 
     source = ELEVATION_FROM.get(reg, reg)

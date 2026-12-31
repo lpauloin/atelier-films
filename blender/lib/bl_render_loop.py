@@ -19,7 +19,7 @@ def pending_frames(OUT, I0, I1, ARG, step=1):
     """Yield (i, f) for each frame i of range(I0, I1, step) still to render; f = OUT/NNNN.jpg is where it goes."""
     for i in range(I0, I1, step):
         f = f"{OUT}/{i:04d}.jpg"
-        if os.path.exists(f) and "--refaire" not in ARG:
+        if os.path.exists(f) and "--redo" not in ARG:
             continue
         yield i, f
 

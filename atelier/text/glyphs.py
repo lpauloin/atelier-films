@@ -7,7 +7,7 @@ Fonts
 Masks and stickers (cached)
     word_mask(text, font, size)       mask of a word, 4 px margins, 1.35 size high; laid by `shadowed`
     tight_mask(text, name, size)       mask in an engine font, cropped to the ink sideways, 3 px margins; `cap_lines` finds its capitals
-    tracked_mask(text, size, inter…)  mask drawn letter by letter with extra spacing (variable font at a weight)
+    tracked_mask(text, h, spacing…)   mask drawn letter by letter with extra spacing (variable font at a weight)
     cropped(text, name, size, colour)  (bgr, alpha) cropped to the ink, with an optional outline
     sticker(text, size, colour…)      painted lettering with a hard offset shadow: (premultiplied bgr, alpha)
     dot_grid(text, rows, font_at)     the text as a coarse grid of booleans (studs, pixels, stitches)
@@ -50,18 +50,18 @@ def size(T, H):
     return max(8, round(T * H))
 
 
-def shadowed(o, t, x, y, T, colour=(255, 255, 255), al=1.0, anchor="g", font=DIN):
+def shadowed(o, t, x, y, T, colour=(255, 255, 255), al=1.0, anchor="l", font=DIN):
     """Sharp text with a soft shadow, written in `o`; -> o.
 
-    x, y (top of the text) and T as fractions of the width and height; anchor (anchor) g = left, d = right, c = centre;
-    coul = colour (BGR), al = opacity.
+    x, y (top of the text) and T as fractions of the width and height; anchor: "l" = left, "r" = right, "c" = centre;
+    colour = BGR, al = opacity.
     """
     if al <= 0.004:
         return o
     H, W = o.shape[:2]
     m = word_mask(t, font, size(T, H))
     h, w = m.shape
-    X = int(x * W - (0 if anchor == "g" else w if anchor == "d" else w / 2))
+    X = int(x * W - (0 if anchor == "l" else w if anchor == "r" else w / 2))
     Y = int(y * H)
     q = int(T * H * 0.5) + 2
     x0, y0, x1, y1 = max(0, X - q), max(0, Y - q), min(W, X + w + q), min(H, Y + h + q)
@@ -203,7 +203,7 @@ def spaced(o, s, x, y, T, name="lum", colour=(0, 0, 0), anchor="mm", spacing=0.0
     """Text placed all at once (map names, plates), written in `o`; -> o.
 
     x, y in pixels, T = font height in pixels; anchor = PIL-like anchor: l/m/r sideways, then s (baseline) or m (middle);
-    inter = extra letter spacing as a fraction of T; halo = light colour spread around the letters; alpha = opacity.
+    spacing = extra letter spacing as a fraction of T; halo = light colour spread around the letters; alpha = opacity.
     """
     f = engine.font(name, max(4, int(round(T))))
     av = [f.getlength(c) + spacing * T for c in s]
@@ -232,7 +232,7 @@ def spaced(o, s, x, y, T, name="lum", colour=(0, 0, 0), anchor="mm", spacing=0.0
 
 
 def written_mask(W, H, s, x, y, T, font, spacing=0.0, centre=True):
-    """Mask (float 0..1, H x W) of the text `s` as the engine writes it: x, y, T as fractions of the frame, pol = engine font."""
+    """Mask (float 0..1, H x W) of the text `s` as the engine writes it: x, y, T as fractions of the frame, font = engine font."""
     return engine.write_text(np.zeros((H, W, 3), np.uint8), s, x, y, T, font, spacing=spacing, centre=centre)[..., 0].astype(np.float32) / 255
 
 

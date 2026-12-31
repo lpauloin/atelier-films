@@ -15,8 +15,8 @@ This module is the front door: montages and themes import everything from here (
     typeset        font, glyph, write_text (letter by letter), text_width, label, pin
     lighting       glow, dust, find_sun, bloom, rays
     finishing      finish (the finish of every frame)
-    blends         overlay; transition(A, B, e, genre) with "fondu" (dissolve), "glisse" (whip pan sideways), "monte"
-                   (whip pan upwards), "zoom", "soleil" (sun flare); any other name, "coupe" included, is a cut
+    blends         overlay; transition(A, B, e, kind) with "crossfade" (dissolve), "slide" (whip pan sideways), "rise"
+                   (whip pan upwards), "zoom", "sun" (sun flare); any other name, "cut" included, is a cut
     tweens         smooth, ease_out
     view_keys      class_key
     settings       what a theme plugs in, below
@@ -29,20 +29,19 @@ What a theme can plug in, for the whole process:
     CINE = True, RATIO = 2.39                                      the cinema finish and its ratio
 These hooks, with FPS and D (the folder of the film), live in `settings`, where the code that draws reads them.
 `engine.BANDS = 2.35` assigns `settings.BANDS`, and `engine.BANDS` reads it: this module forwards the eight
-names of `settings.HOOKS`, so a theme keeps writing to the engine. `from engine import BANDS` copies the value
-of that moment, as it always did.
+names of `settings.HOOKS`, so a theme writes to the engine. `from engine import BANDS` copies the value
+of that moment.
 
-Names hundreds of montages and every theme rely on:
+Names the montages and the themes use:
 - the methods of a view: `image` (its frame at time t), `base` (prepare its files, called before rendering), `prep`
   and `folder` (a video: extract its frames; the folder they go to), `link_shots` (be told the neighboring shots),
   `windows` (Slide: its first and last windows);
-- parameters and attributes: `n` (name of the photo), `frame` (crop), `direction` ("forward", "backward",
-  "left", "right", "up", "down"), `strength` (strength), `depth` (depth), `anchor`
-  (anchor), `under` (a callback that draws under the subject), `text` (text), `size` (size), `name` (font name),
-  `colour` (color, BGR), `out` and `remaining` (time left), `spacing` (letter spacing), `step` (step), `shadow` (shadow),
-  `side` (side: "g" left, "d" right), `threshold` (threshold), `radius` (radius), `start`, `duration`, `speed` (start,
-  duration, speed), `background` (background), `panels` (panels), `views` (views), `beats` (times), `subtitle` (subtitle);
-- the hooks FONTS (fonts), EXTRA, BANDS (bars), FINISH (finish), and CINE, RATIO, FPS, D (the folder of the film);
+- parameters and attributes: `n` (name of the photo), `frame` (crop), `direction` ("forward", "back",
+  "left", "right", "up", "down"), `strength`, `depth`, `anchor`, `under` (a callback that draws under the subject),
+  `text`, `size`, `name` (font name), `colour` (BGR), `out` and `remaining` (time left), `spacing` (letter spacing),
+  `step`, `shadow`, `side` ("l" left, "r" right), `threshold`, `radius`, `start`, `duration`, `speed`, `background`,
+  `panels`, `views`, `beats` (times), `subtitle`;
+- the hooks FONTS, EXTRA, BANDS (bars), FINISH, and CINE, RATIO, FPS, D (the folder of the film);
 - the names of the transitions, which are data written in the montages.
 
 Guide: docs/montage.md.

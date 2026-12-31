@@ -1,6 +1,6 @@
 """brick_lanterns.py: lanterns made of translucent bricks, at their exact place in the photo; they light up softly one after another, then everything becomes real.
 Usage: blender -b -P brick_lanterns.py -- scenario.json out_dir i0 i1 W H samples [--redo]   (arguments read by brick_toolbox)
-Scenario S = {photo, lanterns: [(u, v, radius/width, color)], bulbs (bulbs): [(u, v)], duration (duration), light_up (lighting-up time), net (start of the change to the photo)}. The photo replaces the night background behind the lanterns."""
+Scenario S = {photo, lanterns: [(u, v, radius/width, color)], bulbs: [(u, v)], duration, light_up (lighting-up time), sharp (start of the change to the photo)}. The photo replaces the night background behind the lanterns."""
 
 import sys, os
 

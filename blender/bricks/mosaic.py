@@ -1,6 +1,6 @@
 """mosaic.py: the photo is born as a mosaic: nx × ny square studded pieces, in the average color of the photo, then each one becomes the real piece of the photo (exact on-screen match).
 Usage: blender -b -P mosaic.py -- scenario.json out_dir i0 i1 W H samples [--redo]   (arguments read by brick_toolbox)
-Scenario S = {photo, colours[ny][nx] (#rrggbb), nx, ny, duration (duration), settle (end of the placing), net (start of the sharpening), mer (swell of blue bricks at the start), sailboat (sailboat)}"""
+Scenario S = {photo, colours[ny][nx] (#rrggbb), nx, ny, duration, settle (end of the placing), sharp (start of the sharpening), sea (swell of blue bricks at the start, with a sailboat)}"""
 
 import sys, os
 

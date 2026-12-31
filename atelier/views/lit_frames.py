@@ -89,7 +89,7 @@ def chain(chapters):
 class StreakingStrip(LitFrames):
     """Film strip that streaks by: the photos pass in a streak and stop dead, each in turn, at the centre.
 
-    ns = [(name, centre) or name]; step = seconds per photo; vol = duration of the streak; seed = seed of the ground;
+    ns = [(name, centre) or name]; step = seconds per photo; flight = duration of the streak; seed = seed of the ground;
     direction = -1: from the other side. Mixed formats (tall or wide).
     """
 

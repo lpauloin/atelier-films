@@ -1,6 +1,6 @@
-"""grimoire.py: "epic travel tale" style (parchment, sepia and red ink, old lettering, framed plates).
+"""parchment.py: "epic travel tale" style (parchment, sepia and red ink, old lettering, framed plates).
 Each view: image(t, d, W, H, under=None) -> BGR image.
-Views: FullFrame (full-frame photo, slow push in, optional title on a parchment ribbon), Plates (2 or 3 photos as pen-framed plates on the parchment), Fiche (bestiary: large framed plate on one side, name with a drop cap on the other), Titre (title page: framed parchment, big title, red rule, pen-drawn mountain frieze, optional cutout animal), ChapterCard (chapter page: "Chapter III", title, rule), Pose (bestiary: the cutout animal enters the parchment inside a pen-drawn circle).
+Views: FullFrame (full-frame photo, slow push in, optional title on a parchment ribbon), Plates (2 or 3 photos as pen-framed plates on the parchment), Card (bestiary: large framed plate on one side, name with a drop cap on the other), Title (title page: framed parchment, big title, red rule, pen-drawn mountain frieze, optional cutout animal), ChapterCard (chapter page: "Chapter III", title, rule), Pose (bestiary: the cutout animal enters the parchment inside a pen-drawn circle).
 Transitions: ink (the new image spreads like an ink stain), leaflet (crossfade through the parchment)."""
 
 import cv2, numpy as np, functools, math
@@ -12,8 +12,6 @@ from atelier.compose import ornaments
 from atelier.grading import looks
 from atelier.textures import paper, vignette
 from atelier.text import captions, glyphs
-
-# names from before the translation, for montages that star-import this module
 
 INK = (30, 38, 54)
 RED = (34, 40, 150)
@@ -78,7 +76,7 @@ def ornate_rule(o, cx, y, l, t, colour=RED):
     return ornaments.ornate_rule(o, cx, y, l, t, colour)
 
 
-word = captions.writer("lum", 0.02, INK, 0.045)  # word(o, s, x, y, T, name, t, remaining, inter, coul, step, centre)
+word = captions.writer("lum", 0.02, INK, 0.045)  # word(o, s, x, y, T, name, t, remaining, spacing, colour, step, centre)
 
 
 def drop_cap(o, s, x, y, T, t, remaining, name="lum", k=1.55):
@@ -137,7 +135,7 @@ def sheet(o, p, x0, y0, e, g, ep, gc):
 
 
 class FullFrame(full_frame.BannerFrame):
-    """full-frame photo, slow push in; bandeau = (gros, fin), i.e. (big, small) text on a parchment ribbon"""
+    """full-frame photo, slow push in; banner_text = (big, small) text on a parchment ribbon"""
 
     z = (1.0, 1.08)
 
@@ -191,7 +189,7 @@ class Plates(page_sheet.PlateRow):
         return sheet(o, p, x0, y0, e, 20 + i, max(1.5, 0.0030 * H), i)
 
     def legend(s, o, t, d):
-        o = word(o, s.leg, 0.5, 0.895, 0.060, "ital", t - 1.0, d - t - 0.1, spacing=0.03, step=0.02, centre=True)
+        o = word(o, s.legend_text, 0.5, 0.895, 0.060, "ital", t - 1.0, d - t - 0.1, spacing=0.03, step=0.02, centre=True)
         ornate_rule(o, 0.5, 0.945, 0.16, t - 1.2)
         return o
 
@@ -203,14 +201,14 @@ class Card(page_sheet.PhotoPage):
     rows = page_sheet.Rows(title_y=0.455, title_t=0.5, sub_y=0.556, sub_T=0.062, sub_t=0.8, rule_y=0.612, rule_t=1.0, line_y=0.690, line_t=1.2)
     text_x = (0.052, 0.625)
 
-    def __init__(s, n, title, subtitle="", line="", side="d", g=2, anchor=None, T=0.125):
+    def __init__(s, n, title, subtitle="", line="", side="r", g=2, anchor=None, T=0.125):
         s.n, s.title, s.subtitle, s.line, s.side, s.g, s.anchor, s.T = n, title, subtitle, line, side, g, anchor, T
 
     def plate(s, o, t, u, W, H):
         """the photo appears like spreading ink, then gets its pen-drawn frame"""
         bw, bh = int(0.535 * W), int(0.80 * H)
         y0 = int(0.10 * H)
-        x0 = int(0.415 * W) if s.side == "d" else int(0.05 * W)
+        x0 = int(0.415 * W) if s.side == "r" else int(0.05 * W)
         cx, cy = s.anchor or center(s.n)
         p = epic(view(photo(s.n, int(W * 1.2)), bw, bh, cx, cy, 1.02 + 0.05 * u))
         return sheet(o, p, x0, y0, max(0, t / 1.1), 31, max(1.5, 0.0032 * H), 3)
@@ -272,7 +270,7 @@ class Pose(page_sheet.CutoutPage):
     text_x = (0.055, 0.60)
     entry, stand, drift, ground = 1.4, 0.20, 0.02, 0.76
 
-    def __init__(s, n, title, subtitle="", line="", h=0.46, side="d", g=4, mirror=False):
+    def __init__(s, n, title, subtitle="", line="", h=0.46, side="r", g=4, mirror=False):
         s.n, s.title, s.subtitle, s.line, s.h, s.side, s.g, s.mirror = n, title, subtitle, line, h, side, g, mirror
 
     def ornament(s, o, t, sg, W, H):

@@ -5,20 +5,20 @@ Units: 1 unit = 1 m; the bridge runs along x, the camera stands on the -y side.
 
 Usage:
     blender -b -P suspension_bridge.py -- scenario.json out/ start end W H samples [frame_step]
-Frames are written to out/i0000.png (RGBA) and "IMAGE n seconds" is printed after each one. Run it from the film folder:
+Frames are written to out/i0000.png (RGBA) and "FRAME n seconds" is printed after each one. Run it from the film folder:
 the prints are read from work/scenes/tx_<name>.jpg. Heavy GPU render: launch it through the project's queue guard so
 that only one runs at a time.
 
 Scenario keys:
     "x"         [x, ...]: abscissa of each span of the deck
     "z"         [[z, ...], ...]: for each frame, the height of the deck at each x (the bridge sags under the prints)
-    "images"    names of the prints; "width", "top": their width and height in metres
+    "images"    names of the prints; "width", "height": their width and height in metres
     "prints"   for each frame, one [x, z, tilt_degrees, turn_radians] per print: where it stands on the deck
-    "entree", "sortie"  the first print is hidden before frame "entree", the last one after frame "sortie"
+    "entry", "exit"  the first print is hidden before frame "entry", the last one after frame "exit"
     "camera"    one [frame, x, y, z, tx, ty, tz, focal] per frame: position, target point, focal length
-    "soleil"    [azimuth, elevation, strength]
-    "exposition"  exposure  [0.35]
-    "images_essai"  explicit list of frames to render, instead of start/end
+    "sun"    [azimuth, elevation, strength]
+    "exposure"  exposure  [0.35]
+    "trial_frames"  explicit list of frames to render, instead of start/end
 """
 
 import bpy, sys, json, os, math, random, time, numpy as np
@@ -100,7 +100,7 @@ def mat(name, c=(0.5, 0.5, 0.5), roughness=0.6, metal=0, src=None, size=1.0, jit
 WOOD = mat("wood", src="medieval_wood", size=1.3, jitter=0.32, val=1.15, sat=0.75)
 STONE = mat("stone", src="japanese_stone_wall", size=2.0, val=0.85, sat=0.8)
 CABLE = mat("cable", (0.10, 0.075, 0.06), 0.55, 0.7)
-IRON = mat("fer", (0.22, 0.21, 0.20), 0.5, 0.8)
+IRON = mat("iron", (0.22, 0.21, 0.20), 0.5, 0.8)
 
 
 def cube(l, p, h, m, bevel=0.012):
@@ -137,8 +137,8 @@ def curves(name, n, pts, ep, m):
 
 
 CB = curves("cables", 4, len(X), 0.021, CABLE)
-SU = curves("suspentes", 2 * len(X), 2, 0.0065, IRON)
-CR = curves("croisillons", 2 * (len(X) - 1), 2, 0.004, IRON)
+SU = curves("hangers", 2 * len(X), 2, 0.0065, IRON)
+CR = curves("cross_braces", 2 * (len(X) - 1), 2, 0.004, IRON)
 BA = curves("bottom", 2, len(X), 0.03, WOOD)
 for s in (-1, 1):  # stone piers and gate posts
     x = X[0] - 1.2 if s < 0 else X[-1] + 1.2
@@ -171,7 +171,7 @@ for i, x in enumerate(GX):
     o = bpy.data.objects.new("d", me)
     sc.collection.objects.link(o)
     DR.append((o, me, np.array(V), x, R.uniform(0, 6)))
-FC = curves("ficelle", 1, NF, 0.006, mat("fic", (0.6, 0.55, 0.45), 0.9))
+FC = curves("string", 1, NF, 0.006, mat("string", (0.6, 0.55, 0.45), 0.9))
 TI = []
 l, h = S["width"], S["height"]
 b = l * 13 / 1280
@@ -194,7 +194,7 @@ for i, name in enumerate(S["images"]):
     p.inputs["Emission Strength"].default_value = 0.30
     p.inputs["Roughness"].default_value = 0.45
     me.materials.append(m)
-    me.materials.append(mat("dos", (0.8, 0.79, 0.76), 0.8))
+    me.materials.append(mat("back", (0.8, 0.79, 0.76), 0.8))
     [setattr(q, "material_index", 0 if k == 0 else 1) for k, q in enumerate(me.polygons)]
     o = bpy.data.objects.new("t", me)
     sc.collection.objects.link(o)
@@ -297,4 +297,4 @@ for n in S["trial_frames"] if S.get("trial_frames") else range(I0, I1, STEP):
     cam.lens = q[6]
     r.filepath = f"{OUT}/i{n:04d}.png"
     bpy.ops.render.render(write_still=True)
-    print("IMAGE", n, f"{time.time() - t0:.1f} s", flush=True)
+    print("FRAME", n, f"{time.time() - t0:.1f} s", flush=True)

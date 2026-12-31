@@ -189,12 +189,12 @@ def test_beat_cuts_follow_the_shots_and_settle(names):
     assert far(v.image(0.25, 3.0, W, H), settled_a) > 1.0, "it arrives too close"
     settled_b = v.finish(v.crop(b, W, H))
     assert far(v.image(0.25 + 1.4, 3.0, W, H), settled_b) < 0.5
-    assert far(v.image(0.25 + 1.5 + 0.01, 3.0, W, H), settled_b) > 1.0, "when the plans are over the last photo arrives once more…"
+    assert far(v.image(0.25 + 1.5 + 0.01, 3.0, W, H), settled_b) > 1.0, "when the shots are over the last photo arrives once more…"
 
     class Held(beat_cuts.BeatCuts):
         rewind = True
 
-    assert far(Held([(a, 2), (b, 1)], step=0.5).image(0.25 + 1.5 + 0.01, 3.0, W, H), settled_b) < 0.5, "…unless the view stays on its last plan"
+    assert far(Held([(a, 2), (b, 1)], step=0.5).image(0.25 + 1.5 + 0.01, 3.0, W, H), settled_b) < 0.5, "…unless the view stays on its last shot"
     anchored = beat_cuts.BeatCuts([(a, 1, (0.1, 0.1))], step=0.5, anchors={a: (0.9, 0.9)})
     assert anchored.image(1.0, 3.0, W, H).shape == (H, W, 3)
 
@@ -290,7 +290,7 @@ def test_side_print_leaves_room_for_its_caption(names):
         pass
 
     lit = lambda o, v: np.argwhere(np.abs(o.astype(int) - v.backdrop(names[0], W, H)).sum(2) > 150)[:, 1].mean()  # noqa: E731
-    right, left, alone = Side(names[0], tr="x"), Side(names[0], tr="x", side="g"), Side(names[0])
+    right, left, alone = Side(names[0], tr="x"), Side(names[0], tr="x", side="l"), Side(names[0])
     assert lit(right.image(2.0, 4.0, W, H), right) > W / 2 + 20 > W / 2 - 20 > lit(left.image(2.0, 4.0, W, H), left)
     assert abs(lit(alone.image(2.0, 4.0, W, H), alone) - W / 2) < 20
     assert right.captions[-1][2]["x"] == pytest.approx(0.24) and left.captions[-1][2]["x"] == pytest.approx(0.76)

@@ -124,7 +124,7 @@ def test_split_screen_fills_its_grid(names):
     for grid in split_screen.GRIDS.values():
         assert sum(w * h for _, _, w, h in grid) == pytest.approx(1.0), "the panels cover the screen"
     v = split_screen.SplitScreen(names[:3])
-    assert v.g is split_screen.GRIDS["3g"]
+    assert v.g is split_screen.GRIDS["3l"]
     assert np.array_equal(v.image(0.0, 4.0, W, H), prints.backdrop(names[2], W, H, 0.55, 7)), "first the blurred backdrop"
     done = v.image(2.0, 4.0, W, H)
     a = photos.photo(names[0], 1500)

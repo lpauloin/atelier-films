@@ -5,8 +5,8 @@ from atelier import project
 import _assets
 
 _assets.frame_sequence("visuals/demo_scene", 70, seed=12, name="{:04d}.jpg", start=0)  # a 3D scene, numbered from 0000
-_assets.film("visuals/demo_parole.mov", 4.0, seed=13, sound=True)  # the filmed speech, with its sound
-SILK = _assets.image("visuals/demo_soie.png", 1344, 756, 17)
+_assets.film("visuals/demo_speech.mov", 4.0, seed=13, sound=True)  # the filmed speech, with its sound
+SILK = _assets.image("visuals/demo_silk.png", 1344, 756, 17)
 
 from atelier.core.montage import P, Chapter
 from atelier.themes import bricks as B
@@ -15,7 +15,7 @@ from atelier.themes import light_writing as C
 from atelier.themes.thread_bricks import *
 
 N = [f"DEMO_{i:04d}" for i in range(1, 13)]
-SPEECH = "../visuals/demo_parole.mov"  # named from originals/
+SPEECH = "../visuals/demo_speech.mov"  # named from originals/
 
 
 def film():
@@ -35,4 +35,4 @@ def film():
         P(C.FullFrame(N[7], place=("Khoảnh khắc", "l'instant")), 4, "glow", 0.8),
         P(A.RopedPrints([N[8], N[9]], [1.0, 1.0], SILK), 4, "weave", 0.8),
     ]
-    return [Chapter("fil_briques", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("thread_bricks", "DEMO", 0, shots, end=1.0)]

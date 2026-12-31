@@ -23,8 +23,8 @@ What no tool does: listen to the music and judge whether the film is beautiful. 
 - `atelier preview`: 1280 × 720, in parallel segments; ten minutes of film in about four minutes on an M3 Max.
 - `atelier final ["Film name"]`: 3840 × 2160 in segments of 120 frames in `work/seg4k`, sound at −15 LUFS,
   assembly, then the 1080p version, and the frame count of both files. If interrupted, run it again: complete
-  segments are kept. If the montage, a style or a visual has changed, it starts over (fingerprint), never mixing
-  two versions. Change nothing while it runs.
+  segments are kept. If the montage, the code, the rhythm or a visual has changed, it starts over (fingerprint),
+  never mixing two versions. Change nothing while it runs.
 - `atelier tool patch A B`: redo only a few segments after a fix that changes no length.
 - `atelier tool mix film.mp4 out.mp4`: remix the sound (voices, music ducked under speech) without redoing the
   picture.
@@ -39,11 +39,27 @@ Every heavy job goes through `atelier queue command…` (automatic for Atelier's
 - several films in progress on the machine take fair turns;
 - during the job, the response of the screen and of the card and free memory are measured every three seconds;
   if the machine gets too slow, the most recent job is stopped cleanly, with exit code 75 and the measurements in
-  `/tmp/atelier_garde.log`.
+  `/tmp/atelier_watchdog.log`.
 
 After a code 75: lighten the job (fewer samples, smaller frame, coarser terrain) before running it again.
 Two rules learned the hard way: never run two renders on the graphics card, never pause a render.
 `--direct` bypasses the queue (`atelier --direct preview`): keep it for light jobs.
+
+Settings, as environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `ATELIER_QUEUE` | force the queue of a job, `gpu` or `cpu`, instead of guessing it from the command |
+| `ATELIER_FILM` | the name a job takes its turn under (default: the current folder) |
+| `ATELIER_THRESHOLD` | response time, in ms, above which the machine is too slow (1500); setting it also skips the wait at start |
+| `ATELIER_REGISTRY` | the file that lists waiting and running jobs (`/tmp/atelier_queue_registry.json`) |
+| `ATELIER_LOG` | the log of the watchdog (`/tmp/atelier_watchdog.log`) |
+| `ATELIER_INSIDE_QUEUE` | set by the queue for the job it starts: a command queued from inside that job runs at once |
+
+The queue can be shared with another program that keeps the same kind of registry under other words. Describe
+that registry in `registry_format.json` in the cache folder (`~/Library/Caches/atelier`, or `ATELIER_CACHE`), or
+in the file named by `ATELIER_REGISTRY_FORMAT`: the keys, all optional, are `file`, `waiting`, `running`, `queues`
+and `inside`, as explained at the top of `atelier/render/queue.py`.
 
 For a night-long computation: machine plugged in, `caffeinate -i` (already done by `atelier final`), and check
 that it is still progressing after the first hour.

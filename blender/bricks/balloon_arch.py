@@ -1,6 +1,6 @@
 """balloon_arch.py: a balloon arch made of bricks, built balloon by balloon exactly over the photo; at the end every piece turns into the photo.
 Usage: blender -b -P balloon_arch.py -- scenario.json out_dir i0 i1 W H samples [--redo]   (arguments read by brick_toolbox)
-Scenario S = {photo, ap, balloons: [(u, v, radius/width, color, order)], fond: colors[ny][nx], nx, ny, duration (duration), settle (end of the placing), net (start of the change to the photo)}"""
+Scenario S = {photo, ap, balloons: [(u, v, radius/width, color, order)], background: colors[ny][nx], nx, ny, duration, settle (end of the placing), sharp (start of the change to the photo)}"""
 
 import sys, os
 

@@ -1,9 +1,9 @@
 """Board-game map: the route of a trip becomes the track of a game of the goose painted on the real map; the game is then played frame by frame for a 3D render.
 
     track(stages, squares, proj)       the squares at equal spacing along the real route, each stop on a square
-    paint_board(sortie, stages, …)   paints the board (sea, land, coast, border, track, medallions, names) and writes its files
-    play(sortie, plateau, moves, …)  the pawns and the die of one game, frame by frame, as JSON for blender/maps/board_game.py
-    BoardFrames(dossier)             the view that replays the frames Blender rendered
+    paint_board(output, stages, …)   paints the board (sea, land, coast, border, track, medallions, names) and writes its files
+    play(output, board, moves, …)    the pawns and the die of one game, frame by frame, as JSON for blender/maps/board_game.py
+    BoardFrames(folder)              the view that replays the frames Blender rendered
 
 Shared code used: `projection.Equirectangular` (the board is a plain map), `coastlines.rings`, `land_mask` and
 `band`, `route_line.lengths` and `point_at`, `markers.dot` (medallions), `compose.spline.catmull_rom` (the track),
@@ -152,19 +152,19 @@ def paint_board(
     names=(),
     decor=(),
     border=None,
-    drawings="dessins",
+    drawings="drawings",
     seed=4,
     look=None,
     layout=None,
 ):
-    """Paints the board and writes <sortie>_vif.png (squares in colour), _pale.png (squares still to come, pale), _photo_row.png (rank of each square, 16 bits) and <sortie>.json (centres of the squares); -> the track.
+    """Paints the board and writes <output>_vivid.png (squares in colour), _pale.png (squares still to come, pale), _rank.png (rank of each square, 16 bits) and <output>.json (centres of the squares); -> the track.
 
     stages     the route (see `track`); centre = (lat, lon) in the middle of the board, ppd = pixels per degree
     stations   {stop rank: (name, second name or "", drawing (rank in the sheet `drawings`, or a function (image, x, y,
                radius)) or None, (dx, dy) of the name, radius of the medallion)}
-    large      width of the track; names = [(text, (lat, lon), height, colour, angle)]: names painted on the map
-    decor      [(drawing, (lat, lon), height, angle)]; bord = picture the painted border is cut from
-    look       a `Look`: palette, font, brush, drawings (the theme); layout = `layout()` of the film
+    width      width of the track; names = [(text, (lat, lon), height, colour, angle)]: names painted on the map
+    decor      [(drawing, (lat, lon), height, angle)]; border = picture the painted border is cut from
+    look       a `Look`: palette, font, brush, drawings (the theme); layout = what `sample_layout()` reads, for the film
     """
     look, lay = look or Look(), layout or sample_layout()
     P = projection(*centre, ppd, W, H)
@@ -261,20 +261,20 @@ def paint_board(
     gr = cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 2.2) * 16
     vivid = np.clip(vivid + (gr * (ribbon > 0))[..., None], 0, 255).astype(np.uint8)
     pale = np.clip(pale + (gr * (ribbon > 0))[..., None], 0, 255).astype(np.uint8)
-    for i, (vn, fr, de, (dx, dy), ray) in stations.items():
+    for i, (vn, fr, de, (dx, dy), radius) in stations.items():
         q = S[i]
         x, y = [int(v) for v in C[q]]
         first = [j for j in stations if np.hypot(*(C[S[j]] - C[q])) < 5][0] == i
         for z, is_vivid in ((vivid, True), (pale, False)):
             if first:
-                markers.dot(z, (x, y), ray + 4, look.red if is_vivid else look.pale_ring, ray + 9, look.brown)
-                markers.dot(z, (x, y), ray - 7, look.cream)
+                markers.dot(z, (x, y), radius + 4, look.red if is_vivid else look.pale_ring, radius + 9, look.brown)
+                markers.dot(z, (x, y), radius - 7, look.cream)
             if first and de is not None:
-                look.put(z, *G[de], x, y, ray * 1.55 * min(1, G[de][0].shape[0] / G[de][0].shape[1])) if isinstance(de, int) else de(z, x, y, ray)
+                look.put(z, *G[de], x, y, radius * 1.55 * min(1, G[de][0].shape[0] / G[de][0].shape[1])) if isinstance(de, int) else de(z, x, y, radius)
             if vn:
                 t, al = glyphs.cropped(vn, look.font, 82, look.night, look.cream, 9)
                 look.put(z, t, al, x + dx, y + dy, t.shape[0])
-        cv2.circle(rank, (x, y), ray + 9, 0, -1)
+        cv2.circle(rank, (x, y), radius + 9, 0, -1)
     for txt, (la, lo), h, co, ang in names:
         x, y = P(la, lo)
         t, al = glyphs.cropped(txt, look.font, h, co)
@@ -284,9 +284,9 @@ def paint_board(
         q = S[i]
         first = [j for j in stations if np.hypot(*(C[S[j]] - C[q])) < 5][0] == i
         first and cv2.circle(rank, tuple(int(v) for v in C[q]), stations[i][4] + 9, q + 1, -1)
-    cv2.imwrite(output + "_vif.png", vivid)
+    cv2.imwrite(output + "_vivid.png", vivid)
     cv2.imwrite(output + "_pale.png", pale)
-    cv2.imwrite(output + "_rang.png", (rank.astype(np.uint32) * 900).astype(np.uint16))
+    cv2.imwrite(output + "_rank.png", (rank.astype(np.uint32) * 900).astype(np.uint16))
     json.dump(dict(W=W, H=H, centres=C.tolist(), stations={str(k): int(v) for k, v in S.items()}), open(output + ".json", "w"))
     return T
 
@@ -305,11 +305,11 @@ def quaternion_product(a, b):
     return np.array([w * W - x * X - y * Y - z * Z, w * X + x * W + y * Z - z * Y, w * Y - x * Z + y * W + z * X, w * Z + x * Y - y * X + z * W])
 
 
-def play(output, board, moves, duration, step, de=None, departure=0, pawns=3, joy=0.0, fps=30, lead=0.25):
-    """One game on the board `board` (the files of `paint_board`), frame by frame -> <sortie>.json for blender/maps/board_game.py; -> the number of frames.
+def play(output, board, moves, duration, step, die=None, departure=0, pawns=3, joy=0.0, fps=30, lead=0.25):
+    """One game on the board `board` (the files of `paint_board`), frame by frame -> <output>.json for blender/maps/board_game.py; -> the number of frames.
 
     duration = length in beats, step = seconds per beat; moves = [(starting beat, arrival square, squares per jump, beats
-    per jump)]; de (the die) = (beat of the throw, value, (x, y) where it lands); departure = starting square; pawns =
+    per jump)]; die = (beat of the throw, value, (x, y) where it lands); departure = starting square; pawns =
     number of pawns; joy = beat at which the pawns jump on the spot. The pawns follow one another one jump apart
     and bunch up at the stops. The beats fall exactly on the music: the montage starts a view `lead` seconds early.
     """
@@ -366,10 +366,10 @@ def play(output, board, moves, duration, step, de=None, departure=0, pawns=3, jo
             L.append([float(pos[0]), float(pos[1]), z, pe, heading, ec])
         PI.append(L)
         RG.append(int(rg) + 1)
-        if de is None:
+        if die is None:
             DE.append(None)
             continue
-        t0, val, (dx, dy) = de
+        t0, val, (dx, dy) = die
         u = (t - t0) / 3.4
         if u <= 0:
             DE.append(None)
@@ -386,7 +386,7 @@ def play(output, board, moves, duration, step, de=None, departure=0, pawns=3, jo
         q0 = quaternion(ax, math.pi / 2) if np.linalg.norm(ax) > 0.5 else (np.array([1.0, 0, 0, 0]) if nz[2] > 0 else quaternion((1, 0, 0), math.pi))
         q = quaternion_product(quaternion((0, 0, 1), 0.30 * s + 0.1), quaternion_product(quaternion((0, 1, 0), -(an - Q * math.pi / 2)), q0))
         DE.append([float(x), float(y), float(z), *map(float, q)])
-    json.dump(dict(board=board, W=J["W"], H=J["H"], n=n, pawns=PI, de=DE, rank=RG), open(output + ".json", "w"))
+    json.dump(dict(board=board, W=J["W"], H=J["H"], n=n, pawns=PI, die=DE, rank=RG), open(output + ".json", "w"))
     return n
 
 

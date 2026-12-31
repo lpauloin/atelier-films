@@ -326,7 +326,7 @@ def test_fingerprint_follows_code_and_visuals(final, film):
 @video
 @pytest.mark.slow
 def test_assemble_in_a_folder_with_a_quote(final, tmp_path):
-    """the concat list of ffmpeg must survive a quote in the path of the film (« L'été »)"""
+    """the concat list of ffmpeg must survive a quote in the path of the film ("L'été")"""
     folder = tmp_path / "L'été 2024"
     folder.mkdir()
     parts = []

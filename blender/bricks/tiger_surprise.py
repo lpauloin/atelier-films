@@ -8,12 +8,12 @@ Usage (the arguments are read by brick_toolbox.py; 1 unit = 1 stud; times in sec
 Scenario keys:
     "duration"     duration
     "pieces"    the bricks of the nickname; "contours": its outlines, drawn by the thread
-    "tornade"   [start, full, end] of the tornado
-    "sort"      when the tiger comes out; "rit": how long after that it laughs; "face": the angle its head ends at
+    "tornado"   [start, full, end] of the tornado
+    "comes_out"      when the tiger comes out; "laughs": how long after that it laughs; "face": the angle its head ends at
     "turn_around"  when the parents turn round
     "thread"       [a, b]: when the thread writes; "built": [a, b]: when the bricks fill the nickname
-    "arrive", "x0", "x1", "cap"  the car: arrival time, abscissa at the start and at the end, heading in degrees
-    "scale", "top", "xl"  scale, height and abscissa of the nickname  [1.0, 34, 0]
+    "arrival", "x0", "x1", "heading"  the car: arrival time, abscissa at the start and at the end, heading in degrees
+    "scale", "height", "xl"  scale, height and abscissa of the nickname  [1.0, 34, 0]
     "cam"       camera keys
 """
 
@@ -56,7 +56,7 @@ class Tiger:
             o = put(block(0.46, (w * 0.42, w * 0.5), (w * 0.42, w * 0.5), 0.06), NO if k in (2, 5) else GOLD, (0, 0, 0.46 * k))
             put(block(0.46, (0.10, w * 0.30), (0.10, w * 0.30), 0.04), CR, (-w * 0.42 - 0.03, 0, 0.46 * k))
         s.neck = empty((-0.1, 0, 3.1), s.o)
-        s.V = {e: mat_image(f"{TEX}v_tigre_{e}.png") for e in ("smile", "wink", "laugh")}
+        s.V = {e: mat_image(f"{TEX}v_tiger_{e}.png") for e in ("smile", "wink", "laugh")}
         pr = (
             [(1.75, 0)]
             + [(2.48 - 0.73 * (1 - math.sin(a)), 0.62 - 0.62 * math.cos(a)) for a in [math.pi / 2 * i / 8 for i in range(1, 9)]]

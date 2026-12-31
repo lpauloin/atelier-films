@@ -114,7 +114,7 @@ def test_styles_keep_their_guards(film, env):
         "assert (ivory_cartouche.GUARD.left, ivory_cartouche.GUARD.top, colour_plates.GUARD.left, colour_plates.GUARD.top) == (0.12, 0.32, 0.10, 0.30)\n"
         "assert len(ivory_cartouche.boxes('DEMO_0012')) == 2\n"
         "ivory_cartouche.guard('DEMO_0012', (0.25, 0.0, 1.0, 1.0), 'here'); colour_plates.guard('DEMO_0012', (0.0, 0.45, 1.0, 1.0), 'there')\n"
-        "assert len(ivory_cartouche.ALERTS) == 1 and len(colour_plates.ALERTS) == 2 and all(a.startswith('visage coupé DEMO_0012') for a in ivory_cartouche.ALERTS | colour_plates.ALERTS)\n"
+        "assert len(ivory_cartouche.ALERTS) == 1 and len(colour_plates.ALERTS) == 2 and all(a.startswith('face cut off DEMO_0012') for a in ivory_cartouche.ALERTS | colour_plates.ALERTS)\n"
         "assert carved_stone.cut_faces('DEMO_0012', 0.25, 0.0, 1.0, 1.0) == [[0.22, 0.42, 0.07, 0.11]]\n"
         "print(len(g.all_alerts()))\n"
     )

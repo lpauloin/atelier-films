@@ -3,10 +3,10 @@
 Coordinates are real numbers in pixels: a drawing computed for one frame size lands at the same place, to a sixteenth
 of a pixel, at another. Colours are BGR; widths in pixels, at least 1.
 
-    fill(o, pts, coul)                       a filled outline
-    stroke(o, pts, coul, ep, ferme)          a line through the points, closed or not
-    disc(o, x, y, r, coul, ep)               a disc, or a circle of width ep
-    ellipse(o, x, y, rx, ry, coul, …)        an ellipse or an arc of it, filled or of width ep
+    fill(o, pts, colour)                     a filled outline
+    stroke(o, pts, colour, ep, closed)       a line through the points, closed or not
+    disc(o, x, y, r, colour, ep)             a disc, or a circle of width ep
+    ellipse(o, x, y, rx, ry, colour, …)      an ellipse or an arc of it, filled or of width ep
     quadratic(p0, p1, p2, n)                 n points of the quadratic Bézier curve from p0 to p2, pulled towards p1
     blade(p0, p1, p2, width, …)               the outline of a leaf or petal along such a curve
     placed(pts, x, y, s, ang)                a shape drawn in local units (y upwards) brought to pixels
@@ -36,7 +36,7 @@ def fill(o, pts, colour):
 
 
 def stroke(o, pts, colour, ep=1.0, closed=False):
-    """Draw the line through `pts`, ep pixels wide; ferme = closed back onto its first point."""
+    """Draw the line through `pts`, ep pixels wide; closed = back onto its first point."""
     cv2.polylines(o, [np.int32(np.round(np.asarray(pts, np.float64) * 16))], closed, colour, _width(ep), cv2.LINE_AA, SHIFT)
 
 

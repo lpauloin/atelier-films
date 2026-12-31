@@ -146,7 +146,7 @@ def test_revealed_wall_builds_a_split_of_slides(film):
     assert isinstance(v, engine.Split) and len(v.panels) == 3
     assert asked == [("P0", round(0.6 * 16 / 9, 2)), ("P1", round(0.4 * 16 / (0.5 * 9), 2)), ("P2", round(0.4 * 16 / (0.5 * 9), 2))]
     slide, x, y, w, h, wait, side = v.panels[1][:7]
-    assert isinstance(slide, engine.Slide) and slide.n == "P1.jpg" and (x, y, w, h, wait, side) == (0.6, 0, 0.4, 0.5, 0.5, "h")
+    assert isinstance(slide, engine.Slide) and slide.n == "P1.jpg" and (x, y, w, h, wait, side) == (0.6, 0, 0.4, 0.5, 0.5, "t")
     assert v.panels[0][0].direction == "forward" and v.panels[1][0].direction == "forward" and v.panels[2][5] == 1.0
 
 
@@ -160,9 +160,9 @@ def test_subject_box_reads_the_index_and_drops_turned_photos(tmp_path):
     index.write_text("\n".join(json.dumps(r) for r in rows))
     t = subject_box.table(str(index))
     assert t == {} and subject_box.index_boxes(str(index)) is t and set(t) == {"a", "b"}, "the table is filled on first use"
-    assert subject_box.boxes("a", (400, 300), "v", str(index)) == [[0.4, 0.3, 0.1, 0.2]]
-    assert subject_box.boxes("a", (300, 400), "v", str(index)) == [], "turned since the analysis: its boxes mean nothing"
-    assert subject_box.boxes("b", (300, 400), "a", str(index)) == [[0.2, 0.2, 0.4, 0.6]] and subject_box.boxes("zz", (1, 1), "v", str(index)) == []
+    assert subject_box.boxes("a", (400, 300), "f", str(index)) == [[0.4, 0.3, 0.1, 0.2]]
+    assert subject_box.boxes("a", (300, 400), "f", str(index)) == [], "turned since the analysis: its boxes mean nothing"
+    assert subject_box.boxes("b", (300, 400), "a", str(index)) == [[0.2, 0.2, 0.4, 0.6]] and subject_box.boxes("zz", (1, 1), "f", str(index)) == []
     cv2.imwrite(str(tmp_path / "p.png"), np.zeros((30, 40, 3), np.uint8))
     assert subject_box.seen_size(str(tmp_path / "p.png")) == (40, 30)
 

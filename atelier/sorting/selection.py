@@ -15,16 +15,16 @@ takes the chapter of the dated photo that looks most like it.
 - --counter DATED:UNDATED: the undated photos whose name starts with UNDATED get a date from their
   7-digit number, read on those whose name starts with DATED (same camera, two exports);
 - --unsure-orientation PREFIX...: sources that do not record which way up the photo was taken; their
-  upright photos are flagged ("couchee"), to be checked by eye.
+  upright photos are flagged ("sideways"), to be checked by eye.
 
 Reads work/index.jsonl and work/thumbnails/ (`atelier index`), work/sharpness.json (`atelier sharpness`) and,
 if they exist, lists of file names written by hand: work/blurred.json (blurred: left out),
 work/slightly_blurred.json (slightly blurred: score lowered by 0.06), work/favorites.json (score raised by 0.04).
 Writes:
 - work/selection.json: one record per photo, from the best score to the worst. Keys: f (file), author
-  (start of the name before "_"), date, ch (chapter number, from 0), cat ("visage" face, "gens" people,
-  "animal", "landscape" landscape), note (score), net (sharpness), beau (beauty), visage (face, in % of the
-  photo), couchee, blurred (blurred), favorite, doublon (duplicate), ch_devine (chapter guessed);
+  (start of the name before "_"), date, ch (chapter number, from 0), cat ("face", "people", "animal",
+  "landscape"), rating (score), sharpness, beauty, face (in % of the photo), sideways, blurred, favorite,
+  duplicate, ch_guessed (chapter guessed);
 - work/sel_<N>.jpg: the best photos of chapter N (from 1), by category, with their score.
 """
 

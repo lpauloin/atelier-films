@@ -11,7 +11,7 @@ from atelier.core import engine, photos
 class SwayingParade:
     """The photos pass in procession between two patterned bands sliding in opposite directions; each one sways in time with the music.
 
-    ns = the photos; step = the beat; hauteur = height of the prints (fraction of the frame). A look gives `prints(H)`
+    ns = the photos; step = the beat; height = height of the prints (fraction of the frame). A look gives `prints(H)`
     (the framed photos, in order), `ground(W, H)`, `band(L, h)` (a band L x h whose pattern repeats every `period(h)`
     pixels) and `plate(o, t, d, W, H, hk)`, its place name (hk = height of a band).
     """

@@ -44,10 +44,10 @@ def remember(key, make, size=10):
     return v
 
 
-def write_name(o, text, x, y, T, side="d", a=1.0, colour=(40, 52, 78), font="bask", halo=(214, 236, 246), glyphs=None, remember=remember):
+def write_name(o, text, x, y, T, side="r", a=1.0, colour=(40, 52, 78), font="bask", halo=(214, 236, 246), glyphs=None, remember=remember):
     """A name written straight on the map `o`: dark letters `colour` on a light `halo`, T pixels high, opacity a.
 
-    (x, y) in pixels is the point named; cote: d (name to its right), g (to its left), h (above, centred), b (below, centred).
+    (x, y) in pixels is the point named; side: r (name to its right), l (to its left), t (above, centred), b (below, centred).
     glyphs(text, font, size) gives the mask of the letters.
     """
     if a <= 0:
@@ -63,7 +63,7 @@ def write_name(o, text, x, y, T, side="d", a=1.0, colour=(40, 52, 78), font="bas
     gg, hl = remember(("name", text, int(T), font), make, 60)
     h, w = gg.shape
     X = int(map_labels.beside(x, w, side, T * 0.35))
-    Y = int(y - h / 2) if side in "dg" else int(y - T * 0.3 - h) if side == "h" else int(y + T * 0.3)
+    Y = int(y - h / 2) if side in "rl" else int(y - T * 0.3 - h) if side == "t" else int(y + T * 0.3)
     xa, xb, ya, yb = max(0, X), min(W, X + w), max(0, Y), min(H, Y + h)
     if xb <= xa or yb <= ya:
         return
@@ -76,7 +76,7 @@ def write_name(o, text, x, y, T, side="d", a=1.0, colour=(40, 52, 78), font="bas
 
 
 def sketch(o, kind, x, y, u, ink=(40, 52, 78), red=(38, 26, 200), cream=(214, 236, 246), teal=(146, 132, 8)):
-    """A small ink drawing on the map, its foot at (x, y), u pixels high: "cheminees" (three rock chimneys with their caps) or "balloon" (a striped hot-air balloon)."""
+    """A small ink drawing on the map, its foot at (x, y), u pixels high: "chimneys" (three rock chimneys with their caps) or "balloon" (a striped hot-air balloon)."""
     e = max(1, int(u * 0.06))
     P = lambda pts: np.int32([[x + a * u, y + b * u] for a, b in pts])  # noqa: E731
     if kind == "chimneys":
@@ -140,7 +140,7 @@ class FriendsMap:
     decor    [(kind, (lat, lon), size, stop)]: a sketch (see `sketch`) that appears when the line reaches `stop` (0: at once)
     cities   [(name, (lat, lon), side)]: cities off the route
     bounds   (lat0, lat1, lon0, lon1): the frame of the whole map
-    tr, fr   the title of the map, given to `label`; step = seconds per beat; intro, fin = beats before the line starts and after it ends
+    tr, fr   the title of the map, given to `label`; step = seconds per beat; intro, end = beats before the line starts and after it ends
     """
 
     RED, TEAL, CREAM, BROWN, WHITE = (38, 26, 200), (146, 132, 8), (214, 236, 246), (40, 52, 78), (250, 250, 250)
@@ -198,7 +198,7 @@ class FriendsMap:
                 b = m
         return t0 + (t1 - t0) * b
 
-    def _name(s, o, text, x, y, T, side="d", a=1.0, colour=None, font=None):
+    def _name(s, o, text, x, y, T, side="r", a=1.0, colour=None, font=None):
         write_name(o, text, x, y, T, side, a, colour or s.BROWN, font or s.fonts[0], s.CREAM, s.glyphs, s.remember)
 
     def _camera(s, p, W, H):
@@ -243,7 +243,7 @@ class FriendsMap:
             cv2.polylines(o, [Pf], False, s.RIVER[1], max(2, int(H * 0.0042)), cv2.LINE_AA)
         for text, (la, lo), T, colour in s.labels:
             q = V(s.T(la, lo, W, H))
-            s._name(o, text, q[0], q[1], H * T * (0.75 + 0.25 * z / 3), "h", 0.85, colour, s.fonts[1])
+            s._name(o, text, q[0], q[1], H * T * (0.75 + 0.25 * z / 3), "t", 0.85, colour, s.fonts[1])
         for mount_name, (la, lo), _, _ in s.mounts:
             if mount_name:
                 q = V(s.T(la, lo, W, H))
@@ -252,7 +252,7 @@ class FriendsMap:
         for river_name, pts in s.rivers:
             if river_name:
                 q = V(s.T(*pts[len(pts) // 2], W, H))
-                s._name(o, river_name, q[0], q[1] - H * 0.008, H * 0.034, "h", 1.0, s.RIVER[2], s.fonts[1])
+                s._name(o, river_name, q[0], q[1] - H * 0.008, H * 0.034, "t", 1.0, s.RIVER[2], s.fonts[1])
         for city_name, (la, lo), side in s.cities:
             q = V(s.T(la, lo, W, H))
             markers.dot(o, q, max(2, int(H * 0.005)), s.CITY[0])

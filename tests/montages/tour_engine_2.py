@@ -8,12 +8,12 @@ _assets.video("9001", 0, 2)  # stands for originals/DSCF9001.MOV, already cut in
 _assets.panorama("visuals/demo_pano.jpg")
 _assets.image("work/backdrop/demo_raw.jpg", 960, 600, 5)  # diorama: the photo, the mask of its subject, then a decor behind it
 _assets.mask("work/backdrop/demo_m.png", 960, 600, 5)
-_assets.image("work/backdrop/demo_nuit_fg.jpg", 960, 600, 5)
-_assets.grey("work/backdrop/demo_nuit_k.png", 960, 600, 5, "down")
-_assets.image("work/backdrop/demo_nuit_bg.jpg", 1200, 750, 6)
-_assets.frame_sequence("blender/demo_carte", 40, 480, 270, 8)  # relief map: frames and the screen position of each name on each frame
+_assets.image("work/backdrop/demo_night_fg.jpg", 960, 600, 5)
+_assets.grey("work/backdrop/demo_night_k.png", 960, 600, 5, "down")
+_assets.image("work/backdrop/demo_night_bg.jpg", 1200, 750, 6)
+_assets.frame_sequence("blender/demo_map", 40, 480, 270, 8)  # relief map: frames and the screen position of each name on each frame
 _assets.data(
-    "blender/demo_carte/stages.json", dict(screen=dict(departure=[[0.25 + 0.002 * i, 0.6] for i in range(40)], col=[[0.7 - 0.003 * i, 0.4] for i in range(40)]))
+    "blender/demo_map/stages.json", dict(screen=dict(departure=[[0.25 + 0.002 * i, 0.6] for i in range(40)], col=[[0.7 - 0.003 * i, 0.4] for i in range(40)]))
 )
 
 from atelier.core import engine
@@ -49,7 +49,7 @@ def film():
         P(Visual("demo_illus", horizon=0.5, direction="left", strength=1.5), 4, "crossfade", 0.6),
         P(Visual("demo_illus", direction="back"), 4, "zoom", 0.6),
         P(Video("9001", 0, 2), 4, "slide", 0.6),
-        P(Video("9001", 0, 2, speed=0.5, lum=0.5, warmth=1.0), 4, "sun", 0.8, name="AU RALENTI", side="d"),
+        P(Video("9001", 0, 2, speed=0.5, lum=0.5, warmth=1.0), 4, "sun", 0.8, name="AU RALENTI", side="r"),
         P(Pano("visuals/demo_pano.jpg"), 4, "crossfade", 0.6),
         P(Pano("visuals/demo_pano.jpg", "left", 0.2, 0.8), 4, "rise", 0.6),
         P(Photo(A, frame=(0.2, 0.2, 0.6), direction="left", strength=1.5, depth=1.5, lum=0.45, warmth=0.5), 4, "crossfade", 0.6, text=_title),
@@ -58,16 +58,16 @@ def film():
     two = [
         P(Diorama("demo", None), 4),
         P(Diorama("demo", None, "left", scroll_speed=0.3), 4, "crossfade", 0.6),
-        P(Diorama("demo", "nuit", "back", cy=0.5), 4, "crossfade", 0.6),
-        P(Diorama("demo", "nuit", "up", scroll_speed=-0.2), 4, "crossfade", 0.6),
-        P(ReliefMap("demo_carte", 1, 40, [("departure", "DÉPART", 0.0, 0.5, None), ("col", "LE COL", 0.3, 1.0, "JOUR 2")]), 6, "crossfade", 0.6),
+        P(Diorama("demo", "night", "back", cy=0.5), 4, "crossfade", 0.6),
+        P(Diorama("demo", "night", "up", scroll_speed=-0.2), 4, "crossfade", 0.6),
+        P(ReliefMap("demo_map", 1, 40, [("departure", "DÉPART", 0.0, 0.5, None), ("col", "LE COL", 0.3, 1.0, "JOUR 2")]), 6, "crossfade", 0.6),
         P(Dolly(C, direction="forward", horizon=0.5), 4, "crossfade", 0.6),
         P(Slide(V, "up"), 4, "slide-", 0.6),
         P(Slide(D_, "forward", cx=0.3, cy=0.6), 4, "crossfade", 0.6),
         P(
             Split(
                 [
-                    (Photo(A, flat=True), 0, 0, 1, 0.5, 0.0, "h"),
+                    (Photo(A, flat=True), 0, 0, 1, 0.5, 0.0, "t"),
                     (Photo(B, flat=True), 0, 0.5, 0.5, 0.5, 0.3, "b"),
                     (Black((40, 60, 200)), 0.5, 0.5, 0.5, 0.5, 0.6, ""),
                 ]
@@ -78,4 +78,4 @@ def film():
         ),
         P(Light(C), 4, "crossfade", 0.6),
     ]
-    return [Chapter("moteur 2", "DEMO", 0, one, end=0.5), Chapter("moteur 3", "DEMO", 0, two, end=1.0)]
+    return [Chapter("engine 2", "DEMO", 0, one, end=0.5), Chapter("engine 3", "DEMO", 0, two, end=1.0)]

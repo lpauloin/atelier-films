@@ -11,7 +11,7 @@ from atelier.views.look_hooks import LookHooks
 class PlateTitle(LookHooks):
     """Day card over a slowly moving photo: a small plate (the day), the name very large on its plate, which snaps in slightly too big and settles, its translation, then a frieze.
 
-    mot = the name (written by `upper`), fr = its translation, n = the photo (anchor, z: its framing), day = the small
+    word = the name (written by `upper`), fr = its translation, n = the photo (anchor, z: its framing), day = the small
     plate above; y = height of the big plate, T = its text size (fractions of the height; reduced until the plate fits
     in 86 % of the width); step = seconds of a beat: the translation comes one beat after the name, the frieze half a beat
     later. The look gives the colours, the fonts, `upper(text)` and `frieze(w, h)`.

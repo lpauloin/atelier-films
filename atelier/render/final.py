@@ -208,7 +208,7 @@ def keep_or_clear(folder, module):
 # ---------- assembly
 
 
-concat_line = ffmpeg.concat_line  # former place of this function
+concat_line = ffmpeg.concat_line
 
 
 def assemble(files, folder, output, sound=None):
@@ -320,7 +320,7 @@ def main(argv=None):
     return render(a.name, a.montage.removesuffix(".py"), w, h, a.processes, not a.no_1080p)
 
 
-w = segments_folder()  # former name of the 4K segments folder, still read by film scripts
+w = segments_folder()
 
 
 if __name__ == "__main__":

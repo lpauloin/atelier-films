@@ -138,7 +138,7 @@ def test_nothing_runs_at_import(tmp_path, env):
 
 
 def test_analysis_of_the_videos(film, originals, run):
-    """`atelier analyze`: preview/analyse.json has, per video and per second, sound level, motion and sharpness"""
+    """`atelier analyze`: preview/analysis.json has, per video and per second, sound level, motion and sharpness"""
     r = run("analyze")
     assert r.returncode == 0, r.stderr
     with open(film + "/preview/analysis.json") as f:
@@ -441,7 +441,7 @@ def layout(film, tmp_path_factory):
         os.remove(f)
     for f in glob.glob(film + "/work/video/TEST_layout_*"):
         shutil.rmtree(f)
-    for f in ("liste_video.txt", "birefnet.log"):
+    for f in ("video_list.txt", "birefnet.log"):
         if os.path.exists(f"{film}/work/{f}"):
             os.remove(f"{film}/work/{f}")
 

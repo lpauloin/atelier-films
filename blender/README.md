@@ -2,10 +2,9 @@
 
 The 3D scenes of Atelier. Each one is a standalone script run INSIDE Blender (`blender -b -P script.py -- …`): it
 does not import the `atelier` package, since Blender has its own Python. A scene receives a JSON scenario written
-by a montage or by a tool of the package, writes numbered frames, and a `Suite` view of the montage replays them.
+by a montage or by a tool of the package, writes numbered frames, and a `Sequence` view of the montage replays them.
 
-The folder is organized by what a scene shows, not by the film it was first made for. Films made before this
-layout name the old files: the table is in [RENAMES.md](RENAMES.md).
+The folder is organized by what a scene shows, not by the film it was first made for.
 
 ## Layout
 
@@ -36,9 +35,9 @@ cd my_film
 atelier queue blender -b -P "$ATELIER/blender/terrain/real_terrain.py" -- work/scenes/flight.json work/3d/flight 0 240 1920 1080 22
 ```
 
-`$ATELIER` stands for the root of this repository. Everything after `--` belongs to the script. Most scenes are not started by hand: the style that uses them writes
-the scenario and starts Blender in slices (`brique_b.rendre`, `viet_c.rendre`, `temps_c.rendre`,
-`roc_galerie.preparer`, `atelier tunnel`, `atelier night_render`). A script name given to those functions is a path
+`$ATELIER` stands for the root of this repository. Everything after `--` belongs to the script. Most scenes are not started by hand: the theme that uses them writes
+the scenario and starts Blender in slices (`bricks.render`, `popup_paper.render`, `light_writing.render`,
+`niche_gallery.prepare`, `atelier tunnel`, `atelier night_render`). A script name given to those functions is a path
 relative to this folder, for example `"bricks/city.py"`.
 
 Paths written in a scenario (photos, textures) are relative to the folder Blender is started from: start it from
@@ -52,25 +51,25 @@ Blender. `ATELIER_TEST_BLENDER=1 python -m pytest tests/test_blender_scenes.py` 
 
 ## Scenario conventions
 
-Scenario keys and file names inside a film stay in French: they are a file format (see `docs/architecture.md`).
-There are four families of command lines, each read by one function or one toolbox:
+The keys of a scenario are listed in the docstring of the script that reads it. There are four families of
+command lines, each read by one function or one toolbox:
 
 | Family | Arguments after `--` | Frames | Time unit |
 |---|---|---|---|
-| terrain, temples, bridge (`lib/bl_setup.py: frame_range_args`) | `scenario.json out/ start end W H samples [frame_step]` | `out/i0000.jpg` (`.png` when transparent); `IMAGE n` printed after each | the frame; `"camera": [[frame, x, y, z, tx, ty, tz, focal], …]`, `"images": [n, …]` renders only those |
-| bricks (`bricks/brick_toolbox.py`) | `scenario.json out_dir i0 i1 W H samples [--refaire]` | `out_dir/0000.jpg`, i0 to i1 - 1 | seconds; `"fps"` (25), `"duree"`, `"cam"` |
-| paper and thread (`paper/paper_studio.py`) | `scenario.json out_dir i0 i1 W H [samples] [--refaire]` | `out_dir/0000.jpg`, i0 to i1 - 1, every `"pas"` | seconds; `"fps"` (30), `"cam": [[t, position, target, focal], …]`, `"plonge": [t0, t1]` |
-| light (`lib/bl_setup.py: frame_list_args`) | `scenario.json out_dir 0,1,2… W H samples`, with `--factory-startup` | `out_dir/0000.jpg` for the frames listed | the frame: the scenario holds one value per frame (`"cam"`, `"lum"`, `"vis"`…) |
+| terrain, temples, bridge (`lib/bl_setup.py: frame_range_args`) | `scenario.json out/ start end W H samples [frame_step]` | `out/i0000.jpg` (`.png` when transparent); `FRAME n` printed after each | the frame; `"camera": [[frame, x, y, z, tx, ty, tz, focal], …]`, `"images": [n, …]` renders only those |
+| bricks (`bricks/brick_toolbox.py`) | `scenario.json out_dir i0 i1 W H samples [--redo]` | `out_dir/0000.jpg`, i0 to i1 - 1 | seconds; `"fps"` (25), `"duration"` |
+| paper and thread (`paper/paper_studio.py`) | `scenario.json out_dir i0 i1 W H [samples] [--redo]` | `out_dir/0000.jpg`, i0 to i1 - 1, every `"step"` | seconds; `"fps"` (30), `"cam": [[t, position, target, focal], …]`, `"dive": [t0, t1]` |
+| light (`lib/bl_setup.py: frame_list_args`) | `scenario.json out_dir 0,1,2… W H samples`, with `--factory-startup` | `out_dir/0000.jpg` for the frames listed | the frame: the scenario holds one value per frame (`"cam"`…) |
 
-- **Resuming.** Brick, paper and thread scenes skip a frame that is already on disk, unless `--refaire` is given,
+- **Resuming.** Brick, paper and thread scenes skip a frame that is already on disk, unless `--redo` is given,
   and write each frame under a temporary name first (`lib/bl_render_loop.py`): a job can be cut into slices and
   restarted. The terrain scenes render exactly the range they are given: the launcher chooses the range.
 - **Same camera on both sides.** The camera of the scenario is the one the montage uses: this is what lets a real
   photo be laid, to the pixel, into a computed frame. Several scenes end with the camera diving into a photo until
   it fills the frame exactly.
-- **Environment switches** of the brick scenes: `A_SEC=1` builds and animates without rendering (dry run),
-  `A_FRAIS=1` does not keep render data between frames, `B_DEN=cpu` denoises on the processor. Thread scenes:
-  `FIL_GARDE=0` does not keep render data between frames.
+- **Environment switches** of the brick scenes: `A_DRY=1` builds and animates without rendering (dry run),
+  `A_FRESH=1` does not keep render data between frames, `B_DEN=cpu` denoises on the processor. Thread scenes:
+  `THREAD_KEEP=0` does not keep render data between frames.
 - The other scenes have no scenario and their own short argument list, given in the table below and at the top of
   each script.
 
@@ -104,7 +103,7 @@ parameters, were left where they are on purpose.
 | `terrain/real_terrain.py` | a real mountain range from elevation data and a satellite photo; the camera flies over it; optional trail, mist, clouds, contour lines, draped map, photos on the slopes, standing letters, stacked towers, road and bus | `scenario.json out/ start end W H samples [frame_step]` |
 | `terrain/scale_model.py` | the same range as a white model of stacked cardboard sheets rising one by one, a red trail, towers for the scale | same |
 | `terrain/standing_title.py` | the title alone in 3D gold under a real sky, transparent background, same camera as the terrain | `scenario.json out/ start end W H samples frame_step` (all required) |
-| `terrain/mist.py` | imported: volumetric mist in the valleys (`"brume_basse"` key) | |
+| `terrain/mist.py` | imported: volumetric mist in the valleys (`"low_mist"` key) | |
 | `terrain/tower_stack.py` | imported: a simplified lattice tower to stack, to give the scale | |
 
 ### architecture/
@@ -114,7 +113,7 @@ parameters, were left where they are on purpose.
 | `architecture/suspension_bridge.py` | a suspension bridge with prayer flags on a transparent background; the photo prints hop across it | `scenario.json out/ start end W H samples [frame_step]` |
 | `architecture/temple.py` | the temple in the sky, stylised: a staircase above a sea of clouds, prayer wheels that carry the photos, a door onto the photo of the mountain | same |
 | `architecture/temple_realistic.py` | the same temple with scanned materials, a computed dawn sky and volumetric clouds | same |
-| `architecture/niche_gallery.py` | a rock face with carved niches, portraits at the back; tracking shot by lamplight, then into the last niche | `prepared_dir out_dir frames W H [test frames]` (run by `styles/roc_galerie.py`) |
+| `architecture/niche_gallery.py` | a rock face with carved niches, portraits at the back; tracking shot by lamplight, then into the last niche | `prepared_dir out_dir frames W H [test frames]` (run by `atelier/themes/niche_gallery.py`) |
 | `architecture/print_corridor.py` | the camera rushes down a corridor of prints and stops full frame on the last one | `textures_dir out_dir frames W H` (run by `atelier tunnel`) |
 
 ### vehicles/
@@ -133,7 +132,7 @@ parameters, were left where they are on purpose.
 | `bricks/convertible.py` | imported: the red retro convertible built of bricks | |
 | `bricks/brick_objects.py`, `bricks/brick_objects_more.py` | imported: small brick objects (plane, castle, gift, sailboat, suitcase…) | |
 | `bricks/figurines.py` | imported: the two round figurines and the red thread | |
-| `bricks/figurine_textures.py`, `bricks/tiger_texture.py` | plain Python: draw the faces and clothes of the figurines into `data/briques/tex/` | none |
+| `bricks/figurine_textures.py`, `bricks/tiger_texture.py` | plain Python: draw the faces and clothes of the figurines into `data/bricks/tex/` | none |
 | `bricks/mosaic.py` | the photo is born as a mosaic of studded pieces, then becomes the photo | brick arguments |
 | `bricks/balloon_arch.py` | a balloon arch built brick by brick exactly over the photo | brick arguments |
 | `bricks/title.py` | a title built of bricks on a base plate | brick arguments |
@@ -145,7 +144,7 @@ parameters, were left where they are on purpose.
 | `bricks/fans.py` | two fans of photos open on brick bases | brick arguments |
 | `bricks/figurine_photo.py` | a real photo full frame, whose colours spill out as bricks | brick arguments |
 | `bricks/speech_objects.py` | a video stays sharp in a brick frame; each thing said is traced by the thread then built | brick arguments |
-| `bricks/thread_to_bricks.py` | thread sculptures that the bricks fill from bottom to top; runs `sea_crossing.py` for the `"trajet"` key | brick arguments |
+| `bricks/thread_to_bricks.py` | thread sculptures that the bricks fill from bottom to top; runs `sea_crossing.py` for the `"journey"` key | brick arguments |
 | `bricks/sea_crossing.py` | executed inside `thread_to_bricks.py`: a brick road laid over the sea in front of the car | |
 | `bricks/tiger_surprise.py` | a tornado of bricks turns into a baby tiger in the back seat | brick arguments |
 | `bricks/scenarios/` | two sample scenarios for `thread_to_bricks.py` | |
@@ -195,13 +194,13 @@ parameters, were left where they are on purpose.
 |---|---|---|
 | `nature/rice_paddy.py` | a rice paddy at sunset whose flooded plots reflect photos; the camera rises to the central plot | `out_dir W H start end total samples central_photo photo…` |
 | `nature/savanna.py` | a savanna at sunrise, tracking shot at grass level up to the title | `W H i0 i1 out_dir [step]`; reads the cut-out animals in `tex/` next to the script |
-| `nature/railway_track.py` | a railway track seen side-on, scrolling with motion blur, transparent | `i0 i1 [W H]`; writes `voie/` next to the script (the folder must exist), reads its ground textures in `tex/` there |
+| `nature/railway_track.py` | a railway track seen side-on, scrolling with motion blur, transparent | `i0 i1 [W H]`; writes `track/` next to the script (the folder must exist), reads its ground textures in `tex/` there |
 
 ### maps/
 
 | File | Scene | Arguments |
 |---|---|---|
-| `maps/toy_island_map.py` | a toy relief map of an archipelago; a boat or a hiker moves from stage to stage (places written in the script, coasts in `toy_island_map_coasts.json`) | `i0 i1 [W H]`; writes `carte/` next to the script (the folder must exist when `i0` is 1) |
+| `maps/toy_island_map.py` | a toy relief map of an archipelago; a boat or a hiker moves from stage to stage (places written in the script, coasts in `toy_island_map_coasts.json`) | `i0 i1 [W H]`; writes `map/` next to the script (the folder must exist when `i0` is 1) |
 | `maps/route_overview_map.py` | a continent seen from above, a route between cities, then a dive that joins the first frame of the island map (data in `route_overview_map.json`) | `i0 i1`; writes `europe/` next to the script (the folder must exist when `i0` is 1) |
 | `maps/board_game.py` | a board game as a real object: painted board, pawns, a die; fixed view | `game.json out_dir W H first last [samples]` |
 | `maps/figures.py` | a vector silhouette becomes a mesh with a skeleton, rendered as a loop of transparent frames (prepared by `atelier figures`) | `figure.json` |

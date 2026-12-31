@@ -23,7 +23,7 @@ moves back at the end.
 What rides at the tip of the track (3rd value of a stage) is either:
 - the name of a cut-out photo of the film (its mask is in work/masks, see `atelier matte`): it becomes a
   sticker with a white edge that wobbles;
-- the name of a drawing `visuals/map_page/NAME.png` (with transparency): it points in the direction of travel (a
+- the name of a drawing `visuals/map/NAME.png` (with transparency): it points in the direction of travel (a
   plane, a boat).
 
 Options of `LightMap(stages, title="", …)`:
@@ -34,7 +34,7 @@ Options of `LightMap(stages, title="", …)`:
 - `relief=[([(lat, lon), …], height from 0 to 1, width in degrees), …]`: drawn mountain ranges (a ridge line, or a
   single point for a massif);
 - `rivers=[[(lat, lon), …], …]`: blue lines under the track;
-- `decor=[(name, (lat, lon), size, rank), …]`: small drawings `visuals/map_page/name.png` put on the map; `size` is a
+- `decor=[(name, (lat, lon), size, rank), …]`: small drawings `visuals/map/name.png` put on the map; `size` is a
   fraction of the image height; each one pops up when the track gets near stage `rank`;
 - `margin=0.22`: fraction of the image left free around the trip when the whole trip is shown;
 - `max_zoom=3.6`: how close the camera may get on a short leg;
@@ -44,8 +44,8 @@ Data: the Natural Earth "10m land" coastline (public domain), file `data/coastli
 (https://www.naturalearthdata.com/downloads/10m-physical-vectors/). It is read when the first image is drawn, once
 per process. The `data/` folder can be moved with the `ATELIER_DATA` environment variable.
 
-For a fixed map where a dot draws the trip day after day: `itinerary.RouteMap`. For an old sea chart, in the saga
-style: `sea_chart.SeaMap`.
+For a fixed map where a dot draws the trip day after day: `itinerary.RouteMap`. For an old sea chart, in the look
+of the `dark_epic` theme: `sea_chart.SeaMap`.
 """
 
 import functools
@@ -98,7 +98,7 @@ ARRIVAL = 0.86  # the figure and the names fade, the camera moves back
 ZONE_MARGIN = coastlines.ZONE_MARGIN  # degrees kept around the requested zone when a continent is cut
 
 
-# the coastline reader, the drawings and the stickers are shared with the other maps; their names here are kept for the montages and the styles
+# the coastline reader, the drawings and the stickers are shared with the other maps
 coastline_file = coastlines.coastline_file
 coastline_polygons = coastlines.land_polygons
 _rings = coastlines.rings

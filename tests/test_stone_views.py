@@ -175,8 +175,8 @@ class Panels(wall_frames.MullionedPanels):
 
 
 def test_mullioned_panels_light_up_one_after_the_other():
-    assert set(wall_frames.PANELS) == {"2", "2g", "2d", "3", "3g", "3d"}
-    v = Panels(["a", "b", "c"], grid="3g")
+    assert set(wall_frames.PANELS) == {"2", "2l", "2r", "3", "3l", "3r"}
+    v = Panels(["a", "b", "c"], grid="3l")
     R = v.rects(W, H)
     assert len(R) == 3 and R[0][0] == int(H * 0.024) and R[1][0] - R[0][2] == 2 * (int(H * 0.046) // 2), "a jamb at the edge, a mullion between two panels"
     early, late = v.image(0.2, 6.0, W, H), v.image(5.0, 6.0, W, H)
@@ -295,7 +295,7 @@ def test_framed_page_never_crops_and_leaves_a_margin():
     one = Sheet("wide", tr="x", border="wide")
     (x, y, w, h), margin, (px, py) = (lambda L, c, p: (L[0], c, p))(*one._layout(W, H))
     assert w / h == pytest.approx(1.5, abs=0.03) and margin is not None and margin[0] > x + w, "the margin is on the right"
-    assert Sheet("wide", side="g")._layout(W, H)[1][0] < Sheet("wide", side="g")._layout(W, H)[0][0][0]
+    assert Sheet("wide", side="l")._layout(W, H)[1][0] < Sheet("wide", side="l")._layout(W, H)[0][0][0]
     three, none, _ = Sheet(["wide", "tall", "square"])._layout(W, H)
     assert none is None and [round(w / h, 1) for _, _, w, h in three] == [1.5, 0.7, 1.0]
     assert three[0][0] < three[1][0] < three[2][0] and len({h for *_, h in three}) == 1, "side by side, the same height"

@@ -1,7 +1,7 @@
 """The sound tools: rhythm of the music, levels and loudness of a film, remix with voices, lip sync.
 
 Everything runs on the demo film of conftest (a 40 s piece at 120 bpm) and on small sounds and videos made
-here with ffmpeg. The tests marked `lent` need the preview of the film, rendered once per session.
+here with ffmpeg. The tests marked `slow` need the preview of the film, rendered once per session.
 """
 
 import json
@@ -306,7 +306,7 @@ def test_loudness_of_the_preview(preview, film_sound, run):
     """the rendered preview is as loud as the sound built alone: same mix"""
     r = run("loudness", preview)
     assert r.returncode == 0, r.stderr
-    assert "essai.m4a" not in r.stdout
+    assert "trial.m4a" not in r.stdout
     assert float(loudness_lines(r.stdout)[0][6]) == pytest.approx(float(loudness_lines(film_sound[1])[0][6]), abs=0.5)
 
 
@@ -421,8 +421,8 @@ from atelier.themes import thread_bricks
 
 def film():
     v = "TEST_speech.mp4"
-    shots = [P(None, 8), thread_bricks.mark_sound(P(None, 8), "discours d'essai", v, 0.5, 3.0), thread_bricks.mark_sound(P(None, 8), "piano d'essai", v, 0.0, 2.0, 0.5)]
-    return [Chapter("Voices", "DEMO", 0, shots + [thread_bricks.mark_sound(P(None, 8), "ambiance d'essai", v, 1.0, 2.5)])]
+    shots = [P(None, 8), thread_bricks.mark_sound(P(None, 8), "trial speech", v, 0.5, 3.0), thread_bricks.mark_sound(P(None, 8), "piano trial", v, 0.0, 2.0, 0.5)]
+    return [Chapter("Voices", "DEMO", 0, shots + [thread_bricks.mark_sound(P(None, 8), "ambience trial", v, 1.0, 2.5)])]
 '''
 
 
@@ -466,10 +466,10 @@ def speech(film, tmp_path_factory):
 
 def test_treatment():
     """the first word of what is heard chooses filter, loudness, final fade and how far the music goes down"""
-    assert voices.treatment("discours du maire") == (voices.VOICE, -15.5, 0.1, 14)
-    assert voices.treatment("piano à quatre mains") == (voices.PIANO, -15, 0.35, 0)
-    assert voices.treatment("ambiance de rivière") == (voices.AMBIENCE, -24, 0.35, 4)
-    assert voices.treatment("les vœux du matin") == (voices.VOICE, -15.5, 0.1, 0), "music already low in the montage"
+    assert voices.treatment("speech of the mayor") == (voices.VOICE, -15.5, 0.1, 14)
+    assert voices.treatment("piano for four hands") == (voices.PIANO, -15, 0.35, 0)
+    assert voices.treatment("ambience of the river") == (voices.AMBIENCE, -24, 0.35, 4)
+    assert voices.treatment("the vows of the morning") == (voices.VOICE, -15.5, 0.1, 0), "music already low in the montage"
 
 
 def test_voices_of_a_montage(film, speech, run):
@@ -478,7 +478,7 @@ def test_voices_of_a_montage(film, speech, run):
     assert r.returncode == 0, r.stderr
     lines = r.stdout.strip().splitlines()
     assert len(lines) == 4 and lines[-1] == "3 sounds -> work/voices.json"
-    assert re.match(r"0:\d\d\.\d\d discours d'essai 3\.0 s, -?\d+\.\d -> -15\.5 LUFS$", lines[0]), lines[0]
+    assert re.match(r"0:\d\d\.\d\d trial speech 3\.0 s, -?\d+\.\d -> -15\.5 LUFS$", lines[0]), lines[0]
     assert lines[1].endswith("-> -15 LUFS") and lines[2].endswith("-> -24 LUFS")
     with open(f"{film}/work/voices.json") as f:
         V = json.load(f)
@@ -504,7 +504,7 @@ def test_voices_user_errors(film, speech, run):
         error = clean(run("voices", "voices_broken_montage"))
     finally:
         os.remove(f"{film}/voices_broken_montage.py")
-    assert "not found" in error and "TEST_absent.mp4" in error and "discours d'essai" in error
+    assert "not found" in error and "TEST_absent.mp4" in error and "trial speech" in error
     assert "montage not found: nowhere.py" in clean(run("voices", "nowhere"))
 
 

@@ -1,4 +1,4 @@
-"""noires.py SCENE: looks for failed 3D frames (black ground, unreadable, too small) by comparing each one with its neighbours; moves them to work/t/black so that they are rendered again. Exit code 1 if there are any."""
+"""black_frames.py SCENE [--show]: looks for failed 3D frames (black ground, unreadable, too small) by comparing each one with its neighbours; moves them to work/t/black so that they are rendered again. Exit code 1 if there are any."""
 import sys,glob,os,shutil,cv2,numpy as np
 n=sys.argv[1];D=os.environ.get("ROUT","work/3d");G=sorted(glob.glob(f"{D}/{n}/i*.*"));L=[]
 for f in G:
@@ -12,12 +12,12 @@ E=np.array([0.]+[np.abs(V[i]-(V[i-1]+V[i+1])/2).mean() for i in range(1,len(V)-1
 for i in range(1,len(V)-1):
     v=np.concatenate([E[max(1,i-9):max(1,i-1)],E[i+2:i+10]]);m=np.median(v) if len(v) else 0
     if E[i]>2.6*m+2.5 and E[i]>=max(E[i-1],E[i+1]) and i not in R:R.append(i)
-R.sort();SHOW="--voir" in sys.argv
-if SHOW:print(n,"suspectes",[(G[i][-8:-4],round(float(E[i]),1)) for i in R]);sys.exit()
+R.sort();SHOW="--show" in sys.argv
+if SHOW:print(n,"suspect",[(G[i][-8:-4],round(float(E[i]),1)) for i in R]);sys.exit()
 os.makedirs("work/t/black",exist_ok=True)
 end={os.path.basename(g)[1:5]:g for g in G}
-for i in list(R):                                                      # drive.sh restarts from the first gap in a chunk of 60: the last frame of the chunk must be missing too
+for i in list(R):                                                      # run.sh restarts from the first gap in a chunk of 60: the last frame of the chunk must be missing too
     k=int(G[i][-8:-4]);q=min(k//60*60+58,int(G[-1][-8:-4]));j=G.index(end[f"{q:04d}"]) if f"{q:04d}" in end else None
     if j is not None and j not in R:R.append(j)
 for i in R:shutil.move(G[i],f"work/t/black/{n}_{os.path.basename(G[i])}")
-print(n,len(G),"images, ratées :",[G[i][-8:-4] for i in R]);sys.exit(1 if R else 0)
+print(n,len(G),"frames, failed:",[G[i][-8:-4] for i in R]);sys.exit(1 if R else 0)

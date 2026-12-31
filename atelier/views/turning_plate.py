@@ -13,7 +13,7 @@ from atelier.views.look_hooks import LookHooks
 class TurningPlate(LookHooks):
     """A circle of heads turns like a potter's wheel: the photo is a disc inside a plate (coloured rim, beads, fine lines) that turns by `notch` degrees per beat.
 
-    c = centre of the disc (fractions of the photo), r = its radius (fraction of the height of the photo); taille = radius
+    c = centre of the disc (fractions of the photo), r = its radius (fraction of the height of the photo); size = radius
     of the plate on screen (fraction of the height); a notch every `every` beats of `step` seconds; direction = -1 turns the
     other way. The look gives the colours and `frieze(w, h)`, the band laid at the top and (upside down) at the bottom.
     """

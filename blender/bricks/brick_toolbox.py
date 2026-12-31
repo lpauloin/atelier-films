@@ -72,7 +72,7 @@ def plastic(photo=None, roughness=0.24, glow=0.0, clear=0.0):
     k = (photo, roughness, glow, clear)
     if k in _M:
         return _M[k]
-    m = bpy.data.materials.new("plastique")
+    m = bpy.data.materials.new("plastic")
     m.use_nodes = True
     nt = m.node_tree
     N = nt.nodes.new
@@ -121,7 +121,7 @@ def metal():
 
 def printed(f, glow=0.45):
     """photo printed on one face (uv coordinates)"""
-    m = bpy.data.materials.new("imprime")
+    m = bpy.data.materials.new("printed")
     m.use_nodes = True
     nt = m.node_tree
     b = node(m, "BSDF_PRINCIPLED")
@@ -342,9 +342,9 @@ def render(update):
         for i in (0, 40, 100, 200):
             h = time.time()
             update(i / FPS)
-            print("SEC", i, len(bpy.data.objects), round(time.time() - h, 2))
+            print("DRY", i, len(bpy.data.objects), round(time.time() - h, 2))
         return
     for i, f in pending_frames(OUT, I0, I1, ARG):
         update(i / FPS)
         render_frame(sc, f, f"{OUT}/_{i:04d}.jpg")
-        print("image", i, flush=True)
+        print("frame", i, flush=True)

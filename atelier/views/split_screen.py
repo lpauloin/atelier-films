@@ -10,19 +10,19 @@ from atelier.views import prints
 GRIDS = {
     "2": [(0, 0, 0.5, 1), (0.5, 0, 0.5, 1)],
     "3c": [(0, 0, 1 / 3, 1), (1 / 3, 0, 1 / 3, 1), (2 / 3, 0, 1 / 3, 1)],
-    "3g": [(0, 0, 0.62, 1), (0.62, 0, 0.38, 0.5), (0.62, 0.5, 0.38, 0.5)],
-    "3d": [(0, 0, 0.38, 0.5), (0, 0.5, 0.38, 0.5), (0.38, 0, 0.62, 1)],
+    "3l": [(0, 0, 0.62, 1), (0.62, 0, 0.38, 0.5), (0.62, 0.5, 0.38, 0.5)],
+    "3r": [(0, 0, 0.38, 0.5), (0, 0.5, 0.38, 0.5), (0.38, 0, 0.62, 1)],
     "3v": [(0, 0, 0.36, 1), (0.36, 0, 0.64, 0.5), (0.36, 0.5, 0.64, 0.5)],
     "4": [(0, 0, 0.5, 0.5), (0.5, 0, 0.5, 0.5), (0, 0.5, 0.5, 0.5), (0.5, 0.5, 0.5, 0.5)],
     "4c": [(0, 0, 0.25, 1), (0.25, 0, 0.25, 1), (0.5, 0, 0.25, 1), (0.75, 0, 0.25, 1)],
 }
-BY_COUNT = {2: "2", 3: "3g", 4: "4"}  # the grid taken when none is named
+BY_COUNT = {2: "2", 3: "3l", 4: "4"}  # the grid taken when none is named
 
 
 class SplitScreen:
     """Split screen: 2 to 4 photos arrive one after the other, each framed on its subject, over the blurred last photo.
 
-    ns = the photos; grille = key of GRIDS; step, every, fond are kept for the montages that give them (the panels are
+    ns = the photos; grid = key of GRIDS; step, every, background are not used (the panels are
     all in place within half a second). The look: `finish(a)`, `caption(o, t, d)`.
     """
 

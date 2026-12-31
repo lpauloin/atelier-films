@@ -6,25 +6,25 @@ Units: 1 unit = 10 m.
 
 Usage:
     blender -b -P temple.py -- scenario.json out/ start end W H samples [frame_step]
-Frames are written to out/i0000.jpg and "IMAGE n" is printed after each one. Heavy GPU render: launch it through
+Frames are written to out/i0000.jpg and "FRAME n" is printed after each one. Heavy GPU render: launch it through
 the project's queue guard so that only one runs at a time.
 
 Scenario keys (default in brackets):
     "photos"    [paths]: the photos set in the prayer wheels
-    "mountain"  path of the photo of the mountain, behind the door; "montagne_h" height [150], "montagne_d" distance [150],
-                "montagne_z" [-52], "force_montagne" brightness [1.25]
+    "mountain"  path of the photo of the mountain, behind the door; "mountain_h" height [150], "mountain_d" distance [150],
+                "mountain_z" [-52], "mountain_strength" brightness [1.25]
     "camera"    [[frame, x, y, z, tx, ty, tz, focal], ...]: position and target point, focal length; smooth interpolation
-    "door"     [first frame, last frame] of the opening of the door; "porte_l", "porte_h": its width and height  [13, 22]
+    "door"     [first frame, last frame] of the opening of the door; "door_w", "door_h": its width and height  [13, 22]
     "prayer_wheels"   number of prayer wheels per side  [6]; "gap" spacing [13], "x_prayer_wheel" distance from the axis [8.3],
-                "rayon" radius [2.6], "haut_moulin" height [8.4], "turn" rotation per frame [0.0075]
-    "marches"   number of steps  [280]
+                "radius" radius [2.6], "prayer_wheel_height" height [8.4], "turn" rotation per frame [0.0075]
+    "steps"   number of steps  [280]
     "glow_photos"  glow of the photos  [0.35]
-    "nuages_z"  altitude of the sea of clouds  [-3]; "nuages_pente": how much it follows the slope of the staircase  [0.55];
-                "ombre_nuages": [r, g, b] of its shadows
+    "clouds_z"  altitude of the sea of clouds  [-3]; "clouds_slope": how much it follows the slope of the staircase  [0.55];
+                "cloud_shadow": [r, g, b] of its shadows
     "sky"      [r, g, b] colours of the sky, from the horizon up; "sky_strength"  [0.75]
-    "brume"     distance of the haze  [260]; "couleur_brume": [r, g, b]
-    "soleil"    [azimuth, elevation, strength]  [245, 17, 4.2]
-    "exposition"  exposure  [0.35]
+    "mist"     distance of the haze  [260]; "mist_colour": [r, g, b]
+    "sun"    [azimuth, elevation, strength]  [245, 17, 4.2]
+    "exposure"  exposure  [0.35]
 """
 
 import bpy, sys, json, os, math, random, numpy as np
@@ -83,9 +83,9 @@ def mat_photo(p, e=0.55, roughness=0.6):
 
 
 GOLD = mat("or", (0.95, 0.60, 0.19), 1, 0.27, bump=(3, 0.25, 0.02))
-DARK_GOLD = mat("or sombre", (0.42, 0.22, 0.07), 1, 0.42, bump=(6, 0.5, 0.03))
+DARK_GOLD = mat("dark gold", (0.42, 0.22, 0.07), 1, 0.42, bump=(6, 0.5, 0.03))
 PI = mat("stone", (0.36, 0.31, 0.27), 0, 0.85, bump=(1.6, 0.7, 0.05))
-RG = mat("laque", (0.36, 0.018, 0.012), 0, 0.32)
+RG = mat("lacquer", (0.36, 0.018, 0.012), 0, 0.32)
 BO = mat("wood", (0.09, 0.035, 0.018), 0, 0.55, bump=(4, 0.6, 0.03))
 
 
@@ -126,7 +126,7 @@ NM = S.get("steps", 280)
 PR, MH = 0.60, 0.30
 ma = box(6.4, PR * 1.02, MH * 6)
 ma.materials.append(PI)
-SO = mat("contremarche", (0.10, 0.055, 0.045), 0, 0.9)
+SO = mat("riser", (0.10, 0.055, 0.045), 0, 0.9)
 ma.materials.append(SO)
 ma.polygons[2].material_index = 1
 nosing = box(6.4, 0.07, 0.05)
@@ -145,7 +145,7 @@ for n in range(int(NM * PR / 1.2)):
         place(mu, "mu", (sx * 3.55, y, y * slope - 0.55))
         if n % 5 == 0:
             place(bo, "bo", (sx * 3.55, y, y * slope + 0.95))
-# the prayer wheels: a drum 52 m across and 84 m tall by default ("rayon", "haut_moulin"), photos set between gold hoops
+# the prayer wheels: a drum 52 m across and 84 m tall by default ("radius", "prayer_wheel_height"), photos set between gold hoops
 Rm, Hm = S.get("radius", 2.6), S.get("prayer_wheel_height", 8.4)
 KR = Rm / 1.75
 XM = S.get("x_prayer_wheel", 8.3)
@@ -210,9 +210,9 @@ plinth = box(5.0 * KR * 0.92, 5.0 * KR, 14)
 plinth.materials.append(PI)
 axle = lathe([(0.16, -1), (0.16, Hm + 1.5)], 16)
 axle.materials.append(BO)
-hpan = width * Rm * 1.0 / 1.5
-nr = max(1, int(zh // hpan))
-gap = (zh - nr * hpan) / (nr + 1)
+panel_h = width * Rm * 1.0 / 1.5
+nr = max(1, int(zh // panel_h))
+gap = (zh - nr * panel_h) / (nr + 1)
 for n in range(NB):
     for sx in (-1, 1):
         y = 9 + n * SPACING + (SPACING / 2 if sx > 0 else 0)
@@ -226,18 +226,18 @@ for n in range(NB):
         place(body, "co").parent = e
         place(axle, "ax").parent = e
         for j in range(nr):
-            z0 = 0.575 + gap + j * (hpan + gap)
+            z0 = 0.575 + gap + j * (panel_h + gap)
             for k in range(n_panels):
                 a0 = 2 * math.pi * k / n_panels + (math.pi / n_panels) * j
-                me = panel(a0, a0 + width, z0, z0 + hpan, Rm * 1.02)
+                me = panel(a0, a0 + width, z0, z0 + panel_h, Rm * 1.02)
                 me.materials.append(mat_photo(PH[ip % len(PH)], S.get("glow_photos", 0.35)))
                 ip += 1
                 place(me, "ph").parent = e
                 for c0, c1, b0, b1 in (
-                    (a0 - 0.035, a0, z0 - 0.06, z0 + hpan + 0.06),
-                    (a0 + width, a0 + width + 0.035, z0 - 0.06, z0 + hpan + 0.06),
+                    (a0 - 0.035, a0, z0 - 0.06, z0 + panel_h + 0.06),
+                    (a0 + width, a0 + width + 0.035, z0 - 0.06, z0 + panel_h + 0.06),
                     (a0 - 0.035, a0 + width + 0.035, z0 - 0.07, z0),
-                    (a0 - 0.035, a0 + width + 0.035, z0 + hpan, z0 + hpan + 0.07),
+                    (a0 - 0.035, a0 + width + 0.035, z0 + panel_h, z0 + panel_h + 0.07),
                 ):
                     q = panel(c0, c1, b0, b1, Rm * 1.045, 12)
                     q.materials.append(GOLD)
@@ -383,16 +383,16 @@ for o_ in range(6):
             / 2.2
         )
 Z = Z - Z.mean() + nz + np.clip(Y, 0, yp) * slope * S.get("clouds_slope", 0.55)
-me = bpy.data.meshes.new("nu")
+me = bpy.data.meshes.new("clouds")
 I = np.arange(X.size).reshape(X.shape)
 me.from_pydata(np.stack([X, Y, Z], -1).reshape(-1, 3).tolist(), [], np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 4).tolist())
 me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-m = mat("nu", (0.92, 0.9, 0.95), 0, 1)
+m = mat("clouds", (0.92, 0.9, 0.95), 0, 1)
 b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 b.inputs["Subsurface Weight"].default_value = 0
 b.inputs["Emission Color"].default_value = (*S.get("cloud_shadow", [0.42, 0.40, 0.66]), 1)
 b.inputs["Emission Strength"].default_value = 0.22
-place(me, "nu", m=m)
+place(me, "clouds", m=m)
 # sky, mist, light
 w = bpy.data.worlds.new("w")
 sc.world = w
@@ -482,4 +482,4 @@ for n in range(I0, I1, FRAME_STEP):
         me.update()
     r.filepath = f"{OUT}/i{n:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-    print("IMAGE", n, flush=True)
+    print("FRAME", n, flush=True)

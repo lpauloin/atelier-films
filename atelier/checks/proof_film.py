@@ -2,7 +2,7 @@
 
     atelier proof_film [FILM.mp4] [FOLDER] [SECONDS]
     atelier proof_film                    the preview of the film, "<film> - preview.mp4"
-    atelier proof_film "voyage - 4K.mp4" work/relu_4k 1
+    atelier proof_film "voyage - 4K.mp4" work/review_4k 1
 
 FOLDER: where to write the sheets (work/proofs in the film folder by default; it is created).
 SECONDS: time between two frames of the sheets (2.5 by default).

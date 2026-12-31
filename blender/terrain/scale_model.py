@@ -2,41 +2,41 @@
 a red trail; Eiffel towers stacked against the wall to give the scale.
 
 Units: 1 unit = 1 km, same frame of reference as real_terrain.py (origin at base camp, y to the north).
-Elevation data and trail: data/annapurna/ (top.npy, frame.json, trace.json).
+Elevation data and trail: data/annapurna/ (elevation.npy, frame.json, trace.json).
 
 Usage:
     blender -b -P scale_model.py -- scenario.json out/ start end W H samples [frame_step]
-Frames are written to out/i0000.jpg and "IMAGE n" is printed after each one. Heavy GPU render: launch it through
+Frames are written to out/i0000.jpg and "FRAME n" is printed after each one. Heavy GPU render: launch it through
 the project's queue guard so that only one runs at a time.
 
 Scenario keys (default in brackets):
-    "cadre"     [x0, x1, y0, y1] in km: the part of the range that is shown
+    "frame"     [x0, x1, y0, y1] in km: the part of the range that is shown
     "level"    [[frame, altitude_km], ...]: the altitude reached by the sheets over time
     "camera"    [[frame, x, y, z, tx, ty, tz, focal], ...]: position and target point in km, focal length; smooth interpolation
     "monotone"  true = camera interpolation without overshoot
     "images"    explicit list of frames to render, instead of start/end
     "thread"       [[frame, share], ...]: share of the trail that is drawn, 0 to 1 (absent = no trail)
-    "jours"     days of the trek whose trail is drawn  ["J2" ... "J7"]
+    "days"     days of the trek whose trail is drawn  ["J2" ... "J7"]
     "width"   radius of the trail in km  [0.03]
     "towers"     [x, y, base_km, count, first_frame, frames_between]: stacked Eiffel towers, 330 m each
-    "boldness", "grossir"  thickness factor of the tower bars, horizontal widening of the towers  [1, 1]
-    "texts"    [[text, x, y, z, height_km, facing_azimuth, frame], ...]: standing red words; "police": font file; "aligne": alignment
-    "palier"    height of one sheet in km  [0.1]
-    "raideur", "centre"  shape of the step between two sheets  [0.10, 1]
+    "boldness", "magnify"  thickness factor of the tower bars, horizontal widening of the towers  [1, 1]
+    "texts"    [[text, x, y, z, height_km, facing_azimuth, frame], ...]: standing red words; "font": font file; "align": alignment
+    "sheet_height"    height of one sheet in km  [0.1]
+    "steepness", "centre"  shape of the step between two sheets  [0.10, 1]
     "base"      altitude of the bottom of the model in km  [0.9]
     "mesh"    keep one elevation point out of n  [1]
-    "fin"       above 1: a mesh twice as fine, for crisp sheet edges  [1]
+    "fine"       above 1: a mesh twice as fine, for crisp sheet edges  [1]
     "smooth"     smoothing radius of the terrain, in grid cells; the summits keep their height  [0]
-    "casse"     random roughness added to the terrain below the summits  [0.035]
-    "ardoise"   1 = photographed rock and snow materials tinted by altitude, 0 = plain cardboard  [1]
+    "jagged"     random roughness added to the terrain below the summits  [0.035]
+    "slate"   1 = photographed rock and snow materials tinted by altitude, 0 = plain cardboard  [1]
     "rock_bands", "upper_bands"  [(altitude_km, (r, g, b)), ...]: tints of the rock faces and of the tops, by altitude
-    "neige_claire"  brightness of the snow  [1.7]
-    "carton", "edge", "rouge"  [r, g, b]: cardboard, sheet edges, red (trail, towers, words)
+    "snow_bright"  brightness of the snow  [1.7]
+    "cardboard", "edge", "red"  [r, g, b]: cardboard, sheet edges, red (trail, towers, words)
     "grain"     depth of the cardboard grain  [0.012]
-    "soleil"    [azimuth, elevation, strength]  [235, 24, 3.2]; "sun_colour": [r, g, b]
-    "physical_sky"  1 = computed atmosphere as sky and light ("force_atmosphere" [0.10]); 0 = the plain "fond" [r, g, b]
+    "sun"    [azimuth, elevation, strength]  [235, 24, 3.2]; "sun_colour": [r, g, b]
+    "physical_sky"  1 = computed atmosphere as sky and light ("atmosphere_strength" [0.10]); 0 = the plain "background" [r, g, b]
                 background, lit by a pale sky ("sky_strength" [0.45])  [1]
-    "exposition"  exposure  [0.3]
+    "exposure"  exposure  [0.3]
     "low_mist"  low mist, see mist.py
 """
 
@@ -130,7 +130,7 @@ def mat(name, c, e=0, r=0.75):
 
 
 H_, W_ = h.shape
-me = bpy.data.meshes.new("plaques")
+me = bpy.data.meshes.new("sheets")
 v = np.empty((H_ * W_, 3), np.float32)
 v[:, 0] = np.tile(x0 + np.arange(W_) * p, H_)
 v[:, 1] = np.repeat(y1 - np.arange(H_) * p, W_)
@@ -144,7 +144,7 @@ me.loops.foreach_set("vertex_index", f.ravel())
 me.polygons.add(len(f))
 me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
 me.update()
-o = bpy.data.objects.new("plaques", me)
+o = bpy.data.objects.new("sheets", me)
 sc.collection.objects.link(o)
 m = mat("cardboard", S.get("cardboard", [0.86, 0.85, 0.82]))
 nt = m.node_tree
@@ -163,7 +163,7 @@ r.color_ramp.elements[1].position = 0.93
 L(r.outputs[0], b.inputs["Base Color"])
 me.materials.append(m)
 tx = nt.nodes.new("ShaderNodeTexImage")
-tx.image = bpy.data.images.load(D + "../materials/white_plaster_rough_01/hauteur.jpg")
+tx.image = bpy.data.images.load(D + "../materials/white_plaster_rough_01/height.jpg")
 tx.image.colorspace_settings.name = "Non-Color"
 tx.projection = "BOX"
 tx.projection_blend = 0.3
@@ -381,12 +381,12 @@ if S.get("towers"):  # simplified tower: four legs that meet, three floors, latt
         for a, b in (((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1)), ((1, -1), (1, 1))):
             rod((a[0] * d, a[1] * d, z), (b[0] * d, b[1] * d, z), 0.0028)
     rod((0, 0, 0.30), (0, 0, 0.33), 0.0009)
-    mt = bpy.data.meshes.new("tour")
+    mt = bpy.data.meshes.new("tower")
     mt.from_pydata([tuple(a) for a in V], [], F)
     mt.materials.append(ro)
     tx, ty, tb, nb, t0, dt = S["towers"]
     for n in range(nb):
-        q = bpy.data.objects.new(f"tour{n}", mt)
+        q = bpy.data.objects.new(f"tower{n}", mt)
         sc.collection.objects.link(q)
         q.location = (tx, ty, tb + n * 0.33)
         gr = S.get("magnify", 1)
@@ -499,4 +499,4 @@ for n in S["images"] if S.get("images") else range(I0, I1, FRAME_STEP):
         q.location.z = z0 + 1.2 * (1 - u) ** 3
     r.filepath = f"{OUT}/i{n:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-    print("IMAGE", n, flush=True)
+    print("FRAME", n, flush=True)

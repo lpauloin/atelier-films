@@ -1,4 +1,4 @@
-"""print_corridor.py (run by tunnel.py inside Blender): the camera rushes down a corridor of prints and stops full frame on the last one. No scenario file.
+"""print_corridor.py (run by atelier/terrain/tunnel.py inside Blender): the camera rushes down a corridor of prints and stops full frame on the last one. No scenario file.
 Usage: blender -b -P print_corridor.py -- textures_dir out_dir frames width height"""
 
 import bpy, sys, math, glob, random

@@ -82,8 +82,8 @@ def hand_order(sk):
 def font_strokes(text, font, index=0, h=360, width=5.2, short=9):
     """The text as strokes [[x, y, radius]…] (centred frame, x to the right, y up), sorted from left to right.
 
-    police, index = font file and face; h = size at which the letters are drawn and thinned; width = width of the whole
-    text in the unit of the result; court = branches shorter than this many pixels are dropped. Branches that meet in line
+    font, index = font file and face; h = size at which the letters are drawn and thinned; width = width of the whole
+    text in the unit of the result; short = branches shorter than this many pixels are dropped. Branches that meet in line
     are joined, so that a stroke goes straight on at a crossing; dots and small accents become a short bead.
     """
     f = ImageFont.truetype(font, h, index=index)

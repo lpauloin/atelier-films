@@ -10,7 +10,7 @@ Writes:
 - work/subject_sharpness.json: {file: sharpness of the subject}, measured at full resolution; a photo that already has
   a score is not measured again (delete the file to redo everything). Below about 7 the photo is soft;
 - work/sheet_NN.jpg: 48 photos per sheet. Under each photo: its name, the day and time, the beauty
-  score of the index (b) and the sharpness (n).
+  score of the index (b) and the sharpness (s).
 """
 
 import argparse
@@ -55,7 +55,7 @@ def subject_sharpness(record):
 
 
 def score(records, workers=8):
-    """Complete and rewrite work/sharp.json: measure the photos that have no score yet; return {file: sharpness}."""
+    """Complete and rewrite work/subject_sharpness.json: measure the photos that have no score yet; return {file: sharpness}."""
     scores = contact.read_json("subject_sharpness.json", default={})
     todo = [r for r in records if r["f"] not in scores]
     if todo:
@@ -66,11 +66,11 @@ def score(records, workers=8):
 
 
 def caption(record, scores):
-    """Return "1234 05 08h30 b0.45 n12": number or end of the name, day and time, beauty, sharpness."""
+    """Return "1234 05 08:30 b0.45 s12": number or end of the name, day and time, beauty, sharpness."""
     f = record["f"]
     name = f[4:8] if f.startswith(("IMG_", "MVI_", "DSC_")) else contact.stem(f)[-13:]
-    when = (record.get("date") or "")[8:16].replace(":", "h")
-    return f"{name} {when} b{record.get('beauty', 0):.2f} n{scores[f]:.0f}"
+    when = (record.get("date") or "")[8:16]
+    return f"{name} {when} b{record.get('beauty', 0):.2f} s{scores[f]:.0f}"
 
 
 def make(start=0):

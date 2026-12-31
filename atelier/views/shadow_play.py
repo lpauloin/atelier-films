@@ -7,7 +7,7 @@ WallShadows    the people of a photo first dance as shadows on a wall, by fireli
 
 dim_wall(a, k)                     a photo of a wall, less saturated, darker and warmer: something to cast shadows on
 people_mask(n, w, h)               the cut-out of photo n (work/masks/<n>.png) as a float mask, or None
-fresco(a, m, W, H, height, tone)     the whole photo at screen size with the flaking edge of a painted plaster
+fresco(a, n, W, H, height, tone)     the whole photo at screen size with the flaking edge of a painted plaster
 """
 
 import math
@@ -183,7 +183,7 @@ class WallShadows:
     then the lamp rises and the whole photo appears at the same place, painted on the wall like a fresco with flaking plaster.
 
     rock_wall = the photo of the wall; step = the beat of the dance; shadow = share of the shot spent as shadows (0: the fresco alone);
-    height = height of the fresco; turn = degrees of slow rotation; cote = side of the fire (1 or -1).
+    height = height of the fresco; turn = degrees of slow rotation; side = side of the fire (1 or -1).
     A look gives `wall(n, W, H)` (see `dim_wall`), `painting(n, W, H, height)` (see `fresco`) and `label(o, t, re)`.
     """
 

@@ -7,9 +7,9 @@ No argument. Reads the montage, `originals/`, `work/masks/` and `work/index.json
 `atelier index`); writes no file. Each problem is a line that starts with "!!":
 
 - `missing file`: the photo or the video of a shot is not in originals/;
-- `missing mask`: a cutout subject (saga.Hero) has no work/masks/<name>.png (`atelier matte`);
-- `video too short`: the clip (saga.Film) ends before its shot does;
-- `face cut off`: at the strongest zoom of a full-frame photo of the saga style (FullFrame, Hero), a face leaves
+- `missing mask`: a cutout subject (dark_epic.Hero) has no work/masks/<name>.png (`atelier matte`);
+- `video too short`: the clip (dark_epic.Film) ends before its shot does;
+- `face cut off`: at the strongest zoom of a full-frame photo of the dark_epic style (FullFrame, Hero), a face leaves
   the visible band; then come its box (x, y, width, height) and the top and bottom of the band, as fractions of the photo;
 - music too short: a chapter lasts longer than what is left of its track (this line comes from the engine).
 
@@ -70,7 +70,7 @@ def face_is_cut(face, x0, y0, width, height):
 
 
 def cut_face(view, name):
-    """For a full-frame photo of the saga style, return (box of the first cut face, top of the band, bottom), or None."""
+    """For a full-frame photo of the dark_epic style, return (box of the first cut face, top of the band, bottom), or None."""
     from atelier.core import engine, photos
 
     record = photos.IDX.get(name, {})

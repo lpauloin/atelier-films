@@ -27,4 +27,4 @@ def film():
         P(Prints([N[2]], place="Debout"), 4),
         P(Punch(N[4]), 4, "crossfade", 0.6),
     ]
-    return [Chapter("tuf", "DEMO", 0, one, end=0.5), Chapter("tuf 2", "DEMO", 0, two, end=1.0)]
+    return [Chapter("rock_windows", "DEMO", 0, one, end=0.5), Chapter("rock_windows 2", "DEMO", 0, two, end=1.0)]

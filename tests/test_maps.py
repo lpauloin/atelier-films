@@ -32,7 +32,7 @@ def needs_coastline(test):
 
 @pytest.fixture(scope="module")
 def tour(film):
-    """the trial montage of the maps: its STAGES (stages) and its JOURS (days)"""
+    """the trial montage of the maps: its STAGES and its DAYS"""
     from atelier import project  # noqa: F401  (puts the film folder first in the import path)
 
     return importlib.import_module("tour_maps")
@@ -236,7 +236,7 @@ def test_missing_coastline_clear_message(film, env, tmp_path):
     assert str(tmp_path) in error and "ne_10m_land" in error and "naturalearthdata.com" in error and "ATELIER_DATA" in error
 
 
-# ---------- the sea map, in the look of the saga style (in its own process: building it loads the style)
+# ---------- the sea map, in the look of the dark_epic style (in its own process: building it loads the style)
 
 TRIAL_SEA_MAP = """
 import json, sys, numpy as np
@@ -271,7 +271,7 @@ def test_sea_map(film, env):
     assert r.returncode == 0, r.stderr[-1500:]
     v = json.loads(r.stdout.strip().split("\n")[-1])
     assert v["style at import"] == [], "the module itself loads no style"
-    assert v["bars"] == 2.35, "a map built without a look takes the one of the saga style, in the wide format"
+    assert v["bars"] == 2.35, "a map built without a look takes the one of the dark_epic style, in the wide format"
     assert v["sample"] == [["Paris", "Copenhague", "Tromsø", "Longyearbyen", "le camp"], 70.0, 15.0, [67.5, -1.0, 800.0], "La route du Nord"], (
         "without configure: the sample trip of examples/maps"
     )
@@ -361,7 +361,7 @@ def test_figures_vectorize():
 
 
 @pytest.mark.data
-@pytest.mark.skipif(not os.path.isfile(FIGURES + "/luge.png"), reason="data/figures/luge.png is missing")
+@pytest.mark.skipif(not os.path.isfile(FIGURES + "/sled.png"), reason="data/figures/sled.png is missing")
 def test_figures_writes_its_files(env, tmp_path):
     """run outside a film: it writes the JSON and the SVG in --output, and nothing anywhere else"""
     output, elsewhere = tmp_path / "figures", tmp_path / "elsewhere"
@@ -376,11 +376,11 @@ def test_figures_writes_its_files(env, tmp_path):
         timeout=120,
     )
     assert r.returncode == 0, r.stderr[-1500:]
-    assert sorted(os.listdir(output)) == ["luge.json", "vecteurs"] and os.listdir(output / "vecteurs") == ["luge.svg"]
+    assert sorted(os.listdir(output)) == ["sled.json", "vectors"] and os.listdir(output / "vectors") == ["sled.svg"]
     assert os.listdir(elsewhere) == [], "no folder created where it is run"
-    f = json.load(open(output / "luge.json"))
+    f = json.load(open(output / "sled.json"))
     assert {"bones", "polys", "w", "h", "output", "images", "ground"} <= set(f) and f["images"] == 36
-    assert f["output"] == f"{output}/luge/" and len(f["polys"]) > 10
+    assert f["output"] == f"{output}/sled/" and len(f["polys"]) > 10
     assert "blender" in r.stdout and "figures.py" in r.stdout, "the next command is given"
     assert not os.path.exists(output / "sled"), "nothing is rendered"
 

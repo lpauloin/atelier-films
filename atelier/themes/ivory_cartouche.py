@@ -1,27 +1,27 @@
-"""kapa.py: the final film « Cappadoce » (Cappadocia, made in December 2026): the best of versions A (carved_stone.py), B (colour_plates.py) and C (mini.py), brought together.
-ONE graphic family: that of C (ivory cartouche with a gold rule, serif capitals for Turkish, italics for French), reserved for the lettering, the title cards and the map.
-All photos are shown FULL FRAME. The cave-dwelling elements (rock window, lamp, wall of niches, shadows) come from A, redone without stretched edges.
+"""ivory_cartouche.py: the final Cappadocia film (made in December 2026): the best of carved_stone.py, colour_plates.py and illuminated.py, brought together.
+ONE graphic family: that of illuminated (ivory cartouche with a gold rule, serif capitals for Turkish, italics for French), reserved for the lettering, the title cards and the map.
+All photos are shown FULL FRAME. The cave-dwelling elements (rock window, lamp, wall of niches, shadows) come from carved_stone, redone without stretched edges.
 
 ENHANCEMENT CHAIN (a single one for the whole film, plugged in here after all the imports, each of which plugs in its own):
-  1. `enhance.improve` from the atelier, with the soft skin of B (`colour_plates.soft_skin`, which replaces `enhance.soften_skin`: only true flesh tones are kept, smoothed map);
-     own cache: work/enhanced_k/. The photos in `RAW` only go through the gentle color grading (`photos.soft_grade`).
-  2. then, photo by photo: `TINT` (global white balance, from B), `WARMTH` (warming of the blue shadows, from C), `EVENING` (magenta skin of flash photos, `mini.evening` from C), `SOFT` (denoising),
+  1. `enhance.improve` from the atelier, with the soft skin of colour_plates (`colour_plates.soft_skin`, which replaces `enhance.soften_skin`: only true flesh tones are kept, smoothed map);
+     own cache: work/enhanced_ivory_cartouche/. The photos in `RAW` only go through the gentle color grading (`photos.soft_grade`).
+  2. then, photo by photo: `TINT` (global white balance, from colour_plates), `WARMTH` (warming of the blue shadows, from illuminated), `EVENING` (magenta skin of flash photos, `illuminated.evening`), `SOFT` (denoising),
      `RED` (reds held back).
-  The three extended visuals (V_…_long) do not go through `photos.IMPROVE`: `ph()` applies step 2 to them. mini.EVENING, mini.WARMTH and pote.TINT stay empty.
+  The three extended visuals (V_…_long) do not go through `photos.IMPROVE`: `ph()` applies step 2 to them. illuminated.EVENING, illuminated.WARMTH and colour_plates.TINT stay empty.
 
 Views:
-- View: full-frame photo that slowly moves forward; Coup: the photo comes closer in steps, on the beat; Fin: last image, fades to black; Noir: black screen;
-- Titre: title card of C, date enlarged;
-- Carte: painted map of C, small names enlarged; Trajet: fixed map with a continuous dotted route;
-- Passage: passage through a real rock opening, from A, without stretched edges;
-- Refrain: group photo of the day, from B, as a print on ivory;
+- View: full-frame photo that slowly moves forward; Punch: the photo comes closer in steps, on the beat; End: last image, fades to black; Black: black screen;
+- Title: title card of illuminated, date enlarged;
+- Map: painted map of illuminated, small names enlarged; Journey: fixed map with a continuous dotted route;
+- Passage: passage through a real rock opening, from carved_stone, without stretched edges;
+- Refrain: group photo of the day, from colour_plates, as a print on ivory;
 - Wall: wall of niches in 2D on a real rock face;
 - Night: the shadows darken, entering the evening;
-- Ronde: the circle of heads turns at the bottom of a shaft;
-- Glow: dark photo discovered by lamplight (roc.Lamp from A);
+- Circle: the circle of heads turns at the bottom of a shaft;
+- Glow: dark photo discovered by lamplight (carved_stone.Lamp);
 - Burst: reprise of the evening photos in hard cuts on the beats; Parts: split screen with panels of unequal widths;
 - Portrait: upright portrait shown whole, full screen.
-Transitions: claque (hard cut on the beat), arc (the Ottoman arch opens to full frame).
+Transitions: slap (hard cut on the beat), arc (the Ottoman arch opens to full frame).
 Lettering: `place()` puts a cartouche on one shot or on several consecutive shots.
 Check: each reframing compares its window with the faces of the index -> ALERTS."""
 
@@ -50,9 +50,7 @@ from atelier.themes.bright import bright_grade
 from atelier.themes.illuminated import upper_case, C, PAPER, INK, SEPIA, lay, cartouche, cartouche_form, pil_text, spaced_width, paper_stock, poly
 from atelier.themes.carved_stone import Lamp
 
-# names from before the translation, for montages that star-import this module
-
-NU = set()  # photos left with their original light (already bright: the color grading would burn the skin)
+UNGRADED = set()  # photos left with their original light (already bright: the color grading would burn the skin)
 RAW, TINT, WARMTH, EVENING, SOFT, RED, SHADOW = set(), {}, {}, {}, {}, {}, {}
 ALERTS = face_guard.registry("ivory_cartouche")
 GUARD = face_guard.Profile(left=0.12, top=0.32, right=1.12, bottom=1.12, min_area=0.0006, out_tol=0.004)  # the hair and the chin this style wants whole
@@ -64,9 +62,9 @@ def adjust(o, n):
 
 
 def _enhanced(a, n):
-    if n in NU:
+    if n in UNGRADED:
         return adjust(a, n)
-    return adjust(enhance_cache.enhanced(a, n, f"{D}/work/enhanced_k", RAW), n)
+    return adjust(enhance_cache.enhanced(a, n, f"{D}/work/enhanced_ivory_cartouche", RAW), n)
 
 
 enhance.soften_skin = colour_plates.soft_skin
@@ -96,17 +94,17 @@ def boxes(n):
 def guard(n, f, ou=""):
     """records an alert if a face of the index (with its hair) is cut by the window f"""
     for _, (x0, y0, x1, y1) in face_guard.cut_faces(n, f, GUARD):
-        ALERTS.add(f"visage coupé {n} {ou} visage {[round(v, 2) for v in (x0, y0, x1, y1)]} fenêtre {[round(v, 2) for v in f]}")
+        ALERTS.add(f"face cut off {n} {ou} face {[round(v, 2) for v in (x0, y0, x1, y1)]} window {[round(v, 2) for v in f]}")
 
 
-def fitted_k(n, W, H, z=1.0, anchor=None, ou="", L=None):
+def fitted_guarded(n, W, H, z=1.0, anchor=None, ou="", L=None):
     """photo n as the film shows it, framed in W x H on its subject (or on anchor) at zoom z, with the face check"""
     return subject_crop.subject_crop(ph(n, L or LL(W, H)), n, W, H, z, anchor, lambda f: guard(n, f, ou))
 
 
 # ---------------------------------------------------------------- what this look gives to the shared views (atelier/views): read when a frame is drawn
 class _Look:
-    """the photo as this film shows it, checked against the faces of the index; the ivory cartouche; the memory shared with pote"""
+    """the photo as this film shows it, checked against the faces of the index; the ivory cartouche; the memory shared with colour_plates"""
 
     def read(s, n, L):
         return ph(n, L)
@@ -115,7 +113,7 @@ class _Look:
         guard(n, f, what)
 
     def crop(s, n, W, H, z=1.0, anchor=None, what="", L=None):
-        return fitted_k(n, W, H, z, anchor, what, L)
+        return fitted_guarded(n, W, H, z, anchor, what, L)
 
     def finish(s, a):
         return bright_grade(a)
@@ -127,22 +125,22 @@ class _Look:
         return colour_plates.memo(key, make, size)
 
 
-# ---------------------------------------------------------------- lettering: the cartouche of C
-def place_label(o, tr, fr, t, re, side="g", top=False, T=0.050, y=None):
-    """ivory cartouche with a gold rule: Turkish in capitals and French in italics, TOGETHER; t = time since the entrance, re = time remaining. cote: g (left), d (right) or c (centered)"""
+# ---------------------------------------------------------------- lettering: the cartouche of illuminated
+def place_label(o, tr, fr, t, re, side="l", top=False, T=0.050, y=None):
+    """ivory cartouche with a gold rule: Turkish in capitals and French in italics, TOGETHER; t = time since the entrance, re = time remaining. side: "l" (left), "r" (right) or "c" (centered)"""
     if not (tr or fr):
         return o
     return plates.corner_label(o, lambda: illuminated._plate(tr, fr, o.shape[0], T), t, re, side, top, y, slide=0.02, centre="*")
 
 
-def label_rect(tr, fr, W, H, side="g", top=False, T=0.050, y=None):
+def label_rect(tr, fr, W, H, side="l", top=False, T=0.050, y=None):
     h, w = illuminated._plate(tr, fr, H, T)[0].shape[:2]
     return plates.corner_box(w, h, W, H, int(T * H * 0.5), side, top, y, centre="*")
 
 
-def place(tu, fr, shots, side="g", top=False, T=0.050, y=None, start=0.0, before=0.0):
+def place(tu, fr, shots, side="l", top=False, T=0.050, y=None, start=0.0, before=0.0):
     """puts the cartouche (Turkish + French) on one shot or on several CONSECUTIVE shots (joined by cuts): the name stays for the whole group.
-    debut = seconds after the entrance; before = seconds removed at the end"""
+    start = seconds after the entrance; before = seconds removed at the end"""
     shots = held_label.as_list(shots)
     held_label.hold(shots, lambda o, t, re: place_label(o, tu, fr, t, re, side, top, T, y), held_label.from_first_shot, start, before, over=False)
     for p in shots:
@@ -202,7 +200,7 @@ class Night(View):
         return dimming.nightfall(View.image(s, t, d, W, H), min(1.0, t / max(d, 0.1)), t)
 
 
-# ---------------------------------------------------------------- title card (from C), date enlarged by 30 %
+# ---------------------------------------------------------------- title card (from illuminated), date enlarged by 30 %
 class Title(illuminated.Title):
     form = "title_card"
 
@@ -217,15 +215,17 @@ class Title(illuminated.Title):
         return engine.zoomed(o, 1.0 + 0.028 * min(1.0, t / max(d, 0.1)))
 
 
-# ---------------------------------------------------------------- the painted map (from C), small names enlarged by 30 %
-MAP = painted_map.load(painted_map.SAMPLE.replace(".json", "_route.json"))  # examples/maps/painted_cappadocia_route.json: the map of C, completed for this film
+# ---------------------------------------------------------------- the painted map (from illuminated), small names enlarged by 30 %
+MAP = painted_map.load(
+    painted_map.SAMPLE.replace(".json", "_route.json")
+)  # examples/maps/painted_cappadocia_route.json: the map of illuminated, completed for this film
 SMALL_NAMES = MAP["enlarged"]
-FRAMINGS = MAP["framings"]  # those of C, some moved to leave a 40 px margin around the visible names
+FRAMINGS = MAP["framings"]  # those of illuminated, some moved to leave a 40 px margin around the visible names
 
 
 @functools.lru_cache(2)
 def _map(S, big=1.0):
-    """the map of C painted S pixels high with its small names enlarged (gros = 1: only those of SMALL_NAMES), kept in work/ivory_cartouche"""
+    """the map of illuminated painted S pixels high with its small names enlarged (big = 1: only those of SMALL_NAMES), kept in work/ivory_cartouche"""
 
     def paint():
         orig = illuminated.pil_text
@@ -239,13 +239,13 @@ def _map(S, big=1.0):
         finally:
             illuminated.pil_text = orig
 
-    a, b, e = painted_map.kept(f"{D}/work/ivory_cartouche", f"carte_{S}" + ("" if big == 1.0 else f"_g{int(big * 100)}"), paint)
+    a, b, e = painted_map.kept(f"{D}/work/ivory_cartouche", f"map_{S}" + ("" if big == 1.0 else f"_big{int(big * 100)}"), paint)
     return a, b, e, illuminated.cell_noise(a.shape[1], a.shape[0], max(6, S // 18), 5) + 0.5
 
 
 class Map(illuminated.Map):
-    """the map of C: the camera glides from the framing `de` to the framing `a`, the stage `stage` gets painted; stages 1..seen are already there.
-    titre = (Turkish, French, date, x, y): the name of the day and its date are placed ON the map, in a cartouche, once the route is drawn (no separate title card any more). gros = enlarged names (final map)"""
+    """the map of illuminated: the camera glides from the framing `de` to the framing `a`, the stage `stage` gets painted; stages 1..seen are already there.
+    title = (Turkish, French, date, x, y): the name of the day and its date are placed ON the map, in a cartouche, once the route is drawn (no separate title card any more). big = enlarged names (final map)"""
 
     form = "map"
     framings = property(lambda s: FRAMINGS)
@@ -274,7 +274,7 @@ class Map(illuminated.Map):
         return o
 
 
-# ---------------------------------------------------------------- passage through a real rock opening (from A), without stretched edges
+# ---------------------------------------------------------------- passage through a real rock opening (from carved_stone), without stretched edges
 class Passage(_Look, dive_through.DiveThrough):
     """change of place by rushing into a real rock opening (carved_stone.HOLES): the opening of the photo nr shows the photo nd, the camera dives in until nd fills the screen.
     The next shot picks up nd with a straight cut (View, start z 1.0, same anchor). Redone from carved_stone.Crossing: the rock ALWAYS covers the frame (bounded translation), no edge pixel is repeated."""
@@ -285,7 +285,7 @@ class Passage(_Look, dive_through.DiveThrough):
         return carved_stone.hole(nr), carved_stone.HOLES.get(nr, {}).get("centre", (0.5, 0.5))
 
 
-# ---------------------------------------------------------------- refrain: the group photo of the day (from B), on ivory, cartouche of C
+# ---------------------------------------------------------------- refrain: the group photo of the day (from colour_plates), on ivory, cartouche of illuminated
 @functools.lru_cache(12)
 def _print(n, hp, wmax):
     return print_shots.fitted_print(ph(n, 2400), hp, wmax, bright_grade)
@@ -339,7 +339,7 @@ class Circle(_Look, carved_openings.TurningShaft):
         return boxes(s.n)
 
     def outside(s, box):
-        ALERTS.add(f"visage hors de la ronde {s.n} {[round(v, 2) for v in box]}")
+        ALERTS.add(f"face outside the circle {s.n} {[round(v, 2) for v in box]}")
 
 
 # ---------------------------------------------------------------- transitions
@@ -347,7 +347,7 @@ from atelier.wipes import accents, openings
 
 
 def slap(A, B, e):
-    """hard cut on the beat (from B): the new image arrives slightly too close and settles"""
+    """hard cut on the beat (from colour_plates): the new image arrives slightly too close and settles"""
     return accents.settle(A, B, e, 0.07)
 
 
@@ -362,7 +362,7 @@ def forms(L):
         f = getattr(p.view, "form", engine.class_key(p.view))
         return "pano" if f == "full" and getattr(p.view, "pan", None) else f
 
-    return [f"plus de trois plans « {f} » à la suite à {p.t0:.0f} s" for f, p in shot_checks.same_form_runs(L, form)]
+    return [f'more than three "{f}" shots in a row, at {p.t0:.0f} s' for f, p in shot_checks.same_form_runs(L, form)]
 
 
 names = shot_checks.names_of  # names(v): the photos a view shows
@@ -389,14 +389,14 @@ def labels(L, W=1280, H=720, margin=40):
     for kind, e, *more in faults:
         if kind == "brief":
             shots, duration = more
-            R.append(f"cartouche « {e[0]} » trop bref : {duration:.1f} s à {shots[0].t0:.0f} s")
+            R.append(f'cartouche "{e[0]}" too brief: {duration:.1f} s at {shots[0].t0:.0f} s')
         else:
-            R.append(f"cartouche « {e[0]} » à moins de {margin} px d'un visage : {more[0].view.n} à {more[0].t0:.0f} s")
+            R.append(f'cartouche "{e[0]}" less than {margin} px from a face: {more[0].view.n} at {more[0].t0:.0f} s')
     return sorted(set(R))
 
 
 class Glow(Lamp):
-    """dark photo discovered by lamplight (carved_stone.Lamp from A)"""
+    """dark photo discovered by lamplight (carved_stone.Lamp)"""
 
     form = "lamp"
 
@@ -462,8 +462,8 @@ class Portrait(_Look, whole_portrait.WholePortrait):
 
 class Journey(painted_map.PaintedRoute):
     """FIXED map with a continuous route: always the same overall view, nothing zooms or glides. The journey advances as a dotted line behind a big red dot; each day starts again from the previous day's arrival;
-    past stages stay, pale; the drawings and names of the day appear when the dot passes them. Name of the day always at the top left. stage = 1 to 6, or "tout": the whole journey retraced in one stroke (final map).
-    Why: the moving map (Carte) was hard to follow; hence a fixed view, a dotted line that advances and a real route."""
+    past stages stay, pale; the drawings and names of the day appear when the dot passes them. Name of the day always at the top left. stage = 1 to 6, or "all": the whole journey retraced in one stroke (final map).
+    Why: the moving map (Map) was hard to follow; hence a fixed view, a dotted line that advances and a real route."""
 
     form = "map"
     TITLE = MAP["title_at"]

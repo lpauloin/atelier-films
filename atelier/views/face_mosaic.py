@@ -33,8 +33,8 @@ class FaceWall:
     """Wall of faces: each tile pops up on a beat; an optional title in the centre once the wall is complete.
 
     ns = one entry per tile, as the look's `tile(n, tw, th)` understands it; cols, rows = the grid; step = seconds of a
-    beat; coul = colour between the tiles (`colour` of the look when none is given); part = share of a tile that a
-    face fills; order = the order in which the tiles appear. The look writes `tile` and `title(o, u) -> o` (u = progress
+    beat; colour = colour between the tiles (`colour` of the look when none is given); part = share of a tile that a
+    face fills; order = the order in which the tiles appear. The look writes `tile` and `draw_title(o, u) -> o` (u = progress
     of the title, which pops like a tile).
     """
 

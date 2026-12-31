@@ -7,9 +7,9 @@ Usage (the arguments are read by brick_toolbox.py; 1 unit = 1 stud; times in sec
 
 Scenario keys:
     "duration"    duration
-    "panels"    [{"fig", "x", "z", "l", "h", "t", "fond": [a, b], "icon", "scale"}, ...]: one compartment per witness
+    "cells"    [{"fig", "x", "z", "l", "h", "t", "background": [a, b], "icon", "scale"}, ...]: one compartment per witness
                (cut-out photo, position, width, height, time it is built, back wall, icon, scale)
-    "fin"      when the cabinet lights up
+    "end"      when the cabinet lights up
     "cam"      camera keys
     "car"  [t0, t1, x0, x1]: the convertible drives from x0 to x1 between t0 and t1
 """

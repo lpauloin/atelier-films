@@ -91,11 +91,11 @@ class Snapshot(LookHooks):
 class SidePrint(LookHooks):
     """A fine upright portrait shown whole: the print on one side, on its own blurred backdrop, the caption on the other side.
 
-    cote = side of the print ("d" right, "g" left); height = height of the print (fraction of the frame). Without a caption
+    side = side of the print ("r" right, "l" left); height = height of the print (fraction of the frame). Without a caption
     the print stays in the middle.
     """
 
-    def __init__(s, n, tr=None, fr=None, side="d", height=0.90):
+    def __init__(s, n, tr=None, fr=None, side="r", height=0.90):
         s.n, s.tr, s.fr, s.side, s.height = n, tr, fr, side, height
 
     def image(s, t, d, W, H, under=None):
@@ -103,7 +103,7 @@ class SidePrint(LookHooks):
         o = engine.zoomed(s.backdrop(s.n, W, H, 0.62, 6), 1.03 + 0.06 * u)
         a = s.print_of(s.n, int(H * s.height))
         h, w = a.shape[:2]
-        sg = 1 if s.side == "d" else -1
+        sg = 1 if s.side == "r" else -1
         cx = W * (0.5 + sg * (0.17 if (s.tr or s.fr) else 0.0))
         M = cv2.getRotationMatrix2D((w / 2, h / 2), sg * 1.5, 0.94 + 0.05 * u)
         M[0, 2] += cx - w / 2
@@ -115,7 +115,7 @@ class SidePrint(LookHooks):
 class AlbumSpread(LookHooks):
     """Tender ending: the photos are laid down one by one like prints, in two rows, around the caption; slow.
 
-    ns = the photos; one every `every` beats of `step` seconds; fond = the photo of the backdrop (the last by default).
+    ns = the photos; one every `every` beats of `step` seconds; background = the photo of the backdrop (the last by default).
     """
 
     caption_at = dict(x=0.5, y=0.425, T=0.085, centre=True)
@@ -155,7 +155,7 @@ class AlbumSpread(LookHooks):
 class BoothStrip(LookHooks):
     """Photo-booth strip: upright frames in a white strip laid askew on a blurred backdrop; each frame is revealed on a beat, in a flash.
 
-    ns = the photos (four, usually); one every `every` beats of `step` seconds; fond = the photo of the backdrop (the
+    ns = the photos (four, usually); one every `every` beats of `step` seconds; background = the photo of the backdrop (the
     first by default); anchors, zs = {name: anchor}, {name: zoom}; ang = tilt of the strip, in degrees.
     """
 
@@ -182,7 +182,7 @@ class BoothStrip(LookHooks):
             fh = int(H * 0.60)
             fw = int(min(fh * 0.78, W * 0.86 / n))
             b = max(4, int(H * 0.020))
-            return [s.finish(s.crop(x, fw, fh, s.zs.get(x, 1.0), s.anchors.get(x), "Maton", window.read_size(W, H))) for x in s.ns], fw, fh, b
+            return [s.finish(s.crop(x, fw, fh, s.zs.get(x, 1.0), s.anchors.get(x), "Booth", window.read_size(W, H))) for x in s.ns], fw, fh, b
 
         return s.remember(("booth", tuple(s.ns), frozen(s.anchors), frozen(s.zs), W, H), maker)
 

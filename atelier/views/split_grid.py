@@ -26,7 +26,7 @@ class LiftingStrips(LookHooks):
     """A group arrives in vertical strips: the screen is first striped in the colours of the look, each strip lifts to reveal a person.
 
     cuts = x positions (fractions of the screen) between two people; step = seconds of a beat, every = beats between two
-    strips, depart = beats before the first; then the whole photo moves slowly forward and the caption comes.
+    strips, departure = beats before the first; then the whole photo moves slowly forward and the caption comes.
     """
 
     colours = ((38, 26, 200), (214, 236, 246), (146, 132, 8))  # of the strips, in turn (BGR)
@@ -37,7 +37,7 @@ class LiftingStrips(LookHooks):
         s.n, s.cuts, s.step, s.every, s.tr, s.fr, s.anchor, s.z, s.departure = n, list(cuts), step, every, tr, fr, anchor, z, departure
 
     def picture(s, W, H):
-        return s.remember(("bands", s.n, frozen(s.anchor), s.z, W, H), lambda: s.finish(s.crop(s.n, W, H, s.z, s.anchor, "Bandes")))
+        return s.remember(("bands", s.n, frozen(s.anchor), s.z, W, H), lambda: s.finish(s.crop(s.n, W, H, s.z, s.anchor, "Bands")))
 
     def image(s, t, d, W, H, under=None):
         im = s.picture(W, H)
@@ -128,7 +128,7 @@ class SqueezedPanels(LookHooks):
 class PoppingGrid(LookHooks):
     """The screen fills up: the tiles arrive one per beat (or half beat) on a darkened background photo, the last one in the middle; then they all beat time.
 
-    ns = the photos, by rows of `cols`; fond = the photo behind; anchors, zs = {name: anchor}, {name: zoom}. When the shot
+    ns = the photos, by rows of `cols`; background = the photo behind; anchors, zs = {name: anchor}, {name: zoom}. When the shot
     has a word (`tr`), the look draws one more tile, placed in the middle: `word_tile(cw, ch)`.
     """
 
@@ -148,7 +148,7 @@ class PoppingGrid(LookHooks):
             rows = n // s.cols
             g = max(3, int(H * 0.010))
             cw, ch = (W - g * (s.cols + 1)) // s.cols, (H - g * (rows + 1)) // rows
-            C = [s.finish(s.crop(x, cw, ch, s.zs.get(x, 1.0), s.anchors.get(x), "Grille", window.read_size(W, H))) for x in s.ns]
+            C = [s.finish(s.crop(x, cw, ch, s.zs.get(x, 1.0), s.anchors.get(x), "Grid", window.read_size(W, H))) for x in s.ns]
             if s.tr:
                 C.insert(n // 2, s.word_tile(cw, ch))
             return C, cw, ch, g, rows, cv2.convertScaleAbs(s.backdrop(s.background, W, H, 0.42, 5))

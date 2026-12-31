@@ -1,4 +1,4 @@
-"""popup_paper.py: "pop-up book" style: everything is made of paper. The 3D scenes (book, maps, accordion, flaps, wheel, flip book) are rendered by ../blender/paper/*.py and played back by Suite;
+"""popup_paper.py: "pop-up book" style: everything is made of paper. The 3D scenes (book, maps, accordion, flaps, wheel, flip book) are rendered by ../blender/paper/*.py and played back by Sequence;
 here: the two-dimensional views, the folded label for place names, the paper transitions, the writing of scenarios and the launching of Blender in slices.
   Print(n)        full-frame photo, very slow push in that starts from a standstill (exact match after a dive of the 3D camera)
   Sequence(name)       frames rendered by Blender, played once, holds on the last one
@@ -6,7 +6,7 @@ here: the two-dimensional views, the folded label for place names, the paper tra
   Kaleido(a, b)    photo a folds up into a true kaleidoscope (three mirrors) and unfolds into photo b
   Waving(n)        architecture with nobody in it ripples gently; fixed edges, protected areas
   transitions      fold (the photo folds like a folding screen), hole (cut-out through layers of paper), pull_tab (the photo slides, pulled by its tab)
-A film prepares a scenes.py module (ORDER, preparer), then: python -m atelier.themes.popup_paper render [names] [--taille 1280x720] [--images 10,90] [--redo]"""
+A film prepares a scenes.py module (ORDER, prepare), then: python -m atelier.themes.popup_paper render [names] [--size 1280x720] [--images 10,90] [--redo]"""
 
 from atelier import paths
 import os, sys, json, math, functools, subprocess
@@ -24,8 +24,6 @@ from atelier.compose import easing
 from atelier.framing import face_guard, window
 from atelier.views import full_frame, kaleidoscope, pressed_page, sequence, slow_push, waving_print
 from atelier.compose import paste
-
-# names from before the translation, for montages that star-import this module
 
 engine.BANDS = 0
 BASK = "/System/Library/Fonts/Supplemental/Baskerville.ttc"
@@ -61,14 +59,14 @@ def _name_card(vn, fr, h):
 quad = paste.lay_quad  # quad(o, img, Q, shadow, lum): lays an image into a quadrilateral (top-left, top-right, bottom-right, bottom-left), with a drop shadow
 
 
-def place_label(o, place, t, corner="bg", size=0.150):
-    """lieu = (Vietnamese name, French name and date); the top of the card stands up, then the bottom unfolds"""
+def place_label(o, place, t, corner="bl", size=0.150):
+    """place = (Vietnamese name, French name and date); the top of the card stands up, then the bottom unfolds"""
     H, W = o.shape[:2]
     h = round(size * H) // 2 * 2
     a = cv2.resize(_name_card(*place, h * 2), None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
     h, w = a.shape[:2]
-    x = int(0.045 * W) if corner[1] == "g" else W - w - int(0.045 * W)
-    y = int(0.055 * H) if corner[0] == "h" else H - h - int(0.065 * H)
+    x = int(0.045 * W) if corner[1] == "l" else W - w - int(0.045 * W)
+    y = int(0.055 * H) if corner[0] == "t" else H - h - int(0.065 * H)
     e1 = min(1.06, spring((t - 0.15) / 0.55))
     e2 = min(1.05, spring((t - 0.42) / 0.60))
     c = h // 2
@@ -96,7 +94,7 @@ _small_copy = slow_push.small_copy
 class Sequence(sequence.JoinedSequence):
     """frames rendered by Blender in visuals/<name>/; plays once, holds on the last one"""
 
-    join = 5  # fin = the Print it joins: the last 5 frames (camera stopped) slide towards its exact sharpness
+    join = 5  # end = the Print it joins: the last 5 frames (camera stopped) slide towards its exact sharpness
 
     def __init__(s, name, end=None):
         s.name, s.end = name, end
@@ -107,7 +105,9 @@ def _nb(name):
     return len(sequence.frame_files(f"{D}/visuals/{name}"))
 
 
-wave = waving_print.ripple  # wave(a, t, force, protect, bord): makes an architecture image ripple; protect = rectangles (x, y, w, h) as fractions, never moved
+wave = (
+    waving_print.ripple
+)  # wave(a, t, strength, protect, border): makes an architecture image ripple; protect = rectangles (x, y, w, h) as fractions, never moved
 
 
 class Waving(waving_print.Rippling, Print):
@@ -136,7 +136,7 @@ class Herbarium(pressed_page.PressedPage):
 
 class Kaleido(kaleidoscope.Kaleidoscope):
     """true three-mirror kaleidoscope: every point is folded back into an equilateral triangle by reflections. At first the triangle is larger than the screen (photo a intact), it shrinks and turns, then grows again on photo b.
-    mele = round image (V_…) blended in the middle"""
+    blended = round image (V_…) blended in the middle"""
 
     def still(s, n):
         return Print(n, (1.003, 1.003))
@@ -183,7 +183,7 @@ def texture(name, img):
 
 
 def tex_print(v, L=2560):
-    return texture(f"{v.n}_{L}", v.nu(0.0, L, L * 9 // 16))
+    return texture(f"{v.n}_{L}", v.bare(0.0, L, L * 9 // 16))
 
 
 def tex_reframed(n, r, L=1400):
@@ -196,15 +196,13 @@ def tex_reframed(n, r, L=1400):
 
 
 def _turn(cmd):
-    """one run through seul.sh, requested as soon as the slot is free; then a pause to let the other films through"""
+    """one run through the queue (render/queue.py), requested as soon as the slot is free; then a pause to let the other films through"""
     import time
 
     while True:
-        while os.path.isdir("/tmp/atelier_queue"):
-            time.sleep(0.003)
         p = subprocess.Popen(paths.QUEUE + cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         l = p.stdout.readline()
-        if "attends" in l:
+        if "waiting" in l:
             p.terminate()
             p.wait()
             continue  # another job took the slot: go back to watching
@@ -215,7 +213,7 @@ def _turn(cmd):
 
 
 def render(scenes, names, W, H, spp=32, images=None, chunk=130, redo=False):
-    """scenes = {name: (script, scenario, duration in s)}; images = single frames (trial) in work/bl/trial_<name>. Each slice goes through seul.sh"""
+    """scenes = {name: (script, scenario, duration in s)}; images = single frames (trial) in work/bl/trial_<name>. Each slice goes through the queue"""
     batch = []
     for n in names:
         script, S, duration = scenes[n]
@@ -226,7 +224,7 @@ def render(scenes, names, W, H, spp=32, images=None, chunk=130, redo=False):
         T = [(i, min(N, i + chunk)) for i in range(0, N, chunk)] if images is None else [(i if i >= 0 else N + i, (i if i >= 0 else N + i) + 1) for i in images]
         cmd = [
             ["blender", "-b", "-P", f"{BL}/{script}", "--", f, out, str(a), str(b), str(W), str(H), str(spp)]
-            + (["--refaire"] if redo or images is not None else [])
+            + (["--redo"] if redo or images is not None else [])
             for a, b in T
         ]
         if images is None:
@@ -260,4 +258,4 @@ if __name__ == "__main__":
     W, H = map(int, a[a.index("--size") + 1].split("x")) if "--size" in a else (1280, 720)
     im = [int(x) for x in a[a.index("--images") + 1].split(",")] if "--images" in a else None
     names = [x for x in a if x in scenes.ORDER] or scenes.ORDER
-    render(scenes.prepare(names), names, W, H, 32, im, redo="--refaire" in a)
+    render(scenes.prepare(names), names, W, H, 32, im, redo="--redo" in a)

@@ -1,9 +1,9 @@
-"""pont.py: the bridge gag -> work/scenes/P_pont.json (simulated deck: a heavy rope, taut, damped; each landing pushes it down)"""
+"""bridge.py: the bridge gag -> work/scenes/P_bridge.json (simulated deck: a heavy rope, taut, damped; each landing pushes it down)"""
 import json,math,numpy as np
 N,FPS=204,30;L0,L1=-12.4,13.4;NX=np.arange(L0,L1+.01,.43);M=len(NX);dx=NX[1]-NX[0]
 sag=lambda x:-1.55*(1-((x-(L0+L1)/2)/((L1-L0)/2))**2)
 ss=lambda u:(lambda u:u*u*u*(u*(6*u-15)+10))(min(1.,max(0.,u)))
-IM=["L_DSCF8849","L_DSCF8975","L_DSCF9251","L_DSCF8919","L_DSCF8847"];X0=[-8.7,-5.2,-1.7,1.8,5.3];LG,HT=3.15,3.15*9/16
+IM=["L_DSCF8849","L_DSCF8975","L_DSCF9251","L_DSCF8919","L_DSCF8847"];X0=[-8.7,-5.2,-1.7,1.8,5.3];WIDTH,HEIGHT=3.15,3.15*9/16
 TA=1.10                                                                # the print that leaves the screen is in the air, above the bridge; it falls
 HA=1.75;G=2*HA/.42**2                                                  # falls by HA in 0.42 s
 JUMPS=[(1.72,.45,.50),(2.42,.80,.62),(3.18,1.25,.72),(4.02,2.05,.98)]   # start, height, duration; higher and higher
@@ -35,22 +35,22 @@ cam=[]
 for n in range(N+1):
     x=n/N;p=np.array([-5.2+3.4*ss(x*1.1),-13.6-.8*ss(x),2.5-.25*x]);c=np.array([-1.7+3.6*ss(x*1.1),0,.55]);cam.append([*p,*c,29.])
 yaw=lambda x,n:math.atan2(cam[n][0]-x,-cam[n][1])                      # facing the camera
-TI=[]
+PRINTS=[]
 for n in range(N+1):
     r=[]
     for i in range(5):
         x,z,a,ground=state(i,n/FPS);d=float(np.interp(x,NX,Z[n]));slope=math.degrees(math.atan(np.interp(x+.6,NX,Z[n])-np.interp(x-.6,NX,Z[n]))/1.2) if ground else 0;r.append([x,d+z+.05,a+slope*.8,.55*yaw(x,n)])
-    TI.append(r)
+    PRINTS.append(r)
 def corners(q,n):
     """the four corners of the print on screen (fractions): top-left, top-right, bottom-right, bottom-left"""
     o=np.array(cam[n][:3]);f=np.array(cam[n][3:6])-o;f/=np.linalg.norm(f);r=np.cross(f,[0,0,1.]);r/=np.linalg.norm(r);up=np.cross(r,f);k=cam[n][6]/36;R=[];a=-math.radians(q[2]);w=q[3];ex=np.array([math.cos(w),math.sin(w),0])
     for sx,sz in((-1,1),(1,1),(1,-1),(-1,-1)):
-        X,Z_=sx*LG/2,sz*HT/2;X,Z_=X*math.cos(a)-Z_*math.sin(a),X*math.sin(a)+Z_*math.cos(a);p=np.array([q[0],0,q[1]+HT/2])+ex*X+np.array([0,0,Z_])-o;d=p@f;R.append([.5+k*(p@r)/d,.5-k*(p@up)/d*16/9])
+        X,Z_=sx*WIDTH/2,sz*HEIGHT/2;X,Z_=X*math.cos(a)-Z_*math.sin(a),X*math.sin(a)+Z_*math.cos(a);p=np.array([q[0],0,q[1]+HEIGHT/2])+ex*X+np.array([0,0,Z_])-o;d=p@f;R.append([.5+k*(p@r)/d,.5-k*(p@up)/d*16/9])
     return R
 nA=int(TA*FPS);nB=int((JUMPS[-1][0]+JUMPS[-1][2]/2)*FPS)               # top of the last big jump
-json.dump({"N":N,"x":NX.tolist(),"z":Z.tolist(),"prints":TI,"images":IM,"width":LG,"height":HT,"camera":[[n,*map(float,c)] for n,c in enumerate(cam)],"entry":nA,"exit":nB,"cornersA":corners(TI[nA][0],nA),"cornersB":corners(TI[nB][4],nB),"sun":[62,46,4.2]},open("work/scenes/P_pont.json","w"));print(N,nA,nB,"débattement",U.min().round(2),U.max().round(2),np.round(corners(TI[nB][4],nB),2).tolist())
+json.dump({"N":N,"x":NX.tolist(),"z":Z.tolist(),"prints":PRINTS,"images":IM,"width":WIDTH,"height":HEIGHT,"camera":[[n,*map(float,c)] for n,c in enumerate(cam)],"entry":nA,"exit":nB,"cornersA":corners(PRINTS[nA][0],nA),"cornersB":corners(PRINTS[nB][4],nB),"sun":[62,46,4.2]},open("work/scenes/P_bridge.json","w"));print(N,nA,nB,"travel",U.min().round(2),U.max().round(2),np.round(corners(PRINTS[nB][4],nB),2).tolist())
 if __name__=="__main__":
-    import sys;sys.path[:0]=["../atelier","../atelier/styles","."]
+    import sys;sys.path[:0]=["."]
     import cv2, colours
     from atelier import project;from atelier.themes.bare import View
     for i in IM:

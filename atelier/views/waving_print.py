@@ -7,9 +7,9 @@ import numpy as np
 def ripple(a, t, strength=0.010, protect=(), border=0.10):
     """The image `a` rippling, t seconds after it started (it swells during the first 0.8 s).
 
-    force      amplitude as a fraction of the width
+    strength  amplitude as a fraction of the width
     protect   rectangles (x, y, w, h) as fractions of the image, never moved (a face, a sign)
-    bord       width of the band, along the edges, where the movement dies out
+    border    width of the band, along the edges, where the movement dies out
     """
     H, W = a.shape[:2]
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -29,7 +29,7 @@ def ripple(a, t, strength=0.010, protect=(), border=0.10):
 class Rippling:
     """Mixin over a `full_frame.WindowFrame` view: the photo ripples under the slow camera.
 
-    force, protect: see `ripple`; the other arguments are those of the view. A theme gives `label_at(o, t)`, its place
+    strength, protect: see `ripple`; the other arguments are those of the view. A theme gives `label_at(o, t)`, its place
     name t seconds into the move.
     """
 
@@ -43,5 +43,5 @@ class Rippling:
 
     def image(s, t, d, W, H, under=None):
         t0 = max(0.0, t - 0.25)
-        o = ripple(s.nu(t0 / max(0.1, d - 0.5), W, H), t0, s.strength, s.protected)
+        o = ripple(s.bare(t0 / max(0.1, d - 0.5), W, H), t0, s.strength, s.protected)
         return s.label_at(o, t0) if s.place else o

@@ -1,6 +1,6 @@
 """board_game.py: the game of the goose as a real object: painted board laid on a table, pawns with conical hats, a die. Fixed view.
 Usage: blender -b -P board_game.py -- game.json out_dir width height first last [samples]
-game.json (made by painted_poster.game): {"plateau": prefix of the board pictures, "W","H", "n", "pawns": [[[x, y, z, lean, heading, squash] per pawn] per frame], "de": [[x, y, z, w, i, j, k] or null per frame], "rang": [squares lit per frame]}; x, y in board pixels.
+game.json (made by painted_poster.game): {"board": prefix of the board pictures, "W","H", "n", "pawns": [[[x, y, z, lean, heading, squash] per pawn] per frame], "die": [[x, y, z, w, i, j, k] or null per frame], "rank": [squares lit per frame]}; x, y in board pixels.
 Writes out_dir/NNNN.jpg; frames already rendered are kept (the job can be resumed)."""
 
 import bpy, sys, json, math, os
@@ -89,7 +89,7 @@ def tex(f, raw=False, near=False):
 
 
 P = J["board"]
-tv, tp, tr = tex(P + "_vif.png"), tex(P + "_pale.png"), tex(P + "_rang.png", True, True)
+tv, tp, tr = tex(P + "_vivid.png"), tex(P + "_pale.png"), tex(P + "_rank.png", True, True)
 mu = nt.nodes.new("ShaderNodeMath")
 mu.operation = "MULTIPLY"
 mu.inputs[1].default_value = 65535 / 900
@@ -149,7 +149,7 @@ np_.links.new(wv.outputs[0], bu.inputs["Height"])
 np_.links.new(bu.outputs[0], pb.inputs["Normal"])
 PAWNS = []
 for i, c in enumerate(((0.55, 0.035, 0.025), (0.02, 0.24, 0.26), (0.80, 0.32, 0.02), (0.75, 0.62, 0.42), (0.03, 0.05, 0.16))[: len(J["pawns"][0])]):
-    e = bpy.data.objects.new("pion", None)
+    e = bpy.data.objects.new("pawn", None)
     sc.collection.objects.link(e)
     lacquer, _ = mat(f"l{i}", c, 0.22, 1.0)
     co = lathe([(0, 0), (0.205, 0), (0.215, 0.03), (0.205, 0.07), (0.15, 0.11), (0.10, 0.20), (0.085, 0.30), (0.10, 0.36), (0.0, 0.36)], lacquer)
@@ -160,7 +160,7 @@ for i, c in enumerate(((0.55, 0.035, 0.025), (0.02, 0.24, 0.26), (0.80, 0.32, 0.
         q.parent = e
     PAWNS.append(e)
 # the die
-ivory, _ = mat("ivoire", (0.86, 0.78, 0.62), 0.3, 0.6)
+ivory, _ = mat("ivory", (0.86, 0.78, 0.62), 0.3, 0.6)
 poi, _ = mat("point", (0.02, 0.015, 0.02), 0.4)
 red, _ = mat("red", (0.6, 0.03, 0.02), 0.4)
 DE = box(0, 0, 0, 0.62, 0.62, 0.62, ivory, 0.075)
@@ -223,7 +223,7 @@ for f in range(F0, min(F1, J["n"])):
         e.location = (X(x), Y(y), z)
         e.rotation_euler = (pe, 0, heading)
         e.scale = (S * (2 - ec) ** 0.5, S * (2 - ec) ** 0.5, S * ec)
-    q = J["de"][f]
+    q = J["die"][f]
     DE.hide_render = q is None
     for s in DE.children:
         s.hide_render = q is None

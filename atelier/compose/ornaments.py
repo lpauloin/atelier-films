@@ -3,10 +3,10 @@
 Positions given as fractions of the frame are named cx, x, y, l; those in pixels say so. Colours are BGR and belong to
 the look: every function takes them as an argument.
 
-    lozenge(o, x, y, r, coul)                 a filled diamond, in pixels
-    growing_rule(o, x, y, l, t, ep, coul)     a plain bar that grows from its left end
+    lozenge(o, x, y, r, colour)               a filled diamond, in pixels
+    growing_rule(o, x, y, l, t, ep, colour)   a plain bar that grows from its left end
     ornate_rule(o, cx, y, l, t, …)            a thin centred rule with a lozenge in the middle and one at each end
-    ink(o, m, coul, force)                    lays ink through a mask: the ink darkens what is under it
+    ink(o, m, colour, strength)               lays ink through a mask: the ink darkens what is under it
     pen_stroke(m, p, q, ep, g, n)             a slightly shaky pen stroke, drawn in a mask
     pen_frame(o, x0, y0, x1, y1, ep, …)       a double pen-drawn frame with lozenges at the corners
 """

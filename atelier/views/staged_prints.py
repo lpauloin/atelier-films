@@ -48,7 +48,7 @@ class StandingPrints(staging.Staging):
 
 
 class BalanceBeam(staging.Staging):
-    """the photos walk in balance on a leaning trunk: the beam tips to one side then the other on the beats, the photos slide, catch themselves, and the last one falls. chute = beat of the fall (None: nobody falls)"""
+    """the photos walk in balance on a leaning trunk: the beam tips to one side then the other on the beats, the photos slide, catch themselves, and the last one falls. fall = beat of the fall (None: nobody falls)"""
 
     def __init__(s, ns, step, fall=None, height=0.72, amp=7.0, who=-1):
         s.ns, s.step, s.ch, s.ha, s.amp, s.who = list(ns), step, fall, height, amp, who

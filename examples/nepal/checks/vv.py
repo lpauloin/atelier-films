@@ -1,6 +1,6 @@
 """contact sheet of a flight: test frames + path + neighbouring photos"""
 import sys,glob,cv2,json,numpy as np
-sys.path[:0]=['../atelier','../atelier/styles','.','work/t']
+sys.path[:0]=['.','work/t']
 from atelier import project
 from atelier.terrain.flight import Flight, draw_panel
 n=sys.argv[1];T=Flight(n);S=T.scenario();R=[];n0=S.get("frame_range",[0])[0]

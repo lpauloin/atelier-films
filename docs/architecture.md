@@ -24,29 +24,27 @@ the list of shots, and nothing else. Consequences:
 
 ## The engine, by function
 
-`atelier.core.engine` is the front door that montages and themes import (`from atelier.core.engine import *`, or the
-French `import moteur`). It holds no code of its own: each family lives in its module, and the engine hands on
-every name.
+`atelier.core.engine` is the front door that montages and themes import (`from atelier.core.engine import *`).
+It holds no code of its own: each family lives in its module, and the engine hands on every name.
 
 | Module | What it holds |
 |---|---|
 | `photo_views` | Photo (in layers), Slide, Dolly, Pano |
 | `screen_views` | Black, Split, Burst |
-| `video_views` | Video, Clip, and `video_path` (a video is named by its file in `originaux/`) |
+| `video_views` | Video, Clip, and `video_path` (a video is named by its file in `originals/`) |
 | `depth_views` | Visual, Diorama |
 | `relief_view` | ReliefMap |
 | `typeset` | fonts, `write_text`, `label`, `pin` |
 | `lighting` | `glow`, `dust`, `bloom`, `rays` |
 | `finishing` | `finish`, applied to every frame |
-| `blends` | `overlay`, `transition(A, B, e, genre)` |
+| `blends` | `overlay`, `transition(A, B, e, kind)` |
 | `tweens`, `view_keys` | easing curves; the name of a class in cache keys |
 | `settings` | the hooks of the themes |
 
-The hooks (`BANDES`, `FINIR`, `CINE`, `RATIO`, `POLICES`, `EXTRA`, `FPS`, `D`) are kept in ONE place,
-`atelier.core.settings`, and the code that draws reads them there at the moment it draws (`settings.BANDES`, never
-`from settings import BANDES`). A theme keeps writing `engine.BANDES = 2.35`: the engine module forwards these
-eight names, for reading and for assigning, so `engine.BANDES`, `moteur.BANDES` and `settings.BANDES` are one
-variable. View classes are defined in their own module and nowhere else: that is the name a worker process looks
+The hooks (`BANDS`, `FINISH`, `CINE`, `RATIO`, `FONTS`, `EXTRA`, `FPS`, `D`) are kept in ONE place,
+`atelier.core.settings`, and the code that draws reads them there at the moment it draws (`settings.BANDS`, never
+`from settings import BANDS`). A theme writes `engine.BANDS = 2.35`: the engine module forwards these eight
+names, for reading and for assigning, so `engine.BANDS` and `settings.BANDS` are one variable. View classes are defined in their own module and nowhere else: that is the name a worker process looks
 them up by when the render sends it a view.
 
 ## One process, one film
@@ -55,7 +53,7 @@ them up by when the render sends it a view.
 `ATELIER_PROJECT` variable) and its montage (`project.MONTAGE`). Modules that depend on it read their files at
 that moment (`photos` reads the index) or on first use (`montage.R`, the rhythm). A theme configures the engine
 for the whole process. It is the model of a settings file: simple, and enough since every command is a process.
-It does forbid editing two films in one process: the tests therefore start one subprocess per style.
+It does forbid editing two films in one process: the tests therefore start one subprocess per theme.
 
 ## The command
 
@@ -74,7 +72,7 @@ screen and of the card, and free memory, and cleanly stops the most recent job b
 
 Everything slow is computed once in the film's `work/` folder, in sub-folders made when something is first written
 there, under a key made of the name and the settings:
-photo layers (`work/couches`), depth maps (`visuels/profondeur`), video segments (`work/seg`, `work/seg4k`).
+photo layers (`work/layers`), depth maps (`visuals/depth`), video segments (`work/seg`, `work/seg4k`).
 `work/` can be deleted without losing anything but time. The final render keeps a fingerprint of the montage and
 of the code: if either changes it starts over rather than mix two versions.
 
@@ -84,24 +82,11 @@ of the code: if either changes it starts over rather than mix two versions.
 shared helpers in `blender/lib/`; the list is in [blender/README.md](../blender/README.md)), run with
 `blender -b -P script.py -- scenario.json …`. They do
 not import the package (Blender has its own Python): they receive a JSON scenario written by the montage or by a
-tool of `atelier/terrain`, and write frames that `Suite` views replay. The camera of the scenario is the same on
+tool of `atelier/terrain`, and write frames that `Sequence` views replay. The camera of the scenario is the same on
 both sides: that is what lets a real photo be laid, to the pixel, into a computed frame.
-
-## French names
-
-The project was written in French and translated before publication. English names are canonical; the French
-ones remain as aliases so that every existing montage keeps working:
-
-- `atelier/compat.py` installs an import finder: `import moteur` returns the very same module object as
-  `from atelier.core import engine`. A file of the film folder that bears the name of an Atelier module keeps
-  priority.
-- Public classes and functions keep their French name as an alias (`Chapitre = Chapter`).
-- Commands have both names (`atelier preview`, `atelier apercu`).
-- Two things stay French on purpose: the argument names of the montage language (`vue`, `temps`, `dessus`…) and the
-  folder and file names inside a film (`originaux/`, `work/rythme.json`…), which are a file format.
 
 ## Tests
 
 `tests/conftest.py` builds a reproducible demo film (atelier/demo.py). `tests/test_references.py` renders the
-trial montages of `tests/montages` and compares their frames with reduced references, computed with the original
-code before it was packaged and translated: the safety net that allowed the reorganization without changing a film.
+trial montages of `tests/montages` and compares their frames with the reduced references of `tests/references`:
+the safety net that lets the code be reorganized without changing a film.

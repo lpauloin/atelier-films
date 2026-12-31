@@ -41,7 +41,7 @@ Options of `RouteMap(stages, days, day, …)`:
 Data: the Natural Earth coastline in `data/coastlines` (see `light_map`). The background is computed once per
 image size, when the first image is drawn.
 
-The same idea with drawings, in the miniature style: `styles/kapa.py`, class `Journey`.
+The same idea with drawings, in the miniature style: `themes/ivory_cartouche.py`, class `Journey`.
 """
 
 import cv2
@@ -68,7 +68,6 @@ DOT_RADIUS, DOT_HALO_RADIUS, MOVING_DOT_RADIUS = 0.008, 0.013, 0.015
 POINTS_PER_LEG = 90
 NEVER = 9.0  # "time of appearance" of what does not appear during the shot (the drawing goes from 0 to 1)
 WHOLE_TRIP = ("all",)  # values of `day` that show the whole trip
-SIDES = {"r": "d", "l": "g", "t": "h"}  # English side letters -> the French ones used below ("b" is the same)
 
 
 def _cover(o, mask, colour, opacity):
@@ -95,7 +94,7 @@ class RouteMap(LightMap):
             if a not in range(len(stages)) or b not in range(len(stages)):
                 raise ValueError(f"day {day} ({days[day][0]}): stages {a} to {b}, but the trip has {len(stages)} stages (ranks 0 to {len(stages) - 1})")
         self.days, self.day, self.when, self.faded, self.title_at, self.curve = days, ("all" if whole else day), when, faded, title_at, curve
-        self.sides = {name: SIDES.get(side, side) for name, side in (sides or {}).items()}
+        self.sides = dict(sides or {})
         self._prepared = {}  # {(W, H): computed background}
 
     def _leg(self, P, i):
@@ -115,10 +114,10 @@ class RouteMap(LightMap):
         """the name e written on the paper near the dot p: (mask of the pale halo, mask of the letters), from 0 to 1"""
         T = NAME_SIZE
         l = text_width(e, "bask", T) * H
-        c = self.sides.get(e, "d")
+        c = self.sides.get(e, "r")
         dx = H * 0.030
         x = map_labels.beside(p[0], l, c, dx)
-        y = p[1] + {"d": 0.014, "g": 0.014, "h": -0.030, "b": 0.056}[c] * H
+        y = p[1] + {"r": 0.014, "l": 0.014, "t": -0.030, "b": 0.056}[c] * H
         x = min(max(x, 0.02 * W), W * 0.98 - l)
         y = min(max(y, 0.06 * H), 0.97 * H)
         m = write_text(np.zeros((H, W, 3), np.uint8), e, x / W, y / H, T, "bask", centre=False)[..., :1]

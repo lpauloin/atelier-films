@@ -45,4 +45,4 @@ def film():
         P(SilkMap(SOUTH, 3, 6, titles=[("Tây Nguyên", "les plateaux")] * 3), 6, "crossfade", 0.6),
         P(View(N[1]), 4, "crossfade", 0.6),
     ]
-    return [Chapter("viet_a carte", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("lacquer_silk map", "DEMO", 0, shots, end=1.0)]

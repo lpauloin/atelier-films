@@ -1,6 +1,6 @@
 """brick_car_street.py: red retro convertible built of bricks: it drives down a blue brick street and stops framed exactly like the real car.
 Usage: blender -b -P brick_car_street.py -- scenario.json out_dir i0 i1 W H samples [--redo]   (arguments read by brick_toolbox)
-Scenario S = {duration, monte (end of the assembly, 0 = already assembled), drives (departure), fin: {front_wheel: (u, v), rear_wheel: (u, v)} centers of the front and rear wheels in the photo, as fractions of the picture}. Front of the car toward the left (-x)."""
+Scenario S = {duration, rise (end of the assembly, 0 = already assembled), drives (departure), end: {front_wheel: (u, v), rear_wheel: (u, v)} centers of the front and rear wheels in the photo, as fractions of the picture}. Front of the car toward the left (-x)."""
 
 import sys, os
 

@@ -28,7 +28,7 @@ screen and are therefore OPTIONS here, with the value each style has always had:
     ReversedSequence                    the frames played backwards, faster and faster, starting from the view it leaves
 
 Joins: a 3D scene often starts or ends on a photo that a photo view then shows alone. The rendered photo is never as
-sharp as the real one, so the sequence slides towards the bare frame of that view (its `nu(u, W, H)`) over a few
+sharp as the real one, so the sequence slides towards the bare frame of that view (its `bare(u, W, H)`) over a few
 frames: `join_ends`.
 """
 
@@ -142,20 +142,20 @@ class TimedSequence(FrameSequence):
 def join_ends(a, i, n, k, W, H, start=None, end=None):
     """Frame `a` (number i of n) blended into the views it is joined to, over k frames at each end; -> the frame.
 
-    debut  the view shown before: its last bare frame, `start.nu(1.0, W, H)`, fades out over the first k frames
-    fin    the view shown after: its first bare frame, `end.nu(0.0, W, H)`, fades in over the last k frames
+    start  the view shown before: its last bare frame, `start.bare(1.0, W, H)`, fades out over the first k frames
+    end    the view shown after: its first bare frame, `end.bare(0.0, W, H)`, fades in over the last k frames
     """
     if start and i < k:
         w = 1 - i / k
-        a = cv2.addWeighted(a, 1 - w, start.nu(1.0, W, H), w, 0)
+        a = cv2.addWeighted(a, 1 - w, start.bare(1.0, W, H), w, 0)
     if end and i > n - 1 - k:
         w = (i - (n - 1 - k)) / k
-        a = cv2.addWeighted(a, 1 - w, end.nu(0.0, W, H), w, 0)
+        a = cv2.addWeighted(a, 1 - w, end.bare(0.0, W, H), w, 0)
     return a
 
 
 class JoinedSequence(FrameSequence):
-    """Frames played once, joined to the views before and after (see `join_ends`). The instance holds name, and may hold debut, fin, k, lieu.
+    """Frames played once, joined to the views before and after (see `join_ends`). The instance holds name, and may hold start, end, k, place.
 
     join       frames of a join when the instance gives no `k`
     missing    None: a missing folder is an error. A colour (BGR): a sequence not rendered yet shows that colour in
@@ -190,7 +190,7 @@ class JoinedSequence(FrameSequence):
 
 
 class CarriedSequence(FrameSequence):
-    """Frames played once, then carried on by the view `end` it ends on. The instance holds name, fin, lieu.
+    """Frames played once, then carried on by the view `end` it ends on. The instance holds name, end, place.
 
     As soon as the camera of the scene has stopped (`settle` frames before the end) the picture slides, over `over`
     frames, towards the exact sharpness of `end`, whose own movement then goes on alone until the end of the shot: no
@@ -208,7 +208,7 @@ class CarriedSequence(FrameSequence):
         fps, u = s.fps(), max(0.0, t - s.lead)
         k = (u * fps - n + s.settle) / s.over
         if s.end is not None and k > 0:
-            b = s.end.nu((u - n / fps) / max(0.1, d - 2 * s.lead - n / fps), W, H)
+            b = s.end.bare((u - n / fps) / max(0.1, d - 2 * s.lead - n / fps), W, H)
             a = b if k >= 1 else cv2.addWeighted(a, 1 - k, b, k, 0)
         return s.label(a, t - s.lead) if s.place else a
 
@@ -263,17 +263,17 @@ class StretchedSequence(FrameSequence):
         x = min(b_, max(a_, a_ + (t - s.lead) * s.fps() * v))  # its own clock: the frames are stretched over the shot
         a = fit(cv2.imread(f"{folder}/{index(x, n):04d}.jpg"), W, H, s.reduce, s.enlarge)
         if s.start and x < a_ + s.k:
-            a = cv2.addWeighted(a, (x - a_) / s.k, s.start.nu(1.0, W, H), 1 - (x - a_) / s.k, 0)
+            a = cv2.addWeighted(a, (x - a_) / s.k, s.start.bare(1.0, W, H), 1 - (x - a_) / s.k, 0)
         if s.end and x > b_ - s.k:
             k = (x - b_ + s.k) / s.k
-            a = cv2.addWeighted(a, 1 - k, s.end.nu(0.0, W, H), k, 0)
+            a = cv2.addWeighted(a, 1 - k, s.end.bare(0.0, W, H), k, 0)
         return a
 
 
 class LockedSequence:
     """A 3D scene that contains a video heard across several shots: it is locked on the second of the source.
 
-    name = folder of visuals/ (`<name>_4k` beyond 1920 pixels: required); debut = second of the source at frame 0;
+    name = folder of visuals/ (`<name>_4k` beyond 1920 pixels: required); start = second of the source at frame 0;
     ta = second of the source when this shot starts. `rate` frames of the scene per second.
     """
 
@@ -298,7 +298,7 @@ class CutInSequence:
 
     shots = [(start, end, view)] in seconds since the picture started moving. A view comes in and goes out in `fo`
     seconds; two shots that touch make a straight cut. A view is asked `clip_tile(seconds, W, H)` when it is a video
-    excerpt (`is_clip`), else its bare frame `nu(progress, W, H)`. Beyond 1920 pixels the frames of `<name>_4k` are
+    excerpt (`is_clip`), else its bare frame `bare(progress, W, H)`. Beyond 1920 pixels the frames of `<name>_4k` are
     read; a missing frame shows `missing` (BGR).
     """
 
@@ -336,15 +336,15 @@ class CutInSequence:
         if not p:
             return q
         e, k, a, b = p
-        v = e.clip_tile(u - a, W, H) if s.is_clip(e) else e.nu((u - a) / (b - a), W, H)
+        v = e.clip_tile(u - a, W, H) if s.is_clip(e) else e.bare((u - a) / (b - a), W, H)
         return v if q is None else cv2.addWeighted(q, 1 - smootherstep(k), v, smootherstep(k), 0)
 
 
 class ReversedSequence:
-    """The same sequence of frames in reverse: we come back out of where it had taken us. v = speed; debut = the exact view we start from.
+    """The same sequence of frames in reverse: we come back out of where it had taken us. v = speed; start = the exact view we start from.
 
     It starts gently and reaches `v` frames per frame; over the first k frames shown it slides out of the bare frame
-    of `start` (`start.nu(1.0, W, H)`). Beyond 1920 pixels `<name>_4k` is read and must be there; a sequence not
+    of `start` (`start.bare(1.0, W, H)`). Beyond 1920 pixels `<name>_4k` is read and must be there; a sequence not
     rendered yet shows `missing` (BGR) in the preview.
     """
 
@@ -369,5 +369,5 @@ class ReversedSequence:
         a = a if a.shape[1] == W else cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA if a.shape[1] > W else cv2.INTER_CUBIC)
         if s.start and n - 1 - i < s.k:
             k = 1 - (n - 1 - i) / s.k
-            a = cv2.addWeighted(a, 1 - k, s.start.nu(1.0, W, H), k, 0)
+            a = cv2.addWeighted(a, 1 - k, s.start.bare(1.0, W, H), k, 0)
         return a

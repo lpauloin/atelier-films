@@ -63,7 +63,7 @@ def image(path, width=640, height=360, seed=0, alpha=None, quality=90):
     """one drawn image in the film folder -> its path.
 
     alpha: None (opaque), "subject" (only the balloon is opaque: a cut-out sticker), "oval" (soft oval),
-    "bas" (opaque at the bottom, transparent at the top: a foreground), written as a 4-channel PNG.
+    "down" (opaque at the bottom, transparent at the top: a foreground), written as a 4-channel PNG.
     """
     f = _file_path(path)
     if os.path.exists(f):
@@ -220,7 +220,7 @@ def _frames(n, width, height, seed, alpha=None):
 def frame_sequence(folder, n=60, width=640, height=360, seed=0, name="{:04d}.jpg", start=1, alpha=None, marker=None):
     """a numbered sequence of frames (what a Blender scene leaves in visuals/<name>/) -> the folder.
 
-    name: file name pattern; debut: number of the first frame; alpha: "boule" or "subject" for 4-channel PNG frames;
+    name: file name pattern; start: number of the first frame; alpha: "ball" or "subject" for 4-channel PNG frames;
     marker: name of an empty file added at the end (the `ok` of prepared videos).
     """
     d = folder if os.path.isabs(folder) else f"{D}/{folder}"
@@ -242,14 +242,14 @@ def frame_sequence(folder, n=60, width=640, height=360, seed=0, name="{:04d}.jpg
 
 
 def video(name, start, duration, n=75, width=640, height=360, seed=0):
-    """the prepared frames of a video excerpt, as `engine.Video.prep` leaves them: work/video/<name>_<debut>_<duration>/00001.jpg… + ok"""
+    """the prepared frames of a video excerpt, as `engine.Video.prep` leaves them: work/video/<name>_<start>_<duration>/00001.jpg… + ok"""
     return frame_sequence(f"work/video/{name}_{start:g}_{duration:g}", n, width, height, seed, name="{:05d}.jpg", marker="ok")
 
 
 def film(path, seconds=3.0, width=640, height=360, seed=0, sound=False, fps=30):
     """a real small video file (the drawn film of `frame_sequence`), for the views that cut their own frames with ffmpeg -> its path.
 
-    .mov: Motion JPEG, each frame on its own; .mp4: MPEG-4. son=True adds the music of the demo film as its sound track
+    .mov: Motion JPEG, each frame on its own; .mp4: MPEG-4. sound=True adds the music of the demo film as its sound track
     (.mov only). Both encoders are part of ffmpeg itself and give the same file from one run to the next.
     """
     f = _file_path(path)

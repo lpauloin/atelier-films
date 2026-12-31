@@ -12,7 +12,7 @@ class Labelled:
 
     lead = 0.25
 
-    def __init__(s, view, place, t0, corner="bg"):
+    def __init__(s, view, place, t0, corner="bl"):
         s.v, s.place, s.t0, s.corner = view, place, t0, corner
         s.form = view.form
 

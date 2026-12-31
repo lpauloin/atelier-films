@@ -16,4 +16,4 @@ def film():
         P(Wide(N[2]), 6, "crossfade", 0.8),
         P(Wall(N, 4, 4, 9), 8, "crossfade", 0.8),
     ]
-    return [Chapter("annapurna", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("bare", "DEMO", 0, shots, end=1.0)]

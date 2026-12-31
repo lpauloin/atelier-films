@@ -21,11 +21,11 @@ from atelier.textures import engraving
 # layouts of mullioned panels: (x, y, width, height) as fractions of the screen
 PANELS = {
     "2": [(0, 0, 0.5, 1), (0.5, 0, 0.5, 1)],
-    "2g": [(0, 0, 0.60, 1), (0.60, 0, 0.40, 1)],
-    "2d": [(0, 0, 0.40, 1), (0.40, 0, 0.60, 1)],
+    "2l": [(0, 0, 0.60, 1), (0.60, 0, 0.40, 1)],
+    "2r": [(0, 0, 0.40, 1), (0.40, 0, 0.60, 1)],
     "3": [(0, 0, 1 / 3, 1), (1 / 3, 0, 1 / 3, 1), (2 / 3, 0, 1 / 3, 1)],
-    "3g": [(0, 0, 0.60, 1), (0.60, 0, 0.40, 0.5), (0.60, 0.5, 0.40, 0.5)],
-    "3d": [(0, 0, 0.40, 0.5), (0, 0.5, 0.40, 0.5), (0.40, 0, 0.60, 1)],
+    "3l": [(0, 0, 0.60, 1), (0.60, 0, 0.40, 0.5), (0.60, 0.5, 0.40, 0.5)],
+    "3r": [(0, 0, 0.40, 0.5), (0, 0.5, 0.40, 0.5), (0.40, 0, 0.60, 1)],
 }
 
 
@@ -48,7 +48,7 @@ class _Framed:
 class MullionedPanels(_Framed):
     """Twin windows cut in the rock: two or three photos separated by a stone mullion that casts its shadow on them; they light up one after the other.
 
-    ns = the photos; grille = a key of `layouts` (by default the number of photos); anchors, zooms = {photo: …}.
+    ns = the photos; grid = a key of `layouts` (by default the number of photos); anchors, zooms = {photo: …}.
     """
 
     layouts = PANELS

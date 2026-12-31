@@ -34,7 +34,7 @@ def pop(u):
 
 
 def spring(x, k=6.0, w=9.0):
-    """Position of a damped spring released at x = 0: 0 before, then it swings around 1 and settles (k = damping, w = pulsation)."""
+    """Position of a damped spring released at x = 0: 0 before, then it swings around 1 and settles (k = damping, w = angular frequency)."""
     return 0.0 if x <= 0 else 1 - math.exp(-k * x) * (math.cos(w * x) + k / w * math.sin(w * x))
 
 

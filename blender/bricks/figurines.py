@@ -4,8 +4,8 @@ like the front of the convertible. Seated on z = 0 (hips), head up.
 Not a scene on its own: the brick scenes import it and, through it, brick_toolbox.py, which
 reads the command line (scenario.json out/ i0 i1 W H samples).
 
-f = Figurine("elle", "robe", seated=True); f.o = the empty object to place; f.head(yaw, pitch, roll);
-f.arm(side -1|1, raise, spread) in degrees; f.face("sourire|clin|rire|oh|bisou") (smile, wink, laugh, oh, kiss)
+f = Figurine("her", "dress", seated=True); f.o = the empty object to place; f.head(yaw, pitch, roll);
+f.arm(side -1|1, raise, spread) in degrees; f.face("smile|wink|laugh|oh|kiss")
 Thread(points, radius): red thread; .trace(u0, u1) draws it from share u0 to share u1
 """
 
@@ -18,7 +18,7 @@ OUTFITS = dict(
     dress=("h_dress", "#FAFAFC", "#FAFAFC", SKIN),
     suit=("h_suit", "#102A6B", "#102A6B", "#102A6B"),
     aodai_red=("h_aodai_red", "#C8141E", "#F5F8FB", "#C8141E"),
-    aodai_blue=("h_aodai_bleu", "#145AC8", "#0B2A6B", "#145AC8"),
+    aodai_blue=("h_aodai_blue", "#145AC8", "#0B2A6B", "#145AC8"),
     summer=("h_summer", "#F5F9FE", "#5DB4F2", "#F5F9FE"),
 )
 rad = math.radians
@@ -55,7 +55,7 @@ def lathe(profile, seg=48, uv=None):
                     l[L].uv = (0.5 + g / math.tau, l.vert.co.z / uv)
     bm.faces.new(A[0][::-1])
     bm.faces.new(A[-1])
-    return finish(bm, "tour")
+    return finish(bm, "lathe")
 
 
 def hair(who):
@@ -100,7 +100,7 @@ def hair(who):
         bm.faces.new((O[i][-1], O[j][-1], ap))
         bm.faces.new((O[j][0], O[i][0], I[i], I[j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new("cheveux")
+    me = bpy.data.meshes.new("hair")
     bm.to_mesh(me)
     bm.free()
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
@@ -303,7 +303,7 @@ def install(auto, P, her_outfit="dress", his_outfit="suit", seated=True):
     for i in range(40):
         [bm.faces.new((A[i][j], A[(i + 1) % 40][j], A[(i + 1) % 40][(j + 1) % 10], A[i][(j + 1) % 10])) for j in range(10)]
     pl = plastic(roughness=0.22001)
-    o = make_object(finish(bm, "volant"), pl, "#F5F1E4")
+    o = make_object(finish(bm, "steering_wheel"), pl, "#F5F1E4")
     o.parent = v
     for a in range(3):
         o = make_object(tube([(0, 0, 0), (1.3 * math.cos(a * math.tau / 3), 1.3 * math.sin(a * math.tau / 3), 0)], [0.13, 0.13], 8), pl, "#C9D2DA")

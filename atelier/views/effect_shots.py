@@ -1,7 +1,7 @@
 """Views that stage one effect of `core.effects`: a title in window letters, a follow spot, a portrait out of its print, binoculars.
 
 Each is the effect played over the length of the shot; `caption(o, t, d)` is the look's place name or narration
-(the instance holds lieu, dit, top for it).
+(the instance holds place, said, top for it).
 """
 
 from atelier.core import effects, engine
@@ -27,7 +27,7 @@ class WindowLetters(_Shot):
 
 
 class FollowSpot(_Shot):
-    """The follow spot moves from one face to the next, then the light comes back; sauf = ranks (from left to right) of the faces not to light."""
+    """The follow spot moves from one face to the next, then the light comes back; excluded = ranks (from left to right) of the faces not to light."""
 
     def __init__(s, n, excluded=(), said=None, place=None, top=False):
         s.n, s.excluded, s.said, s.place, s.top = n, excluded, said, place, top
@@ -39,7 +39,7 @@ class FollowSpot(_Shot):
 
 
 class OutOfFrame(_Shot):
-    """Portrait: the print arrives, the head and shoulders stick out of it (needs work/masks/<n>.png); fen = the print, fond = its backdrop colour."""
+    """Portrait: the print arrives, the head and shoulders stick out of it (needs work/masks/<n>.png); visible_window = the print, background = its backdrop colour."""
 
     def __init__(s, n, visible_window=(0.30, 0.30, 0.98, 0.98), background=effects.BLUE, said=None, place=None, top=False):
         s.n, s.visible_window, s.background, s.said, s.place, s.top = n, visible_window, background, said, place, top

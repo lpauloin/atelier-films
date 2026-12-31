@@ -3,7 +3,7 @@
 A library, not a tool:
 
 - `dot(image, p, radius, colour, halo_radius)`: the dot of a stop, on a larger pale disc;
-- `drawing(name, h)`: the drawing `visuals/map_page/NAME.png` of the film (a PNG with transparency) at a given height;
+- `drawing(name, h)`: the drawing `visuals/map/NAME.png` of the film (a PNG with transparency) at a given height;
 - `sticker(name, h)`: a cut-out photo of the film as a sticker with a white edge (its mask is in work/masks, see
   `atelier matte`);
 - `turned(image, mask, degrees)`: both turned around their centre; `drop_shadow`: a soft shadow under a mask.

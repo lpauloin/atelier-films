@@ -1,6 +1,6 @@
 """Light added over a frame: a layer that brightens without ever burning, a glowing point, a soft shade to write on.
 
-add_light(o, x0, y0, g, coul)        the layer g (0..1) of colour `colour` added to the frame, in place (screen blend)
+add_light(o, x0, y0, g, colour)      the layer g (0..1) of colour `colour` added to the frame, in place (screen blend)
 glow_point(r)                        a point of light with its three halos, as a layer for add_light
 soft_shade(o, x0, y0, x1, y1, f)     the frame darkened towards `colour` around a rectangle, edges melted
 """

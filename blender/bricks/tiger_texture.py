@@ -74,7 +74,7 @@ def face(ex):
             d.ellipse([X(s * x) - 0.045 * k, Z(z) - 0.045 * k, X(s * x) + 0.045 * k, Z(z) + 0.045 * k], fill=(150, 110, 80))
             for x, z in ((0.62, 1.04), (0.82, 1.16), (0.80, 0.90))
         ]
-    im.resize((W // E, H // E), Image.LANCZOS).save(f"{O}/v_tigre_{ex}.png")
+    im.resize((W // E, H // E), Image.LANCZOS).save(f"{O}/v_tiger_{ex}.png")
 
 
 if __name__ == "__main__":

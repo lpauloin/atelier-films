@@ -1,6 +1,6 @@
 """pleated_lanterns.py: pleated paper lanterns. Each one arrives flat, unfolds like an accordion into a ball, lights up and rises into the night, a couple on its face; the dark water reflects them. The picture is projected from the front: the pleats do not distort the faces.
 Usage: blender -b -P pleated_lanterns.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
-Scenario: lanterns = [{img or null, coul, x, y, r, z = [[t, z]…], opens}], cam, water (height of the water), fils = 1: a red thread hangs under each one"""
+Scenario: lanterns = [{img or null, colour, x, y, r, z = [[t, z]…], opens}], cam, water (height of the water), threads = 1: a red thread hangs under each one"""
 
 import sys, os
 
@@ -83,7 +83,7 @@ class Lantern:
         face = np.cos(th)[None] > 0
         k = 1.0
         U = np.stack([np.where(face, 0.5 + 0.5 * x * k, 0.001), np.where(face, 0.5 + 0.5 * z * k, 0.001)], -1).reshape(-1, 2)
-        m = bpy.data.materials.new("papier_l")
+        m = bpy.data.materials.new("paper_l")
         m.use_nodes = True
         nt = m.node_tree
         N, li = nt.nodes.new, nt.links.new
@@ -112,7 +112,7 @@ class Lantern:
         li(at.outputs["Color"], mu.inputs[2])
         li(mu.outputs[0], b.inputs["Base Color"])
         li(mu.outputs[0], b.inputs["Emission Color"])
-        s.o = mesh("lampion", np.zeros((n * (NC + 1), 3)), F, [0] * len(F), [m], True, U)
+        s.o = mesh("lantern", np.zeros((n * (NC + 1), 3)), F, [0] * len(F), [m], True, U)
         fa = np.clip(s.rl[:, None] * np.cos(th)[None], 0, 1)
         pl = np.repeat((np.abs((s.v * NP) % 1 - 0.5) * 2)[:, None], NC + 1, 1)
         o_ = (0.40 + 0.60 * fa**0.55) * (1 - pl**3 * (0.13 + 0.42 * (1 - fa) ** 1.2))

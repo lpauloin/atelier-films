@@ -1,6 +1,6 @@
 """revolving_lantern.py: đèn kéo quân, a faceted revolving lantern. Each facet is a printed paper lit from inside, never curved; tiered roof, red tassels at the corners, reflection in a lacquered table, blurred lanterns in the distance.
 Usage: blender -b -P revolving_lantern.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
-Scenario: faces = [images], pw, ph (facet size), turn = [[t, degrees]…], cam, loin = [[x, y, z, r, color]…]"""
+Scenario: faces = [images], pw, ph (facet size), turn = [[t, degrees]…], cam, far = [[x, y, z, r, color]…]"""
 
 import sys, os
 
@@ -11,7 +11,7 @@ N_ = len(S["faces"])
 PW, PH = S["pw"], S["ph"]
 AP = PW / 2 / math.tan(math.pi / N_)
 RC = PW / 2 / math.sin(math.pi / N_)
-lacquer = principled("laque", "#0E2A6B", 0.28, 0, 0, 0.6, varnish=0.6)
+lacquer = principled("lacquer", "#0E2A6B", 0.28, 0, 0, 0.6, varnish=0.6)
 
 
 def prism(r0, z0, r1, z1, mat, n=N_, parent=None, relief=0.0):
@@ -19,7 +19,7 @@ def prism(r0, z0, r1, z1, mat, n=N_, parent=None, relief=0.0):
     a = [math.pi / n + 2 * math.pi * i / n - math.pi / 2 for i in range(n)]
     V = [(r0 * math.cos(q), r0 * math.sin(q), z0 + relief) for q in a] + [(r1 * math.cos(q), r1 * math.sin(q), z1) for q in a]
     F = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)] + [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
-    o = mesh("prisme", V, F, [0] * len(F), [mat])
+    o = mesh("prism", V, F, [0] * len(F), [mat])
     m = o.modifiers.new("b", "BEVEL")
     m.width = 0.012
     m.segments = 2
@@ -42,8 +42,8 @@ def angle(t):
 
 class Scene:
     def __init__(s):
-        atelier(S["table"], 420)
-        s.e = bpy.data.objects.new("lanterne", None)
+        workshop(S["table"], 420)
+        s.e = bpy.data.objects.new("lantern", None)
         sc.collection.objects.link(s.e)
         e = s.e
         for i, f in enumerate(S["faces"]):

@@ -1,7 +1,7 @@
 """Views that play a video: an excerpt of a file of originals/, or a passage prepared by `atelier tool clips`.
 
-    Video(n, debut, duration, speed, lum, warmth)   an excerpt; its frames are extracted once as JPEG by `prep`
-    Clip(p, son, zoom, offset, z0, cy)               a prepared passage (stabilized, scenery keyed in)
+    Video(n, start, duration, speed, lum, warmth)   an excerpt; its frames are extracted once as JPEG by `prep`
+    Clip(p, sound, zoom, offset, z0, cy)             a prepared passage (stabilized, scenery keyed in)
     video_path(n)                                 the file of a video named in a montage: a name of originals/ with or
                                                   without its extension, or the number of a camera file DSCF<n>.MOV
 
@@ -9,7 +9,7 @@ A video view has `folder()` (the folder of its frames, work/video/...) and `prep
 rendering, in parallel) besides `image(t, d, W, H, under)`. The frame shown at t is the file number
 `t x speed x settings.FPS`; when the excerpt is shorter than the shot, its last frame stays.
 
-`start`, `duration`, `speed`: start, duration (seconds) and speed; `lum`: target brightness; `warmth`: warmth.
+`start` and `duration` are in seconds; `lum` is the target brightness.
 """
 
 import functools
@@ -59,7 +59,7 @@ class Video:
     """Excerpt of a video of originals/; its frames are written as JPEG ahead of time, once, by `prep`.
 
     n: the file, as `video_path` reads it (its name with or without extension, or the number of DSCF<n>.MOV);
-    debut, duration: start and duration in seconds; speed: speed; lum: target brightness; warmth: warmth.
+    start, duration: start and duration in seconds; speed: playing speed; lum: target brightness; warmth: warmth of the colours.
     """
 
     def __init__(s, n, start, duration, speed=1.0, lum=None, warmth=0.0):
@@ -109,7 +109,7 @@ def _video_lut(d, lum, warmth):
 class Clip(Video):
     """Video passage prepared by clips.py (stabilized, scenery keyed in).
 
-    p: the passage; son: keep its sound; zoom: slow zoom over the shot; offset = offset (s) into the passage; z0 = crop (hides the edge of the table);
+    p: the passage; sound: keep its sound; zoom: slow zoom over the shot; offset = offset (s) into the passage; z0 = crop (hides the edge of the table);
     cy: height of the point the zoom holds still.
     """
 

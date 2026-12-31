@@ -13,7 +13,7 @@ A panel (a photo standing in the landscape): dict(c=[x, y, z] centre, az=azimuth
 - the view `Flight(scene)` shows the rendered flight (visuals/sequences/<scene>, scenario work/scenes/<scene>.json)
   and lays the real photos over it, pixel for pixel, with the same camera.
 
-The elevation of the region (data/<region>/height.npy and frame.json, made by `atelier elevation`) is read the first
+The elevation of the region (data/<region>/elevation.npy and frame.json, made by `atelier elevation`) is read the first
 time an altitude is asked for, not at import.
 """
 
@@ -72,7 +72,7 @@ def curve(K, t, mono=True):
 def flight_keys(a, b, n, height=1.0, side=0.0, pullback=1.7, far=3.4):
     """Return the camera keys of a flight of n frames: panel a full screen -> pull back -> fly over -> panel b full screen.
 
-    height: extra height of the middle of the flight; cote: sideways shift of the middle (km); pullback, loin: how far the
+    height: extra height of the middle of the flight; side: sideways shift of the middle (km); pullback, far: how far the
     camera pulls back from a and approaches b from, in panel widths."""
     ca, cb = np.array(a["c"], float), np.array(b["c"], float)
     na, nb = heading(a["az"]), heading(b["az"])
@@ -189,8 +189,8 @@ def between(a, b, f):
 class Flight:
     """View: the flight `scene` (visuals/sequences/<scene>) with the photo we leave and the photo we enter.
 
-    The montage gives it its neighbours through `link_shots`. Method and attribute names are those the engine calls
-    (`base`, `link_shots`, `image`) or that montages override (`background`, `scenario`, `draw`): they stay as they are."""
+    The montage gives it its neighbours through `link_shots`. The engine calls `base`, `link_shots` and `image`;
+    montages may override `background`, `scenario` and `draw`."""
 
     def __init__(s, scene, text=None):
         s.name, s.text = scene, text
@@ -233,7 +233,7 @@ class Flight:
         n0, n1 = S.get("frame_range", [0, S["camera"][-1][0]])
         u = _rhythm(s.name, min(1.0, max(0.0, t - 0.25) / (d - 0.5)))
         o = s.draw(s.background(u * (n1 - n0) / 30, W, H), n0 + u * (n1 - n0), W, H, S)
-        return s.text(o, u * (n1 - n0) / 30) if s.text else o  # "plage": the frames of the scenario covered by the image sequence
+        return s.text(o, u * (n1 - n0) / 30) if s.text else o  # "frame_range": the frames of the scenario covered by the image sequence
 
     def draw(s, o, n, W, H, S):
         """Lay over the rendered frame o, at frame n of scenario S: the trail, then the panels from the farthest to the nearest."""

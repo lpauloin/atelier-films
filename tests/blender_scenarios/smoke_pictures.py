@@ -56,9 +56,9 @@ def make(work):
     cv2.fillPoly(mountain, [np.int32([(0, 200), (120, 60), (200, 120), (300, 20), (480, 200)])], (235, 225, 215, 255))
     cv2.imwrite(f"{d}/mountain.png", mountain)
     # board game: bright and pale board, and the 16-bit picture of the rank of each square
-    cv2.imwrite(f"{d}/board_vif.png", photo(3))
+    cv2.imwrite(f"{d}/board_vivid.png", photo(3))
     cv2.imwrite(f"{d}/board_pale.png", (photo(3) * 0.5 + 120).astype(np.uint8))
-    cv2.imwrite(f"{d}/board_rang.png", (np.arange(480)[None, :] // 48 + (np.arange(270)[:, None] // 90) * 10).astype(np.uint16) * 900)
+    cv2.imwrite(f"{d}/board_rank.png", (np.arange(480)[None, :] // 48 + (np.arange(270)[:, None] // 90) * 10).astype(np.uint16) * 900)
     # standing title: the mesh of the "letters" (a plain slab), as atelier.image.lettering writes it
     v = np.array([(x, y, z) for z in (0.0, 0.2) for x, y in ((-1.5, 0), (1.5, 0), (1.5, 1), (-1.5, 1))], np.float32)
     q = np.array([(4, 5, 6, 7), (3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], np.int32)
@@ -75,7 +75,7 @@ def make(work):
         cv2.imwrite(f"{work}/video/{i:04d}.jpg", photo(i))
     for i in range(1, 5):  # the prints of the corridor
         cv2.imwrite(f"{work}/prints/{i:02d}.jpg", photo(i))
-    # niche gallery: what styles/roc_galerie prepares (rock face 12 m x 4 m, three niches, the last one is the final)
+    # niche gallery: what atelier/themes/niche_gallery.py prepares (rock face 12 m x 4 m, three niches, the last one is the final)
     g = work + "/gallery"
     PPM, HM, LM, DEPTH = 20, 4, 12, 0.5
     relief = np.zeros((HM * PPM, LM * PPM), np.float32)
@@ -92,7 +92,7 @@ def make(work):
 def textures(folder):
     """The textures that nature/savanna.py and nature/railway_track.py read in tex/ next to the script (a film brings its own)."""
     os.makedirs(folder, exist_ok=True)
-    for n in ("mere_petit", "giraffe", "elephant", "giraffe2"):
+    for n in ("mother_calf", "giraffe", "elephant", "giraffe2"):
         cv2.imwrite(f"{folder}/{n}.png", cutout(1))
     r = np.random.default_rng(2)
     for n in ("gravel_floor_02", "gravel_stones"):

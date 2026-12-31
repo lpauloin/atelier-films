@@ -3,17 +3,17 @@
     atelier road_wide [route] [route2]        (no argument: both)
 
 A real bus would be invisible on a real road: here the road is WIDTH km wide (the bus is at the same scale, see
-exemples/nepal/scenes/bus.py). Two neighbouring hairpins would overlap: they are spread apart, keeping a supple
+examples/nepal/scenes/bus.py). Two neighbouring hairpins would overlap: they are spread apart, keeping a supple
 curve close to the real course.
 
 Reads:
   data/route/elevation_raw.npy, frame.json    the original elevation (`atelier satellite`); if elevation_raw.npy is missing,
-                                             top.npy is first copied to it
-  the real course of each road               trail.trace(road, brut=True): road.json (`atelier road`), and for
+                                             elevation.npy is first copied to it
+  the real course of each road               trail.trace(road, raw=True): road.json (`atelier road`), and for
                                              route2 the trail of the massif and data/route/osrm_return.json
 Writes in data/<road>/:
-  top.npy     the elevation with the roadbed
-  wide.json   {"debut": first widened point, "width": width in km, "pts": [[x, y, z] in km, every 100 m]}
+  elevation.npy   the elevation with the roadbed
+  wide.json   {"start": first widened point, "width": width in km, "pts": [[x, y, z] in km, every 100 m]}
 and, for route2: frame.json and sat.jpg, copied from data/route.
 
 Specific to the Nepal film: "route2" (the way back) starts with a stretch of trail, left as it is up to

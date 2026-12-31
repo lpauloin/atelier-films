@@ -9,13 +9,13 @@ from atelier.core.photos import paste
 class SettledPrints:
     """prints = [(photo, x, y, w, h, arrival in s, zoom, centre)] as fractions of the screen; each print comes down, settles and no longer moves.
 
-    The first item of a print may also be a view with `nu(t, w, h)` and `dc` (seconds already elapsed): a living print.
-    coul = colour of the ground, cadre = colour of the frames, as the theme understands them. A theme gives
+    The first item of a print may also be a view with `bare(t, w, h)` and `dc` (seconds already elapsed): a living print.
+    colour = colour of the ground, frame = colour of the frames, as the theme understands them. A theme gives
     `ground(W, H)` (a frame it may draw on), `print_of(n, w, h, z, c)` and `framed(make, w, h)` (the framed picture, from a
     photo or from make(w, h)), and `label(o, t)`, its place name.
     """
 
-    def __init__(s, prints, place=None, corner="bg", colour=None, frame=None):
+    def __init__(s, prints, place=None, corner="bl", colour=None, frame=None):
         s.t, s.place, s.corner, s.c, s.cd = prints, place, corner, colour, frame
         s.form = "wall"
 
@@ -45,7 +45,7 @@ class SettledPrints:
             k = max(0.0, 1 - min(1, u)) ** 2.2
             e = 1 + 0.22 * k
             w1, h1 = round(w * W), round(h * H)
-            i = s.framed(lambda p, q: n.nu(t0 - a + n.dc, p, q), w1, h1) if hasattr(n, "dc") else s.print_of(n, w1, h1, zz, c)
+            i = s.framed(lambda p, q: n.bare(t0 - a + n.dc, p, q), w1, h1) if hasattr(n, "dc") else s.print_of(n, w1, h1, zz, c)
             al = min(1.0, u * 4)
             w2, h2 = round(w1 * e), round(h1 * e)
             if k > 0:

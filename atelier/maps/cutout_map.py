@@ -9,7 +9,7 @@ The journey is a JSON file (the sample `examples/maps/island_loop.json` is the l
     {"island": "visuals/made/madagascar.png",   picture of the land, in the film folder
      "height": 2160,                              height of the frame for which zoom 1 shows the picture at its own size
      "centre": [640, 1150],                       point of the picture shown in the middle of the frame
-     "vehicle": "paire_zebu_taxi_1",              the drawing that rides (the theme says how it is read)
+     "vehicle": "pair_zebu_taxi_1",              the drawing that rides (the theme says how it is read)
      "places": {"TANA": [840, 1087], …}, "route": ["TANA", "ITASY", …]}
 
 Shared map code used: `projection.View` (picture -> screen), `markers.dot` (stops). The dashes are its own: their
@@ -71,7 +71,7 @@ def island(picture, W, H, S, cx, cy, colour, shadow=0.35):
 def plate(o, txt, x, y, T, colour, e=1.0, font=din, edge=(228, 240, 246), shadow=(30, 24, 22), ink=(228, 240, 246)):
     """A name plate centred above the point (x, y) in pixels, letters T pixels high; it stays inside the frame. -> o
 
-    coul = colour of the plate, edge, shadow, ink = of its rim, its shadow, its letters (BGR); e = how far it has grown
+    colour = colour of the plate, edge, shadow, ink = of its rim, its shadow, its letters (BGR); e = how far it has grown
     (0 -> 1; the name is written once it is almost whole).
     """
     H, W = o.shape[:2]
@@ -115,7 +115,7 @@ def leg_dashes(o, a, b, f, g, colour):
 class CutoutRoute:
     """Map of the journey: the route already travelled as dashes, today's leg is drawn and the vehicle moves to the stop `towards`, whose name pops up.
 
-    towards = name of the stop reached (its last occurrence in the route); coul = colour of the sea; vehicle = the
+    towards = name of the stop reached (its last occurrence in the route); colour = colour of the sea; vehicle = the
     drawing that rides; k = which strip runs along the bottom; zoom = enlargement of the land.
     """
 

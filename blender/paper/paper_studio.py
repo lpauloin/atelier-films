@@ -200,7 +200,7 @@ _U = {}
 
 
 def sway(V, an, t, o=None):
-    """animation of a piece in its plane: sway, rotation, slide (vx for "arr" seconds), scrolling picture"""
+    """animation of a piece in its plane: sway, rotation, slide (vx for "arrival" seconds), scrolling picture"""
     if not an:
         return V
     V = V.copy()
@@ -257,7 +257,7 @@ def shutter(t, ang):
 
 
 def stand_up(V, x, y, yaw, an, z=0.0):
-    """plane (u, v, level) raised around a hinge placed at (x, y), turned by "lacet" degrees, lifted by the angle an"""
+    """plane (u, v, level) raised around a hinge placed at (x, y), turned by "yaw" degrees, lifted by the angle an"""
     d = math.radians(yaw)
     ax = np.array([math.cos(d), math.sin(d), 0])
     b = np.array([-math.sin(d), math.cos(d), 0])
@@ -335,7 +335,7 @@ class Photo:
         ]
         V, F, MI, MA, U = pieces(P)
         s.c = Layer(dict(t="F", x=d.get("x", 0), y=d.get("y", 0), yaw=d.get("yaw", 0), ang=d.get("ang", 78), when=d.get("when", 0.3), p=[]))
-        s.c.G.append(("R", None, V, mesh("tirage", V, F, MI, MA)))
+        s.c.G.append(("R", None, V, mesh("print", V, F, MI, MA)))
         z = 0.0175
         V = np.array([(-w / 2, y0, z), (w / 2, y0, z), (w / 2, y0 + h, z), (-w / 2, y0 + h, z)])
         s.film = d.get("film")
@@ -437,4 +437,4 @@ def render(X):
         bpy.context.view_layer.update()
         camera(t, getattr(X, "photo", None))
         render_frame(sc, f, f[:-4] + "_tmp.jpg")
-        print(f"image {i} {time.time() - d:.1f} s", flush=True)
+        print(f"frame {i} {time.time() - d:.1f} s", flush=True)

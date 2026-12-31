@@ -1,7 +1,7 @@
 """glass_bubbles.py: THE TIME BUBBLES: large glass spheres float in a blue night above the water; each one holds a frozen moment in volume (wedding film C).
 Usage: blender -b --factory-startup -P glass_bubbles.py -- scenario.json out_dir 0,1,2… width height samples   (0,1,2… = the frames to render)
-Scenario: bubbles [{c [x, y, z], lacet (yaw), layers (layers) [{img, masque, z, ap}], f, sol, decor}]: radius 1; the original lens of the photo is at (0, -PULLBACK, 0) inside the bubble and looks toward +y; each layer is projected from it, the background follows the wall
-           cam [[x, y, z, target x, y, z, focal length mm, shift x, y, aperture, focus distance, roll]], verre [[presence of the glass 0..1 per frame] per bubble], lum [[brightness per frame] per bubble], tau [inner time per frame]"""
+Scenario: bubbles [{c [x, y, z], yaw, layers [{img, mask, z, ap}], f, ground, decor}]: radius 1; the original lens of the photo is at (0, -PULLBACK, 0) inside the bubble and looks toward +y; each layer is projected from it, the background follows the wall
+           cam [[x, y, z, target x, y, z, focal length mm, shift x, y, aperture, focus distance, roll]], glass [[presence of the glass 0..1 per frame] per bubble], lum [[brightness per frame] per bubble], tau [inner time per frame]"""
 
 import bpy, sys, os, json, math, time, numpy as np
 from mathutils import Vector, Quaternion, Matrix
@@ -389,10 +389,10 @@ def lamp(c):
 
 LAM = [lamp(c) for c in ((0.02, 0.11, 0.85), (0.02, 0.45, 0.75), (0.60, 0.78, 1.0))]
 GROUNDS = dict(
-    water=relief_mat(princ("eau2", (0.006, 0.035, 0.11), 0.05), 14.0, 0.35, 0.02),
+    water=relief_mat(princ("water2", (0.006, 0.035, 0.11), 0.05), 14.0, 0.35, 0.02),
     nacre=relief_mat(princ("nacre", (0.05, 0.16, 0.42), 0.20), 40.0, 0.4, 0.01),
     grass=relief_mat(princ("grass", (0.02, 0.07, 0.10), 0.8), 120.0, 1.0, 0.03),
-    paving=relief_mat(princ("pave", (0.03, 0.09, 0.26), 0.22), 60.0, 0.5, 0.008),
+    paving=relief_mat(princ("paving", (0.03, 0.09, 0.26), 0.22), 60.0, 0.5, 0.008),
 )
 ZS = -0.665
 
@@ -427,7 +427,7 @@ def outside(p, f, de=0.05):
 B = []
 MOB = []
 for i, b in enumerate(S["bubbles"]):
-    par = link(bpy.data.objects.new("bulle%d" % i, None))
+    par = link(bpy.data.objects.new("bubble%d" % i, None))
     par.location = b["c"]
     par.rotation_euler = (0, 0, b["yaw"])
     mv, pv = glass()
@@ -552,9 +552,9 @@ for i, b in enumerate(S["bubbles"]):
         o.parent = par
         o.location = (0.10, -0.10, ZS + 0.012)
         o.rotation_euler = (0, 0, 0.38)
-        roof = princ("toit", (0.10, 0.13, 0.20), 0.8)
+        roof = princ("roof", (0.10, 0.13, 0.20), 0.8)
         V = [(x, 0.068 * math.cos(t), 0.035 + 0.085 * math.sin(t)) for x in (-0.13, 0.13) for t in np.linspace(0, math.pi, 13)]
-        T = link(bpy.data.objects.new("toit", mesh("toit", V, [(k, k + 1, k + 14, k + 13) for k in range(12)], roof)))
+        T = link(bpy.data.objects.new("roof", mesh("roof", V, [(k, k + 1, k + 14, k + 13) for k in range(12)], roof)))
         T.parent = o
         l2 = link(bpy.data.objects.new("lan", EC))
         l2.parent = o
@@ -569,7 +569,7 @@ for i, b in enumerate(S["bubbles"]):
         dl.location = (0.24, 0, 0.13)
         dl.visible_camera = False
         MOB.append((o, i, None, None, None, 0.05, 0))
-        ne = princ("nenuphar", (0.02, 0.16, 0.20), 0.5)
+        ne = princ("water_lily", (0.02, 0.16, 0.20), 0.5)
         for k in range(26):
             t = g.uniform(0, 6.28)
             r = g.uniform(0.35, 0.68)
@@ -633,8 +633,8 @@ for i in range(S.get("dust", 70)):
 ORBS = []
 if S.get("orbs"):
     ob_ = S["orbs"]
-    mo = princ("orbe", (0.35, 0.68, 1.0), 0.4, 0, 4.0)
-    mo2 = princ("orbe2", (1.0, 0.78, 0.48), 0.4, 0, 5.0)
+    mo = princ("orb", (0.35, 0.68, 1.0), 0.4, 0, 4.0)
+    mo2 = princ("orb2", (1.0, 0.78, 0.48), 0.4, 0, 5.0)
     eo = [tr(x.node_tree.nodes, "BSDF_PRINCIPLED").inputs["Emission Strength"] for x in (mo, mo2)]
     me_ = [sphere("or", 1.0, x, 16, 10) for x in (mo, mo2)]
     for i in range(ob_["n"]):
@@ -792,4 +792,4 @@ for f in IM:
         eo[1].default_value = 1.6 + 2 * ob_["sound"][f]
     sc.render.filepath = f"{OUT}/{f:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-print("TIME", round((time.time() - T0) / len(IM), 2), "s par image")
+print("TIME", round((time.time() - T0) / len(IM), 2), "s per frame")

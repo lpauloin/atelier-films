@@ -55,7 +55,7 @@ def tower(ma, boldness=1.0):
         for a, b in (((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1)), ((1, -1), (1, 1))):
             rod((a[0] * d, a[1] * d, z), (b[0] * d, b[1] * d, z), 0.0028)
     rod((0, 0, 0.30), (0, 0, 0.33), 0.0009)
-    me = bpy.data.meshes.new("tour")
+    me = bpy.data.meshes.new("tower")
     me.from_pydata([tuple(a) for a in V], [], F)
     me.materials.append(ma)
     return me

@@ -1,8 +1,8 @@
 """city.py: THE CITY THAT BUILDS ITSELF. A single brick world on a blue table; the convertible arrives, the bricks burst out in a wave and build the district, a panel of
 studs composes the photo, the camera moves into it until it fills the frame (exact on-screen match).
 Usage: blender -b -P city.py -- scenario.json out_dir i0 i1 W H samples [--redo]   (arguments read by brick_toolbox)
-Scenario S = {district (district): river | house | garden | island | night | tout, photo, colours[ny][nx], nx, ny, balls: [(u, v, radius/width, color)],
-emblem: grid of the double-happiness sign, duration, t: {drives, building: [start, end], panel: [start, end], net: [start, end], balls: [start, end], dive}, panneaux: {district: photo} (overall view), titre: pieces}
+Scenario S = {district: river | house | garden | island | night | all, photo, colours[ny][nx], nx, ny, balls: [(u, v, radius/width, color)],
+emblem: grid of the double-happiness sign, duration, t: {drives, building: [start, end], panel: [start, end], sharp: [start, end], balls: [start, end], dive}, panels: {district: photo} (overall view), title: pieces}
 The districts "piano" and "wishes" and the key "signboard" have their own branch further down (see the comments there)."""
 
 import sys, os
@@ -452,7 +452,7 @@ QU = dict(river=river, house=house_, garden=garden, island=island, night=island,
 
 # ---------- stud panel
 def mat_panel(photo, X):
-    e = bpy.data.objects.new("repere", None)
+    e = bpy.data.objects.new("marker", None)
     sc.collection.objects.link(e)
     e.location = (X, YP, ZC)
     m = plastic(photo + "?" if False else None, roughness=0.2 + 1e-6 * X, glow=0)
@@ -702,7 +702,7 @@ elif S.get("signboard"):  # city sign: large brick title on a blue wall, printed
     fa = bm.faces.new([bm.verts.new((x, 0, z)) for x, z in ((-a, -b), (a, -b), (a, b), (-a, b))])
     for l_, q in zip(fa.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         l_[uv].uv = q
-    me = bpy.data.meshes.new("plaque_ville")
+    me = bpy.data.meshes.new("city_plate")
     bm.to_mesh(me)
     LET.append((make_object(me, printed(EN["plate"], EN["glow_pl"]), WHITE), X0, ys - 0.25, z0 + 2.2 + b, 0.86))
 else:

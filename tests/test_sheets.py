@@ -33,7 +33,7 @@ def test_label():
 
 
 def test_banner():
-    image = contact_sheet.banner(grey(100, 60, 300), "12 2.0s fondu Plein")
+    image = contact_sheet.banner(grey(100, 60, 300), "12 2.0s crossfade FullFrame")
     assert (image[19:] == 100).all() and (image[:19, 250:] == 0).all(), "a black strip of 18 pixels on top, across the whole width"
     assert (image[:19] == (0, 255, 255)).all(2).any()
     lower = contact_sheet.banner(grey(100, 60, 300), "text", 30, (4, 24), 0.6, (255, 255, 255))

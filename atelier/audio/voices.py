@@ -4,12 +4,11 @@
     atelier voices draft         those of the montage draft.py (same as `atelier --montage draft voices`)
 
 The sounds are those of the shots marked in the montage with `thread_bricks.mark_sound(shot, "what", "file.mov", start, duration)`:
-nothing to copy by hand, everything follows the montage. The first word of "what" chooses the treatment
-(the words are French, as in the montages):
+nothing to copy by hand, everything follows the montage. The first word of "what" chooses the treatment:
 
     piano…      nearly untouched, -15 LUFS; the music is not lowered (set gain=-90 on the chapter to silence it)
     ambience…   soft, -24 LUFS; music lowered by 4 dB
-    … vœux …    a voice (-15.5 LUFS), music not lowered: it is already low in the montage (gain=-14)
+    … vows …    a voice (-15.5 LUFS), music not lowered: it is already low in the montage (gain=-14)
     other       a voice: denoised, brightened, compressed, -15.5 LUFS; music lowered by 14 dB
 
 Writes `work/voices/NN.wav` (48 kHz stereo, one per sound, in film order) and `work/voices.json`, the list read by
@@ -38,11 +37,11 @@ AMBIENCE = "highpass=f=70"
 
 def treatment(what):
     """Return (ffmpeg filter, target loudness in LUFS, length of the final fade in s, dB taken off the music) from the first word of `what`."""
-    piano, ambience = what.startswith("piano"), what.startswith("ambiance")
+    piano, ambience = what.startswith("piano"), what.startswith("ambience")
     f = PIANO if piano else AMBIENCE if ambience else VOICE
     target = -15 if piano else -24 if ambience else -15.5
     fade = 0.35 if piano or ambience else 0.1
-    return f, target, fade, 0 if piano or "vœux" in what else 4 if ambience else 14
+    return f, target, fade, 0 if piano or "vows" in what else 4 if ambience else 14
 
 
 def extract(i, p):

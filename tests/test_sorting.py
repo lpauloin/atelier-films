@@ -39,7 +39,7 @@ def records_of(folder):
 
 @pytest.fixture(scope="module")
 def trial(film, tmp_path_factory):
-    return copy_of(film, tmp_path_factory.mktemp("tri"))
+    return copy_of(film, tmp_path_factory.mktemp("sorting"))
 
 
 @pytest.fixture(scope="module")
@@ -224,7 +224,7 @@ def test_theme_sheets_by_prefix(trial, sheets, run):
 
 
 def test_theme_sheets_nothing_found(trial, sheets, run):
-    """The demo film has neither animals nor day prefixes: the tool says so instead of failing as it used to."""
+    """The demo film has neither animals nor day prefixes: the tool says so instead of failing."""
     r = run(trial, "theme_sheets")
     assert r.returncode == 1 and "Traceback" not in r.stderr
     assert "animals: no photo for this theme" in r.stdout and "days: no photo for this theme" in r.stdout
@@ -238,13 +238,13 @@ def test_theme_sheets_needs_scores(rich, run):
 
 def test_theme_sheets_choose():
     records = [
-        {"f": "J02_b.jpg", "words": [["bird", 0.2]]},
-        {"f": "J01_a.jpg", "words": [["bird", 0.9]], "date": "2024:05:02 08:00:00"},
+        {"f": "DAY02_b.jpg", "words": [["bird", 0.2]]},
+        {"f": "DAY01_a.jpg", "words": [["bird", 0.9]], "date": "2024:05:02 08:00:00"},
         {"f": "x.jpg", "words": [["gull", 0.5]], "date": "2024:05:01 08:00:00"},
     ]
-    assert [r["f"] for r in theme_sheets.choose(records, words=("bird", "gull"))] == ["x.jpg", "J01_a.jpg"]
-    assert [r["f"] for r in theme_sheets.choose(records, words=("bird",), threshold=0.1)] == ["J01_a.jpg", "J02_b.jpg"]
-    assert [r["f"] for r in theme_sheets.choose(records, prefix="J")] == ["J01_a.jpg", "J02_b.jpg"]
+    assert [r["f"] for r in theme_sheets.choose(records, words=("bird", "gull"))] == ["x.jpg", "DAY01_a.jpg"]
+    assert [r["f"] for r in theme_sheets.choose(records, words=("bird",), threshold=0.1)] == ["DAY01_a.jpg", "DAY02_b.jpg"]
+    assert [r["f"] for r in theme_sheets.choose(records, prefix="DAY")] == ["DAY01_a.jpg", "DAY02_b.jpg"]
 
 
 # ---------------------------------------------------------------- summary, summary2, phone_summary
@@ -295,7 +295,7 @@ def test_summary2(trial, run):
 
 
 def test_phone_summary(trial, run):
-    failed(run(trial, "phone_summary"), "folder not found", "Portable")
+    failed(run(trial, "phone_summary"), "folder not found", "Phone")
     os.makedirs(trial + "/phone")
     names = [
         "20240518_143000.jpg",
@@ -496,7 +496,7 @@ def test_cutout_without_torch(env, bare):
     """Without torch the tool says what to install; the check does not load the model."""
     code = "import sys; sys.modules['torch'] = None\nfrom atelier.sorting import birefnet\nbirefnet.model()"
     r = subprocess.run([sys.executable, "-c", code], cwd=bare, env=dict(env, ATELIER_PROJECT=bare), capture_output=True, text=True, timeout=120)
-    failed(r, "torch", "atelier-films[ia]")
+    failed(r, "torch", "atelier-films[ai]")
 
 
 def test_cutout_model_input():

@@ -10,15 +10,14 @@ work/masks/<n>.png exists, the subject is separated and the hole it leaves is fi
 Grading shared by all the photos of a film (`grade`): gentle white balance, levels, saturation evened out between
 cameras; `lum` and `warmth` correct it photo by photo.
 
-Parameter names are the ones montages already use as keywords: `frame` (crop), `aspect` (aspect ratio), `L` (width of
-the prepared layers in pixels), `lum` (target brightness), `warmth` (warmth), `strength` (strength of the grading),
-`flat` (flat: one layer only). Module values: `D` is the folder of the film, `C` its layer cache (work/layers),
+Parameters: `frame` (crop), `aspect` (aspect ratio), `L` (width of the prepared layers in pixels), `lum` (target
+brightness), `warmth`, `strength` (strength of the grading), `flat` (one layer only). Module values: `D` is the folder of the film, `C` its layer cache (work/layers),
 `SAT` the saturation every photo is brought towards.
 """
 
 import glob
 import cv2, numpy as np, os, json, hashlib
-from atelier.core.inpaint import inpaint  # noqa: F401  (inpaint: former name, still importable from here)
+from atelier.core.inpaint import inpaint  # noqa: F401
 from atelier.project import D
 
 C = D + "/work/layers"  # created by the first `prepare` that writes: importing this module touches nothing

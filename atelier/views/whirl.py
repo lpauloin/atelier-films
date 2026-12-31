@@ -12,7 +12,7 @@ from atelier.core.engine import smooth, ease_out
 class WhirlingPrint:
     """The photo, whole in its frame, slowly turns on a large patterned ground, pulsing with the music; nobody is cut.
 
-    step = the beat; turns = number of turns; hauteur = height of the print (fraction of the frame). A look gives
+    step = the beat; turns = number of turns; height = height of the print (fraction of the frame). A look gives
     `pattern(w, h)` (the ground, a little larger than the frame), `print_of(H)` (the framed photo) and `label(o, t, re)`.
     """
 

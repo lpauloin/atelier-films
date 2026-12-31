@@ -1,7 +1,7 @@
 """Embroidered map: the land filled with stitches inside the real coastline, the route sewn in backstitch behind a needle, an embroidery hoop as magnifier.
 
-    Drawing(stages, trajet, …)        the map itself: stops, route, projection, hoop, rivers, relief, motifs
-    EmbroideredMap(drawing, de, a)    one shot of it: the legs before `de` are already sewn, the legs `de`..`a` get sewn
+    Drawing(stages, journey, …)       the map itself: stops, route, projection, hoop, rivers, relief, motifs
+    EmbroideredMap(map_page, de, a)   one shot of it: the legs before `de` are already sewn, the legs `de`..`a` get sewn
     cloth(drawing, W, H)              everything that does not move, computed once: cloth, land, sea, hoop, motifs
     land_stitches, sea_stitches, bent_leg, backstitch, knot, word: the pieces
 
@@ -58,14 +58,14 @@ def _u8(o):
 class Drawing:
     """The drawing of the map, shared by all its appearances. Screen coordinates are those of a 1280 x 720 frame.
 
-    stages   the stops: [dict(vi = name, court = short name written on the map, pos = (lat, lon), name = (dx, dy) offset
-             of the name from its knot, loupe = True when the stop is read inside the hoop (name_inset = offset of its name
-             there; two = True: named on the main map too), motifs = [(index in the sheet, x, y, size)])]
-    trajet   sequence of stop indices; flights = {(i, j)}: legs flown by plane (gold thread)
-    cadre    bordered cloth, motifs = sheet of 3 x 3 drawings on white (pictures of the film); star = (x, y, r, dx),
+    stages   the stops: [dict(vi = name, short = short name written on the map, pos = (lat, lon), name = (dx, dy) offset
+             of the name from its knot, magnifier = True when the stop is read inside the hoop (name_inset = offset of its name
+             there; both = True: named on the main map too), motifs = [(index in the sheet, x, y, size)])]
+    journey  sequence of stop indices; flights = {(i, j)}: legs flown by plane (gold thread)
+    bordered_cloth   bordered cloth, motifs = sheet of 3 x 3 drawings on white (pictures of the film); star = (x, y, r, dx),
              fractions of the sheet: a watermark to erase
     centre, xy, scale   projection: the point (lat, lon) `centre` is at the pixel `xy`, one degree of latitude = `scale` pixels
-    loupe    the hoop that magnifies a region: (lat, lon, scale, x, y, radius)
+    magnifier   the hoop that magnifies a region: (lat, lon, scale, x, y, radius)
     rivers  rivers, [[(lat, lon), …]]; relief = [(ridge [(lat, lon), …], height, spread in degrees)]
     west    longitude where the land stitches thin out towards the west (None: nowhere)
     labels [(text, x, y, size)]: words sewn on the map (a sea, a country)
@@ -227,7 +227,7 @@ def land_stitches(B, C, W, H, proj, zone, seed, width=13.0, step=3.1, coasts=Tru
 
 
 def sea_stitches(B, m, W, H, zone, k, bare_box=None, colour=(190, 152, 104.0)):
-    """Sews small waves in the layer B where the mask m is sea, away from the coast; sans = (x0, y0, x1, y1), 720-line pixels: a rectangle left bare."""
+    """Sews small waves in the layer B where the mask m is sea, away from the coast; bare_box = (x0, y0, x1, y1), 720-line pixels: a rectangle left bare."""
     r = np.random.default_rng(8)
     far = cv2.distanceTransform(255 - m, cv2.DIST_L2, 5) / k
     y = 0
@@ -406,7 +406,7 @@ def bent_leg(P, Q, direction=1.0, sag=0.10):
 
 
 class EmbroideredMap:
-    """One appearance of the map `map_page` (a `Drawing`): it shows the route already sewn and sews the legs `de` to `a` (ranks in carte.trajet).
+    """One appearance of the map `map_page` (a `Drawing`): it shows the route already sewn and sews the legs `de` to `a` (ranks in its `journey`).
 
     sew = True: the land itself is embroidered at the start; titles = [(title, subtitle)], one per leg sewn (the
     same pair repeated: a title that stays).
@@ -423,7 +423,7 @@ class EmbroideredMap:
     def __init__(s, map_page, de, a, sew=False, titles=None):
         s.C, s.de, s.a, s.sew, s.ti = map_page, de, a, sew, titles
 
-    form = "Carte"
+    form = "Map"
 
     def base(s, W, H):
         return None
@@ -549,9 +549,9 @@ class EmbroideredMap:
             (x, y, an, u), tb = head
             lift = 5 + 15 * abs(math.sin(u * math.pi))
             X, Y = x + math.cos(an) * 12 * k, y + math.sin(an) * 12 * k - lift * k * 0.5
-            lon = 78 * k
+            length = 78 * k
             an2 = an if abs(math.cos(an)) > 0.25 else an + 0.35
-            ex, ey = X - math.cos(an2) * lon * 0.92, Y - math.sin(an2) * lon * 0.92
+            ex, ey = X - math.cos(an2) * length * 0.92, Y - math.sin(an2) * length * 0.92
             nx, ny = -math.sin(an2), math.cos(an2)
             q = np.linspace(0, 1, 26)[:, None]
             B = 24 * k
@@ -567,14 +567,14 @@ class EmbroideredMap:
             o = cv2.addWeighted(om, 0.4, o, 0.6, 0)
             cv2.polylines(o, [pt], False, tuple(int(v * 0.7) for v in s.thread), embroidery.line_width(2, k), cv2.LINE_AA, 4)
             cv2.polylines(o, [pt], False, tuple(int(min(255, v * 1.15 + 12)) for v in s.thread), embroidery.line_width(1, k), cv2.LINE_AA, 4)
-            o = embroidery.needle(o, X, Y, an2, lon, lift * k, t)
+            o = embroidery.needle(o, X, Y, an2, length, lift * k, t)
         return o
 
 
 def backstitch(o, P, e, k, flight, pale, big, thread=THREAD, gold=GOLD_THREAD):
     """Backstitch along the line P, sewn up to the fraction e, drawn on o; -> the head (x, y, angle, phase of the stitch), None once finished.
 
-    k = H / 720; vol: a flight (gold thread, longer and looser stitches); pale: a leg sewn earlier; gros: thicker (inside the hoop).
+    k = H / 720; flight: a flight (gold thread, longer and looser stitches); pale: a leg sewn earlier; big: thicker (inside the hoop).
     The stitches divide the line into a whole number of equal periods.
     """
     u = route.lengths(P)

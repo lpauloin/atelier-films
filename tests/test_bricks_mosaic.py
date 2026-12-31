@@ -14,9 +14,9 @@ for n in {sizes}:
     v = bricks.Mosaic(bricks.FullFrame(N[7]), bricks.FullFrame(N[9]), [N[0], N[1]], N, n=n, pullback=2.0, waiting=0.2, sharp=0.8)
     start, close, far, end = (v.image(t, 6.0, 320, 180) for t in (0.1, 0.9, 2.2, 5.9))
     assert all(o.shape == (180, 320, 3) for o in (start, close, far, end))
-    assert np.array_equal(start, bricks.FullFrame(N[7]).nu(0, 320, 180)), "it starts on the first photo"
+    assert np.array_equal(start, bricks.FullFrame(N[7]).bare(0, 320, 180)), "it starts on the first photo"
     assert np.abs(far.astype(int) - start).mean() > 8, "then pulls back over the bricks"
-    assert np.abs(end.astype(int) - bricks.FullFrame(N[9]).nu(1.0, 320, 180)).mean() < 12, "and ends on the photo they form"
+    assert np.abs(end.astype(int) - bricks.FullFrame(N[9]).bare(1.0, 320, 180)).mean() < 12, "and ends on the photo they form"
 print(sorted(os.listdir(bricks.D + "/work/bl")))
 """
 

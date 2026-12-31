@@ -1,6 +1,6 @@
 """lantern_field.py: field of paper lanterns at night: photos with feathered edges float among the lanterns and gently change pose (wedding film C).
 Usage: blender -b --factory-startup -P lantern_field.py -- scenario.json out_dir 0,1,2… width height samples   (0,1,2… = the frames to render)
-Scenario: photos [{x, y, z, l, h, angle, imgs […], masque (mask), pose [[weight of picture k] per frame], lum […], vis […]}], cam [[x, y, z, target x, y, z, focal length, aperture, focus distance]] per frame, lanterns (lanterns)"""
+Scenario: photos [{x, y, z, l, h, angle, imgs […], mask, pose [[weight of picture k] per frame], lum […], vis […]}], cam [[x, y, z, target x, y, z, focal length, aperture, focus distance]] per frame, settled (number of lanterns set in the grass)"""
 
 import bpy, sys, os, json, math, time, numpy as np
 from mathutils import Vector, Quaternion
@@ -165,11 +165,11 @@ def free(p, r):
     return True
 
 
-pose = 0
+placed = 0
 
 
 def garland(A, B, sag, n, lamp):
-    global pose
+    global placed
     P = [A + (B - A) * t - np.array([0, 0, sag * 4 * t * (1 - t)]) for t in np.linspace(0, 1, n)]
     cu = bpy.data.curves.new("f", "CURVE")
     cu.dimensions = "3D"
@@ -190,7 +190,7 @@ def garland(A, B, sag, n, lamp):
                 o.location = q
                 o.scale = (r,) * 3
                 o.rotation_euler = (g.normal(0, 0.08), g.normal(0, 0.08), 0)
-                pose += 1
+                placed += 1
     cu.materials.append(thread)
     link(bpy.data.objects.new("f", cu))
 
@@ -225,12 +225,12 @@ for i in range(S.get("settled", 60)):  # a few lanterns set in the grass
         o = link(bpy.data.objects.new("l", LA[g.choice(4)]))
         o.location = p
         o.scale = (r,) * 3
-        pose += 1
+        placed += 1
 for i in range(500):
     o = link(bpy.data.objects.new("a", AM))
     o.location = (g.uniform(9, 40) * g.choice([-1, 1]), g.uniform(-5, YM + 45), g.uniform(0.2, 7))
     o.scale = (g.uniform(0.012, 0.03),) * 3
-print("lanterns", pose)
+print("lanterns", placed)
 CA = []
 for i, A in enumerate(PH):
     m = bpy.data.materials.new("g%d" % i)
@@ -321,4 +321,4 @@ for f in IM:
             q.default_value = A["pose"][f][k]
     sc.render.filepath = f"{OUT}/{f:04d}.jpg"
     bpy.ops.render.render(write_still=True)
-print("TIME", round((time.time() - T0) / len(IM), 2), "s par image")
+print("TIME", round((time.time() - T0) / len(IM), 2), "s per frame")

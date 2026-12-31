@@ -64,7 +64,7 @@ def test_default_region_keeps_the_original_values():
 
 
 def test_elevation_module_gives_the_values_of_the_current_region():
-    """the former module-level names of elevation.py are aliases of the current region"""
+    """the module-level names of elevation.py give the values of the current region"""
     assert elevation.O == region.load().O
     assert elevation.utm(28.1, 84.2) == (814432.7162520542, 3112418.520239159)
     assert elevation.xy(28.4185, 83.81828) == (-5545.569092952646, -12554.619347671047)
@@ -794,10 +794,10 @@ def test_help_of_each_tool(name, capsys):
 
 
 @pytest.mark.parametrize("name", TOOLS + LIBRARIES)
-def test_documentation_is_in_english_and_complete(name):
+def test_documentation_is_complete(name):
     module = importlib.import_module(full_name(name))
     first = module.__doc__.strip().split("\n")[0]
-    assert len(first) > 40 and name + ".py" not in first and not set(module.__doc__) & set("àâçéèêëîïôùûœ«»")
+    assert len(first) > 40 and name + ".py" not in first
     for attribute, value in vars(module).items():
         if callable(value) and getattr(value, "__module__", None) == module.__name__ and not attribute.startswith("_") and attribute != "main":
             assert value.__doc__, f"{name}.{attribute} has no documentation"

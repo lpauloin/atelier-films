@@ -1,18 +1,18 @@
-"""mini.py: « la miniature ottomane » ("the Ottoman miniature"; Cappadocia, version C). The film is a travel notebook illuminated in the Turkish manner.
+"""illuminated.py: "the Ottoman miniature" (Cappadocia, version C). The film is a travel notebook illuminated in the Turkish manner.
 Everything is drawn here, in code (no external image, no AI): paper, Iznik tiles (tulips, carnations, rosettes), kilims (hooked lozenges), nazar, gilded cartouches,
 şemse (radiating medallion), and a map painted in the manner of Matrakçı Nasuh (scale-like hills, villages in three-quarter view, fairy chimneys, hot-air balloons).
 
 Views:
 - FullFrame: full-screen photo, place name on a paper label;
 - Page: photos laid on an illuminated page;
-- Titre: chapter page (Turkish cartouche + French translation);
-- Carte: the painted map fills in, stage by stage;
+- Title: chapter page (Turkish cartouche + French translation);
+- Map: the painted map fills in, stage by stage;
 - Medallions: the girls, in illuminated round medallions;
 - Semse: the guide's page, her portrait in a şemse;
 - Frieze: the friends parade between two kilims;
 - Wall: wall of tiles that flip over to reveal the faces;
 - Dervish: the ring of heads that turns.
-Transitions: tiles (the tiles flip over one by one), kilim (a kilim unrolls), page (the page turns), rideau (the red curtain), ebru (muted marbling, in small doses),
+Transitions: tiles (the tiles flip over one by one), kilim (a kilim unrolls), page (the page turns), curtain (the red curtain), ebru (muted marbling, in small doses),
 nazar (the blue eye opens on the next image)."""
 
 import cv2, numpy as np, math, functools, os
@@ -30,8 +30,6 @@ from atelier.maps import painted_map, pictograms
 from atelier.core.engine import smooth, ease_out, write_text, text_width
 from atelier.core.photos import photo, view, framing, IDX, D
 from atelier.themes.bright import Mosaic, Scatter, Punch, bright_grade, upright
-
-# names from before the translation, for montages that star-import this module
 
 RAW = set()  # photos that must not be enhanced
 
@@ -667,7 +665,7 @@ def _paint(S):
 @functools.lru_cache(1)
 def _map(S):
     """the map S pixels high, painted once and kept in work/illuminated: -> (background, complete map, stage of each pixel, order in which the paint appears)"""
-    a, b, e = painted_map.kept(f"{D}/work/illuminated", f"carte_{S}", lambda: _paint(S))
+    a, b, e = painted_map.kept(f"{D}/work/illuminated", f"map_{S}", lambda: _paint(S))
     return a, b, e, cell_noise(a.shape[1], a.shape[0], max(6, S // 18), 5) + 0.5
 
 
@@ -719,7 +717,7 @@ def _plate(tr, fr, H, T=0.050):
 lay = plates.lay  # lay(o, img, al, x, y, e=1.0, shadow=0.35): paste with opacity e and a soft drop shadow
 
 
-def add_label(o, tr, fr, t, re, side="g", top=False, T=0.050):
+def add_label(o, tr, fr, t, re, side="l", top=False, T=0.050):
     """the place-name label slides into a corner and stays until the end of the shot"""
     if not (tr or fr):
         return o
@@ -729,7 +727,7 @@ def add_label(o, tr, fr, t, re, side="g", top=False, T=0.050):
 class FullFrame(full_frame.ClampedFrame):
     """full-screen photo that slowly moves forward, framed on its subject; place name in Turkish and in French on a paper label. z = start and end zoom; pan = (x0, x1); anchor = (cx, cy)"""
 
-    def __init__(s, n, tr=None, fr=None, z=(1.0, 1.07), anchor=None, pan=None, tilt=None, side="g", top=False):
+    def __init__(s, n, tr=None, fr=None, z=(1.0, 1.07), anchor=None, pan=None, tilt=None, side="l", top=False):
         s.n, s.tr, s.fr, s.z, s.anchor, s.pan, s.tilt, s.side, s.top = n, tr, fr, z, anchor, pan, tilt, side, top
 
     def read(s, L):
@@ -740,7 +738,7 @@ class FullFrame(full_frame.ClampedFrame):
 
 
 def _bordered(p, style, H):
-    """surrounds the photo p with a border: "iznik" (tile frieze), "kilim" (woven selvedge), "or" (gold: ivory mat and gilded rule)"""
+    """surrounds the photo p with a border: "iznik" (tile frieze), "kilim" (woven selvedge), "gold" (ivory mat and gilded rule)"""
     h, w = p.shape[:2]
     if style == "iznik":
         b = int(H * 0.038)
@@ -784,7 +782,7 @@ def _block(n, w, h, style, H, anchor=None, z=1.0):
 def bouquet(o, x, y, s, g=0):
     """Iznik bouquet: a tulip in the middle, two carnations, two blue rosettes, saz leaves; (x, y) = foot of the stems, s = height"""
     ep = max(1.5, s * 0.012)
-    T = [(0, 0.60, 0, "t", 0.34), (-0.30, 0.46, -24, "o", 0.26), (0.30, 0.46, 24, "o", 0.26), (-0.36, 0.16, -60, "r", 0.11), (0.36, 0.16, 60, "r", 0.11)]
+    T = [(0, 0.60, 0, "t", 0.34), (-0.30, 0.46, -24, "c", 0.26), (0.30, 0.46, 24, "c", 0.26), (-0.36, 0.16, -60, "r", 0.11), (0.36, 0.16, 60, "r", 0.11)]
     for dx, dy, a, k, h in T:
         stroke(o, bez((x, y), (x + dx * s * 0.15, y - dy * s * 0.6), (x + dx * s, y - dy * s)), GREEN, ep * 1.6)
     for sg in (-1, 1):
@@ -794,7 +792,7 @@ def bouquet(o, x, y, s, g=0):
         px, py = x + dx * s, y - dy * s
         if k == "t":
             tulip(o, px, py, s * h, a)
-        elif k == "o":
+        elif k == "c":
             carnation(o, px, py, s * h, a, TOMATO if g % 2 == 0 else COBALT, COBALT if g % 2 == 0 else TURQ)
         else:
             rosette(o, px, py, s * h, 8, COBALT, TOMATO, None)
@@ -836,9 +834,9 @@ def _blank_page(W, H, g=1):
 
 class Page(framed_page.FramedPage):
     """illuminated page: one to three whole photos (never cropped: a face cannot be cut) laid on the paper in a border of tiles, kilim or gold;
-    the place name on a plate straddling the bottom edge; an ornamented margin (orn = "tiles" (tiles), "kilim", "bouquet") when there is only one photo; cote = side of the margin"""
+    the place name on a plate straddling the bottom edge; an ornamented margin (orn = "tiles", "kilim", "bouquet") when there is only one photo; side = side of the margin"""
 
-    border_width = {"iznik": 0.038, "kilim": 0.046}  # as in _bordered; "or" and the others: the default
+    border_width = {"iznik": 0.038, "kilim": 0.046}  # as in _bordered; "gold" and the others: the default
     margin_shadow = property(lambda s: 0.30 if s.orn != "bouquet" else 0)  # the bouquet is painted on the page: no shadow
 
     def aspect(s, n):
@@ -857,7 +855,7 @@ class Page(framed_page.FramedPage):
         return _plate(s.tr, s.fr, H)
 
 
-_page = framed_page.built  # _page(ns, tr, fr, bord, orn, cote, g, W, H, s): the ground, the blocks and the finished page, kept in memory
+_page = framed_page.built  # _page(ns, tr, fr, border, orn, side, g, W, H, s): the ground, the blocks and the finished page, kept in memory
 
 
 # ---------------------------------------------------------------- title pages, medallions, şemse
@@ -1034,7 +1032,7 @@ class Semse:
 def _frieze(ns, hp, H):
     T = []
     for n in ns:
-        T.append(_bordered(_fit(n, int(hp * ratio(n)), hp), "or", H))
+        T.append(_bordered(_fit(n, int(hp * ratio(n)), hp), "gold", H))
     return T
 
 
@@ -1098,7 +1096,7 @@ class Dervish(whirl.WhirlingPrint):
 
     def print_of(s, H):
         hp = int(H * s.hh)
-        return _bordered(_fit(s.n, int(hp * ratio(s.n)), hp), "or", H)
+        return _bordered(_fit(s.n, int(hp * ratio(s.n)), hp), "gold", H)
 
     def label(s, o, t, re):
         return add_label(o, s.tr, s.fr, t, re)

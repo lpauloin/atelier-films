@@ -174,7 +174,7 @@ def dome(o, x, y, r, colour=None, ep=1.0):
 
 
 def tree(o, x, y, h, kind="cypress", ep=1.0):
-    """a tree h high, its foot at (x, y); genre: "cypres" (cypress), "peuplier" (poplar) or "rond" (round crown)"""
+    """a tree h high, its foot at (x, y); kind: "cypress", "poplar" or "rounded" (round crown)"""
     if kind == "cypress":
         p = placed(blade((0, 0.12), (0, 0.5), (0, 1.0), 0.13, tip=0.55), x, y, h)
         fill(o, p, bgr("#3f6a4a"))

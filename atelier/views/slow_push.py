@@ -19,7 +19,7 @@ A theme subclasses them under its own name and gives `label(o, t, d)`, its place
     cut(n, W, H, z, c)                    that window as a W x H frame
     limited_window(n, z, c, d, e, ap, lim)   the 16:9 window inside the area `lim`, drifted by d * e
     reduce_and_extract(a, f, W, H)        the window f of image a, reduced by quarters first when it is far too large
-    cut_at_ends(L, cls, marge)            the faces that a SlidingPush of the shots L cuts at its start or at its end
+    cut_at_ends(L, cls, margin)           the faces that a SlidingPush of the shots L cuts at its start or at its end
 """
 
 import functools
@@ -47,7 +47,7 @@ class SlidingPush(full_frame.WindowFrame):
 
     form = "print"  # the name this view goes by in the checking tools
 
-    def __init__(s, n, z=(1.003, 1.055), d=(0, 0), c=None, place=None, corner="bg"):
+    def __init__(s, n, z=(1.003, 1.055), d=(0, 0), c=None, place=None, corner="bl"):
         s.n, s.z, s.d, s.c, s.place, s.corner = n, z, d, c, place, corner
         s.form = type(s).form
 
@@ -59,7 +59,7 @@ class SlidingPush(full_frame.WindowFrame):
         h = min(1.0, ap * 9 / 16) / z
         return full_frame.clamp_window(cx + s.d[0] * e, cy + s.d[1] * e, w, h)
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         a = photo(s.n, round(W * 1.5 * max(1.0, window.aspect(s.n) * 9 / 16)))
         u = min(1.0, max(0.0, u))
         e = 0.5 * u * u * (3 - 2 * u) + 0.5 * u * u
@@ -73,7 +73,7 @@ class SlidingPush(full_frame.WindowFrame):
 def cut_at_ends(L, cls=SlidingPush, margin=(0.30, 0.50, 0.20)):
     """Faces (hair included) cut at the start or at the end of the move of every `cls` view of the shots L.
 
-    marge = hair margins (sides, top, bottom) in face sizes. -> [(photo, second of the shot, "début" or "fin", face box,
+    margin = hair margins (sides, top, bottom) in face sizes. -> [(photo, second of the shot, "start" or "end", face box,
     window)], boxes as fractions of the photo rounded to two decimals.
     """
     profile = face_guard.Profile(
@@ -119,15 +119,15 @@ def cut(n, W, H, z=1.0, c=None):
 
 
 class CentredPush(full_frame.WindowFrame):
-    """Full-frame photo, very slow move. z = zoom at start -> at end, c = centre, lieu = the place name given to `label`."""
+    """Full-frame photo, very slow move. z = zoom at start -> at end, c = centre, place = the place name given to `label`."""
 
     form = "full"
 
-    def __init__(s, n, z=(1.0, 1.045), c=None, place=None, corner="bg"):
+    def __init__(s, n, z=(1.0, 1.045), c=None, place=None, corner="bl"):
         s.n, s.z, s.c, s.place, s.corner = n, z, c, place, corner
         s.form = type(s).form
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         u = min(1.0, max(0.0, u))
         return cut(s.n, W, H, s.z[0] + (s.z[1] - s.z[0]) * (0.6 * u + 0.4 * u * u * (3 - 2 * u)), s.c)
 
@@ -155,7 +155,7 @@ class PosedStill:
     the files of the registered poses, and `label(o, t)`, its place name.
     """
 
-    def __init__(s, ns, step=0.8, pattern=None, z=1.0, c=None, place=None, corner="bg", **k):
+    def __init__(s, ns, step=0.8, pattern=None, z=1.0, c=None, place=None, corner="bl", **k):
         s.ns, s.step, s.g, s.z, s.c, s.place, s.corner, s.k = list(ns), step, pattern or list(range(len(ns))), z, c, place, corner, k
         s.n = ns[0]
         s.form = "living"
@@ -208,11 +208,11 @@ def prepared(n, L, k):
 
 
 class RestingPush(full_frame.WindowFrame):
-    """z = zoom at start, at end; c = centre aimed at; d = drift (fraction of the photo); lieu = what `label` writes."""
+    """z = zoom at start, at end; c = centre aimed at; d = drift (fraction of the photo); place = what `label` writes."""
 
     from_zero = False  # the easing clamps the progress itself
 
-    def __init__(s, n, z=(1.003, 1.05), c=None, d=(0, 0), place=None, corner="bg", blue=False):
+    def __init__(s, n, z=(1.003, 1.05), c=None, d=(0, 0), place=None, corner="bl", blue=False):
         s.n, s.z, s.c, s.d, s.place, s.corner, s.blue = n, z, c, d, place, corner, blue
         s.anchor = c or (0.5, 0.5)
 
@@ -224,7 +224,7 @@ class RestingPush(full_frame.WindowFrame):
         e = easing.rest_to_rest(u)
         return limited_window(s.n, s.z[0] + (s.z[1] - s.z[0]) * e, s.c, s.d, e)
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         f = s.visible_window(u)
         ap = window.aspect(s.n)
         L = round(W * 1.12 / min(s.visible_window(0)[2], s.visible_window(1)[2]) * max(1.0, 1 / ap))
@@ -236,7 +236,7 @@ class PicturePush(RestingPush):
 
     lim = (0.0, 0.0, 1.0, 1.0)
 
-    def __init__(s, f, z=(1.0, 1.08), c=(0.48, 0.47), d=(0, 0), place=None, corner="bg", blue=0.85):
+    def __init__(s, f, z=(1.0, 1.08), c=(0.48, 0.47), d=(0, 0), place=None, corner="bl", blue=0.85):
         s.f, s.z, s.c, s.d, s.place, s.corner, s.blue = f, z, c, d, place, corner, blue
         s.n = f
         s.anchor = c
@@ -251,7 +251,7 @@ class PicturePush(RestingPush):
         e = easing.rest_to_rest(u)
         return limited_window(s.n, s.z[0] + (s.z[1] - s.z[0]) * e, s.c, s.d, e, w / h, s.lim)
 
-    def nu(s, u, W, H):
+    def bare(s, u, W, H):
         return reduce_and_extract(s.picture(round(W * 1.2)), s.visible_window(u), W, H)
 
 
@@ -264,13 +264,13 @@ def read_file(f):
 class LivingPush(RestingPush):
     """Living burst: the poses of one scene, registered, melt into one another under the slow camera.
 
-    ns = the photos of the burst; hold = seconds per pose, fondu = duration of the passage from one pose to the next; zone =
+    ns = the photos of the burst; hold = seconds per pose, crossfade = duration of the passage from one pose to the next; zone =
     where to look for the common points; L = long side at which the poses are registered. A theme gives
     `registered(L)` -> (files of the registered poses, rectangle common to all, as fractions) and
     `blend(t, d)` -> (index of the pose shown, weight 0..1 of the next one).
     """
 
-    def __init__(s, ns, z=(1.0, 1.04), c=None, d=(0, 0), hold=None, crossfade=0.55, zone=None, place=None, corner="bg", L=2048):
+    def __init__(s, ns, z=(1.0, 1.04), c=None, d=(0, 0), hold=None, crossfade=0.55, zone=None, place=None, corner="bl", L=2048):
         super().__init__(ns[0], z, c, d, place, corner)
         s.ns, s.hold, s.crossfade, s.zone, s.L = list(ns), hold, crossfade, zone, L
 

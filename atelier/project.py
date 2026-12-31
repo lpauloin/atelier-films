@@ -12,7 +12,7 @@ import importlib
 import os
 import sys
 
-from atelier.paths import A, BLENDER, DATA, FONTS, QUEUE, ROOT, STYLES  # noqa: F401
+from atelier.paths import A, BLENDER, DATA, FONTS, QUEUE, ROOT  # noqa: F401
 
 D = os.path.abspath(os.environ.get("ATELIER_PROJECT") or os.getcwd())
 NAME = os.path.basename(D)

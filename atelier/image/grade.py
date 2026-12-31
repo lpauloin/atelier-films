@@ -2,7 +2,7 @@
 
 A library: it is not run, it is PLUGGED IN. Importing it is enough, at the top of the montage:
 
-    from atelier.image import grade        # or, the old way: import grade
+    from atelier.image import grade
 
 On import, the module installs itself in `photos.IMPROVE` and empties the cache of `photos.photo`: from then
 on, every photo read by the engine goes through `grade.grade` instead of the default gentle grading.
@@ -22,7 +22,7 @@ containers, do not replace them:
     grade.HAZE.add("DSCF9140")                      # real haze: to be kept soft
 
 A setting changed after a photo has been read needs `grade.measure.cache_clear()` and
-`photos.photo.cache_clear()`. A filled-in example: exemples/nepal/colours.py.
+`photos.photo.cache_clear()`. A filled-in example: examples/nepal/colours.py.
 """
 
 import functools

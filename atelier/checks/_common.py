@@ -6,8 +6,7 @@ The engine (`atelier.core`) reads the photos of the film when it is imported. Th
 import it only when they start working, inside their functions: `import atelier.checks.verify` reads nothing.
 
 The plumbing lives in functional modules: ffmpeg and ffprobe in `atelier.media.ffmpeg`, the montage laid out on its
-music in `atelier.media.timeline`, contact sheets in `atelier.sheets.contact_sheet`. The names this module gave
-them before are kept at the end.
+music in `atelier.media.timeline`, contact sheets in `atelier.sheets.contact_sheet`.
 """
 
 import argparse
@@ -87,7 +86,6 @@ def open_film(path):
         video.release()
 
 
-# the names these functions had here, before they moved to atelier.media and atelier.sheets
 lay_out, montage_name = timeline.laid_out_montage, timeline.montage_name
 require, timestamp = ffmpeg.require, sheets.timestamp
 contact_sheet, write_image = sheets.grid, sheets.write

@@ -43,11 +43,11 @@ class LiftedSubject:
     """The subject stands out from its setting: setting softened and darkened, the subject moves forward slightly faster than it.
 
     z = (start, end) zoom, capped so that no face is cropped unless `anchor` = (cx, cy) forces the centre; step = seconds
-    of a beat (a small punch on the first beat of each bar). name, subtitle, dit, side, bas, k are for the look:
+    of a beat (a small punch on the first beat of each bar). name, subtitle, said, side, bottom, k are for the look:
     `finish(o)` grades the frame, `caption(o, t, d)` writes on it.
     """
 
-    def __init__(s, n, name=None, subtitle=None, said=None, z=(1.02, 1.07), k=0.85, step=None, side="g", anchor=None, bottom=False):
+    def __init__(s, n, name=None, subtitle=None, said=None, z=(1.02, 1.07), k=0.85, step=None, side="l", anchor=None, bottom=False):
         s.bottom = bottom
         s.n, s.name, s.subtitle, s.said, s.z, s.k, s.step, s.side, s.anchor = n, name, subtitle, said, z, k, step, side, anchor
 

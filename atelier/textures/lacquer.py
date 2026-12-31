@@ -47,7 +47,7 @@ def wear_through(top, under, depth, W, H, red=0.30, gilt=0.22, cinnabar=(34, 40,
 
 @functools.lru_cache(4)
 def sanding(N, turns, phase=0):
-    """A stone sanding a panel from top to bottom in `turns` sweeps: -> (depth sanded at each of N instants, (N, 90, 160); path of the stone, (N, 2) fractions of the frame). seme shifts the path."""
+    """A stone sanding a panel from top to bottom in `turns` sweeps: -> (depth sanded at each of N instants, (N, 90, 160); path of the stone, (N, 2) fractions of the frame). `phase` shifts the path."""
     D_ = np.zeros((N, 90, 160), np.float32)
     acc = np.zeros((90, 160), np.float32)
     X = np.arange(160)[None] / 160

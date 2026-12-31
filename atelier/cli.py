@@ -74,7 +74,7 @@ def new(name):
     target = os.path.abspath(name)
     if os.path.exists(target):
         raise SystemExit(f"'{target}' already exists")
-    shutil.copytree(paths.TEMPLATE, target, ignore=shutil.ignore_patterns(".DS_Store", ".keep", ".keep"))
+    shutil.copytree(paths.TEMPLATE, target, ignore=shutil.ignore_patterns(".DS_Store", ".keep"))
     for d in ("originals", "music", "visuals", "work"):
         os.makedirs(f"{target}/{d}", exist_ok=True)
     print(f'created: {target}\nnext: put the photos in originals/, then  cd "{target}" && atelier index')

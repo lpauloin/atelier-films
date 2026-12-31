@@ -14,19 +14,19 @@ reads files to prepare in `work/sound/`:
 
       xcrun swiftc -O swift/listen_timeline.swift -o listen_timeline && ./listen_timeline work/sound/*.wav > work/sound/classes.tsv
 
-Writes `work/sound/analyse.json` and prints a summary per video:
+Writes `work/sound/analysis.json` and prints a summary per video:
 
-    {"X": {"duration": 12,                             whole seconds
-           "moyen": -13.7,                          mean level, in dB (0 = full scale)
-           "fort": [8, 2, 6, 4, 10],                the five loudest seconds
-           "pulsation": 96,                         steady pulse per minute (40 to 200), or null
+    {"X": {"duration": 12,                          whole seconds
+           "mean": -13.7,                           mean level, in dB (0 = full scale)
+           "loudest": [8, 2, 6, 4, 10],             the five loudest seconds
+           "pulse": 96,                             steady pulse per minute (40 to 200), or null
            "classes": [["music", 2.0], …],          what is heard most: class, summed confidence (six at most)
-           "slices": [[0.0, 3.0, "music", 0.9]],  start, end, main class, best confidence
+           "slices": [[0.0, 3.0, "music", 0.9]],    start, end, main class, best confidence
            "sec": [{"db": -13.8,                    per second: level (dB),
-                    "voice": 0.41,                     share of the energy between 300 and 3400 Hz (the voice),
-                    "grave": 0.22,                    share below 200 Hz,
-                    "treble": 0.05,                     share above 4000 Hz,
-                    "crete": -2.9}]}}                 and peak (dB)
+                    "voice": 0.41,                  share of the energy between 300 and 3400 Hz (the voice),
+                    "bass": 0.22,                   share below 200 Hz,
+                    "treble": 0.05,                 share above 4000 Hz,
+                    "peak": -2.9}]}}                and peak (dB)
 """
 
 import argparse
@@ -118,7 +118,7 @@ def segments(C):
 
 
 def describe(path, C=()):
-    """Return the entry of a sound for analyse.json; C: its lines of classes.tsv."""
+    """Return the entry of a sound for analysis.json; C: its lines of classes.tsv."""
     x, sr = read(path)
     S = len(x) // sr
     sec = per_second(x, sr)

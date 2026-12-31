@@ -1,7 +1,7 @@
 """dark_epic.py: "Nordic tale" — dark, dramatic look (storm skies, silhouettes), runes and engraved capitals, narration in italics.
 No snow added: only the real images. Each view: image(t, d, W, H, under=None) -> BGR image.
-Views: FullFrame (full-frame photo that moves forward slowly, with optional narration lines and place name), Hero (the animal stands out from its softened, darkened setting), Narration (a few lines of the tale over the darkened landscape), Titre (the title: large runes, then the name in engraved capitals), Chap (chapter page: title with its runes above), triptych (three or four vertical strips that drop into place, one per beat), Film (video clip, lightly stabilised, same look as the photos).
-Transitions: luma (the light breaks through), shattering (the ice shatters), aile (a black wing passes in front of the lens), noir (fade through black)."""
+Views: FullFrame (full-frame photo that moves forward slowly, with optional narration lines and place name), Hero (the animal stands out from its softened, darkened setting), Narration (a few lines of the tale over the darkened landscape), Title (the title: large runes, then the name in engraved capitals), ChapterCard (chapter page: title with its runes above), triptych (three or four vertical strips that drop into place, one per beat), Film (video clip, lightly stabilised, same look as the photos).
+Transitions: luma (the light breaks through), shattering (the ice shatters), wing (a black wing passes in front of the lens), black (fade through black)."""
 
 import cv2, numpy as np, functools, math, unicodedata
 from atelier.core import engine
@@ -26,7 +26,7 @@ _vig = vignette.oval
 dark = looks.storm  # the grade of this look: storm sky, restrained colours, bluish shadows, very dark edges
 
 
-word = captions.writer("lum", 0.06, PALE, 0.04, shadow=0.5)  # word(o, s, x, y, T, name, t, remaining, inter, coul, step, centre, shadow)
+word = captions.writer("lum", 0.06, PALE, 0.04, shadow=0.5)  # word(o, s, x, y, T, name, t, remaining, spacing, colour, step, centre, shadow)
 
 
 def lozenge(o, x, y, r, colour=ICE):
@@ -53,7 +53,7 @@ _hero_cover = cutout_hero.cover
 
 
 class FullFrame(full_frame.LetterboxFrame):
-    """full-frame photo that moves forward slowly. dit = lines of the narration; lieu = small place name at the bottom left; step = duration of one beat (punch on the beats)"""
+    """full-frame photo that moves forward slowly. said = lines of the narration; place = small place name at the bottom left; step = duration of one beat (punch on the beats)"""
 
     def finish(s, o):
         return dark(o, s.k)
@@ -81,7 +81,7 @@ class Hero(cutout_hero.LiftedSubject):
         H, W = o.shape[:2]
         re = d - t
         if s.name:
-            x = 0.050 if s.side == "g" else 0.95 - text_width(s.name, "lum", 0.080, 0.08) * H / W
+            x = 0.050 if s.side == "l" else 0.95 - text_width(s.name, "lum", 0.080, 0.08) * H / W
             y = 0.49 if s.bottom else 0.0
             o = word(o, runes(s.name), x + 0.002, 0.205 + y, 0.038 - 0.006 * bool(y), "rune", t - 0.4, re - 0.1, spacing=0.10, colour=ICE, step=0.03)
             o = word(o, s.name, x, 0.300 + y - 0.02 * bool(y), 0.080 - 0.016 * bool(y), "lum", t - 0.6, re - 0.1, spacing=0.08)
@@ -148,7 +148,7 @@ class ChapterCard:
         return o
 
 
-def triptych(ns, step, direction=("h", "b", "h", "b"), **k):
+def triptych(ns, step, direction=("t", "b", "t", "b"), **k):
     """three or four vertical strips that drop into place, one per beat"""
     n = len(ns)
     return engine.Split(
@@ -172,8 +172,6 @@ engine.EXTRA.update(luma=luma, shattering=shattering, wing=wing, black=black)
 import os, subprocess
 from atelier.core.photos import FILES
 from atelier.views import clip_view
-
-# names from before the translation, for montages that star-import this module
 
 
 class Film(clip_view.StabilisedClip):

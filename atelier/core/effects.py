@@ -6,22 +6,18 @@ parameters. The cut-out subjects are read from work/masks/<name>.png of the film
 Titles: window_letters. Portraits: out_of_frame, wanted_poster, flat_color. Groups: spotlight. Scenery: foliage, sunset.
 Documentary: binoculars. Comic strip: caption_box, speech_bubble, onomatopoeia, panel_border, halftone.
 
-Colors (BGR): BLACK, YELLOW, ORANGE, RED, BLUE, SKY, PAPER, WHITE. Fonts: "titre" (title), "bd" and "bdl" (comic strip,
-regular and light), "craie" (chalk), "slab".
+Colors (BGR): BLACK, YELLOW, ORANGE, RED, BLUE, SKY, PAPER, WHITE. Fonts: "title", "comic" and "comic_light" (comic
+strip, regular and light), "chalk", "slab".
 
-Former French names, still valid: NOIR, YELLOW, ROUGE, BLUE, SKY, PAPER, BLANC; F (font), fit_font (fit_font), write
-(draw_text), text_mask (text_mask), mask_of (mask_of), subject (subject), pose (place), cartouche (caption_box), case
-(panel_border), speech_bubble (speech_bubble), onomatopoeia (onomatopoeia), trame (halftone), window_letters (window_letters),
-out_of_frame (out_of_frame), spotlight (spotlight), foliage (foliage), binoculars (binoculars), flat_color (flat_color), avis
-(wanted_poster), couchant (sunset). Parameter names are unchanged: n (photo), txt and mot (text, word), fond
-(background), coul (color), width (width), height and bas (height, bottom), subtitle (subtitle), sauf (except), titre (title).
+Helpers: font, fit_font, draw_text, text_mask, mask_of, subject, place. Parameters: n (photo), txt and word (text),
+background, colour, width, height and bottom, subtitle, excluded (faces left out), title.
 """
 
 import cv2, numpy as np, math
 from atelier import project
 from PIL import Image, ImageDraw, ImageFont
 from atelier.core import photos
-from atelier.core.photos import photo, view, paste, IDX  # noqa: F401  (view, paste_image: former names, still importable from here)
+from atelier.core.photos import photo, view, paste, IDX  # noqa: F401
 
 BLACK = (30, 24, 22)
 YELLOW = (40, 200, 250)
@@ -33,22 +29,16 @@ PAPER = (175, 215, 235)
 WHITE = (246, 248, 250)
 _FONTS = {
     "title": ("/System/Library/Fonts/Supplemental/Impact.ttf", 0),
-    "bd": ("/System/Library/Fonts/MarkerFelt.ttc", 0),
-    "bdl": ("/System/Library/Fonts/MarkerFelt.ttc", 1),
+    "comic": ("/System/Library/Fonts/MarkerFelt.ttc", 0),
+    "comic_light": ("/System/Library/Fonts/MarkerFelt.ttc", 1),
     "chalk": ("/System/Library/Fonts/Supplemental/Chalkduster.ttf", 0),
     "slab": ("/System/Library/Fonts/Supplemental/Rockwell.ttc", 2),
 }
 
 
-_P = _FONTS
-
-
 def font(n, t):
-    """Font n of this module ("titre", "bd", "bdl", "craie", "slab") at size t pixels."""
+    """Font n of this module ("title", "comic", "comic_light", "chalk", "slab") at size t pixels."""
     return ImageFont.truetype(_FONTS[n][0], int(t), index=_FONTS[n][1])
-
-
-F = font
 
 
 def fit_font(n, txt, T, width):
@@ -58,7 +48,7 @@ def fit_font(n, txt, T, width):
 
 
 def draw_text(o, txt, cx, y, f, colour=BLACK):
-    """Write txt on o in font f and color coul (BGR), centered on cx, its top at y."""
+    """Write txt on o in font f and color `colour` (BGR), centered on cx, its top at y."""
     im = Image.fromarray(o)
     ImageDraw.Draw(im).text((cx, y), txt, colour[::-1], font=f, anchor="ma")
     o[:] = np.array(im)
@@ -86,7 +76,7 @@ def mask_of(n, a):
 
 
 def subject(n, width=1800, opening=0):
-    """The cut-out subject of photo n, cropped to its box: (image, mask). width: working width; opens: size of an opening that removes the thin parts of the mask."""
+    """The cut-out subject of photo n, cropped to its box: (image, mask). width: working width; opening: size of an opening that removes the thin parts of the mask."""
     a = photo(n, width)
     m = cv2.imread(f"{project.D}/work/masks/{n}.png", 0)
     m = np.rot90(m, photos.ROT[n]) if photos.ROT.get(n) else m
@@ -98,7 +88,7 @@ def subject(n, width=1800, opening=0):
 
 
 def place(o, a, m, cx, bottom, height, contour=0, flat=None):
-    """Lay the subject (a, m) on o: centered on cx, its feet at `bottom`, `height` pixels high; contour: black outline; plat: a plain color instead of the image."""
+    """Lay the subject (a, m) on o: centered on cx, its feet at `bottom`, `height` pixels high; contour: black outline; flat: a plain color instead of the image."""
     k = height / a.shape[0]
     a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     m = cv2.resize(m, (a.shape[1], a.shape[0]))
@@ -111,8 +101,8 @@ def place(o, a, m, cx, bottom, height, contour=0, flat=None):
 
 
 def caption_box(o, txt, x, y, T, background=(150, 235, 255)):
-    """Comic-strip caption: txt in a bordered box, top-left corner at (x, y), text size T, background fond."""
-    f = font("bdl", T)
+    """Comic-strip caption: txt in a bordered box, top-left corner at (x, y), text size T, on the color `background`."""
+    f = font("comic_light", T)
     w = int(f.getlength(txt) + T * 1.2)
     h = int(T * 1.7)
     cv2.rectangle(o, (x, y), (x + w, y + h), BLACK, -1)
@@ -127,7 +117,7 @@ def panel_border(o, W, H):
 
 def speech_bubble(o, txt, cx, cy, T, towards):
     """Speech bubble centered on (cx, cy), its tail pointing at the point `towards`."""
-    f = font("bd", T)
+    f = font("comic", T)
     w = int(f.getlength(txt)) + int(T * 1.6)
     h = int(T * 2.2)
     cv2.fillPoly(o, [np.int32([(cx - T * 0.5, cy + h * 0.3), (cx + T * 0.5, cy + h * 0.3), towards])], BLACK)
@@ -210,7 +200,7 @@ def window_letters(t, W, H, word, n, subtitle="", background=YELLOW, bands=(BLUE
     paste(o, np.full_like(o, bands[0]), om, 0, 0)
     paste(o, p, mm, 0, 0)
     if subtitle:
-        d = text_mask(subtitle, font("bd", H * 0.075))
+        d = text_mask(subtitle, font("comic", H * 0.075))
         paste(
             o,
             np.full(d.shape + (3,), BLACK, np.uint8),
@@ -224,7 +214,7 @@ def window_letters(t, W, H, word, n, subtitle="", background=YELLOW, bands=(BLUE
 
 
 def out_of_frame(t, W, H, n, visible_window=(0.30, 0.30, 0.98, 0.98), background=BLUE):
-    """A print laid askew: the head and the shoulders stick out past its edge. fen: the window (x0, y0, x1, y1 as fractions of the photo) kept inside the print."""
+    """A print laid askew: the head and the shoulders stick out past its edge. visible_window: the window (x0, y0, x1, y1 as fractions of the photo) kept inside the print."""
     a = photo(n, 1800)
     m = mask_of(n, a)
     h, w = a.shape[:2]
@@ -330,8 +320,8 @@ def flat_color(W, H, n, background=YELLOW, txt="", water=False):
     return o
 
 
-def wanted_poster(W, H, n, title="RECHERCHÉ", motif="", word="RÉCOMPENSE", reward=""):
-    """Wanted poster: cut-out portrait on yellowed paper (the default words are French: they are drawn into the frame)."""
+def wanted_poster(W, H, n, title="WANTED", motif="", word="REWARD", reward=""):
+    """Wanted poster: cut-out portrait on yellowed paper."""
     o = np.full((H, W, 3), (60, 90, 130), np.uint8)
     r = np.random.default_rng(3)
     for y in range(0, H, 60):
@@ -355,9 +345,9 @@ def wanted_poster(W, H, n, title="RECHERCHÉ", motif="", word="RÉCOMPENSE", rew
     s = cv2.merge([np.clip(g * 0.78, 0, 255), np.clip(g * 0.92, 0, 255), np.clip(g * 1.02, 0, 255)]).astype(np.uint8)
     paste(portrait, s, m, int(portrait.shape[1] / 2 - a.shape[1] * 0.5), int(portrait.shape[0] * 0.05))
     cv2.rectangle(p, (int(pw * 0.12), c0), (int(pw * 0.88), c1), BLACK, 4)
-    draw_text(p, motif, pw // 2, int(ph * 0.705), fit_font("bdl", motif, ph * 0.055, pw * 0.78))
+    draw_text(p, motif, pw // 2, int(ph * 0.705), fit_font("comic_light", motif, ph * 0.055, pw * 0.78))
     draw_text(p, word, pw // 2, int(ph * 0.79), font("slab", ph * 0.07))
-    draw_text(p, reward, pw // 2, int(ph * 0.88), font("bdl", ph * 0.055))
+    draw_text(p, reward, pw // 2, int(ph * 0.88), font("comic_light", ph * 0.055))
     M = cv2.getRotationMatrix2D((pw / 2, ph / 2), -2.5, 1)
     M[0, 2] += x0
     M[1, 2] += y0
@@ -368,7 +358,7 @@ def wanted_poster(W, H, n, title="RECHERCHÉ", motif="", word="RÉCOMPENSE", rew
     return o
 
 
-def sunset(W, H, n, word="FIN"):
+def sunset(W, H, n, word="THE END"):
     """The end: a true silhouette (taken from its photo) in front of a drawn sun."""
     yy = np.linspace(0, 1, H)[:, None, None]
     o = (np.array(RED) * (1 - yy) + np.array(YELLOW) * yy).astype(np.uint8) * np.ones((1, W, 1), np.uint8)

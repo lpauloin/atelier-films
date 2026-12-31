@@ -16,8 +16,8 @@ def backdrop(n, W, H, light=0.38):
 class SideBySide:
     """Whole vertical photos, side by side, rising one after the other over the blurred first one.
 
-    ns = the photos, from left to right; debut = seconds already elapsed when the shot starts. `background` is kept for the
-    montages that give it: the backdrop is always the first photo.
+    ns = the photos, from left to right; start = seconds already elapsed when the shot starts. `background` is not
+    used: the backdrop is always the first photo.
     """
 
     gap = 0.012  # between two photos, fraction of the width

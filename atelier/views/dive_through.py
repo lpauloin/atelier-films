@@ -13,7 +13,7 @@ class DiveThrough(LookHooks):
     """A change of place by rushing into a real opening (a window, a rock arch): the opening of photo `nr` shows photo `nd`, the camera dives in until `nd` fills the screen.
 
     The next shot picks up `nd` with a straight cut (same anchor, zoom 1). The first photo ALWAYS covers the frame
-    (bounded translation): no edge pixel is repeated. depart = part of the shot before the dive; halo = how much the
+    (bounded translation): no edge pixel is repeated. departure = part of the shot before the dive; halo = how much the
     light of `nd` spills on the edge of the opening. The look gives `opening(nr)` -> (mask of the opening, 0..1 float,
     any size; its centre in fractions of the photo).
     """

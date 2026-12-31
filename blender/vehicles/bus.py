@@ -1,13 +1,13 @@
 """bus.py: an old Nepalese bus, 1 unit long (front towards +x), wheels on the ground at z = 0.
 
 Not a scene on its own: ../terrain/real_terrain.py imports it when the scenario has a "bus" key.
-bus(bpy, scene, coul) -> (parent object, [wheels], [luggage])
+bus(bpy, scene, colour) -> (parent object, [wheels], [luggage])
 """
 
 import math, random
 
 
-def bus(bpy, sc, colour=None):  # coul: {"bas", "bande"} body colours (lower body, stripe)
+def bus(bpy, sc, colour=None):  # colour: {"bottom", "band"} body colours (lower body, stripe)
     import bmesh
 
     R = random.Random(4)
@@ -44,15 +44,15 @@ def bus(bpy, sc, colour=None):  # coul: {"bas", "bande"} body colours (lower bod
         return m
 
     colour = colour or {}
-    TUR = mat("tur", tuple(colour.get("bottom", (0.02, 0.30, 0.34))))
-    BLA = mat("bla", (0.80, 0.76, 0.66))
-    RED = mat("rou", (0.62, 0.03, 0.02))
-    YELLOW = mat("jau", tuple(colour.get("band", (0.90, 0.42, 0.02))))
-    WINDOWS = mat("vit", (0.012, 0.018, 0.022), 0.06, 0, 1)
-    BLK = mat("pneu", (0.012, 0.012, 0.012), 0.8, 0, 0)
-    CHR = mat("chr", (0.55, 0.55, 0.55), 0.2, 1, 0)
-    HEADLIGHT = mat("pha", (1, 0.85, 0.5), em=9)
-    TAIL_LIGHT = mat("feu", (1, 0.03, 0.01), em=4)
+    TUR = mat("turquoise", tuple(colour.get("bottom", (0.02, 0.30, 0.34))))
+    BLA = mat("white", (0.80, 0.76, 0.66))
+    RED = mat("red", (0.62, 0.03, 0.02))
+    YELLOW = mat("yellow", tuple(colour.get("band", (0.90, 0.42, 0.02))))
+    WINDOWS = mat("glass", (0.012, 0.018, 0.022), 0.06, 0, 1)
+    BLK = mat("tyre", (0.012, 0.012, 0.012), 0.8, 0, 0)
+    CHR = mat("chrome", (0.55, 0.55, 0.55), 0.2, 1, 0)
+    HEADLIGHT = mat("headlight", (1, 0.85, 0.5), em=9)
+    TAIL_LIGHT = mat("tail_light", (1, 0.03, 0.01), em=4)
     P = bpy.data.objects.new("bus", None)
     sc.collection.objects.link(P)
 
@@ -118,7 +118,7 @@ def bus(bpy, sc, colour=None):  # coul: {"bas", "bande"} body colours (lower bod
             R.uniform(-0.3, 0.3),
         )
         B.append(o)
-    box(0.10, 0.09, 0.06, -0.22, 0, 0.435, mat("bagh", C[2], 0.8, 0, 0), 0.02, 0.2)
+    box(0.10, 0.09, 0.06, -0.22, 0, 0.435, mat("luggage", C[2], 0.8, 0, 0), 0.02, 0.2)
     F = [(0.03, 0.13, 0.60), (0.92, 0.90, 0.86), (0.74, 0.035, 0.03), (0.03, 0.36, 0.12), (0.95, 0.62, 0.05)]
     for i in range(9):
         box(0.004, 0.024, 0.028, 0.486, -0.108 + i * 0.027, 0.292 - 0.010 * math.sin(math.pi * i / 8), mat(f"dr{i}", F[i % 5], 0.8, 0, 0), 0.001)

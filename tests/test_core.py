@@ -286,7 +286,7 @@ def test_command_line_options(monkeypatch):
     assert calls == [("tour_engine", [0, 2], True, "x.mp4", True, 3, True)]
 
 
-def test_command_line_help_is_in_english(capsys):
+def test_command_line_help(capsys):
     with pytest.raises(SystemExit):
         montage.main(["--help"])
     shown = capsys.readouterr().out

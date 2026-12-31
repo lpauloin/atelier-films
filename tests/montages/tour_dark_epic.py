@@ -18,4 +18,4 @@ def film():
         P(FullFrame(N[3], top=True), 4, "zoom", 0.6),
         P(FullFrame(N[7], tilt=(0.3, 0.7)), 4, "slide", 0.6),
     ]
-    return [Chapter("saga", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("dark_epic", "DEMO", 0, shots, end=1.0)]

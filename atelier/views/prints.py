@@ -7,7 +7,7 @@
     PoppedPrints                   whole photos popping up as paper stickers on the ground of the look (see below)
 
 A theme subclasses a view under its own name and gives the look through three methods: `finish(a)` grades a photo,
-`caption(o, t, d)` lays the place name or the narration on the finished frame (the instance holds lieu, dit, top for
+`caption(o, t, d)` lays the place name or the narration on the finished frame (the instance holds place, said, top for
 it), `print_of(n, hp)` returns a print (a theme usually keeps them in a cache of its own).
 """
 
@@ -60,8 +60,8 @@ class _Prints:
 class LaidPrints(_Prints):
     """One to three photos laid down like prints on their own blurred backdrop: for vertical photos, shown whole.
 
-    ns = a photo or a list; fond = the photo of the backdrop (the first by default); step = seconds between two prints;
-    hauteur = height of the prints when there are several (fraction of the frame); lieu, dit, top go to `caption`
+    ns = a photo or a list; background = the photo of the backdrop (the first by default); step = seconds between two prints;
+    height = height of the prints when there are several (fraction of the frame); place, said, top go to `caption`
     (with a narration `said`, the prints leave room for it: at the top when `top`).
     """
 
@@ -98,7 +98,7 @@ class LaidPrints(_Prints):
 class ThrownPrints(_Prints):
     """Prints thrown on the table one after the other, in time with the music; the last one lands in the middle, larger.
 
-    ns = the photos; fond = the photo of the backdrop; step = seconds of a beat, every = beats between two prints.
+    ns = the photos; background = the photo of the backdrop; step = seconds of a beat, every = beats between two prints.
     """
 
     # where each print lands: (x, y) of its centre as fractions of the frame, angle in degrees; the last two are the middle
@@ -130,7 +130,7 @@ class ThrownPrints(_Prints):
 class PoppedPrints:
     """Photos shown WHOLE, like prints laid on the ground of the look (1 to 3 side by side, vertical or horizontal).
 
-    They pop up one after the other, slightly askew, with the jerky motion of cut-out paper. ns = the photos; coul and k
+    They pop up one after the other, slightly askew, with the jerky motion of cut-out paper. ns = the photos; colour and k
     are for the look (colour of the ground, which frieze); step = seconds between two prints. The look writes
     `ground(W, H) -> o`, `size_of(n) -> (width, height)` of a photo, `print_of(n, hp) -> sticker` hp pixels high and
     `finish(o)`; its `colour` is the ground taken when none is given.

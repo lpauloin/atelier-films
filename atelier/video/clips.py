@@ -12,8 +12,8 @@ length in seconds. Settings: `mode` ("smooth": movement smoothed; "tripod": stil
 the smooth mode is, in seconds).
 
 With `decor="name"` (image visuals/name.png), the bare light wall behind the scene is replaced with that
-backdrop, which slides with the camera (`par`: share of the movement it follows); `night` (night, 0 to 1) darkens
-the scene and tints it with the light of the backdrop, `mist` (haze) veils the join, `horizon` sets the height
+backdrop, which slides with the camera (`parallax`: share of the movement it follows); `night` (0 to 1) darkens
+the scene and tints it with the light of the backdrop, `mist` veils the join, `horizon` sets the height
 of the backdrop. This was made for a film of model trains shot in front of a white wall (see backdrop.py):
 elsewhere, keep decor=None.
 
@@ -50,8 +50,8 @@ VIDEO_SUFFIXES = (".mp4", ".mov", ".m4v", ".avi", ".mkv")
 class Passage:
     """A clip to prepare: `n` (part of the name of the file in originals/), start and length in seconds, then the settings (see the top of this file)."""
 
-    def __init__(s, n, start, duration, decor=None, night=0.0, horizon=0.72, mode="smooth", par=0.55, mist=0.35, smoothing=1.3):
-        s.n, s.start, s.duration, s.decor, s.night, s.horizon, s.mode, s.par, s.mist, s.smoothing = (
+    def __init__(s, n, start, duration, decor=None, night=0.0, horizon=0.72, mode="smooth", parallax=0.55, mist=0.35, smoothing=1.3):
+        s.n, s.start, s.duration, s.decor, s.night, s.horizon, s.mode, s.parallax, s.mist, s.smoothing = (
             str(n),
             start,
             round(duration, 2),
@@ -59,7 +59,7 @@ class Passage:
             night,
             horizon,
             mode,
-            par,
+            parallax,
             mist,
             smoothing,
         )
@@ -79,7 +79,7 @@ class Passage:
 
     def folder(s):
         """Return the folder of the final images of the clip, those the `Clip` view reads."""
-        return s.base() + "/" + hashlib.md5(json.dumps([s.decor, s.night, s.horizon, s.par, s.mist, 4]).encode()).hexdigest()[:8]
+        return s.base() + "/" + hashlib.md5(json.dumps([s.decor, s.night, s.horizon, s.parallax, s.mist, 4]).encode()).hexdigest()[:8]
 
 
 def wall_key(a):
@@ -156,8 +156,8 @@ def compose_clip(p):
             K = np.clip((L[None] - yy) / 34 + 0.5, 0, 1)
             K = (K * K * (3 - 2 * K) * (1 - al))[..., None]
             bottom = float(np.median(L))
-            x0 = int(np.clip(F.shape[1] / 2 - W / 2 - ax * p.par, 0, F.shape[1] - W))
-            y0 = int(np.clip(fh * p.horizon - bottom - ay * p.par * 0.3, 0, max(0, fh - H)))
+            x0 = int(np.clip(F.shape[1] / 2 - W / 2 - ax * p.parallax, 0, F.shape[1] - W))
+            y0 = int(np.clip(fh * p.horizon - bottom - ay * p.parallax * 0.3, 0, max(0, fh - H)))
             f = F[y0 : y0 + H, x0 : x0 + W]
             if f.shape[0] < H:
                 f = cv2.copyMakeBorder(f, 0, H - f.shape[0], 0, 0, cv2.BORDER_REPLICATE)

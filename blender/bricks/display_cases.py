@@ -1,6 +1,6 @@
 """display_cases.py: collector's display panels: full-length cut-out silhouettes, thick, on studded stands; the camera travels along the panels and each figurine lands as it passes.
 Usage: blender -b -P display_cases.py -- scenario.json out_dir i0 i1 W H samples [--redo]   (arguments read by brick_toolbox)
-Scenario S = {duration, groups: [{fond, wall, fig: [{img, contour: [[x, y]...] (height 1), ap (width / height)}]}], stops: [(t, position index)]}"""
+Scenario S = {duration, groups: [{background, wall, fig: [{img, contour: [[x, y]...] (height 1), ap (width / height)}]}], stops: [(t, position index)]}"""
 
 import sys, os
 

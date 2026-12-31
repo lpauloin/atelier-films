@@ -2,23 +2,23 @@
 Full-frame photos; the place name in two languages on a black lacquer plate with a gold rule (`place()`).
 Views
   View(n, z, anchor, pan)            full-frame photo, slow push in; faces kept whole (otherwise reported in ALERTS)
-  Lacquer(panel, titre, subtitle)      black lacquer panel sanded with a stone: black -> cinnabar -> gold leaf -> painting
-  SilkMap(carte, de, a)          embroidered map in a fixed view: coasts in embroidery stitches, red thread sewn behind the needle, motifs that get sewn, magnifier = embroidery hoop
+  Lacquer(panel, title, subtitle)      black lacquer panel sanded with a stone: black -> cinnabar -> gold leaf -> painting
+  SilkMap(map_page, de, a)       embroidered map in a fixed view: coasts in embroidery stitches, red thread sewn behind the needle, motifs that get sewn, magnifier = embroidery hoop
   BambooGrove(n)                  the camera travels through a bamboo grove (depth, blur) and arrives full frame on the photo
   KeoQuan(ns, step, every)           đèn kéo quân, six-sided lantern that turns in time with the music, one photo per side; shadows of the motifs as a frieze
   Reflection(n)                        the photo is first its rippling reflection; the camera rises past the waterline, the reflection becomes reality
-  Paravent(ns)                     lacquered folding screen that unfolds: one whole vertical photo per leaf
+  FoldingScreen(ns)                lacquered folding screen that unfolds: one whole vertical photo per leaf
   Silk(ns)                         whole vertical photos woven into a length of silk that a roller unrolls across the screen
-  Coffret(ns, step)                 lacquer box: four mother-of-pearl lids slide open in time with the music, then we dive into the last photo
-  Suite(name)                       frames rendered by Blender (blender/nature/rice_paddy.py, blender/lanterns/river_lanterns.py)
-  Fin(n)                           last photo, fade out
-  Noir()                           black frame
-Transitions: sew (three needles pull the silk that carries the next photo), store (mành trúc, the slats pivot in a wave), bamboo (a grove passes in front), nacre (shards of mother-of-pearl that flip over), ponce (the image is sanded down to the next one).
+  LacquerBox(ns, step)              lacquer box: four mother-of-pearl lids slide open in time with the music, then we dive into the last photo
+  Sequence(name)                    frames rendered by Blender (blender/nature/rice_paddy.py, blender/lanterns/river_lanterns.py)
+  End(n)                           last photo, fade out
+  Black()                          black frame
+Transitions: sew (three needles pull the silk that carries the next photo), blind (mành trúc, the slats pivot in a wave), bamboo (a grove passes in front), nacre (shards of mother-of-pearl that flip over), sanded (the image is sanded down to the next one).
 No photo name here. Drawings cached in work/lacquer_silk/ (key = parameters + VERSION: change VERSION after any retouching of the drawing).
 
 Only the look is written here: the palette, the lacquer plate, the sanded lacquer panel (Lacquer), and the ART that dresses generic views of atelier/views: the bamboo
-stalks of grove_approach (BambooGrove), the lantern sides of turning_prism (KeoQuan), the braided silk of unrolled_band (Silk), the inlaid lids of lidded_box (Coffret),
-the lacquered leaves of folding_screen (Paravent); water_reflection (Reflection) needs none. Tools: compose/white_cutout, cover_mark, array_cache; textures/lacquer."""
+stalks of grove_approach (BambooGrove), the lantern sides of turning_prism (KeoQuan), the braided silk of unrolled_band (Silk), the inlaid lids of lidded_box (LacquerBox),
+the lacquered leaves of folding_screen (FoldingScreen); water_reflection (Reflection) needs none. Tools: compose/white_cutout, cover_mark, array_cache; textures/lacquer."""
 
 import cv2, numpy as np, math, functools, os, hashlib, glob, struct
 from atelier import project
@@ -35,8 +35,6 @@ from atelier.framing import face_guard
 from atelier.textures import cloth, lacquer, noise
 from atelier.grading import film_grain
 from atelier.maps import embroidered_map, embroidery
-
-# names from before the translation, for montages that star-import this module
 
 VERSION = "7"
 engine.BANDS = 0
@@ -100,7 +98,7 @@ def _alert(n, cx, cy, z, W, H):
     x0 = min(max(cx - lw / 2, 0), 1 - lw)
     y0 = min(max(cy - lh / 2, 0), 1 - lh)
     for b, _ in face_guard.cut_faces(n, (x0, y0, x0 + lw, y0 + lh), FACES):
-        ALERTS.add(f"{n} visage {[round(v, 2) for v in b]} fenêtre {x0:.2f}-{x0 + lw:.2f} x {y0:.2f}-{y0 + lh:.2f}")
+        ALERTS.add(f"{n} face {[round(v, 2) for v in b]} window {x0:.2f}-{x0 + lw:.2f} x {y0:.2f}-{y0 + lh:.2f}")
 
 
 class View(full_frame.ClampedFrame):
@@ -176,8 +174,8 @@ def _plate(vi, fr, H):
     return u8(o), m
 
 
-def plate(o, vi, fr, t, re, side="g", y=0.90):
-    """lays down the plate; cote (side) = g (left), c (centre), d (right); y = bottom of the plate"""
+def plate(o, vi, fr, t, re, side="l", y=0.90):
+    """lays down the plate; side = "l" (left), "c" (centre), "r" (right); y = bottom of the plate"""
     H, W = o.shape[:2]
     a = min(1.0, max(0.0, t / 0.35)) * min(1.0, max(0.0, re / 0.3))
     if a <= 0:
@@ -198,7 +196,7 @@ def plate(o, vi, fr, t, re, side="g", y=0.90):
             g_.astype(np.float32),
         )
     )
-    x = {"g": int(W * 0.045), "c": (W - w) // 2, "d": int(W * 0.955) - w}[side]
+    x = {"l": int(W * 0.045), "c": (W - w) // 2, "r": int(W * 0.955) - w}[side]
     yy = int(y * H) - h + int((1 - ease_out(t / 0.6, 3)) * H * 0.03)
     e = ease_out(t / 0.7, 3)
     c = int(w * (-0.2 + 1.5 * smooth((t - 0.5) / 1.3)))
@@ -209,7 +207,7 @@ def plate(o, vi, fr, t, re, side="g", y=0.90):
     return plates.shadow_paste(o.copy(), p2, m, x, yy, 20, H * 0.009, 0.55 * a, -20, -20 + int(H * 0.008), 0.95 * a)
 
 
-def place(vi, fr, shots, side="g", y=0.93):
+def place(vi, fr, shots, side="l", y=0.93):
     """the plate holds over one or several consecutive shots; to be used with * in a list of shots"""
     shots = held_label.as_list(shots)
     held_label.hold(shots, lambda o, t, re: plate(o, vi, fr, t, re, side, y), held_label.summed_durations, 0.15, 0.05)
@@ -218,7 +216,7 @@ def place(vi, fr, shots, side="g", y=0.93):
 
 
 # ---------- sanded lacquer
-_sanding = lacquer.sanding  # _sanding(N, tours, phase=0): sanding depth at each instant (N, 90, 160) and path of the stone
+_sanding = lacquer.sanding  # _sanding(N, turns, phase=0): sanding depth at each instant (N, 90, 160) and path of the stone
 
 
 _strata = lacquer.strata
@@ -326,7 +324,7 @@ _P = {}
 def _painted(p, ti, so, y, W, H, make):
     k = (p, ti, so, y, W, H)
     if k not in _P:
-        _P[k] = _cache("laque", k, make)["a"]
+        _P[k] = _cache("lacquer", k, make)["a"]
     return _P[k]
 
 
@@ -476,7 +474,7 @@ _bent_leg = embroidered_map.bent_leg
 
 
 class SilkMap(embroidered_map.EmbroideredMap):
-    """one appearance of the map: it shows the route already sewn and sews the legs `de` to `a` (from/to, ranks in carte.trajet). sew = True: the land itself is embroidered at the start"""
+    """one appearance of the map: it shows the route already sewn and sews the legs `de` to `a` (from/to, ranks in map_page.journey). sew = True: the land itself is embroidered at the start"""
 
     thread = THREAD
 
@@ -558,7 +556,7 @@ smooth_ = easing.smoothstep_array
 
 
 class Reflection(_Silk, water_reflection.RisingReflection):
-    """the waterline is in the image from the start: above it the bottom of the real photo, below it its rippling reflection; the camera rises quickly and the photo fills the screen. depart = height of the waterline at the start, water = fraction of the shot before rising"""
+    """the waterline is in the image from the start: above it the bottom of the real photo, below it its rippling reflection; the camera rises quickly and the photo fills the screen. departure = height of the waterline at the start, water = fraction of the shot before rising"""
 
 
 # ---------- roll of silk
@@ -606,10 +604,6 @@ class Silk(_Silk, unrolled_band.UnrolledBand):
 
     def roll_cloth(s, w, h, H):
         return _damask(w, h, H, (44, 46, 158), (92, 140, 214), 9)
-
-
-def Scrolls(ns, step=0.6, every=1, background=None):
-    return Silk([ns] if isinstance(ns, str) else ns)  # former name, kept for the films that call it
 
 
 # ---------- lacquer box with compartments

@@ -14,7 +14,6 @@ ROOT = os.path.dirname(A)
 DATA = os.path.abspath(os.environ.get("ATELIER_DATA") or ROOT + "/data")
 FONTS = A + "/fonts"
 THEMES = A + "/themes"
-STYLES = THEMES  # name from before the reorganization
 BLENDER = ROOT + "/blender"
 SWIFT = ROOT + "/swift"
 TEMPLATE = ROOT + "/template"

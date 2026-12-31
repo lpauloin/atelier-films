@@ -2,7 +2,7 @@
 
 Three films are used here:
 
-- the shared demo film (`film`), without faults, and its preview rendered once (tests marked `lent`);
+- the shared demo film (`film`), without faults, and its preview rendered once (tests marked `slow`);
 - a trapped film (`trapped`), built here: faces at the edge of the frame, a missing mask and a missing photo,
   a 3D sequence without its full-size version, a transition that is an object, a view that fails;
 - a fresh film (`fresh`), whose rhythm has not been computed.
@@ -73,7 +73,7 @@ class Wipe:
 
 
 def film():
-    shots = [P(FullFrame(N[1]), 4), P(Sequence("vol"), 2, "crossfade", 0.5), P(FullFrame(N[2]), 4, Wipe(), 0.8), P(Sequence("vol"), 2)]
+    shots = [P(FullFrame(N[1]), 4), P(Sequence("flight"), 2, "crossfade", 0.5), P(FullFrame(N[2]), 4, Wipe(), 0.8), P(Sequence("flight"), 2)]
     return [Chapter("sequences", "DEMO", 0, shots, end=1.0)]
 ''',
     "bands": '''
@@ -86,7 +86,7 @@ from atelier.themes import dark_epic, bright
 def film():
     return [Chapter("bands", "DEMO", 0, [P(dark_epic.FullFrame("DEMO_0003"), 4), P(bright.FullFrame("DEMO_0004"), 4)], end=1.0)]
 ''',
-    "kapa_trial": '''
+    "ivory_cartouche_trial": '''
 """the ivory_cartouche style reports by itself the faces cut off during the movement"""
 from atelier import project
 from atelier.core.montage import P, Chapter
@@ -94,7 +94,7 @@ from atelier.themes.ivory_cartouche import *
 
 
 def film():
-    return [Chapter("kapa", "DEMO", 0, [P(View("DEMO_0003"), 4), P(View("DEMO_0004"), 4, "crossfade", 0.5), P(View("DEMO_0006"), 4)], end=1.0)]
+    return [Chapter("ivory_cartouche", "DEMO", 0, [P(View("DEMO_0003"), 4), P(View("DEMO_0004"), 4, "crossfade", 0.5), P(View("DEMO_0006"), 4)], end=1.0)]
 ''',
     "broken": '''
 """a view that fails: the render would stop there"""
@@ -120,7 +120,7 @@ from atelier.themes.dark_epic import *
 
 class Missing:
     def image(self, t, d, W, H, under=None):
-        raise FileNotFoundError(2, "missing file", "visuals/vol_4k/0001.jpg")
+        raise FileNotFoundError(2, "missing file", "visuals/flight_4k/0001.jpg")
 
 
 def film():
@@ -156,9 +156,9 @@ def trapped(tmp_path_factory, env):
     with open(folder + "/work/index.jsonl", "w") as index:
         index.write("".join(json.dumps(record) + "\n" for record in records))
     os.remove(folder + "/work/masks/DEMO_0006.png")
-    os.makedirs(folder + "/visuals/vol")
+    os.makedirs(folder + "/visuals/flight")
     for i in (1, 2, 3):
-        shutil.copy(folder + "/originals/DEMO_0001.jpg", f"{folder}/visuals/vol/{i:04d}.jpg")
+        shutil.copy(folder + "/originals/DEMO_0001.jpg", f"{folder}/visuals/flight/{i:04d}.jpg")
     for name, text in TRAPPED_MONTAGES.items():
         with open(f"{folder}/{name}.py", "w") as module:
             module.write(text.lstrip())
@@ -241,7 +241,7 @@ def test_unknown_option(name, capsys):
 def test_verify_sound_film(run):
     r = run("--montage", "tour_dark_epic", "verify")
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == "{'saga': 21} TOTAL 21 s 8 shots, 0 problems"
+    assert r.stdout.strip() == "{'dark_epic': 21} TOTAL 21 s 8 shots, 0 problems"
 
 
 def test_verify_default_montage(run):
@@ -266,7 +266,7 @@ def test_verify_finds_the_problems(trapped, run):
 
 
 def test_verify_film_without_bands(trapped, run):
-    """A saga view in a full-screen film (BANDS = 0): the check takes the whole screen as the visible band, instead of dividing by zero."""
+    """A dark_epic view in a full-screen film (BANDS = 0): the check takes the whole screen as the visible band, instead of dividing by zero."""
     r = run("--folder", trapped, "--montage", "bands", "verify")
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "{'bands': 4} TOTAL 4 s 2 shots, 0 problems"
@@ -300,7 +300,7 @@ def test_face_is_cut():
 
 def test_photo_name():
     assert verify.photo_name("DEMO_0001.JPG") == "DEMO_0001" and verify.photo_name("V_map.png") == "V_map"
-    assert verify.photo_name("DEMO_0001") == "DEMO_0001" and verify.photo_name("vol.2") == "vol.2"
+    assert verify.photo_name("DEMO_0001") == "DEMO_0001" and verify.photo_name("flight.2") == "flight.2"
 
 
 def test_chapter_durations():
@@ -316,7 +316,9 @@ def test_inspect_lists_the_shots(run):
     assert r.returncode == 0, r.stderr
     lines = r.stdout.splitlines()
     assert lines[:3] == ["8 shots, 0 min 21 s", "8 photos, 0 shown more than once", "  music DEMO       film    0.0 ->   21.0 s ; track    0.3 ->   21.2 s"]
-    assert re.fullmatch(r"   0\.0  4\.0 s saga +\w+ +\w+ +DEMO_0001", lines[3]) and re.fullmatch(r"  19\.0  2\.0 s saga +\w+ +\w+ +DEMO_0008", lines[-1])
+    assert re.fullmatch(r"   0\.0  4\.0 s dark_epic +\w+ +\w+ +DEMO_0001", lines[3]) and re.fullmatch(
+        r"  19\.0  2\.0 s dark_epic +\w+ +\w+ +DEMO_0008", lines[-1]
+    )
     assert len(lines) == 3 + 8
     for option in ((), ("--shots",)):
         other = run("--montage", "tour_dark_epic", "inspect", *option)
@@ -350,7 +352,7 @@ def test_inspect_transition_object(trapped, run):
 
 
 def test_inspect_ivory_cartouche_style(trapped, run):
-    r = run("--folder", trapped, "--montage", "kapa_trial", "inspect")
+    r = run("--folder", trapped, "--montage", "ivory_cartouche_trial", "inspect")
     assert r.returncode == 1, r.stderr
     assert re.search(r"^[1-9]\d* faces cut off", r.stdout, re.M) and re.search(r"\n  !! .*DEMO_0004", r.stdout)
     assert "\n0 faulty labels" in r.stdout
@@ -382,33 +384,33 @@ def test_photo_names_and_appearances(monkeypatch):
 def test_sequences_check_without_sequence(run):
     r = run("--montage", "tour_dark_epic", "sequences_check")
     assert r.returncode == 0 and r.stdout.strip() == "0 sequences to render at full size"
-    assert run("sequences_check", "tour_dark_epic").stdout == r.stdout, "the module as a positional argument is still accepted"
+    assert run("sequences_check", "tour_dark_epic").stdout == r.stdout, "the module is accepted as a positional argument too"
 
 
 def test_sequences_check_full_size_version(trapped, run):
     r = run("--folder", trapped, "sequences_check", "sequences")
     assert r.returncode == 1, r.stderr
-    assert r.stdout.splitlines() == ["0:02.0 vol 3 frames, !! FULL SIZE 0", "0:05.0 vol 3 frames, !! FULL SIZE 0", "1 sequences to render at full size"]
-    shutil.copytree(trapped + "/visuals/vol", trapped + "/visuals/vol_4k")
+    assert r.stdout.splitlines() == ["0:02.0 flight 3 frames, !! FULL SIZE 0", "0:05.0 flight 3 frames, !! FULL SIZE 0", "1 sequences to render at full size"]
+    shutil.copytree(trapped + "/visuals/flight", trapped + "/visuals/flight_4k")
     try:
         r = run("--folder", trapped, "--montage", "sequences", "sequences_check")
         assert r.returncode == 0, r.stderr
-        assert r.stdout.splitlines() == ["0:02.0 vol 3 frames, full size 3", "0:05.0 vol 3 frames, full size 3", "0 sequences to render at full size"]
+        assert r.stdout.splitlines() == ["0:02.0 flight 3 frames, full size 3", "0:05.0 flight 3 frames, full size 3", "0 sequences to render at full size"]
     finally:
-        shutil.rmtree(trapped + "/visuals/vol_4k")
+        shutil.rmtree(trapped + "/visuals/flight_4k")
 
 
 def test_sequences_of_a_view(tmp_path, monkeypatch):
     monkeypatch.setattr(sequences_check.project, "D", str(tmp_path))
-    for name in ("vol", "lake"):
+    for name in ("flight", "lake"):
         os.makedirs(tmp_path / "visuals" / name)
     for i in range(3):
-        (tmp_path / "visuals" / "vol" / f"{i:04d}.jpg").write_bytes(b"")
-    (tmp_path / "visuals" / "vol" / "notes.txt").write_bytes(b"")
-    assert sequences_check.frame_count("vol") == 3 and sequences_check.frame_count("lake") == 0 and sequences_check.frame_count("nowhere") == 0
-    view = SimpleNamespace(name="vol", others=[SimpleNamespace(seq="lake"), {"key": "vol/0001.jpg", "title": "The lake"}], n=3)
+        (tmp_path / "visuals" / "flight" / f"{i:04d}.jpg").write_bytes(b"")
+    (tmp_path / "visuals" / "flight" / "notes.txt").write_bytes(b"")
+    assert sequences_check.frame_count("flight") == 3 and sequences_check.frame_count("lake") == 0 and sequences_check.frame_count("nowhere") == 0
+    view = SimpleNamespace(name="flight", others=[SimpleNamespace(seq="lake"), {"key": "flight/0001.jpg", "title": "The lake"}], n=3)
     view.me = view  # a view that holds itself does not make the search go round in circles
-    assert sequences_check.sequences(view) == ["vol", "lake"]
+    assert sequences_check.sequences(view) == ["flight", "lake"]
     assert sequences_check.sequences("nothing") == [] and sequences_check.sequences(None) == []
 
 
@@ -417,13 +419,13 @@ def test_sequences_of_a_view(tmp_path, monkeypatch):
 
 @pytest.mark.slow
 def test_proof_sheet_writes_the_sheets(film, run):
-    r = run("--montage", "tour_dark_epic", "proof_sheet", "work/review_trial/saga")
+    r = run("--montage", "tour_dark_epic", "proof_sheet", "work/review_trial/dark_epic")
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "8 shots 21.0 s 24 images"
-    sheet = cv2.imread(film + "/work/review_trial/saga_0.jpg")
+    sheet = cv2.imread(film + "/work/review_trial/dark_epic_0.jpg")
     assert sheet.shape == (5 * 270, 5 * 480, 3), "24 images in five columns: five rows, the last cell black"
     assert sheet[-270:, -480:].max() < 8 and sheet[-270:, :480].mean() > 8
-    assert not os.path.exists(film + "/work/review_trial/saga_1.jpg")
+    assert not os.path.exists(film + "/work/review_trial/dark_epic_1.jpg")
 
 
 def test_proof_sheet_default_output_and_chosen_chapter(trapped, run):
@@ -442,8 +444,8 @@ def test_proof_sheet_grey_image(trapped, run):
     r = run("--folder", trapped, "--montage", "grey", "proof_sheet", "work/grey")
     assert r.returncode == 1, r.stderr
     assert r.stdout.splitlines() == [
-        "!! grey image, missing file: 0:00 Missing: visuals/vol_4k/0001.jpg",
-        "!! grey image, missing file: 0:01 Missing: visuals/vol_4k/0001.jpg",
+        "!! grey image, missing file: 0:00 Missing: visuals/flight_4k/0001.jpg",
+        "!! grey image, missing file: 0:01 Missing: visuals/flight_4k/0001.jpg",
         "3 shots 6.0 s 9 images",
     ]
     sheet = cv2.imread(trapped + "/work/grey_0.jpg")
@@ -750,7 +752,7 @@ def test_transitions():
     assert titles == ("4s DEMO_0001>DEMO_0002 crossfade", "6s DEMO_0002>Namespace cut", "8s Namespace>c Wipe")
     assert frames[0] == [int((4 + (m - 0.55) * 1.0) * 30) for m in (0.12, 0.32, 0.5, 0.68, 0.9)] == [107, 113, 118, 123, 130]
     assert frames[1] == [173, 176, 179, 181, 185], "a hard cut: half a second around it"
-    assert cuts.transitions([shots[1], shot(6, 8, None, "cut")], 30)[0][1] == frames[1], "a hard cut may also be named in English"
+    assert cuts.transitions([shots[1], shot(6, 8, None, "cut")], 30)[0][1] == frames[1], "a hard cut to a shot without a view: the same frames"
     assert cuts.transitions(shots, 60)[0][1][0] == 214, "the frame numbers follow the frame rate of the film"
     assert cuts.transitions([shot(0, 1), shot(0.1, 2, None, "crossfade", 2.0)], 30)[0][1][0] == 0, "never before the first frame"
     assert cuts.transitions(shots[:1], 30) == []

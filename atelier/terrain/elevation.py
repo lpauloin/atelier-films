@@ -7,11 +7,11 @@ The region (see atelier/terrain/region.py) gives the origin, the frame, the step
 Reads in data/<region>/:
   Copernicus_DSM_COG_10_N28_00_E083_00_DEM.tif …   the elevation tiles that cover the frame (one per degree)
   TCI.tif                                           the ground image (the "satellite" key of the region)
-  paths.json                                      trails and roads of OpenStreetMap (Overpass answer with "geometry")
+  trails.json                                       trails and roads of OpenStreetMap (Overpass answer with "geometry")
 Writes in the same folder:
-  top.npy     altitudes in metres, one sample every `step` metres, rows from north to south
+  elevation.npy   altitudes in metres, one sample every `step` metres, rows from north to south
   sat.jpg      the ground image in the same frame, 10 m per pixel
-  trace.json   {"places": {stage: [x, y, z]}, "jours": [{"j", "stages", "km", "trace": [[x, y, z], …]}],
+  trace.json   {"places": {stage: [x, y, z]}, "days": [{"j", "stages", "km", "trace": [[x, y, z], …]}],
                 "summits": {name: [x, y, altitude of the terrain, official altitude]}}, in metres from the origin
   frame.json   {STEP, X0, X1, Y0, Y1} in metres
 
@@ -60,7 +60,7 @@ def geo(x, y):
 
 
 def __getattr__(name):
-    """The former constants of the module, read from the current region at the time they are asked for."""
+    """Module attributes read from the current region at the time they are asked for: O, D, STEP, X0, X1, Y0, Y1."""
     if name == "O":  # the origin in UTM metres
         return region.load().O
     if name == "D":  # the data folder, ending with '/'
@@ -187,7 +187,7 @@ def shortest_path(G, a, b):
 
 
 def trail(R, h):
-    """Trace the journey on foot: position of the stages and path of each day along the trails -> {"places", "jours"}."""
+    """Trace the journey on foot: position of the stages and path of each day along the trails -> {"places", "days"}."""
     X0, _, _, Y1 = R.declared_frame
 
     def z(x, y):
@@ -249,7 +249,7 @@ def summits(R, h):
 
 
 def prepare(R):
-    """Make top.npy, sat.jpg, trace.json and frame.json of the region."""
+    """Make elevation.npy, sat.jpg, trace.json and frame.json of the region."""
     X0, X1, Y0, Y1 = R.declared_frame
     if not os.path.isdir(R.folder):
         raise region.missing(R.folder, what="the folder of the region, with its elevation tiles")

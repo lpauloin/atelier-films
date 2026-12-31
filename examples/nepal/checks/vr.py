@@ -1,6 +1,6 @@
 """contact sheet of a prayer-wheel scene: test frames + the photo laid on it"""
 import sys,glob,cv2,json,numpy as np
-sys.path[:0]=['../atelier','../atelier/styles','.','work/t']
+sys.path[:0]=['.','work/t']
 from shots import L
 from atelier.terrain.scroll import Scroll
 n,old,folder=sys.argv[1:4];k=next(i for i,p in enumerate(L) if getattr(p.view,"name","") in(old,n));r=Scroll(n);r.link_shots(L[k-1],L[k],L[k+1]);N=len(r.scenario()["camera"])-1;W,H=640,360;R=[]

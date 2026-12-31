@@ -34,9 +34,6 @@ def images(module, width=480):
 
 
 if __name__ == "__main__":
-    try:
-        from atelier import project  # noqa: F401
-    except ImportError:  # the old flat layout (used once to make the first references)
-        from atelier import project  # noqa: F401
+    from atelier import project  # noqa: F401
 
     np.savez_compressed(sys.argv[2], **images(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 480))

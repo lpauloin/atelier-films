@@ -126,7 +126,7 @@ def kept(folder, stem, paint):
 class PaintedMap:
     """The painted map: the camera slowly glides from the framing `de` to the framing `a` (keys of `framings`); the stage `stage` gets painted during the shot (route, drawings, names); stages 1..seen are already there.
 
-    arrive = fraction of the shot at which the camera arrives; when = (start, duration) of the painting, fractions of the shot.
+    arrival = fraction of the shot at which the camera arrives; when = (start, duration) of the painting, fractions of the shot.
     A look subclasses it and gives `framings` and `painting(S)`.
     """
 
@@ -176,12 +176,12 @@ class PaintedMap:
 class PaintedRoute:
     """FIXED view of the painted map with a continuous route: the journey advances as a dotted line behind a big dot; each day starts again from the previous day's arrival.
 
-    Past stages stay, pale; the drawings and names of the day appear when the dot passes them. stage = the number of the day, or "tout": the whole
-    journey retraced in one stroke. titre = what `title(o, title, W, H)` lays at the top left; when = (start, duration) of the journey, fractions of the
+    Past stages stay, pale; the drawings and names of the day appear when the dot passes them. stage = the number of the day, or "all": the whole
+    journey retraced in one stroke. title = what `draw_title(o, title, W, H)` lays at the top left; when = (start, duration) of the journey, fractions of the
     shot; pale = how much of the past stages shows.
 
     A look subclasses it and gives: `trip` (see `load`: places, route, links), `painting(S)` as for PaintedMap, `dashes(m, P, ep, step)` that draws
-    the dotted line P in the image m, `remember(key, make, size)`, and may override `still_vivid` and `title`.
+    the dotted line P in the image m, `remember(key, make, size)`, and may override `still_vivid` and `draw_title`.
     """
 
     trip = None

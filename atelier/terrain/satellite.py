@@ -9,7 +9,7 @@ Reads:
   data/route/ and data/annapurna/: Copernicus_DSM_COG_10_N2x_00_E08x_00_DEM.tif    the six elevation tiles
   data/annapurna/TCI.tif, data/route/fine/44RQR.tif, 45RTM.tif, 45RTL.tif, 45RUM.tif, 45RUL.tif
                                          Sentinel-2 true colour images of 11 November 2020, clear sky
-  data/route/background50.jpg               former ground at 50 m: only fills what no image covers
+  data/route/background50.jpg               the ground of the first draft, at 50 m: only fills what no image covers
 Writes in data/route/:
   elevation_raw.npy    the original elevation, one sample every 50 m (metres, rows from north to south)
   frame.json       {STEP, X0, X1, Y0, Y1} in metres
@@ -34,7 +34,7 @@ from atelier import paths
 from atelier.terrain import region
 from atelier.terrain.elevation import mosaic
 
-D = paths.DATA + "/route/"  # former name; the tool itself asks `road_folder()`, which follows ATELIER_DATA at any time
+D = paths.DATA + "/route/"  # as it is at import; the tool itself asks `road_folder()`, which follows ATELIER_DATA at any time
 X0, X1, Y0, Y1 = -45000.0, 157500.0, -102000.0, 18000.0  # the frame of the road, in metres from the base camp
 ELEVATION_STEP = 50.0  # metres between two elevation samples
 GROUND_STEP = 12.5  # metres per pixel of the ground image
@@ -119,7 +119,7 @@ def build_ground():
         print(n, "share of the frame:", round(float(m.mean()), 3), flush=True)
     v = cv2.resize(cv2.imread(files[-1]), (W, H))
     out[taken == 0] = v[taken == 0]
-    os.makedirs(D + "end", exist_ok=True)
+    os.makedirs(D + "fine", exist_ok=True)
     cv2.imwrite(D + "fine/raw.png", out, [cv2.IMWRITE_PNG_COMPRESSION, 1])
     print("empty", float((taken == 0).mean()))
     region.write_check_image("m.jpg", cv2.resize(out, (1800, 1067), interpolation=3))

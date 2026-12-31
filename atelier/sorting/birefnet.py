@@ -10,7 +10,7 @@ photos of a film, the masks go to work/masks/<name>.png.
 
 The model (ZhengPeng7/BiRefNet, MIT licence) is downloaded from Hugging Face on the first run (about 1 GB,
 kept in ~/.cache/huggingface) and read from there afterwards. It needs `torch` and `transformers`:
-`pip install "atelier-films[ia]"`. The computation uses the graphics card: it goes through the queue.
+`pip install "atelier-films[ai]"`. The computation uses the graphics card: it goes through the queue.
 
 For a finer cutout of one given photo (two passes), see `atelier cutout_fine`.
 """
@@ -38,7 +38,7 @@ def model():
         import torch
         from transformers import AutoModelForImageSegmentation
     except ImportError as e:
-        raise SystemExit(f'the cutout needs torch and transformers ({e}): pip install "atelier-films[ia]"') from None
+        raise SystemExit(f'the cutout needs torch and transformers ({e}): pip install "atelier-films[ai]"') from None
     device = "mps" if torch.backends.mps.is_available() else "cpu"
     try:
         network = AutoModelForImageSegmentation.from_pretrained(MODEL, trust_remote_code=True)

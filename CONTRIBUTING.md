@@ -10,7 +10,7 @@ python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
 ```
 
-The suite takes about a minute. `pytest -m "not slow"` skips the video renders, `pytest -m "not data"` the tests
+The suite takes a few minutes. `pytest -m "not slow"` skips the video renders, `pytest -m "not data"` the tests
 that need the `data/` folder.
 
 ## How the code is organized
@@ -18,7 +18,7 @@ that need the `data/` folder.
 | Folder | Content |
 |---|---|
 | `atelier/project.py`, `paths.py` | the current film; Atelier's own folders |
-| `atelier/cli.py`, `compat.py` | the `atelier` command; the French module names from before the translation |
+| `atelier/cli.py`, `demo.py` | the `atelier` command; the demo film drawn by the program |
 | `atelier/core/` | the engine, the montage on the music, photos and layers (see below) |
 | `atelier/themes/` | one file per graphic world; a theme configures the engine for the whole process |
 | `atelier/views/`, `compose/`, `framing/`, `text/`, `grading/`, `textures/`, `wipes/` | what the themes share, sorted by function: views, compositing, framing, lettering, colour, procedural textures, transitions |
@@ -39,15 +39,15 @@ that need the `data/` folder.
 | Module | Content |
 |---|---|
 | `engine.py` | the front door: it hands on every view and function below, and forwards the hooks to `settings` |
-| `settings.py` | what a theme plugs in for the whole process: `BANDES`, `FINIR`, `CINE`, `RATIO`, `POLICES`, `EXTRA`, `FPS`, `D` |
+| `settings.py` | what a theme plugs in for the whole process: `BANDS`, `FINISH`, `CINE`, `RATIO`, `FONTS`, `EXTRA`, `FPS`, `D` |
 | `photo_views.py`, `screen_views.py`, `video_views.py`, `depth_views.py`, `relief_view.py` | the views, by kind: one photo (Photo, Slide, Dolly, Pano); the screen (Black, Split, Burst); video (Video, Clip); depth (Visual, Diorama); the relief map |
 | `typeset.py`, `lighting.py`, `finishing.py`, `blends.py`, `tweens.py`, `view_keys.py` | text; glow, dust, bloom, rays; the finish of every frame; overlay and named transitions; easing curves; cache names of the classes |
 | `montage.py` | shots laid on the beats, the frame at time t, the sound, the render |
 | `photos.py`, `layers.py`, `inpaint.py` | the photos of the film: index, grading, framing; a photo prepared in layers; filling the hole behind a subject |
 | `transitions.py`, `effects.py`, `gags.py` | transitions that use the content of both photos; comic-strip effects; visual gags |
 
-A module name is unique in the whole package (`compat.modules()` refuses two modules of the same name): the French
-aliases and `atelier tool NAME` rely on it.
+A module name is unique in the whole package (`paths.modules()` refuses two modules of the same name):
+`atelier tool NAME` relies on it.
 
 ## Rules of a tool
 
@@ -83,12 +83,9 @@ A tool is a module run with `atelier NAME …` (or `python -m atelier.<package>.
 
 ## Language
 
-- Code, names, messages and documentation are in English.
-- French names from before the translation stay as aliases: module names (`atelier/compat.py`), public classes
-  and functions (`Chapitre = Chapter`, right under the definition), commands. Do not remove them: existing
-  montages use them.
-- Three things stay French on purpose: argument names of the montage language (`vue`, `temps`, `dessus`…), file
-  and folder names inside a film (`originaux/`, `work/rythme.json`…), and the view names of the style modules.
+Everything is in English: code, names, values and keys, file and folder names, options, messages and
+documentation. The only exceptions are what a film shows on screen (the titles and captions of the example and
+trial montages) and place names.
 
 ## Style
 

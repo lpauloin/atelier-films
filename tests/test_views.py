@@ -77,7 +77,7 @@ class Bird(page_sheet.CutoutPage):
     rows, T = ROWS, 0.15
     entry, stand, drift, ground = 1.0, 0.2, 0.0, 0.9
 
-    def __init__(s, calls, side="d"):
+    def __init__(s, calls, side="r"):
         s.look, s.n, s.title, s.subtitle, s.line, s.h, s.side, s.g, s.mirror = recording_look(calls), "N", "BIRD", "", "", 0.5, side, 9, False
 
 
@@ -91,7 +91,7 @@ def test_cutout_page_brings_the_subject_in_from_its_side():
     assert start[0] == "cutout" and start[1:3] == ("N", 50.0), "half the height of the frame"
     assert start[3] == pytest.approx(200 * (0.5 + 0.2 + 0.34)) and end[3] == pytest.approx(200 * 0.7), "it comes from outside and stops at `stand`"
     assert end[4] == pytest.approx(90.0)
-    Bird(calls, "g").image(3.0, 4.0, 200, 100)
+    Bird(calls, "l").image(3.0, 4.0, 200, 100)
     assert calls[-1][3] == pytest.approx(200 * 0.3), "on the left when the caption is on the right"
 
 
@@ -228,7 +228,7 @@ def test_window_frame_holds_the_first_and_the_last_image():
     class View(full_frame.WindowFrame):
         place = None
 
-        def nu(s, u, W, H):
+        def bare(s, u, W, H):
             return u
 
         def label(s, o, t, d):

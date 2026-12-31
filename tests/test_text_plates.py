@@ -30,13 +30,13 @@ def test_presence_rises_then_falls():
 
 def test_corner_places_and_slides():
     assert plates.corner(W, H, 60, 30) == (int(W * 0.03), int(H * 0.955 - 30)), "bottom left by default"
-    assert plates.corner(W, H, 60, 30, "d", True) == (int(W * 0.97 - 60), int(H * 0.045))
+    assert plates.corner(W, H, 60, 30, "r", True) == (int(W * 0.97 - 60), int(H * 0.045))
     assert plates.corner(W, H, 60, 30, "c")[0] == 130 and plates.corner(W, H, 60, 30, "c", y=0.5)[1] == 75
-    assert plates.corner(W, H, 60, 30, "c", centre=None)[0] == plates.corner(W, H, 60, 30, "d")[0], "a look without centred plates"
-    assert plates.corner(W, H, 60, 30, "x", centre="*")[0] == 130 and plates.corner(W, H, 60, 30, "d", centre="*")[0] == int(W * 0.97 - 60)
-    assert plates.corner(W, H, 60, 30, "g", e=0.0)[0] == 0 and plates.corner(W, H, 60, 30, "d", e=0.0)[0] == int(W * 0.97 - 60 + W * 0.03)
-    assert plates.corner(W, H, 60, 30, "g", e=0.0, slide=0.5)[0] < 0
-    assert plates.corner_box(60, 30, W, H, 5, "d") == (int(W * 0.97 - 60) + 5, int(H * 0.955 - 30) + 5, int(W * 0.97) - 5, int(H * 0.955 - 30) + 25)
+    assert plates.corner(W, H, 60, 30, "c", centre=None)[0] == plates.corner(W, H, 60, 30, "r")[0], "a look without centred plates"
+    assert plates.corner(W, H, 60, 30, "x", centre="*")[0] == 130 and plates.corner(W, H, 60, 30, "r", centre="*")[0] == int(W * 0.97 - 60)
+    assert plates.corner(W, H, 60, 30, "l", e=0.0)[0] == 0 and plates.corner(W, H, 60, 30, "r", e=0.0)[0] == int(W * 0.97 - 60 + W * 0.03)
+    assert plates.corner(W, H, 60, 30, "l", e=0.0, slide=0.5)[0] < 0
+    assert plates.corner_box(60, 30, W, H, 5, "r") == (int(W * 0.97 - 60) + 5, int(H * 0.955 - 30) + 5, int(W * 0.97) - 5, int(H * 0.955 - 30) + 25)
 
 
 # ---------------------------------------------------------------- pastes
@@ -83,7 +83,7 @@ def test_corner_label_is_the_whole_pipeline():
     o = plates.corner_label(flat(), art, 1.0, 5.0)
     x, y = plates.corner(W, H, 60, 30)
     assert drawn and (o[y : y + 30, x : x + 60] == 250).all()
-    late = plates.corner_label(flat(), (img, al), 0.5, 5.0, "d", True, timing=(0.3, 0.4, 0.25, 0.05))
+    late = plates.corner_label(flat(), (img, al), 0.5, 5.0, "r", True, timing=(0.3, 0.4, 0.25, 0.05))
     cols = np.where((late > 200).all(2).any(0))[0]
     assert cols.min() > W // 2 and (late[:40] > 125).any() and late.max() < 250, "on the right, at the top, still coming in"
 

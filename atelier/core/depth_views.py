@@ -1,6 +1,6 @@
 """Views with real depth: an illustration whose foreground comes forward, a model railway in true layers.
 
-    Visual(n, horizon, direction, force)                    visuals/<n>_4k.jpg: the ground moves faster than the horizon
+    Visual(n, horizon, direction, strength)                 visuals/<n>_4k.jpg: the ground moves faster than the horizon
     Diorama(h, decor, direction, strength, cy, scroll_speed, track)     work/backdrop/<h>...: scenery at the back, train in front
 
 Diorama reads the files `atelier tool backdrop` writes (the photo, the mask of the train, a scenery with its key).

@@ -12,7 +12,7 @@ from atelier.core.photos import paste
 class FixedSet:
     """Registered photos of one same set, given as three callables: photos_(n) -> image, masks(n) -> silhouettes, empty() -> the empty set.
 
-    bande = (top, bottom) rows kept; the picture is scaled to the height of the frame and the sides are completed by two
+    band = (top, bottom) rows kept; the picture is scaled to the height of the frame and the sides are completed by two
     uprights, which a theme draws in `sides(W, H, w)` -> (left, right) images H high and at least (W - w) // 2 wide.
     """
 
@@ -66,7 +66,7 @@ class HoppingGroups:
 
     def __init__(s, decor, groups, step=0.8, va=0.95, hops=3):
         s.de, s.g, s.step, s.va, s.bo = decor, groups, step, va, hops
-        s.form = "arche"
+        s.form = "arch"
         s.pp = [g[1] if isinstance(g[0], tuple) else step for g in s.g]
         s.vv = [g[2] if isinstance(g[0], tuple) else va for g in s.g]
         s.g = [g[0] if isinstance(g[0], tuple) else g for g in s.g]

@@ -14,9 +14,9 @@ def film():
         P(Slide(C, "right"), 4, "slide", 0.6),
         P(Slide(D_, "left", cy=0.4), 4, "rise", 0.6),
         P(Dolly(A, direction="left"), 4, "zoom", 0.6),
-        P(Split([(Photo(B, flat=True), 0, 0, 0.5, 1, 0.0, "g"), (Photo(C, flat=True), 0.5, 0, 0.5, 1, 0.5, "d")]), 4, "slide-", 0.6),
+        P(Split([(Photo(B, flat=True), 0, 0, 0.5, 1, 0.0, "l"), (Photo(C, flat=True), 0.5, 0, 0.5, 1, 0.5, "r")]), 4, "slide-", 0.6),
         P(Burst([Photo(A, flat=True), Photo(B, flat=True), Photo(C, flat=True)], [0, 1, 2]), 6, "sun", 0.8),
         P(Black(), 2, "crossfade", 0.5),
         P(Photo(V), 4, "rise-", 0.6, name="LE BALLON"),
     ]
-    return [Chapter("moteur", "DEMO", 0, shots, end=1.0)]
+    return [Chapter("engine", "DEMO", 0, shots, end=1.0)]

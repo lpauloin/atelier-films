@@ -27,7 +27,6 @@ from atelier import paths
 D = paths.DATA + "/"
 API = "https://api.polyhaven.com/files/"
 HEADERS = {"User-Agent": "texture-client/1.0"}
-H = HEADERS  # former name
 # Poly Haven map -> our file name
 MAPS = (("Diffuse", "colour"), ("nor_gl", "normal"), ("Rough", "roughness"), ("Displacement", "height"))
 

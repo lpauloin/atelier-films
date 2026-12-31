@@ -26,7 +26,7 @@ def script_args():
 def frame_range_args():
     """Read `scenario.json out/ start end W H samples [frame_step]` and create out/.
 
-    Returns (A, S, OUT, I0, I1, W, H, N, SAUT): the arguments, the scenario, the output folder, the first frame, the
+    Returns (A, S, OUT, I0, I1, W, H, N, FRAME_STEP): the arguments, the scenario, the output folder, the first frame, the
     frame after the last one, the size of the picture, the samples and the frame step (1 when it is not given)."""
     A = sys.argv[sys.argv.index("--") + 1 :]
     S = json.load(open(A[0]))

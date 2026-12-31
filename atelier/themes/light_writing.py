@@ -1,21 +1,21 @@
-"""temps_c.py: style "The suspended instant": real photos, light, time that stops. No photo name here.
+"""light_writing.py: style "The suspended instant": real photos, light, time that stops. No photo name here.
   FullFrame(n)            full-frame photo, very slow push-in or pull-back that starts and ends at rest
   Living(ns)         a burst becomes a slow movement again: poses registered to each other, soft crossfades, never a jerk
   Decor(f)            set image from visuals/, graded to the blue hour
-  Title(fond, text)  writing with light: a point of light writes the title like a long exposure, in front of blurred lanterns that come into focus
+  Title(background, text)  writing with light: a point of light writes the title like a long exposure, in front of blurred lanterns that come into focus
   SequenceTitle(name, text)   the same writing over a sequence of computed frames
-  Twilight(j, n)    day turns into night: the blue falls, then the lights of the night photo come on from the brightest to the faintest
-  Sequence(name, fin)     frames computed by Blender (visuals/<name>/), exact join with the photo `end`
+  Twilight(day, night)    day turns into night: the blue falls, then the lights of the night photo come on from the brightest to the faintest
+  Sequence(name, end)     frames computed by Blender (visuals/<name>/), exact join with the photo `end`
   Streak(ns, step)       film strip that streaks by and stops dead on each photo (real motion blur during the streak)
   Shutters(ns)          vertical strips that freeze one after the other
   Bubbles(ns)          photos inside large round lanterns that rise, stop, fly away
-  Extrait(f, …)       excerpt of a video from originals/
+  Excerpt(f, …)       excerpt of a video from originals/
   Sustained(name, shots)   computed sequence into which other views are cut, time and sound staying continuous underneath
-  ChapterTitle(…)    chapter opening: flight towards the big bubble, title written with light; Retour(name): the same sequence in reverse
+  ChapterTitle(…)    chapter opening: flight towards the big bubble, title written with light; Reversed(name): the same sequence in reverse
   Mirror(rows)       two stories mirrored on either side of a water line
-  Gel(summit)         burst of laughter: the peak arrives in a streak and freezes
-  Frozen(v), Noir()     first frame of a view, held; black frame
-  transition glow    the next photo first appears through its lights, like a print developing (also: transition noir, through black)
+  Freeze(summit)      burst of laughter: the peak arrives in a streak and freezes
+  Frozen(v), Black()    first frame of a view, held; black frame
+  transition glow    the next photo first appears through its lights, like a print developing (also: transition black, through black)
   written(o, …)         place written with light, date below
 Relief: projection() builds 3D surfaces onto which the photo is projected from the original lens; seen from there, it is exact to the pixel, whatever the shape.
 Blender: blender/light/photo_relief.py, blender/light/balloon_tunnel.py, blender/lanterns/lantern_field.py at the root of the repository; render(name, script, S, n, …)."""
@@ -38,8 +38,6 @@ from atelier.framing import window
 from atelier.views import burst, clip_view, day_to_night, freeze_print, full_frame, lit_frames, sequence, slow_push, water_mirror
 from atelier.grading import film_grain, looks, optics
 from atelier.textures import night_lights
-
-# names from before the translation, for montages that star-import this module
 
 engine.BANDS = 0
 CACHE = D + "/work/light_writing"
@@ -76,7 +74,7 @@ _ready = slow_push.prepared
 
 
 class FullFrame(slow_push.RestingPush):
-    """z = zoom at start, at end; c = centre aimed at; d = drift (fraction of the photo); lieu = (name, date); blue = the night photo turns night blue"""
+    """z = zoom at start, at end; c = centre aimed at; d = drift (fraction of the photo); place = (name, date); blue = the night photo turns night blue"""
 
     lead = LEAD
 
@@ -103,7 +101,7 @@ _read_file = slow_push.read_file
 
 
 class Living(slow_push.LivingPush, FullFrame):
-    """living burst. hold = seconds per pose, fondu = duration of the passage from one pose to the next; zone = where to look for the common points"""
+    """living burst. hold = seconds per pose, crossfade = duration of the passage from one pose to the next; zone = where to look for the common points"""
 
     def registered(s, L):
         return poses(s.ns, L, s.zone)
@@ -147,7 +145,7 @@ _HORNS = str.maketrans("ưứừửữựơớờởỡợƯƠ", "uúùủũụo
 @functools.lru_cache(40)
 def trace_strokes(text, h, font=QUILL):
     """-> (uint8 mask, writing time of each pixel 0..1, path [(y, x)] at constant step); h = type size in pixels"""
-    f = f"{CACHE}/trait_{key(text, h, font, 6 if text.translate(_HORNS) != text else 5)}.npz"
+    f = f"{CACHE}/stroke_{key(text, h, font, 6 if text.translate(_HORNS) != text else 5)}.npz"
     if os.path.exists(f):
         z = np.load(f)
         return z["m"], z["t"], z["c"]
@@ -211,7 +209,7 @@ def trace_strokes(text, h, font=QUILL):
     return m, t, c
 
 
-_add = additive.add_light  # _add(o, x0, y0, g, coul): adds a layer of light g (float 0..1), never going beyond white (screen blend)
+_add = additive.add_light  # _add(o, x0, y0, g, colour): adds a layer of light g (float 0..1), never going beyond white (screen blend)
 
 
 _glow_point = additive.glow_point
@@ -272,8 +270,8 @@ def _word(text, h, spacing=0.06):
     return glyphs.tracked_mask(text, h, spacing, THIN_FONT, 600)
 
 
-def written(o, name, date, t, corner="bg", hold=3.6):
-    """place: the name is written with light, the date appears below; coin = b/h (bottom/top) + g/d (left/right); held for `hold` seconds, then fades away"""
+def written(o, name, date, t, corner="bl", hold=3.6):
+    """place: the name is written with light, the date appears below; corner = "b"/"t" (bottom/top) + "l"/"r" (left/right); held for `hold` seconds, then fades away"""
     H, W = o.shape[:2]
     h = round(0.115 * H)
     f = min(1.0, soft(t / 0.5), soft((hold + 0.5 - t) / 0.6))
@@ -283,13 +281,13 @@ def written(o, name, date, t, corner="bg", hold=3.6):
     d = _word(date, round(0.048 * H))
     lm = m.shape[1] - h
     L = max(lm, d.shape[1])
-    x = 0.055 * W if corner[1] == "g" else 0.945 * W - L
+    x = 0.055 * W if corner[1] == "l" else 0.945 * W - L
     y = 0.745 * H if corner[0] == "b" else 0.06 * H
     o = _soft_shade(o, x, y, x + L, y + 0.19 * H, 0.62 * f)
     du = min(1.5, 0.45 + 0.11 * len(name))
     o = luminous(o, name, x, y, h, t - 0.15, du, hold + 0.3 - t, halo=0.8)
     g = d.astype(np.float32) / 255 * soft((t - du * 0.7) / 0.6) * soft((hold + 0.3 - t) / 0.6)
-    _add(o, int(x + (0 if corner[1] == "g" else L - d.shape[1])), int(y + 0.145 * H), g, WHITE)
+    _add(o, int(x + (0 if corner[1] == "l" else L - d.shape[1])), int(y + 0.145 * H), g, WHITE)
     return o
 
 
@@ -326,7 +324,7 @@ class Title:
 
 
 class SequenceTitle:
-    """the title is written with light over a sequence of computed frames (frozen confetti). t0 = start of the writing, fin = instant when it fades away"""
+    """the title is written with light over a sequence of computed frames (frozen confetti). t0 = start of the writing, end = instant when it fades away"""
 
     def __init__(s, name, text, t0=1.5, writing=3.6, end=7.3, towards=None, y=0.43):
         s.name, s.text, s.t0, s.ec, s.f, s.y = name, text, t0, writing, end, y
@@ -397,7 +395,7 @@ class _Night:
 _over_previous = lit_frames.LitFrames.over_previous  # _over_previous(s, o, t): the previous photo (s.av, set by chain) stays behind and melts into the blue
 
 
-chain = lit_frames.chain  # to be called on the list of chapters: links File, Shutters and Bubbles, after a straight cut, to the view that precedes them
+chain = lit_frames.chain  # to be called on the list of chapters: links Streak, Shutters and Bubbles, after a straight cut, to the view that precedes them
 
 
 _lay = lit_frames.lay_lit  # _lay(o, a, x, y, w, h, halo): lays the image a in a rectangle, with a blue halo and a fillet of light
@@ -413,7 +411,7 @@ _free_window = clip_view.free_window
 
 
 class Streak(_Night, lit_frames.StreakingStrip):
-    """film strip that streaks by: the photos pass in a streak and stop dead, each in turn, at the centre. ns = [(name, centre) or name]; step = seconds per photo; vol = duration of the streak; mixed formats (tall or wide)"""
+    """film strip that streaks by: the photos pass in a streak and stop dead, each in turn, at the centre. ns = [(name, centre) or name]; step = seconds per photo; flight = duration of the streak; mixed formats (tall or wide)"""
 
 
 class Shutters(_Night, lit_frames.FreezingShutters):
@@ -421,17 +419,17 @@ class Shutters(_Night, lit_frames.FreezingShutters):
 
 
 class Bubbles(_Night, lit_frames.RisingLanterns):
-    """photos inside large round lanterns that rise from the bottom, stop, then fly away. L = [(name, centre of the subject, zoom)]; places = (x, y, radius) as fractions of the image"""
+    """photos inside large round lanterns that rise from the bottom, stop, then fly away. ns = [(name, centre of the subject, zoom)]; places = (x, y, radius) as fractions of the image"""
 
 
 # ---------- computed images
 class Sequence(sequence.JoinedSequence):
-    """visuals/<name>/0000.jpg…; debut, fin = FullFrame views joined to it: the first and last frames slide towards their exact sharpness"""
+    """visuals/<name>/0000.jpg…; start, end = FullFrame views joined to it: the first and last frames slide towards their exact sharpness"""
 
     large, enlarge, lead = "required", cv2.INTER_CUBIC, LEAD
     missing = (60, 25, 8)  # not rendered yet: night blue in the preview
 
-    def __init__(s, name, start=None, end=None, place=None, corner="bg", k=10):
+    def __init__(s, name, start=None, end=None, place=None, corner="bl", k=10):
         s.name, s.start, s.end, s.place, s.corner, s.k = name, start, end, place, corner, k
         s.n = name
 
@@ -493,9 +491,9 @@ def render(name, script, S, n, W=1280, H=720, spp=24, images=None, chunk=110, re
             capture_output=True,
             text=True,
         )
-        e = [x for x in (r.stdout + r.stderr).splitlines() if "Error" in x or x.startswith("  File") or x.startswith("TIME") or "GARDE" in x]
+        e = [x for x in (r.stdout + r.stderr).splitlines() if "Error" in x or x.startswith("  File") or x.startswith("TIME") or "WATCHDOG" in x]
         print(name, l[0], "-", l[-1], " ".join(e[-8:]), f"| {time.time() - t0:.0f} s", flush=True)
-        if r.returncode == 75 or "GARDE-FOU" in r.stdout:  # cut off before a freeze: wait, lighten the load, and stop for good the second time
+        if r.returncode == 75:  # cut off before a freeze: wait, lighten the load, and stop for good the second time
             breaks += 1
             if breaks > 1:
                 raise SystemExit(75)
@@ -531,7 +529,7 @@ def _cube():
 
 
 class Excerpt(clip_view.WindowedClip):
-    """excerpt of a video from originals/. debut, duration in seconds of the source; cadre = (x, y, width) of the crop, as fractions (the aspect ratio follows the view); reel = keep the exact speed (sound meant to be heard);
+    """excerpt of a video from originals/. start, duration in seconds of the source; frame = (x, y, width) of the crop, as fractions (the aspect ratio follows the view); real = keep the exact speed (sound meant to be heard);
     otherwise a 25 fps source is read frame by frame (a fifth faster, no jerk); hold = seconds during which the first frame stays frozen before time starts again; hlg = phone colours to convert"""
 
     lead = LEAD
@@ -554,7 +552,7 @@ _cached_frame = clip_view.cached_frame
 
 
 class Sustained(sequence.CutInSequence):
-    """a sequence of computed frames into which other views are cut: shots = [(start, end, view)] in seconds (Extrait, FullFrame…); the thread of time (and of sound) stays continuous underneath. Two shots that touch: straight cut"""
+    """a sequence of computed frames into which other views are cut: shots = [(start, end, view)] in seconds (Excerpt, FullFrame…); the thread of time (and of sound) stays continuous underneath. Two shots that touch: straight cut"""
 
     lead = LEAD
 
@@ -564,7 +562,7 @@ class Sustained(sequence.CutInSequence):
 
 # ---------- chapters: title in front of the big bubble, exit in reverse
 class ChapterTitle:
-    """opening of a chapter: computed sequence (flight towards the big bubble); the title is written with light in the night, next to it. vi in large type, fr and date below; t0 to fin = display time"""
+    """opening of a chapter: computed sequence (flight towards the big bubble); the title is written with light in the night, next to it. vi in large type, fr and date below; t0 to end = display time"""
 
     def __init__(s, name, vi, fr, date, t0=0.7, end=4.1, towards=None, x=0.055):
         s.name, s.vi, s.fr, s.da, s.t0, s.f, s.x = name, vi, fr, date, t0, end, x
@@ -591,7 +589,7 @@ class ChapterTitle:
 
 
 class Reversed(sequence.ReversedSequence):
-    """the same sequence of frames in reverse: we come back out of the bubble. v = speed; debut = exact FullFrame view we start from"""
+    """the same sequence of frames in reverse: we come back out of the bubble. v = speed; start = exact FullFrame view we start from"""
 
     lead = LEAD
 
@@ -602,7 +600,7 @@ _photo_row = water_mirror.photo_row  # _photo_row(ns, W, h, tight): a row of pho
 
 class Mirror(_Night, water_mirror.WaterMirror):
     """a water line divides the image: one row of photos above, the other story as a reflection below (right way up, rippled). Every `step` seconds, the water turns over: the two rows tip around the horizon and swap places.
-    rows = [(photos, date)] in the order in which they pass on top (the stories alternate); towards = view (Extrait) that opens from the horizon at the end, during `continuation` seconds"""
+    rows = [(photos, date)] in the order in which they pass on top (the stories alternate); towards = view (Excerpt) that opens from the horizon at the end, during `continuation` seconds"""
 
     light = WHITE
 

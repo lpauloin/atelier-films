@@ -11,7 +11,7 @@ The mesh is read by blender/terrain/standing_title.py. Units: height of a capita
 the baseline, the face of the letters towards +z.
 
 Writes OUTPUT.npz: `v` (points x, y, z: the engraved face, then the back at z = -0.20), `f` (four-point
-faces: the front, then the sides), `nf` (number of faces of the engraved front), `large` (width of the word).
+faces: the front, then the sides), `nf` (number of faces of the engraved front), `width` (width of the word).
 """
 
 import argparse

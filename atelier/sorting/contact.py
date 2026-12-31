@@ -28,7 +28,7 @@ from atelier.sheets import contact_sheet
 
 
 def film_path(*parts):
-    """Return a path inside the film folder: film_path("work", "sharp.json")."""
+    """Return a path inside the film folder: film_path("work", "sharpness.json")."""
     return os.path.join(project.D, *parts)
 
 
@@ -129,6 +129,5 @@ def write_mosaics(items, draw, per_sheet, columns, path, quality=None):
     return contact_sheet.write_pages(items, per_sheet, lambda page: contact_sheet.grid([draw(e) for e in page], columns), path, quality)
 
 
-# the names these functions had here, before they moved to atelier.sheets.contact_sheet
 CAPTION, SHEET_CAPTION, GAP = contact_sheet.CAPTION, contact_sheet.SHEET_CAPTION, contact_sheet.GAP
 fitted, cell, mosaic, write_image = contact_sheet.fitted, contact_sheet.cell, contact_sheet.grid, contact_sheet.write

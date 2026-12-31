@@ -7,17 +7,17 @@ The floor of the mist follows the slope of the valley; the mist thins out with h
 
 Scenario key "low_mist": a dictionary, every entry optional (default in brackets):
     "box"    [x0, y0, x1, y1, z_bottom, z_top]: the box that holds the mist  [-22, -34, 20, 24, 0.4, 6.5]
-    "fond"     [y0, z0, y1, z1]: the floor of the mist goes from altitude z0 at y0 to z1 at y1  [-11, 2.0, 1.6, 4.0]
+    "floor"     [y0, z0, y1, z1]: the floor of the mist goes from altitude z0 at y0 to z1 at y1  [-11, 2.0, 1.6, 4.0]
     "thickness"    thickness: how fast the mist thins out above its floor  [0.32]
     "density"  density at the floor  [0.35]
-    "voile"    thin haze added everywhere: the air between the near and far planes of the landscape  [0.006]
+    "veil"    thin haze added everywhere: the air between the near and far planes of the landscape  [0.006]
     "holes"    [low, high] noise thresholds: where the mist tears open  [0.42, 0.62]
     "grain"    scale of that noise  [0.85]
     "wind"     drift per frame  [0.0006]
-    "couleur"  [r, g, b] of the mist  [0.93, 0.96, 1.0]
-    "glow"    emission strength, absent = none; "c_lueur": its [r, g, b] colour  [0.80, 0.88, 1.0]
-    "rebonds"  minimum number of volume bounces  [2]
-    "force"    [[frame, factor], ...]: the mist clears (or closes in) smoothly during the flight
+    "colour"  [r, g, b] of the mist  [0.93, 0.96, 1.0]
+    "glow"    emission strength, absent = none; "c_glow": its [r, g, b] colour  [0.80, 0.88, 1.0]
+    "bounces"  minimum number of volume bounces  [2]
+    "strength"    [[frame, factor], ...]: the mist clears (or closes in) smoothly during the flight
 """
 
 import bpy

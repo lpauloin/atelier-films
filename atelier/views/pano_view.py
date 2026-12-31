@@ -51,7 +51,7 @@ def stitched(f, H, ref=None):
 class StitchedPano:
     """Stitched panorama (visuals/<f>): the camera travels along it from one end to the other, over its full height.
 
-    x = (start, end) as fractions of the hidden width. The look: `caption(o, t, d)` (the instance holds lieu, dit, top).
+    x = (start, end) as fractions of the hidden width. The look: `caption(o, t, d)` (the instance holds place, said, top).
     """
 
     def __init__(s, f, x=(0.0, 1.0), place=None, said=None, top=False, ref=None):

@@ -1,5 +1,5 @@
 """popup_book.py: a real pop-up book. Usage: blender -b -P popup_book.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]
-The scenario (written by styles/popup_paper.py) gives the spreads exported by cutout_drawings.py, the motion, the standing photo and the camera; S["mode"] = turn (a leaf turns, the default) | opens (the book opens) | carte (map).
+The scenario (written by atelier/themes/popup_paper.py) gives the spreads exported by cutout_drawings.py, the motion, the standing photo and the camera; S["mode"] = turn (a leaf turns, the default) | opens (the book opens) | map.
 Mechanics: each V-fold is computed for the real angle between the two pages (fixed glue, ridge in the bisecting plane); thick curved leaves; spring flaps; the camera dives
 until the photo exactly fills the frame, the lighting giving way to the original photo for a match without a jump. Frames already rendered are skipped: the job can be cut into slices."""
 
@@ -247,7 +247,7 @@ class Opens:
                 s.et.append((g[2] + np.array([lx * 0.5, -0.19, z0 + e + 0.001]), g[3]))
         n = 14
         s.back = mesh(
-            "dos",
+            "spine",
             [(0, y, 0) for i in range(2 * n) for y in (-ly / 2, ly / 2)],
             [(2 * i, 2 * i + 1, 2 * (i + 1) + 1, 2 * (i + 1)) for i in range(n - 1)]
             + [(2 * (n + i) + 2, 2 * (n + i) + 3, 2 * (n + i) + 1, 2 * (n + i)) for i in range(n - 1)],
@@ -295,7 +295,7 @@ class Opens:
         write_vertices(s.back, np.array(Q))
 
 
-# ---------- "carte" scene: book open flat, fixed view; the dashes appear under the paper vehicle, the labels stand up on arrival
+# ---------- "map" scene: book open flat, fixed view; the dashes appear under the paper vehicle, the labels stand up on arrival
 def folded_plane(L=0.30):
     """paper plane: four planes folded from one sheet"""
     V = [

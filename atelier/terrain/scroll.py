@@ -4,7 +4,7 @@ A library for montages (not a tool to run): the view `Scroll(scene)` and the tra
 
 The scenario of a scene (work/scenes/<name>.json, computed by blender/architecture/temple_realistic.py) holds:
   "camera"    one key per frame [frame, x, y, z, target x, y, z, focal length]
-  "leaves"  [entry, exit]; each one {"axe": [x, y], "z": centre, "R": radius, "l": width, "phi": [angle per frame]} or null
+  "sheets"  [entry, exit]; each one {"axis": [x, y], "z": centre, "R": radius, "l": width, "phi": [angle per frame]} or null
   "on_top"       [frame, duration]: the last image of the next flight covers the end
 The rendered frames are in visuals/sequences/<name> (see `atelier sequences`).
 """
@@ -63,7 +63,7 @@ def sheet(q, p, phi, c, W, H):
 def lay(o, I, U, V, ok, width, al, border):
     """Return the image o with the photo I laid at the coordinates (U, V): light border, resolution matched to the distance.
 
-    width: width of the photo on screen (fraction of the image); al: opacity; bord: strength of the border (0-1)."""
+    width: width of the photo on screen (fraction of the image); al: opacity; border: strength of the border (0-1)."""
     import cv2
 
     H, W = o.shape[:2]

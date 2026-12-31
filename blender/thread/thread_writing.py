@@ -1,6 +1,6 @@
-"""thread_writing.py: a silk thread writes a text on a silk cloth (fil_a.text_strokes gives the strokes), or tightens from a loose ball into a single continuous knot (fil_a.double_happiness_loop).
+"""thread_writing.py: a silk thread writes a text on a silk cloth (atelier/themes/thread.py: text_strokes gives the strokes), or tightens from a loose ball into a single continuous knot (double_happiness_loop).
 Usage: blender -b -P thread_writing.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
-"written" scenario: silk, strokes = [[[x, y, radius]…]…] in writing order, debut, fin (s); "node" scenario: loop = [[x, y]…], r, debut, fin"""
+"written" scenario: silk, strokes = [[[x, y, radius]…]…] in writing order, start, end (s); knot scenario: loop = [[x, y]…], r, start, end"""
 
 import sys, os
 

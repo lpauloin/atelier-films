@@ -39,7 +39,7 @@ from atelier import project
 
 LUMA = np.array([0.114, 0.587, 0.299], np.float32)  # weights of blue, green and red in the light of a point
 DARK = 0.26  # median of the light (0 to 1) below which the photo is called dark
-SOFT = 7.0  # sharpness score (work/sharp.json) below which the photo is soft
+SOFT = 7.0  # sharpness score (work/subject_sharpness.json) below which the photo is soft
 SHARP = 9.0  # score assumed when it is not known: nothing to rescue
 
 

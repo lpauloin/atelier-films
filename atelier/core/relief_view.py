@@ -1,8 +1,8 @@
 """A relief map computed in Blender, replayed with a crisp layer of place names laid over it.
 
-    ReliefMap(dos, i0, i1, names, taille)    frames i0..i1 of blender/<dos>, and the pins of `names`
+    ReliefMap(folder, i0, i1, names, size)    frames i0..i1 of blender/<folder>, and the pins of `names`
 
-The frames (blender/<dos>/0001.jpg...) and the position on screen of each place on each frame (stages.json, key
+The frames (blender/<folder>/0001.jpg...) and the position on screen of each place on each frame (stages.json, key
 "screen") are written by the Blender scene; the names are drawn here, at the size of the film, so that they stay
 sharp in 4K.
 """
@@ -28,9 +28,9 @@ def _map_meta(folder):
 
 
 class ReliefMap:
-    """Relief map (Blender frames i0..i1 of blender/<dos>) + a sharp layer of names.
+    """Relief map (Blender frames i0..i1 of blender/<folder>) + a sharp layer of names.
 
-    names = [(key, text, start, end, subtitle)], start and end as fractions of the shot; taille: size of the names.
+    names = [(key, text, start, end, subtitle)], start and end as fractions of the shot; size: size of the names.
     """
 
     def __init__(s, folder, i0, i1, names=(), size=0.064):

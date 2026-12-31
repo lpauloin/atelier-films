@@ -1,6 +1,6 @@
-"""styles/banquise.py: light, graphic style (snow page, midnight-blue ink, slanted shards, cutout animals). Rejected for the Spitsbergen film, kept as an example of a "white paper" style.
-Views: FullFrame (full-frame photo, slow move towards the subject, optional title on a bevelled snow band), Splinters (2 to 4 photos as slanted shards on the snow page), Fiche (large photo in a slanted panel, text on the snow), Titre (title page: big word, rule, small line, optional cutout animal sliding in), Pose (cutout animal entering the white page, with its name).
-Transitions: crack (the ice cracks open along a slant), blanc (fade through snow white)."""
+"""white_page.py: light, graphic style (snow page, midnight-blue ink, slanted shards, cutout animals). Rejected for the Spitsbergen film, kept as an example of a "white paper" style.
+Views: FullFrame (full-frame photo, slow move towards the subject, optional title on a bevelled snow band), Splinters (2 to 4 photos as slanted shards on the snow page), Card (large photo in a slanted panel, text on the snow), Title (title page: big word, rule, small line, optional cutout animal sliding in), Pose (cutout animal entering the white page, with its name).
+Transitions: crack (the ice cracks open along a slant), white (fade through snow white)."""
 
 import cv2, numpy as np, functools, math
 from atelier.core import engine
@@ -12,14 +12,6 @@ from atelier.compose import ornaments
 from atelier.textures import paper
 from atelier.text import captions
 
-# names from before the translation, for montages that star-import this module
-
-SNOW = (248, 246, 243)
-INK = (52, 38, 22)
-ICE = (200, 170, 88)  # BGR
-SNOW = (248, 246, 243)
-INK = (52, 38, 22)
-ICE = (200, 170, 88)  # BGR
 SNOW = (248, 246, 243)
 INK = (52, 38, 22)
 ICE = (200, 170, 88)  # BGR
@@ -39,11 +31,11 @@ def rule(o, x, y, l, t, ep=0.0045, colour=ICE):
     return ornaments.growing_rule(o, x, y, l, t, ep, colour)
 
 
-word = captions.writer("big", 0.04, INK, 0.03, centred=False)  # word(o, s, x, y, T, name, t, remaining, inter, coul, step)
+word = captions.writer("big", 0.04, INK, 0.03, centred=False)  # word(o, s, x, y, T, name, t, remaining, spacing, colour, step)
 
 
 class FullFrame(full_frame.BannerFrame):
-    """full-frame photo, slow move towards the subject; bandeau = (gros, fin), i.e. (big, small) text on a bevelled band of snow"""
+    """full-frame photo, slow move towards the subject; banner_text = (big, small) text on a bevelled band of snow"""
 
     z = (1.0, 1.07)
 
@@ -107,7 +99,7 @@ class Card(page_sheet.PhotoPage):
     rows = page_sheet.Rows(title_y=0.440, title_t=0.45, sub_y=0.548, sub_T=0.060, sub_t=0.7, rule_y=0.590, rule_t=0.8, line_y=0.655, line_t=1.0)
     text_x = (0.058, 0.655)
 
-    def __init__(s, n, title, subtitle="", line="", side="d", g=5, anchor=None, T=0.150):
+    def __init__(s, n, title, subtitle="", line="", side="r", g=5, anchor=None, T=0.150):
         s.n, s.title, s.subtitle, s.line, s.side, s.g, s.anchor, s.T = n, title, subtitle, line, side, g, anchor, T
 
     def plate(s, o, t, u, W, H):
@@ -117,7 +109,7 @@ class Card(page_sheet.PhotoPage):
         cx, cy = s.anchor or center(s.n)
         p = view(photo(s.n, int(W * 1.3)), pw, H, cx, cy, 1.02 + 0.05 * u)
         dx = int((1 - ease_out(t / 0.75, 4)) * W * 0.62)
-        if s.side == "d":
+        if s.side == "r":
             return paste(o, p, mask(pw, H, [(0, 0), (pw, 0), (pw, H), (xb - xt, H)]), int(xt) + dx, 0)
         return paste(o, p, mask(pw, H, [(0, 0), (pw, 0), (pw - (xb - xt), H), (0, H)]), -dx, 0)
 
@@ -149,7 +141,7 @@ class Pose(page_sheet.CutoutPage):
     text_x = (0.058, 0.60)
     entry, stand, drift, ground = 1.3, 0.19, 0.025, 0.86
 
-    def __init__(s, n, title, subtitle="", line="", h=0.50, side="d", g=4, mirror=False):
+    def __init__(s, n, title, subtitle="", line="", h=0.50, side="r", g=4, mirror=False):
         s.n, s.title, s.subtitle, s.line, s.h, s.side, s.g, s.mirror = n, title, subtitle, line, h, side, g, mirror
 
 

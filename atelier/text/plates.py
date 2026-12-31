@@ -4,7 +4,7 @@ Every look has its plate (a cartouche, a stone tablet, a ticket, a lacquer plate
 it draws the plate once for a text and a frame height and keeps it (`functools.lru_cache`). What the looks share is here:
 
     presence(t, re, delay, rise, fall…)       how much of the plate is there, 0..1, from the time since the shot began and the time left
-    corner(W, H, w, h, cote, at_top, y, e…)     where its top-left corner goes: a side, top or bottom, sliding in with e
+    corner(W, H, w, h, side, at_top, y, e…)     where its top-left corner goes: a side, top or bottom, sliding in with e
     corner_box(…)                             the rectangle it covers once settled (to check that it hides no face)
     lay(o, img, al, x, y, e, shadow)           paste with opacity e and a soft drop shadow (uint8 alpha, clipped at the edges)
     lay_float(o, img, al, x, y, e, d…)        the same for a float alpha, with a wider shadow
@@ -33,17 +33,17 @@ def presence(t, re, delay=0.0, rise=0.35, fall=0.25, pad=0.0, power=3):
     return ease_out((t - delay) / rise, power) * min(1.0, max(0.0, (re + pad) / fall))
 
 
-def corner(W, H, w, h, side="g", at_top=False, y=None, e=1.0, slide=0.03, left=0.030, right=0.970, top=0.045, bottom=0.955, centre="c"):
+def corner(W, H, w, h, side="l", at_top=False, y=None, e=1.0, slide=0.03, left=0.030, right=0.970, top=0.045, bottom=0.955, centre="c"):
     """Top-left corner (x, y), in pixels, of a plate w x h in a frame W x H.
 
-    cote     "g": against the left margin; `centre` ("c", or None when the look has no centred plate): in the middle; anything
-             else: against the right margin. With centre = "*", "d" is the right margin and anything else the middle.
+    side     "l": against the left margin; `centre` ("c", or None when the look has no centred plate): in the middle; anything
+             else: against the right margin. With centre = "*", "r" is the right margin and anything else the middle.
     at_top     True: under the top margin; False: on the bottom margin; y (fraction of the height) puts its middle there instead
     e        presence: the plate slides in from `slide` of the width further out
     """
-    if side == "g":
+    if side == "l":
         x = int(W * left - (1 - e) * W * slide)
-    elif (centre is not None and side == centre) or (centre == "*" and side != "d"):
+    elif (centre is not None and side == centre) or (centre == "*" and side != "r"):
         x = (W - w) // 2
     else:
         x = int(W * right - w + (1 - e) * W * slide)
@@ -51,7 +51,7 @@ def corner(W, H, w, h, side="g", at_top=False, y=None, e=1.0, slide=0.03, left=0
     return x, yy
 
 
-def corner_box(w, h, W, H, m=0, side="g", at_top=False, y=None, **where):
+def corner_box(w, h, W, H, m=0, side="l", at_top=False, y=None, **where):
     """Rectangle (x0, y0, x1, y1) covered by a settled plate w x h, without its margin of m pixels; `where` as for `corner`."""
     x, yy = corner(W, H, w, h, side, at_top, y, 1.0, 0.0, **where)
     return x + m, yy + m, x + w - m, yy + h - m
@@ -108,11 +108,11 @@ def shadow_paste(o, img, m, x, y, border, sigma, strength, dx, dy, opacity=None)
     return paste(o, img, m if opacity is None else cv2.convertScaleAbs(m, alpha=opacity), x, y)
 
 
-def corner_label(o, plate, t, re, side="g", at_top=False, y=None, timing=(0.0, 0.35, 0.25, 0.0), shadow=0.35, **where):
+def corner_label(o, plate, t, re, side="l", at_top=False, y=None, timing=(0.0, 0.35, 0.25, 0.0), shadow=0.35, **where):
     """The whole pipeline for a plate = (image, alpha 0-255): it slides into its corner and stays until the end of the shot; -> o.
 
     plate may be a function without argument that returns it: it is then drawn only once the plate shows.
-    timing = (delay, rise, fall, pad) of `presence`; cote, at_top, y and `where` as for `corner`.
+    timing = (delay, rise, fall, pad) of `presence`; side, at_top, y and `where` as for `corner`.
     """
     e = presence(t, re, *timing)
     if e <= 0:
@@ -135,7 +135,7 @@ def colour_plate_size(text, T, name, H):
 def colour_plate(o, text, x, y, T, name="big", background=(0, 0, 0), colour=(255, 255, 255), e=1.0, a=1.0, centre=False, opa=0.94):
     """A coloured plate with the text inside, drawn in `o`; -> (width, height) of the plate in pixels.
 
-    (x, y) = top-left corner in fractions (or top centre if `centre` is set); fond, coul = colours of the plate and of the
+    (x, y) = top-left corner in fractions (or top centre if `centre` is set); background, colour = colours of the plate and of the
     letters (BGR); e = opening from left to right; a = opacity; opa = how much the plate covers the picture.
     """
     H, W = o.shape[:2]
@@ -170,7 +170,7 @@ def colour_plate(o, text, x, y, T, name="big", background=(0, 0, 0), colour=(255
 def band(o, txt, t, re, colour, x=0.045, y=0.90, size=0.064, shadow=(0, 0, 0), border=(255, 255, 255), ink=(246, 240, 228), name="din"):
     """A solid band with the text, a border and a hard offset shadow, drawn in `o`; it slides in from the left and never leaves the frame; -> o.
 
-    x = left edge, y = bottom edge (fractions); taille = size of the text; coul, shadow, border = BGR; ink = colour of the
+    x = left edge, y = bottom edge (fractions); size = size of the text; colour, shadow, border = BGR; ink = colour of the
     letters, RGB; name = a font of `glyphs.SYSTEM_FONTS`.
     """
     e = min(ease_out((t - 0.3) / 0.35, 3), max(0.0, re / 0.25))

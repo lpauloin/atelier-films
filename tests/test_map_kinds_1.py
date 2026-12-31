@@ -221,7 +221,7 @@ def test_embroidered_map_fills_the_land_and_sews_the_route(island):
     assert patch(Z["ga"], inside).mean() > 150 > patch(Z["ga"], at_sea).mean(), "stitches fill the island, waves are sparse"
     assert Z["tb"][int(432 * k), int(318 * k), 3] == pytest.approx(1) and Z["tb"][5, W - 5, 3] == 0, "the hoop"
     v = embroidered_map.EmbroideredMap(C, 0, 2, sew=True, titles=[("Miền Nam", "le sud")] * 2)
-    assert v.form == "Carte" and len(v.legs(W, H)) == 2 and v.legs(W, H)[1][2] is True and v.legs(W, H)[1][1] is None
+    assert v.form == "Map" and len(v.legs(W, H)) == 2 and v.legs(W, H)[1][2] is True and v.legs(W, H)[1][1] is None
     bare, start, end = v.image(0.0, 8.0, W, H), v.image(2.5, 8.0, W, H), v.image(8.0, 8.0, W, H)
     assert end.shape == (H, W, 3) and end.dtype == np.uint8
     green = lambda o: len(near(patch(o, inside), (128, 176, 150), 45))  # noqa: E731
@@ -230,7 +230,7 @@ def test_embroidered_map_fills_the_land_and_sews_the_route(island):
     assert thread(bare) < thread(start) < thread(end), "the red thread advances"
     assert len(near(end, embroidered_map.GOLD_THREAD, 40)) > len(near(start, embroidered_map.GOLD_THREAD, 40)), "then the flight, in gold"
     later = embroidered_map.EmbroideredMap(C, 1, 2)
-    assert thread(later.image(0.0, 8.0, W, H)) > thread(bare), "the legs before `de` are already sewn"
+    assert thread(later.image(0.0, 8.0, W, H)) > thread(bare), "the legs before the first one asked for are already sewn"
 
 
 # ---------------------------------------------------------------- board-game map
@@ -273,7 +273,7 @@ def test_look_must_say_how_drawings_are_made():
     with pytest.raises(NotImplementedError):
         look.put(flat, flat, flat[..., 0], 2, 2, 2)
     with pytest.raises(NotImplementedError):
-        look.drawings("dessins")
+        look.drawings("drawings")
     assert board_game_map.sample_layout()["uplands"] == {"from": 10.6, "over": 1.4}
 
 
@@ -281,7 +281,7 @@ def test_board_is_painted_then_played(island, tmp_path):
     out = f"{tmp_path}/board"
     stations = {0: ("Nam", "", None, (0, -30), 14), 1: ("", "", None, (0, 0), 14), 2: ("Đông", "", None, (0, 30), 14)}
     T = board_game_map.paint_board(out, TRIP, stations, (10.5, 107.0), 200, 400, 250, squares=21, width=18, look=Paint())
-    vivid, pale, rank = (cv2.imread(out + s, cv2.IMREAD_UNCHANGED) for s in ("_vif.png", "_pale.png", "_rang.png"))
+    vivid, pale, rank = (cv2.imread(out + s, cv2.IMREAD_UNCHANGED) for s in ("_vivid.png", "_pale.png", "_rank.png"))
     assert vivid.shape == (250, 400, 3) and rank.dtype == np.uint16
     J = json.load(open(out + ".json"))
     assert (J["W"], J["H"], len(J["centres"]), J["stations"]) == (400, 250, 21, {"0": 0, "1": T["stations"][1], "2": 20})
@@ -295,14 +295,14 @@ def test_board_is_painted_then_played(island, tmp_path):
     assert np.abs(vivid.astype(int) - pale).sum() > 0
 
     goal = next(q for q in range(4, 9) if q not in T["stations"].values())
-    n = board_game_map.play(f"{tmp_path}/game", out, [(1, goal, 2, 0.5)], 8, 0.5, de=(0.5, 3, (100.0, 80.0)), pawns=2)
+    n = board_game_map.play(f"{tmp_path}/game", out, [(1, goal, 2, 0.5)], 8, 0.5, die=(0.5, 3, (100.0, 80.0)), pawns=2)
     G = json.load(open(f"{tmp_path}/game.json"))
-    assert n == G["n"] == len(G["pawns"]) == len(G["de"]) == len(G["rank"]) == int(np.ceil((8 * 0.5 + 0.9) * 30))
+    assert n == G["n"] == len(G["pawns"]) == len(G["die"]) == len(G["rank"]) == int(np.ceil((8 * 0.5 + 0.9) * 30))
     assert G["pawns"][0][0][:2] == pytest.approx(np.array(J["centres"][0]) + (-34, 22)), "at a stop the pawns stand side by side"
     assert G["pawns"][-1][0][:2] == pytest.approx(J["centres"][goal]) and G["pawns"][-1][1][:2] == pytest.approx(J["centres"][goal]), "both reach the square"
     assert max(p[0][2] for p in G["pawns"]) > 0.3 and G["pawns"][-1][0][2] == 0, "it jumps, then rests"
-    assert G["rank"][0] == 1 and G["rank"][-1] == goal + 1 and G["de"][0] is None
-    w, qx, qy, qz = G["de"][-1][3:]
+    assert G["rank"][0] == 1 and G["rank"][-1] == goal + 1 and G["die"][0] is None
+    w, qx, qy, qz = G["die"][-1][3:]
     up = np.array(board_game_map.FACE_UP[3], float)
     q, v = np.array([qx, qy, qz]), up
     turned = v + 2 * np.cross(q, np.cross(q, v) + w * v)

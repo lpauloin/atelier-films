@@ -36,7 +36,7 @@ def strip(ns, hp, finish=None, film=(22, 20, 18), holes=(236, 238, 238)):
 class Filmstrip:
     """A film strip scrolls at an angle in front of the blurred backdrop.
 
-    ns = the photos; fond = the photo of the backdrop (the first by default); angle in degrees; hauteur = height of the
+    ns = the photos; background = the photo of the backdrop (the first by default); angle in degrees; height = height of the
     photos on the strip (fraction of the frame). The look: `finish(a)`, `caption(o, t, d)`, `strip_of(ns, hp)`.
     """
 

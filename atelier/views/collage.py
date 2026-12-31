@@ -6,9 +6,9 @@ from atelier.compose import stickers
 class StickerCollage:
     """Cut-out subjects that pop up as stickers, one per beat, on the ground of the look; an optional title.
 
-    coul = colour of the ground; subjects = [(photo, cx, cy, height, angle)], positions and height as fractions of the
-    frame; titre = text or None; k, tpos are for the look (which frieze, where the title goes); step = seconds between
-    two stickers. The look writes `ground(W, H) -> o`, `sticker_of(n)`, `title(o, t) -> o` (called from 0.15 s on) and
+    colour = colour of the ground; subjects = [(photo, cx, cy, height, angle)], positions and height as fractions of the
+    frame; title = text or None; k, tpos are for the look (which frieze, where the title goes); step = seconds between
+    two stickers. The look writes `ground(W, H) -> o`, `sticker_of(n)`, `draw_title(o, t) -> o` (called from 0.15 s on) and
     `finish(o)`.
     """
 

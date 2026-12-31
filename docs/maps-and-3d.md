@@ -10,7 +10,7 @@ Every map lives in `atelier/maps/`. A map is either a **view** put in a shot of 
 | a trip told leg after leg, with a camera that follows the track | `light_map.LightMap` | view |
 | a map that never moves, shown again each day, where a dot draws the route | `itinerary.RouteMap` | view |
 | an old sea chart of Europe and the North Atlantic, with a cart, a longship, a sledge | `sea_chart.SeaMap` | view |
-| a map in the graphic world of a style (embroidered, engraved, painted…) | the map view of that style, see [themes.md](themes.md) | view |
+| a map in the graphic world of a theme (embroidered, engraved, painted…) | the map view of that theme, see [themes.md](themes.md) | view |
 | roads, rivers and towns laid on the 3D terrain of a road | `atelier road_map` | texture |
 | a topographic map (contours, trails, summits) laid on a 3D massif | `atelier topo_map` | texture |
 
@@ -20,7 +20,6 @@ The 2D maps only need the coastline file (see Data below). Stages are written th
 ## LightMap: the camera follows the trip
 
 ```python
-from atelier import project
 from atelier.core.montage import Chapter, P
 from atelier.maps.light_map import LightMap
 
@@ -40,12 +39,11 @@ def film():
 ```
 
 The 3rd value of a stage is what rides at the tip of the track: a cut-out photo of the film, or a drawing
-`visuels/carte/NAME.png`. Other options (`rivers`, `decor`, `margin`, `max_zoom`, `size`) are in the module docstring.
+`visuals/map/NAME.png`. Other options (`rivers`, `decor`, `margin`, `max_zoom`, `size`) are in the module docstring.
 
 ## RouteMap: a fixed map, one appearance per day
 
 ```python
-from atelier import project
 from atelier.core.montage import Chapter, P
 from atelier.maps.itinerary import RouteMap
 
@@ -66,9 +64,7 @@ It takes the options of `LightMap` for the background (`labels`, `relief`, `rive
 ## SeaMap: the old sea chart
 
 ```python
-from atelier import project
 from atelier.core.montage import Chapter, P
-from atelier.styles.saga import *
 from atelier.maps import sea_chart
 
 sea_chart.configure(
@@ -85,15 +81,15 @@ def film():
 
 At least three places. The trip can also be a file `sea_chart.json` in the film folder (same keys); without either,
 the sample `examples/maps/northern_route.json` is shown. Several trips in one film:
-`SeaMap(trip=sea_chart.Trip(places, …))`. The chart takes its colours, its lettering and its grade from the saga
-style, loaded when the map is built; for another style pass `look=sea_chart.Look(pale, ice, write, grade)`.
+`SeaMap(trip=sea_chart.Trip(places, …))`. The chart takes its colours, its lettering and its grade from the
+`dark_epic` theme, loaded when the map is built; for another theme pass `look=sea_chart.Look(pale, ice, write, grade)`.
 
 ## Terrain maps: textures for the 3D scenes
 
 A region is a folder of `data/` with a `region.json` (origin, frame, stages: see `atelier/terrain/region.py`).
 
 ```bash
-atelier elevation --region NAME    # haut.npy + cadre.json (elevation), sat.jpg, trace.json
+atelier elevation --region NAME    # elevation.npy + frame.json (elevation), sat.jpg, trace.json
 atelier topo_map --region NAME     # data/NAME/topo.jpg + topo.json: the topographic map
 atelier road_map route             # data/route/topo.jpg + topo.json: the road map (after road_wide and rivers)
 ```
@@ -118,34 +114,34 @@ See [data.md](data.md) for sources and licences.
 
 | Map | Needs |
 |---|---|
-| `LightMap`, `RouteMap`, `SeaMap`, maps of the styles | `data/cotes/ne_10m_land.shp` (Natural Earth, public domain) |
+| `LightMap`, `RouteMap`, `SeaMap`, maps of the themes | `data/coastlines/ne_10m_land.shp` (Natural Earth, public domain) |
 | `SeaMap` figures | `data/figures/*.png` and their loops (`atelier figures`); a missing figure becomes a dot |
-| stickers and drawings on `LightMap` | the cut-out of the photo (`atelier matte`), or `visuels/carte/NAME.png` in the film |
-| `topo_map` | `data/<region>/haut.npy`, `cadre.json` (`atelier elevation`), `osm.json` and `noms.json` (OpenStreetMap, Overpass answers with "geometry") |
-| `road_map` | `data/route/haut.npy`, `cadre.json`, `osm.json`, `noms.json`; `data/<road>/rivieres.json` (`atelier rivers`), `large.json` (`atelier road_wide`) |
+| stickers and drawings on `LightMap` | the cut-out of the photo (`atelier matte`), or `visuals/map/NAME.png` in the film |
+| `topo_map` | `data/<region>/elevation.npy`, `frame.json` (`atelier elevation`), `osm.json` and `names.json` (OpenStreetMap, Overpass answers with "geometry") |
+| `road_map` | `data/route/elevation.npy`, `frame.json`, `osm.json`, `names.json`; `data/<road>/rivers.json` (`atelier rivers`), `wide.json` (`atelier road_wide`) |
 
 Both terrain maps write their names with the macOS font DIN Condensed Bold (`road_map.FONT` to change it).
 
 ## Writing a new map
 
-A new map is a thin module on the shared ones; none of them needs a style.
+A new map is a thin module on the shared ones; none of them needs a theme.
 
 | Module | What it gives |
 |---|---|
 | `projection` | `Equirectangular` (+ `fit`, `inverse`), `AzimuthalEquidistant`, `utm`, `UTMFrame`, `RasterFrame`, `View` (camera) |
 | `coastlines` | `rings(lat0, lat1, lon0, lon1)`, `select`, `land_mask`, `coast_distance`, `band`, `shoreline` |
-| `route` | `arc`, `alternate`, `lengths`, `cut`, `point_at`, `dashes`, `dashed_segments`, `stroke` |
+| `route_line` | `arc`, `alternate`, `lengths`, `cut`, `point_at`, `dashes`, `dashed_segments`, `stroke` |
 | `map_labels` | `halo`, `beside` (side of a name around its dot), `write_rotated` |
 | `markers` | `dot`, `drawing`, `sticker`, `turned`, `drop_shadow` |
 | `shading` | `ridge_heights`, `uneven`, `hillshade`, `tint`, `slope`, `contour_distance` |
 | `osm_raster` | `shapes`, `layer_of`, `main_tag`, `draw_lines`, `fill`, `place_name`, `far_enough`, `vivid`, `settings` |
 
 ```python
-from atelier.maps import coastlines, route
+from atelier.maps import coastlines, route_line
 from atelier.maps.projection import Equirectangular
 
 T = Equirectangular.fit(lats, lons, W, H, margin=0.2)
 land = coastlines.land_mask([T(r[:, 1], r[:, 0]) for r in coastlines.rings(41.0, 46.0, 4.0, 10.0)], W, H)
-leg = route.arc(T([45.76], [4.84])[0], T([43.30], [5.37])[0], 0.10)
-route.stroke(image, route.cut(leg, 0.5)[0], ((255, 255, 255), 8), ((45, 40, 205), 3))
+leg = route_line.arc(T([45.76], [4.84])[0], T([43.30], [5.37])[0], 0.10)
+route_line.stroke(image, route_line.cut(leg, 0.5)[0], ((255, 255, 255), 8), ((45, 40, 205), 3))
 ```

@@ -1,6 +1,6 @@
 """silk_fans.py: silk brisé fans. Each blade is a flat piece (texture "tex" laid on x ∈ [-dx, dx], r ∈ [r0, r1]): the person it carries is never distorted.
 Usage: blender -b -P silk_fans.py -- scenario.json out_dir i0 i1 W H [samples] [--redo]   (arguments read by paper_studio)
-Scenario: fans = [{blades (blades): [images], x, z, y, step (degrees), t0, t1 (opening), incline = [[t, x, z, degrees]…]}], R, demi (half-angle of a blade), lien = [t0, t1]: the red thread links the two rivets, fond = silk image"""
+Scenario: fans = [{blades: [images], x, z, y, step (degrees), t0, t1 (opening), tilt = [[t, x, z, degrees]…]}], R, half (half-angle of a blade), link = [t0, t1]: the red thread links the two rivets, background = silk image"""
 
 import sys, os
 
@@ -28,7 +28,7 @@ T_ = tessellate_polygon([[Vector((x, y, 0)) for x, y in C]])
 
 
 def blade(img):
-    m = bpy.data.materials.new("lame")
+    m = bpy.data.materials.new("blade")
     m.use_nodes = True
     nt = m.node_tree
     b = node(m, "BSDF_PRINCIPLED")
@@ -52,7 +52,7 @@ def blade(img):
         MI += [0, 1]
     F += [(i, (i + 1) % N_, (i + 1) % N_ + N_, i + N_) for i in range(N_)]
     MI += [1] * N_
-    return mesh("lame", V, F, MI, [m, gilded(0.35)], uv=U)
+    return mesh("blade", V, F, MI, [m, gilded(0.35)], uv=U)
 
 
 def eased_steps(K, t):
@@ -96,7 +96,7 @@ class RoundFan:
         f = Thread(
             np.c_[0 * z, 0 * z, z],
             np.interp(z, [z[0], z[0] + 0.1, z[-1]], [0.026, 0.020, 0.017]),
-            principled("manche", "#0E2A6B", 0.25, varnish=0.6),
+            principled("handle", "#0E2A6B", 0.25, varnish=0.6),
             up=(0, 1, 0),
             sag=0.0,
             sides=16,
@@ -112,7 +112,7 @@ class RoundFan:
 class Fan:
     def __init__(s, d):
         s.d = d
-        s.e = bpy.data.objects.new("eventail", None)
+        s.e = bpy.data.objects.new("fan", None)
         sc.collection.objects.link(s.e)
         s.L = [blade(f) for f in d["blades"]]
         s.n = len(s.L)

@@ -7,7 +7,7 @@ Usage (the arguments are read by brick_toolbox.py; 1 unit = 1 stud; times in sec
 Scenario keys:
     "duration"    duration
     "video"    file name pattern of the frames of the speech (a % pattern filled with the frame number); "nv": how many there are
-    "objects"   [{"forme", "p", "rz", "scale", "t", "du", "contour", "effect": null | "decolle" | "floating", "t2"}, ...]: each
+    "objects"   [{"form", "p", "rz", "scale", "t", "du", "contour", "effect": null | "take_off" | "floating", "t2"}, ...]: each
                thing said (shape from brick_objects_more.py, position, rotation, scale, time, duration, outline, effect: takes off | floats)
     "cam"      camera keys
     "mood"   [(t, her expression, his expression), ...]

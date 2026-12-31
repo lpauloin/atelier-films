@@ -1,8 +1,8 @@
-"""niche_gallery.py (run by styles/roc_galerie.py inside Blender): the friends' dovecote. A tuff rock face in real relief (carved niches), portraits at the back of the niches,
+"""niche_gallery.py (run by atelier/themes/niche_gallery.py inside Blender): the friends' dovecote. A tuff rock face in real relief (carved niches), portraits at the back of the niches,
 tracking shot along the rock face by lamplight, then the camera enters the last niche until the photo fills the frame.
 Usage: blender -b -P niche_gallery.py -- prepared_dir out_dir frames width height [test frames separated by commas, or first-last]
-prepared_dir holds scene.json, with the keys niches: [{x, w, z0, z1, f (photo file)}], fin: the last niche, PROF (depth of the niches), ZC (camera height), PPM (pixels per meter), HM, LM (height and length of the rock face, meters),
-and the files relief.npy (height map of the rock face), rock_wall.jpg, grain.png and the photos."""
+prepared_dir holds scene.json, with the keys niches: [{x, w, z0, z1, f (photo file)}], end: the last niche, DEPTH (depth of the niches), ZC (camera height), PPM (pixels per meter), HM, LM (height and length of the rock face, meters),
+and the files relief.npy (height map of the rock face), rock_face.jpg, grain.png and the photos."""
 
 import bpy, sys, os, math, json, numpy as np
 
@@ -21,7 +21,7 @@ try:
     pr = metal_devices(every_device)
     sc.cycles.device = "GPU"
 except Exception as e:
-    print("pas de GPU :", e)
+    print("no GPU:", e)
 sc.cycles.samples = 28
 sc.render.use_persistent_data = True
 sc.cycles.adaptive_threshold = 0.04
@@ -88,7 +88,7 @@ X, Z = np.meshgrid(xs, zs)
 V = np.stack([X, rel, Z], -1).reshape(-1, 3)
 idx = np.arange(nz * nx, dtype=np.int32).reshape(nz, nx)
 F = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], -1).reshape(-1, 4)
-me = bpy.data.meshes.new("paroi")
+me = bpy.data.meshes.new("rock_face")
 me.vertices.add(len(V))
 me.vertices.foreach_set("co", V.ravel())
 me.loops.add(len(F) * 4)
@@ -102,7 +102,7 @@ uvl = me.uv_layers.new()
 UV = np.stack([X / (xs[-1]), Z / HM], -1).reshape(-1, 2)
 uvl.data.foreach_set("uv", UV[F.ravel()].ravel())
 me.polygons.foreach_set("use_smooth", np.ones(len(F), dtype=bool))
-m = bpy.data.materials.new("tuf")
+m = bpy.data.materials.new("tuff")
 m.use_nodes = True
 nt = m.node_tree
 bs = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -119,7 +119,7 @@ bp.inputs["Distance"].default_value = 0.012
 nt.links.new(nz_.outputs[0], bp.inputs["Height"])
 nt.links.new(bp.outputs[0], bs.inputs["Normal"])
 me.materials.append(m)
-ob = bpy.data.objects.new("paroi", me)
+ob = bpy.data.objects.new("rock_face", me)
 sc.collection.objects.link(ob)
 # the ground
 ms = bpy.data.materials.new("ground")
