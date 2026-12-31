@@ -19,7 +19,7 @@ Data sources: Copernicus DEM GLO-30 elevation (copernicus-dem-30m.s3.amazonaws.c
 (sentinel-cogs.s3.us-west-2.amazonaws.com), trails © OpenStreetMap contributors (ODbL). The credits to reproduce
 are in data/<region>/README.md.
 
-The names `utm`, `xy`, `geo`, `O`, `D`, `STEP`, `X0`, `X1`, `Y0`, `Y1` of this module are those of the current region.
+`utm`, `xy` and `geo` of this module are those of the current region.
 """
 
 import argparse
@@ -41,7 +41,6 @@ TRAIL_STEP = 25  # one point of the trail every 25 m
 ALTITUDE_SMOOTHING = 5  # trail altitudes averaged over 5 points: the 30 m elevation model makes steps
 SUMMIT_RADIUS = 500  # metres: a summit is the highest sample within 500 m of its coordinates
 IMAGE_STEP = 10  # metres per pixel of sat.jpg
-_FRAME = ("X0", "X1", "Y0", "Y1")
 
 
 def utm(la, lo, cm=None):
@@ -57,19 +56,6 @@ def xy(la, lo):
 def geo(x, y):
     """(x, y) in metres -> latitude, longitude; the inverse of `xy`."""
     return region.load().geo(x, y)
-
-
-def __getattr__(name):
-    """Module attributes read from the current region at the time they are asked for: O, D, STEP, X0, X1, Y0, Y1."""
-    if name == "O":  # the origin in UTM metres
-        return region.load().O
-    if name == "D":  # the data folder, ending with '/'
-        return region.load().folder
-    if name == "STEP":  # metres between two elevation samples
-        return region.load().step
-    if name in _FRAME:
-        return region.load().declared_frame[_FRAME.index(name)]
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 # ---------- the Copernicus elevation

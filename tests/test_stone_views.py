@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 import pytest
 
+import conftest
 from atelier import project  # noqa: F401
 from atelier.core import photos
 from atelier.framing import window
@@ -117,9 +118,9 @@ def test_fill_holes_and_settings_of_a_film():
     m = np.zeros((40, 40), np.uint8)
     cv2.circle(m, (20, 20), 12, 255, 3)
     assert backlit_opening.fill_holes(m)[20, 20] == 255 and backlit_opening.fill_holes(m)[2, 2] == 0
-    c = backlit_opening.settings_of("cappadocia")
+    c = backlit_opening.settings_of(conftest.ROOT + "/examples/openings_cappadocia.json")
     assert len(c) == 12 and "_" not in c and c["NA_IMG2357"] == dict(mode="dark", seed=[0.62, 0.5])
-    assert backlit_opening.settings_of("nowhere") == {}
+    assert backlit_opening.settings_of("no_such_file.json") == {}
 
 
 def test_control_sheet_shows_each_mask_in_red(tmp_path):
@@ -452,5 +453,5 @@ print(" ".join(a.__name__ for a, _ in pairs), len(carved_stone.HOLES), carved_st
     r = subprocess.run([sys.executable, "-c", code], cwd=film, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-2000:]
     assert r.stdout.split() == (
-        "Engraved Crossing Lamp Mullions Shadows Engraved Window Niches Karagoz Page Medallions Frieze Wall Dervish 12 True NA_IMG2376 ('lum', 'stone_it') True".split()
+        "Engraved Crossing Lamp Mullions Shadows Engraved Window Niches Karagoz Page Medallions Frieze Wall Dervish 0 True NA_IMG2376 ('lum', 'stone_it') True".split()
     )

@@ -1,24 +1,25 @@
 """Widen the bus road to the scale of the bus: hairpins spread so they do not touch, roadbed carved into the terrain.
 
-    atelier road_wide [route] [route2]        (no argument: both)
+    atelier road_wide ROAD [ROAD…]
 
 A real bus would be invisible on a real road: here the road is WIDTH km wide (the bus is at the same scale, see
 examples/nepal/scenes/bus.py). Two neighbouring hairpins would overlap: they are spread apart, keeping a supple
 curve close to the real course.
 
 Reads:
-  data/route/elevation_raw.npy, frame.json    the original elevation (`atelier satellite`); if elevation_raw.npy is missing,
-                                             elevation.npy is first copied to it
-  the real course of each road               trail.trace(road, raw=True): road.json (`atelier road`), and for
-                                             route2 the trail of the massif and data/route/osrm_return.json
+  data/<road>/elevation_raw.npy, frame.json   the original elevation (`atelier satellite`); if elevation_raw.npy is missing,
+                                             elevation.npy is first copied to it. A road whose settings say
+                                             "data_from" reads them in the folder of that other road
+  the real course of each road               trail.trace(road, raw=True): road.json (`atelier road`), or for a road
+                                             that starts on a trail ("after_trail") the trail and its OSRM itinerary
 Writes in data/<road>/:
   elevation.npy   the elevation with the roadbed
   wide.json   {"start": first widened point, "width": width in km, "pts": [[x, y, z] in km, every 100 m]}
-and, for route2: frame.json and sat.jpg, copied from data/route.
+and, for a road with "data_from": frame.json and sat.jpg, copied from that road.
 
-Specific to the Nepal film: "route2" (the way back) starts with a stretch of trail, left as it is up to
-Birethanti, where the U-turn loop of the itinerary is replaced by a gentle curve. Any other road name is handled
-like "route": widened from end to end, with its own elevation.
+A road is a region whose region.json has a "road" key (see atelier/terrain/region.py). With "starts_at", the stretch
+before that stage (a trail) is left as it is, and the U-turn loop of the itinerary at that stage is replaced by a
+gentle curve. Otherwise the road is widened from end to end.
 """
 
 import argparse
@@ -33,12 +34,13 @@ import numpy as np
 from atelier import paths
 from atelier.terrain import region
 
-D = paths.DATA + "/route/"
-D2 = paths.DATA + "/route2/"
 WIDTH = 0.13  # km: width of the road, at the scale of the bus
 GAP = 0.24  # km: smallest distance between two neighbouring passes of the road (two hairpins)
-ELEVATION_FROM = {"route2": "route"}  # a road that takes the original elevation, the frame and the ground image of another one
-START = {"route2": "Birethanti"}  # the stage where the road starts; before it there is a trail, which is not widened
+
+
+def data_road(reg):
+    """Return the road whose original elevation, frame, ground image and OpenStreetMap extract the road `reg` uses: itself, unless its settings say "data_from"."""
+    return region.load(reg).road.get("data_from") or reg
 
 
 def smooth(A, sg):
@@ -116,7 +118,7 @@ def widen(reg, elevations):
     """Widen the road `reg` and carve its roadbed; `elevations` keeps the original elevations already read."""
     from atelier.terrain import trail
 
-    source = ELEVATION_FROM.get(reg, reg)
+    source = data_road(reg)
     ds, d = f"{paths.DATA}/{source}/", f"{paths.DATA}/{reg}/"
     if source not in elevations:
         if not os.path.exists(ds + "elevation_raw.npy"):
@@ -129,7 +131,8 @@ def widen(reg, elevations):
     h, c = elevations[source]
     os.makedirs(d, exist_ok=True)
     P, S, L = trail.trace(reg, raw=True)
-    i = int(np.searchsorted(S, L[START[reg]][0])) if reg in START else 0
+    start = region.load(reg).road.get("starts_at")  # the stage where the roadway starts; before it there is a trail, which is not widened
+    i = int(np.searchsorted(S, L[start][0])) if start else 0
     B = P[:, :2].copy()
     if i:  # the loop in the village (a U-turn of the routing engine): go straight through, in a gentle curve
         a, b = i - 9, i + 27
@@ -164,13 +167,13 @@ def widen(reg, elevations):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier road_wide", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("roads", nargs="*", metavar="ROAD", help="folders of data/ to process (default: route route2)")
+    p.add_argument("roads", nargs="+", metavar="ROAD", help='the roads to process: folders of data/ whose region.json has a "road" key')
     a = p.parse_args(argv)
     for reg in a.roads:
-        if str(reg)[:5] != "route":
-            raise SystemExit(f"'{reg}' is not a road: the folder name must start with 'route' (route, route2…)")
+        if not region.is_road(reg):
+            raise SystemExit(f"'{reg}' is not a road: {paths.DATA}/{reg}/region.json must have a \"road\" key (see atelier/terrain/region.py)")
     elevations = {}
-    for reg in a.roads or ["route", "route2"]:
+    for reg in a.roads:
         widen(reg, elevations)
     return 0
 

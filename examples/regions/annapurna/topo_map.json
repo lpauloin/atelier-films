@@ -6,5 +6,6 @@
     "landruk", "chhomrong", "sinuwa", "bamboo", "dovan", "deurali", "ghandruk", "tolka", "pothana", "jhinu",
     "new bridge", "annapurna base", "australian", "himalaya", "birethanti", "kande"
   ],
-  "check_centre": [-4.7, -17.8]
+  "check_centre": [-4.7, -17.8],
+  "names_from": "route"
 }

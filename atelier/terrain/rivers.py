@@ -1,14 +1,15 @@
 """Lay the OpenStreetMap rivers along the widened road: they run beside it without passing under it, dig their bed, become 3D water.
 
-    atelier rivers route          (or route2: the way back)
+    atelier rivers ROAD
 
 The road has been widened and its hairpins spread (`atelier road_wide`): a river left at its real place would
 run under the roadway. So each river follows the displacement of the road, then moves away from it while staying
 on the same side (except at bridges).
 
 Reads:
-  data/route/elevation_raw.npy     the original elevation (`atelier satellite`)
-  data/route/osm.json          rivers (waterway=river) and water bodies (natural=water) of OpenStreetMap, with "geometry"
+  data/<road>/elevation_raw.npy    the original elevation (`atelier satellite`)
+  data/<road>/osm.json         rivers (waterway=river) and water bodies (natural=water) of OpenStreetMap, with "geometry"
+                               (both in the folder of the "data_from" road, when the road names one)
   data/<road>/frame.json, wide.json      the frame and the widened road (`atelier road_wide`)
   the real course of the road     trail.trace(road, raw=True)
 Writes in data/<road>/:
@@ -17,7 +18,8 @@ Writes in data/<road>/:
   water.png         the water mask (rivers and lakes), in the frame and at the scale of the road map
 
 Data sources: © OpenStreetMap contributors (ODbL), Copernicus DEM GLO-30 elevation.
-Specific to the Nepal film: the MAIN_RIVERS list, and the frame of the map (road_map).
+The rivers drawn wider are the "main_rivers" of the road (OpenStreetMap names, in its region.json); the water mask
+is in the frame of the road map (`atelier road_map`).
 """
 
 import argparse
@@ -30,25 +32,9 @@ import numpy as np
 
 from atelier import paths
 from atelier.terrain import region
-from atelier.maps.road_map import X0, X1, Y0, Y1, M, px
-from atelier.terrain.road_wide import ELEVATION_FROM, WIDTH, carve, smooth
+from atelier.maps import road_map
+from atelier.terrain.road_wide import WIDTH, carve, data_road, smooth
 
-# the main rivers along the road Kathmandu - Pokhara (OpenStreetMap names): drawn wider
-MAIN_RIVERS = {
-    "Trisuli",
-    "Marsyangdi",
-    "Seti Khola",
-    "Seti Gandaki",
-    "Budhi Gandaki",
-    "Narayani",
-    "Kali Gandaki",
-    "Kali Gandaki River",
-    "Trishuli Ganga River",
-    "Madi Khola",
-    "Bagmati River",
-    "Daraudi Khola",
-    "Modi Khola",
-}
 HALF_WIDTH = 0.013  # km: a river is 26 m wide…
 HALF_WIDTH_MAIN = 0.034  # … a main one, 68 m
 TOO_SHORT = 0.06  # km: a shorter stretch is not drawn
@@ -94,7 +80,13 @@ def lay_rivers(reg):
     """Fit the rivers to the road `reg`, dig their bed and write elevation.npy, rivers.json and water.png."""
     from atelier.terrain import trail
 
-    source = ELEVATION_FROM.get(reg, reg)
+    if not region.is_road(reg):
+        raise SystemExit(f"'{reg}' is not a road: {paths.DATA}/{reg}/region.json must have a \"road\" key (see atelier/terrain/region.py)")
+    source = data_road(reg)
+    main_rivers = set(region.load(reg).road.get("main_rivers", ()))
+    F = road_map.frame(reg)  # the frame of the road map: the water mask is drawn in it
+    X0, X1, Y0, Y1, M = F.x0, F.x1, F.y0, F.y1, F.m
+    px = lambda la, lo: road_map.px(la, lo, reg)
     ds, d_ = f"{paths.DATA}/{source}/", f"{paths.DATA}/{reg}/"
     for path, tool, what in (
         (ds + "elevation_raw.npy", "satellite", "the original elevation of the road"),
@@ -133,7 +125,7 @@ def lay_rivers(reg):
         u = np.linspace(0, s[-1], max(2, int(s[-1] / RIVER_STEP)))
         q = np.stack([np.interp(u, s, q[:, i]) for i in (0, 1)], 1)
         nm = g.get("name:en") or g.get("name")
-        hw = HALF_WIDTH_MAIN if nm in MAIN_RIVERS else HALF_WIDTH
+        hw = HALF_WIDTH_MAIN if nm in main_rivers else HALF_WIDTH
         q, v = fit_to_road(q, P, B, t, hw)
         R.append(dict(l=hw * 2, pts=np.round(q, 4).tolist()))
         if not v:
@@ -188,7 +180,7 @@ def lay_rivers(reg):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier rivers", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("road", metavar="ROAD", help="the folder of data/ of the road: route, or route2 for the way back")
+    p.add_argument("road", metavar="ROAD", help='the road: a folder of data/ whose region.json has a "road" key')
     a = p.parse_args(argv)
     lay_rivers(a.road)
     return 0

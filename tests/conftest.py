@@ -42,6 +42,15 @@ os.environ.pop("ATELIER_MONTAGE", None)
 import pytest  # noqa: E402
 
 
+def install_sample_regions(folder):
+    """copy the settings of the sample regions (examples/regions: a massif and its two roads) into a data folder; return the folder"""
+    for name in sorted(os.listdir(ROOT + "/examples/regions")):
+        os.makedirs(f"{folder}/{name}", exist_ok=True)
+        for f in os.listdir(f"{ROOT}/examples/regions/{name}"):
+            shutil.copy(f"{ROOT}/examples/regions/{name}/{f}", f"{folder}/{name}/{f}")
+    return folder
+
+
 @pytest.fixture(scope="session")
 def film():
     """the folder of the demo film (drawn photos, index, music, rhythm)"""

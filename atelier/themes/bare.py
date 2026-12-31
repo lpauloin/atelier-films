@@ -6,7 +6,7 @@ one photo to the whole wall, then dives into another). Transitions: cloud (the m
 place(name, altitude): the only text allowed.
 
 Everything here is generic and lives in the functional modules (views/, text/, wipes/, textures/); this module gives the look its defaults (white
-condensed capitals, amber figures, a night-blue wall, the Annapurna trek as profile) and the names the montages use.
+condensed capitals, amber figures, a night-blue wall) and the names the montages use.
 """
 
 import cv2, numpy as np, functools, glob, json, math  # noqa: F401  (montages star-import this module)
@@ -54,9 +54,7 @@ class Wide(pano_view.PanoSweep):
 
 
 class Profile(elevation_profile.ElevationProfile):
-    """the 80 km elevation profile: the line advances, the summit of Annapurna stays far above"""
-
-    region = "annapurna"
+    """the elevation profile of the walk of a region (`region=` or the current one): the line advances, the summit stays far above"""
 
 
 class Wall(zoom_wall.ZoomWall):
@@ -73,11 +71,3 @@ _word = glyphs.word_mask
 _fog = noise.fog
 _tile = zoom_wall.tile
 _wall = zoom_wall.wall
-
-
-def _sequence(n):
-    return sequence.frame_files(f"{D}/visuals/sequences/{n}", "glob")
-
-
-def _section():
-    return elevation_profile.section(elevation_profile.scale(Profile.region)["trace"])

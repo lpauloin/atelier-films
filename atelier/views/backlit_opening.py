@@ -13,7 +13,9 @@ cleaning steps (pixels of a photo 1600 wide); filled = False keeps the holes of 
 view: held = True (upright photo shown whole), centre = (x, y) of the framing, aim = (x, y) where the camera dives.
 """
 
+import json
 import math
+import os
 
 import cv2
 import numpy as np
@@ -21,12 +23,13 @@ import numpy as np
 from atelier.core import photos
 from atelier.core.engine import smooth
 from atelier.framing import window
-from atelier.maps import osm_raster
 
 
-def settings_of(region):
-    """{photo: settings} of the openings of a film already made: data/<region>/openings.json, else examples/regions/<region>/openings.json."""
-    return {n: c for n, c in osm_raster.settings(region, "openings.json").items() if not n.startswith("_")}
+def settings_of(file):
+    """{photo: settings} read from a JSON file (a sample: examples/openings_cappadocia.json); {} when the file does not exist. Keys starting with "_" are comments."""
+    if not os.path.isfile(file):
+        return {}
+    return {n: c for n, c in json.load(open(file, encoding="utf-8")).items() if not n.startswith("_")}
 
 
 def opening_mask(a, c, q=1.0):

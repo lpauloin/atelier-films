@@ -184,7 +184,9 @@ def check_holes(ns, f):
     backlit_opening.control_sheet(ns, f, hole, photo)
 
 
-HOLES.update(backlit_opening.settings_of("cappadocia"))  # the openings of the film this look was made for: examples/regions/cappadocia/openings.json
+HOLES.update(
+    backlit_opening.settings_of(D + "/openings.json")
+)  # the per-photo settings of the film, when it has some (a sample: examples/openings_cappadocia.json)
 
 
 # ---------------------------------------------------------------- by lamplight

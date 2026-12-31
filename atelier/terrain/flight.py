@@ -263,7 +263,9 @@ class Flight:
             s_ = c["s"][i0] + (c["s"][i1] - c["s"][i0]) * (n - int(n))
             al = min(1.0, max(0.0, (n - c.get("from", -99)) / 12))
             if c.get("continuation") is not None and n > c["continuation"]:
-                o = ch.draw(o, q, 0.0, c.get("stages2", ("Annapurna Base Camp",)), ahead=min(1.0, (n - c["continuation"]) / 60))
+                reached = ch.trace()[2]  # by default the continuation names the stage where the way out ends
+                names = c["stages2"] if "stages2" in c else ((max(reached, key=lambda k: reached[k][0]),) if reached else ())
+                o = ch.draw(o, q, 0.0, names, ahead=min(1.0, (n - c["continuation"]) / 60))
             o = ch.draw(
                 o,
                 q,

@@ -1,0 +1,52 @@
+{
+  "origin": [28.5305, 83.8779],
+  "meridian": 81.0,
+  "metres_per_degree": [110800.0, 97900.0],
+  "frame": [-17500.0, 30500.0, -32500.0, 19500.0],
+  "step": 20.0,
+  "stages": {
+    "Kande": [28.29265, 83.8233],
+    "Australian Camp": [28.30446, 83.8283],
+    "Pothana": [28.31343, 83.83046],
+    "Tolka": [28.35173, 83.82904],
+    "Landruk": [28.37127, 83.82582],
+    "New Bridge": [28.39853, 83.82557],
+    "Jhinu": [28.40963, 83.82413],
+    "Chhomrong": [28.4185, 83.81828],
+    "Sinuwa": [28.43531, 83.8385],
+    "Bamboo": [28.45702, 83.85693],
+    "Dovan": [28.46988, 83.86994],
+    "Himalaya": [28.48477, 83.88866],
+    "Deurali": [28.49756, 83.89833],
+    "Annapurna Base Camp": [28.53102, 83.87978],
+    "Ghandruk": [28.37687, 83.80779],
+    "Birethanti": [28.3095, 83.77482]
+  },
+  "days": [
+    ["J2", ["Kande", "Australian Camp"]],
+    ["J3", ["Australian Camp", "Pothana", "Tolka", "Landruk"]],
+    ["J4", ["Landruk", "New Bridge", "Jhinu", "Chhomrong"]],
+    ["J5", ["Chhomrong", "Sinuwa", "Bamboo"]],
+    ["J6", ["Bamboo", "Dovan", "Himalaya"]],
+    ["J7", ["Himalaya", "Deurali", "Annapurna Base Camp"]],
+    ["J8", ["Annapurna Base Camp", "Deurali", "Himalaya", "Dovan", "Bamboo"]],
+    ["J9", ["Bamboo", "Sinuwa", "Chhomrong"]],
+    ["J10", ["Chhomrong", "Ghandruk"]],
+    ["J11", ["Ghandruk", "Birethanti"]]
+  ],
+  "return_days": ["J8", "J9", "J10", "J11"],
+  "summits": {
+    "Annapurna I": [28.59581, 83.81992, 8091],
+    "Machapuchare": [28.49798, 83.94588, 6993],
+    "Annapurna South": [28.5184, 83.80634, 7219],
+    "Hiunchuli": [28.51, 83.85, 6441],
+    "Annapurna III": [28.58535, 83.98911, 7555],
+    "Gangapurna": [28.60566, 83.96351, 7455],
+    "Baraha Shikhar": [28.5783, 83.80073, 7647],
+    "Singu Chuli": [28.58783, 83.88296, 6501],
+    "Tharpu Chuli": [28.56172, 83.8897, 5695],
+    "Annapurna II": [28.53497, 84.12182, 7937]
+  },
+  "satellite": [{"file": "TCI.tif", "east": 699960, "north": 3200040, "step": 10}],
+  "labels": {"Annapurna Base Camp": "CAMP DE BASE"}
+}

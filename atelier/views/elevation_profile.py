@@ -2,11 +2,11 @@
 
 The walk is the trace of a region (`data/<region>/trace.json`, written by the terrain tools: days of [x, y, altitude]
 points in metres, and named places). What is specific to one walk (the altitudes of the scale, the summit that
-stays above, the names as they are written) is read from `elevation_profile.json`, in data/<region>/ or else in
-examples/regions/<region>/:
+stays above, the names as they are written) is read from `elevation_profile.json`, in data/<region>/ (a filled-in
+sample: examples/regions/):
 
     {"trace": "trace.json", "floor": 800, "span": 7300, "levels": [2000, 4000, 6000, 8000],
-     "summit": {"label": "ANNAPURNA  8 091 m", "altitude": 8091}, "labels": {"NAME IN THE TRACE": "NAME WRITTEN"}}
+     "summit": {"label": "THE SUMMIT  8 091 m", "altitude": 8091}, "labels": {"NAME IN THE TRACE": "NAME WRITTEN"}}
 
 Without that file the scale is taken from the trace itself and no summit is drawn.
 """
@@ -20,7 +20,7 @@ import numpy as np
 
 from atelier import project
 from atelier.core.engine import smooth
-from atelier.maps import osm_raster
+from atelier.terrain import region as regions
 from atelier.text import glyphs
 
 SETTINGS = "elevation_profile.json"
@@ -46,7 +46,7 @@ def scale(region):
 
 @functools.lru_cache(4)
 def _scale(region, data):
-    d = dict(osm_raster.settings(region, SETTINGS))
+    d = dict(regions.settings(region, SETTINGS, data))
     d["trace"] = f"{data}/{region}/{d.get('trace', 'trace.json')}"
     summit = d.setdefault("summit", None)
     if "floor" not in d or "span" not in d or "levels" not in d:
@@ -66,7 +66,7 @@ class ElevationProfile:
     written dy (fraction of the height) above its point when the line reaches it.
     """
 
-    region = None  # a theme gives the region of its film
+    region = None  # by default the current region (ATELIER_REGION)
     line = (40, 40, 235)  # BGR
     ground = (225, 222, 215)
     figures = (70, 80, 255)
@@ -74,8 +74,7 @@ class ElevationProfile:
 
     def __init__(s, background, duration, names, region=None):
         s.background, s.duration, s.names = background, duration, names
-        if region:
-            s.region = region
+        s.region = region or s.region or regions.current()
 
     def base(s, W, H):
         return None

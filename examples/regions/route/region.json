@@ -1,0 +1,23 @@
+{
+  "same_frame_as": "annapurna",
+  "frame": [-45000.0, 157500.0, -102000.0, 18000.0],
+  "step": 50.0,
+  "stages": {
+    "Katmandou": [27.7105, 85.3125],
+    "Galchhi": [27.795, 84.99],
+    "Malekhu": [27.813, 84.83],
+    "Mugling": [27.856, 84.558],
+    "Dumre": [27.972, 84.412],
+    "Damauli": [27.967, 84.28],
+    "Pokhara": [28.208, 83.968],
+    "Kande": [28.29265, 83.8233]
+  },
+  "road": {
+    "ground_image": {"file": "s2.jpg", "west": 83.55, "north": 28.8, "width": 2.1, "height": 1.35},
+    "background": "background50.jpg",
+    "check_crops": [[12, -35], [41, -60], [95, -75], [-3, -14]],
+    "spare_images": [{"file": "fine/45RTM_b.tif", "meridian": 87.0, "east": 199980, "north": 3200040}, {"file": "fine/45RTL_b.tif", "meridian": 87.0, "east": 199980, "north": 3100020}],
+    "main_rivers": ["Trisuli", "Marsyangdi", "Seti Khola", "Seti Gandaki", "Budhi Gandaki", "Narayani", "Kali Gandaki", "Kali Gandaki River", "Trishuli Ganga River", "Madi Khola", "Bagmati River", "Daraudi Khola", "Modi Khola"],
+    "images": [{"tile": "44RQS", "meridian": 81.0, "east": 699960, "north": 3200040, "region": "annapurna", "file": "TCI.tif", "step": 10}, {"tile": "44RQR", "meridian": 81.0, "east": 699960, "north": 3100020, "file": "fine/44RQR.tif", "step": 10}, {"tile": "45RTM", "meridian": 87.0, "east": 199980, "north": 3200040, "file": "fine/45RTM.tif", "step": 10}, {"tile": "45RTL", "meridian": 87.0, "east": 199980, "north": 3100020, "file": "fine/45RTL.tif", "step": 10}, {"tile": "45RUM", "meridian": 87.0, "east": 300000, "north": 3200040, "file": "fine/45RUM.tif", "step": 10}, {"tile": "45RUL", "meridian": 87.0, "east": 300000, "north": 3100020, "file": "fine/45RUL.tif", "step": 10}]
+  }
+}

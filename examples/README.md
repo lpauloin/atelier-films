@@ -15,6 +15,7 @@ For a montage that runs right away: `atelier demo trial`, then the montages in `
 | `story_colombia.py` | trip among friends (theme `bright`) | short shots, four pieces of music in blocks, paper map |
 | `story_cappadocia.py` | theme `ivory_cartouche`, place names in two languages | dotted route, refrain, walls of portraits |
 | `vietnam/story.py` | the most accomplished in two dimensions (`lacquer_silk`, `painted_poster`, `popup_paper`) | durations in seconds converted to beats, book pages in 3D, embroidered map; `trial_A`, `trial_B`, `trial_C`: three different takes on the same trip |
-| `nepal/journey.py` | a single journey in 3D (theme `bare`) | flights over real relief between photos standing in the landscape, transitions through depth, gags; `scenes/`: camera scenarios and render scripts; `checks/`: review; `colours.py`: colour grading tuned photo by photo |
+| `nepal/journey.py` | a single journey in 3D (theme `bare`) | flights over real relief between photos standing in the landscape, transitions through depth, gags; `scenes/`: camera scenarios and render scripts; `checks/`: review; `colours.py`: colour grading tuned photo by photo; the region is `annapurna` (`regions/`): run its scripts with `ATELIER_REGION=annapurna` |
 | `style_trial.py` | — | test sheet for a theme before starting the montage |
-| `maps/`, `regions/` | — | sample trips for the map views, and the map settings of the regions of the films (see [docs/maps-and-3d.md](../docs/maps-and-3d.md)) |
+| `maps/`, `regions/` | — | sample trips for the map views; sample regions for the terrain tools: a massif and two roads, each with its `region.json` and its map settings, to copy into `data/<region>/` (see [docs/maps-and-3d.md](../docs/maps-and-3d.md)) |
+| `openings_cappadocia.json` | — | per-photo settings of cave openings (`views/backlit_opening.py`); a film keeps its own as `openings.json` in its folder |

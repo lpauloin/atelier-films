@@ -1,0 +1,19 @@
+{
+  "same_frame_as": "annapurna",
+  "frame": [-45000.0, 157500.0, -102000.0, 18000.0],
+  "step": 50.0,
+  "stages": {
+    "Birethanti": [28.3155, 83.771],
+    "Pokhara": [28.21, 83.985],
+    "Damauli": [27.967, 84.28],
+    "Mugling": [27.856, 84.558],
+    "Malekhu": [27.813, 84.83],
+    "Katmandou": [27.7105, 85.3125]
+  },
+  "road": {
+    "data_from": "route",
+    "starts_at": "Birethanti",
+    "after_trail": {"from": "Ghandruk", "from_altitude": 2022, "to": "Birethanti", "itinerary": "osrm_return.json"},
+    "main_rivers": ["Trisuli", "Marsyangdi", "Seti Khola", "Seti Gandaki", "Budhi Gandaki", "Narayani", "Kali Gandaki", "Kali Gandaki River", "Trishuli Ganga River", "Madi Khola", "Bagmati River", "Daraudi Khola", "Modi Khola"]
+  }
+}

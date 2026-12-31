@@ -1,5 +1,5 @@
 {
-  "_": "per-photo settings of the cave openings of the Cappadocia film (see atelier/views/backlit_opening.py)",
+  "_": "per-photo settings of the cave openings of the Cappadocia film: copy as openings.json in the film folder (see atelier/views/backlit_opening.py)",
   "NA_IMG2336": {"seed": [0.35, 0.35], "threshold": 120, "green": true},
   "CL_P1010399": {"seed": [0.55, 0.35], "threshold": 75, "green": true, "closing": 101},
   "LA3_DSCN2514": {"seed": [0.45, 0.36], "filled": false, "opening": 9},

@@ -31,7 +31,7 @@ added after the command: `--chapter 0,2` (only these chapters, numbered from 0),
 | `ATELIER_MONTAGE` | the montage module (default: `story`); set by `--montage` |
 | `ATELIER_DATA` | the data folder (default: `data/` at the root of the repository), see [data.md](data.md) |
 | `ATELIER_CACHE` | Atelier's own cache: compiled Swift programs (default: `~/Library/Caches/atelier`) |
-| `ATELIER_REGION` | the region of the terrain tools (default: `annapurna`); set by their `--region` option |
+| `ATELIER_REGION` | the region of the terrain tools, when `--region` is not given (no default) |
 
 Those of the job queue (`ATELIER_QUEUE`, `ATELIER_FILM`, `ATELIER_THRESHOLD`, `ATELIER_REGISTRY`, `ATELIER_LOG`…)
 are in [rendering.md](rendering.md).

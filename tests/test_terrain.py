@@ -1,7 +1,8 @@
 """The terrain tools: regions and their frame, camera geometry, trails, and the tools that make or check images.
 
-Tests marked `data` read the real Annapurna data and are skipped when the data folder is not there. The others
-build what they need: a small synthetic region on another continent, drawn frames, a tiny cloud volume.
+Tests marked `data` read the real data of the sample regions (examples/regions: a massif and its two roads) and are
+skipped when the data folder is not there. The others build what they need: the settings of the sample regions, a small
+synthetic region on another continent, drawn frames, a tiny cloud volume.
 """
 
 import importlib
@@ -15,6 +16,7 @@ import cv2
 import numpy as np
 import pytest
 
+import conftest
 from atelier import paths
 from atelier.terrain import trail, region, elevation, flight
 
@@ -36,22 +38,24 @@ def needs_data(test):
 
 
 @pytest.fixture(autouse=True)
-def default_region(monkeypatch):
-    """Every test starts with the default region, whatever the environment of the person running the tests."""
-    monkeypatch.delenv(region.VARIABLE, raising=False)
+def sample_region(monkeypatch, tmp_path_factory):
+    """Every test starts in the sample massif, whatever the environment of the person running the tests; without the real data, with its settings only."""
+    monkeypatch.setenv(region.VARIABLE, "annapurna")
+    if not os.path.isfile(paths.DATA + "/annapurna/region.json"):
+        monkeypatch.setattr(paths, "DATA", str(conftest.install_sample_regions(tmp_path_factory.mktemp("regions"))))
 
 
 @pytest.fixture
 def empty_data(tmp_path, monkeypatch):
-    """An empty data folder."""
-    monkeypatch.setattr(paths, "DATA", str(tmp_path))
+    """A data folder that holds nothing but the settings of the sample regions."""
+    monkeypatch.setattr(paths, "DATA", str(conftest.install_sample_regions(tmp_path)))
     return tmp_path
 
 
 # ---------- the region and its frame
 
 
-def test_default_region_keeps_the_original_values():
+def test_the_sample_regions_keep_their_values():
     R = region.load()
     assert R.name == "annapurna" and R.origin == BASE_CAMP and R.meridian == 81.0
     assert R.frame == (-17500.0, 30500.0, -32500.0, 19500.0) and R.step == 20.0
@@ -63,16 +67,11 @@ def test_default_region_keeps_the_original_values():
     assert region.load("route2").O == R.O and list(region.load("route2").stages)[-1] == "Katmandou"
 
 
-def test_elevation_module_gives_the_values_of_the_current_region():
-    """the module-level names of elevation.py give the values of the current region"""
-    assert elevation.O == region.load().O
+def test_elevation_module_works_in_the_current_region():
     assert elevation.utm(28.1, 84.2) == (814432.7162520542, 3112418.520239159)
     assert elevation.xy(28.4185, 83.81828) == (-5545.569092952646, -12554.619347671047)
     assert elevation.geo(1234.5, -6789.0) == (28.469028585599112, 83.88883318807952)
-    assert (elevation.STEP, elevation.X0, elevation.X1, elevation.Y0, elevation.Y1) == (20.0, -17500.0, 30500.0, -32500.0, 19500.0)
-    assert elevation.D == paths.DATA + "/annapurna/" == trail.D
-    with pytest.raises(AttributeError):
-        elevation.nothing_like_this
+    assert region.load().folder == paths.DATA + "/annapurna/"
 
 
 def test_origin_is_the_base_camp():
@@ -125,8 +124,10 @@ def test_region_read_from_a_json_file(empty_data, monkeypatch):
     assert again.O == R.O and again.stages == R.stages and again.days == R.days
     # the current region follows the environment variable, and the option of the tools
     monkeypatch.setenv(region.VARIABLE, "island")
-    assert region.current() == "island" and region.load() is R and elevation.D == R.folder and elevation.STEP == 50.0
+    assert region.current() == "island" and region.load() is R and elevation.xy(11.538, -85.622) == R.xy(11.538, -85.622)
     monkeypatch.delenv(region.VARIABLE)
+    with pytest.raises(SystemExit, match="no region chosen.*--region.*island"):
+        region.current()
     assert region.select("island") is R and os.environ[region.VARIABLE] == "island"
 
 
@@ -373,7 +374,8 @@ def test_between_two_frames_moves_pixels():
 def test_the_walker_eases_in_and_out():
     s = [trail.walker_position(x, 3.0, 12.0) for x in np.linspace(0, 1, 60)]
     assert s[0] == 3.0 and s[-1] == 12.0 and trail.walker_position(0.05, 3.0, 12.0) == 3.0 and np.all(np.diff(s) >= 0)
-    assert trail.is_road("route2") and trail.is_road("route") and not trail.is_road(True) and not trail.is_road(None)
+    assert trail.is_road("route2") and trail.is_road("route"), 'a region with a "road" key'
+    assert not trail.is_road("annapurna") and not trail.is_road(True) and not trail.is_road(None) and not trail.is_road("nowhere")
 
 
 def test_the_scroll_sheet_is_flat_then_rolled():
@@ -399,7 +401,7 @@ def test_ground_at_the_base_camp():
     assert region.load().ground(0, 0, smooth=True) == pytest.approx(4.125, abs=0.01)
     x, y = region.load().km(28.59581, 83.81992)  # Annapurna I
     assert flight.ground(x, y) > 7.5
-    assert trail.road_ground(*region.load("route").km(28.208, 83.968)) == pytest.approx(0.82, abs=0.05)  # Pokhara
+    assert trail.road_ground(*region.load("route").km(28.208, 83.968), "route") == pytest.approx(0.82, abs=0.05)  # Pokhara
     h, step, x0, y1 = flight._relief()
     assert h.shape == (2601, 2401) and step == 0.02 and (x0, y1) == (-17.5, 19.5)
     assert trail._h()[0].shape == (1301, 1201) and trail._h("route")[1] == 0.05
@@ -479,7 +481,6 @@ def test_the_ridge_seen_from_the_base_camp():
     assert np.all(angle > 0) and np.degrees(angle[3]) > 15 and 4 < distance[3] < 12  # Annapurna I towers in the north-west
     assert angle.argmin() == 1 and np.degrees(angle[1]) < 15  # the skyline is lowest to the east, where the valley opens
     assert float(viewpoint.altitude(0.0, 0.0)[0, 0]) == pytest.approx(4.125, abs=0.01) and viewpoint.altitude(999.0, 0.0)[0, 0] == 0
-    assert viewpoint.h is flight._relief()[0] and viewpoint.P == 0.02
 
 
 # ---------- viewpoints
@@ -700,13 +701,17 @@ def test_road_tools_say_which_data_is_missing(empty_data):
     with pytest.raises(SystemExit, match="elevation_raw.npy.*\n.*atelier satellite"):
         road_wide.main(["route"])
     with pytest.raises(SystemExit, match="s2.jpg"):
-        road.main([])
+        road.main(["--region", "route"])
+    with pytest.raises(SystemExit, match='"ground_image"'):
+        road.main(["--region", "route2"])
     with pytest.raises(SystemExit, match="annapurna/osm.json"):
-        topo_map.main([])
+        topo_map.main(["--region", "annapurna"])
     with pytest.raises(SystemExit, match="route/frame.json"):
         road_map.main(["route2"])
     with pytest.raises(SystemExit, match="route/fine/raw.png"):
-        importlib.import_module("atelier.terrain.satellite_tone").main([])
+        importlib.import_module("atelier.terrain.satellite_tone").main(["--region", "route"])
+    with pytest.raises(SystemExit, match="is not a road"):
+        importlib.import_module("atelier.terrain.satellite").main(["--region", "annapurna"])
     with pytest.raises(SystemExit, match="unknown region"):
         topo_map.main(["--region", "atlantis"])
     assert (road_wide.WIDTH, road_wide.GAP) == (0.13, 0.24)
@@ -743,12 +748,17 @@ def test_road_geometry_on_drawn_data():
     low, high = np.full((60, 80), 800, np.float32), np.full((60, 80), 5000, np.float32)
     assert road.remove_clouds(ground, low)[50, 75].max() < 150 and road.remove_clouds(ground, high)[50, 75].min() > 200
     # the map: names in capitals and in French, pixels from coordinates, text written into an image
-    assert road_map.place_name({"name": "Kathmandu"}) == "KATMANDOU" and road_map.place_name({"name:en": "Dumre Bazar", "name": "x"}) == "DUMRE"
-    assert road_map.place_name({"name": "पोखरा"}) is None and road_map.place_name({}) is None
-    x, y = road_map.px(*BASE_CAMP)
+    assert (
+        road_map.place_name({"name": "Kathmandu"}, "route") == "KATMANDOU" and road_map.place_name({"name:en": "Dumre Bazar", "name": "x"}, "route") == "DUMRE"
+    )
+    assert road_map.place_name({"name": "पोखरा"}, "route") is None and road_map.place_name({}, "route") is None
+    x, y = road_map.px(*BASE_CAMP, "route")
     assert x == pytest.approx(20000 / 14) and y == pytest.approx(-5000 / 14)  # the base camp is 20 km east of the west edge, 5 km north of the map
     assert road_map.vivid(np.full((4, 4, 3), 128, np.uint8)).std() == 0 and road_map.vivid(np.uint8([[[100, 150, 200]]]))[0, 0, 2] > 200
-    W, H, la, lo = satellite.coords(2000.0, 10)
+    W, H, la, lo = satellite.coords(region.load("route"), 2000.0, 10)
+    assert [i[0] for i in satellite.images(region.load("route"))] == ["44RQS", "44RQR", "45RTM", "45RTL", "45RUM", "45RUL"]
+    assert satellite.images(region.load("route"))[0][5] == paths.DATA + "/annapurna/TCI.tif", "an image kept in the folder of another region"
+    assert [i[1:4] for i in satellite.images(region.load("route"), "spare_images")] == [(87.0, 199980, 3200040), (87.0, 199980, 3100020)]
     assert (W, H) == (102, 61) and la.shape == lo.shape == (8, 12) and satellite.enlarge(la, W, H).shape == (H, W)
     assert satellite.enlarge(la, W, H)[0, 0] == pytest.approx(la[0, 0]) and satellite.enlarge(la, W, H)[-1, -1] == pytest.approx(la[-1, -1])
 

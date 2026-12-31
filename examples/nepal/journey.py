@@ -1,5 +1,6 @@
 """journey.py: a single journey, a single camera. Each place is a giant photo standing at the edge of the trail: we enter it, move from photo to photo, come out at the same spot and set off again.
 The thread: the mountain (we see it) -> the city (the gate opens onto it) -> the trail -> the mist (it hides) -> dawn (there it is) -> the way back -> the city -> its true size."""
+import os; os.environ.setdefault("ATELIER_REGION", "annapurna")  # the region of this journey: examples/regions/annapurna, copied into data/
 import colours
 from atelier import project
 from atelier.core.montage import P, Chapter

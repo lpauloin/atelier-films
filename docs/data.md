@@ -12,7 +12,7 @@ says what is present. The engine, the basic themes and the tests do not need it;
 | `materials/`, `skies/` | materials and skies of 3D scenes | [Poly Haven](https://polyhaven.com), via `atelier tool materials NAME… sky:NAME…` | CC0 |
 | `clouds/` | volumetric sea of clouds | made by `atelier tool clouds` | — |
 | `bricks/tex/` | faces and clothes of the brick figurines | drawn by `blender/bricks/figurine_textures.py` and `tiger_texture.py` | project's own |
-| `<region>/` (e.g. `annapurna/`) | elevation, satellite image, trails of a 3D journey | see below | see below |
+| `<region>/` | elevation, satellite image, trails of a 3D journey | see below | see below |
 
 A material is a folder `materials/NAME/` with `colour.jpg`, `normal.jpg`, `roughness.jpg` and `height.jpg`; a sky is
 a file `skies/NAME.hdr`. The Blender scripts read all these folders by name.

@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
+import conftest
 from atelier import paths
 from atelier.maps import osm_raster
 from atelier.terrain import region
@@ -114,40 +115,43 @@ def test_vivid():
 # ---------- what a film decides for a map
 
 
-def test_settings_are_read_from_the_region_folder_first(empty_data):
-    assert osm_raster.settings("nowhere", "topo_map.json") == {}
-    sample = osm_raster.settings("annapurna", "topo_map.json")
-    assert sample["frame"] == [-14.0, 10.0, -30.0, 6.0] and "chhomrong" in sample["unnamed"], "the sample of examples/regions when the data folder has none"
-    assert osm_raster.settings("route2", "road_map.json") == osm_raster.settings("route", "road_map.json") != {}, '"same_as": the settings of another region'
-    os.makedirs(empty_data / "annapurna")
-    (empty_data / "annapurna" / "topo_map.json").write_text('{"frame": [0, 1, 0, 1]}')
-    assert osm_raster.settings("annapurna", "topo_map.json") == {"frame": [0, 1, 0, 1]}, "the file of the data folder wins"
-    (empty_data / "annapurna" / "topo_map.json").write_text("[1, 2")
+def test_settings_are_read_from_the_folder_of_the_region(empty_data):
+    assert region.settings("nowhere", "topo_map.json") == {}, "a region without settings"
+    os.makedirs(empty_data / "massif")
+    os.makedirs(empty_data / "road_back")
+    (empty_data / "massif" / "topo_map.json").write_text('{"frame": [0, 1, 0, 1]}')
+    assert region.settings("massif", "topo_map.json") == {"frame": [0, 1, 0, 1]}
+    (empty_data / "road_back" / "topo_map.json").write_text('{"same_as": "massif"}')
+    assert region.settings("road_back", "topo_map.json") == {"frame": [0, 1, 0, 1]}, '"same_as": the settings of another region'
+    other = empty_data / "elsewhere" / "massif"
+    os.makedirs(other)
+    (other / "topo_map.json").write_text('{"frame": [2, 3, 2, 3]}')
+    assert region.settings("massif", "topo_map.json", str(empty_data / "elsewhere")) == {"frame": [2, 3, 2, 3]}, "another data folder"
+    (empty_data / "massif" / "topo_map.json").write_text("[1, 2")
     with pytest.raises(SystemExit, match="not a readable JSON"):
-        osm_raster.settings("annapurna", "topo_map.json")
+        region.settings("massif", "topo_map.json")
 
 
-def test_the_nepal_maps_keep_their_settings(empty_data):
-    """the names that the tools and the montages of the Nepal film use give its values, read from examples/regions"""
+def test_the_sample_maps_keep_their_settings(empty_data):
+    """the maps of the sample regions (examples/regions), once their settings are in the data folder"""
     from atelier.maps import road_map, topo_map
 
-    assert (road_map.X0, road_map.X1, road_map.Y0, road_map.Y1, road_map.M) == (-20.0, 157.0, -102.0, -5.0, 14.0)
-    assert road_map.FRENCH_NAMES == {"Kathmandu": "KATMANDOU", "Vyas (Damauli)": "DAMAULI"} and road_map.BIG_TOWNS == ("KATMANDOU", "POKHARA")
-    assert road_map.EXTRA_TOWNS[0] == ("MUGLING", 27.856, 84.558, "town") and len(road_map.EXTRA_TOWNS) == 4 and road_map.CHECK_CENTRE == (27.80, 85.1)
-    assert road_map.frame("route2").bounds == [-20.0, 157.0, -102.0, -5.0] and road_map.frame().size == (12642, 6928)
-    assert road_map.place_name({"name": "Kathmandu"}) == "KATMANDOU" and road_map.place_name({"name:en": "Dumre Bazar"}) == "DUMRE"
-    x, y = road_map.px(*BASE_CAMP)
+    conftest.install_sample_regions(empty_data)
+    F, s = road_map.frame("route"), road_map.settings("route")
+    assert (F.x0, F.x1, F.y0, F.y1, F.m) == (-20.0, 157.0, -102.0, -5.0, 14.0)
+    assert s["renames"] == {"Kathmandu": "KATMANDOU", "Vyas (Damauli)": "DAMAULI"} and s["big_towns"] == ["KATMANDOU", "POKHARA"]
+    assert s["extra_towns"][0] == ["MUGLING", 27.856, 84.558, "town"] and len(s["extra_towns"]) == 4 and s["check_centre"] == [27.80, 85.1]
+    assert road_map.frame("route2").bounds == [-20.0, 157.0, -102.0, -5.0] and F.size == (12642, 6928), '"same_as": the way back has the map of the way out'
+    assert road_map.data_road("route2") == "route" and road_map.data_road("route") == "route"
+    assert road_map.place_name({"name": "Kathmandu"}, "route") == "KATMANDOU" and road_map.place_name({"name:en": "Dumre Bazar"}, "route2") == "DUMRE"
+    x, y = road_map.px(*BASE_CAMP, "route")
     assert x == pytest.approx(20000 / 14) and y == pytest.approx(-5000 / 14)
-    x, y = road_map.px(*BASE_CAMP, x0=-1.0, y1=2.0, m=10.0)
+    x, y = road_map.px(*BASE_CAMP, "route", x0=-1.0, y1=2.0, m=10.0)
     assert x == pytest.approx(100.0) and y == pytest.approx(200.0)
-    assert (topo_map.X0, topo_map.X1, topo_map.Y0, topo_map.Y1, topo_map.M) == (-14.0, 10.0, -30.0, 6.0, 4.0)
-    assert topo_map.CHECK_CENTRE == (-4.7, -17.8) and len(topo_map.ANNAPURNA_STAGES) == 16 and topo_map.layer_of is osm_raster.layer_of
-    assert topo_map.frame(region.load("annapurna")).size == (6000, 9000)
+    T = topo_map.settings("annapurna")
+    assert T["frame"] == [-14.0, 10.0, -30.0, 6.0] and T["check_centre"] == [-4.7, -17.8] and len(T["unnamed"]) == 16 and T["names_from"] == "route"
+    assert topo_map.frame(region.load("annapurna")).size == (6000, 9000) and topo_map.M == 4.0
     assert road_map.vivid is osm_raster.vivid
-    with pytest.raises(AttributeError):
-        road_map.NOTHING_LIKE_THIS
-    with pytest.raises(AttributeError):
-        topo_map.NOTHING_LIKE_THIS
 
 
 # ---------- the two maps, on a drawn region
@@ -234,6 +238,8 @@ def test_road_map_with_its_own_settings(empty_data, film, capsys):
 
     d = empty_data / "route"
     os.makedirs(d)
+    declared = {"origin": BASE_CAMP, "meridian": 81.0, "metres_per_degree": [110800.0, 97900.0], "frame": [-4000, 4000, -3000, 3000], "step": 50, "road": {}}
+    json.dump(declared, open(d / "region.json", "w"))
     settings = {
         "frame": [-3.0, 3.0, -2.0, 2.0],
         "metres_per_pixel": 5,
@@ -256,8 +262,8 @@ def test_road_map_with_its_own_settings(empty_data, film, capsys):
     json.dump({"elements": towns}, open(d / "names.json", "w"))
     json.dump([{"l": 0.03, "pts": [[1.5, -1.9], [1.5, 1.9]]}], open(d / "rivers.json", "w"))
 
-    assert road_map.frame().size == (1200, 800) and road_map.M == 5 and road_map.BIG_TOWNS == ("LE CAMP",), "the settings of the data folder win"
-    assert road_map.main([]) == 0
+    assert road_map.frame("route").size == (1200, 800) and road_map.frame("route").m == 5 and road_map.settings("route")["big_towns"] == ["LE CAMP"]
+    assert road_map.main(["route"]) == 0
     out = capsys.readouterr().out
     assert "['LE CAMP', 'FAR TOWN']" in out, "the big town first, the town added by hand; no two towns too close, no village"
     o = cv2.imread(str(d / "topo.jpg"))

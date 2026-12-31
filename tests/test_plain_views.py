@@ -1,11 +1,13 @@
 """The views that need no look: drift, tall scan, side by side, panorama, zooming wall, elevation profile; their text, mist and drum."""
 
 import json
+import shutil
 
 import cv2
 import numpy as np
 import pytest
 
+import conftest
 from atelier import project
 from atelier.core import photos
 from atelier.text import captions, glyphs
@@ -143,9 +145,9 @@ def test_timed_sequence_starts_later_and_draws_over(tmp_path, monkeypatch):
 def trek(tmp_path, monkeypatch):
     pts = [[i * 100.0, 0.0, 1000.0 + 20.0 * i] for i in range(200)]
     (tmp_path / "hills").mkdir()
-    (tmp_path / "annapurna").mkdir()
+    (tmp_path / "massif").mkdir()
     walk = dict(days=[dict(trace=pts[:100]), dict(trace=pts[100:])], places={"The pass": pts[150]})
-    for region in ("hills", "annapurna"):
+    for region in ("hills", "massif"):
         (tmp_path / region / "trace.json").write_text(json.dumps(walk))
     monkeypatch.setattr(project, "DATA", str(tmp_path))
     return tmp_path
@@ -160,9 +162,10 @@ def test_section_measures_the_walk(trek):
 def test_scale_comes_from_the_settings_or_from_the_trace(trek):
     own = elevation_profile.scale("hills")
     assert own["floor"] == 1000 and own["span"] == pytest.approx(3980, abs=60) and own["levels"] == [2000, 3000, 4000] and own["summit"] is None
-    sample = elevation_profile.scale("annapurna")
-    assert (sample["floor"], sample["span"], sample["summit"]["altitude"]) == (800, 7300, 8091), "the sample of examples/regions"
-    assert sample["trace"] == f"{trek}/annapurna/trace.json"
+    shutil.copy(conftest.ROOT + "/examples/regions/annapurna/elevation_profile.json", f"{trek}/massif")
+    sample = elevation_profile.scale("massif")
+    assert (sample["floor"], sample["span"], sample["summit"]["altitude"]) == (800, 7300, 8091), "the settings of the region"
+    assert sample["trace"] == f"{trek}/massif/trace.json"
 
 
 def test_elevation_profile_draws_the_line_as_far_as_the_walk_went(trek):

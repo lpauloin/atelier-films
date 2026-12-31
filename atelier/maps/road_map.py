@@ -1,11 +1,11 @@
 """Draw the road map laid on the terrain of the road: roads, rivers, lakes, towns, tints by altitude.
 
-    atelier road_map [route]          (or route2: the map of the way back)
+    atelier road_map ROAD
 
-Reads:
-  data/route/elevation.npy, frame.json   the elevation (`atelier road_wide`, `atelier rivers`)
-  data/route/osm.json                 roads, rivers and water bodies of OpenStreetMap, with "geometry"
-  data/route/names.json                towns of OpenStreetMap (place=city, town)
+Reads (the first three in the folder of the "data_from" road, when the road names one in its region.json):
+  data/<road>/elevation.npy, frame.json  the elevation (`atelier road_wide`, `atelier rivers`)
+  data/<road>/osm.json                roads, rivers and water bodies of OpenStreetMap, with "geometry"
+  data/<road>/names.json               towns of OpenStreetMap (place=city, town)
   data/<road>/rivers.json           the rivers fitted to the road (`atelier rivers <road>`)
   data/<road>/wide.json              the widened road (`atelier road_wide`), if there is one
   data/<road>/road_map.json           what the film decides for this map (optional, see below)
@@ -20,15 +20,13 @@ here (they are 3D pins): `write_text` is used by the topographic map.
 road_map.json, every key optional:
   {"frame": [X0, X1, Y0, Y1],            the rectangle drawn, in km from the origin of the region (default: its whole frame)
    "metres_per_pixel": 14,
-   "renames": {"Kathmandu": "KATMANDOU"}, names as the film writes them
+   "renames": {"Lisboa": "LISBONNE"},    names as the film writes them
    "drop": [" Bazar"],                   pieces of text removed from the names
    "extra_towns": [["MUGLING", 27.856, 84.558, "town"]],   towns missing from names.json: name, latitude, longitude, city or town
-   "big_towns": ["KATMANDOU"],           drawn first, with a larger dot
+   "big_towns": ["LISBONNE"],            drawn first, with a larger dot
    "check_centre": [27.80, 85.1],        latitude, longitude of the centre of the check image (default: the middle of the map)
-   "same_as": "route"}                   the settings of another road
-Without that file in data/<road>/, the one of examples/regions/<road>/ is used: the roads of the Nepal film (route,
-route2) keep their map. The module names X0, X1, Y0, Y1, M, FRENCH_NAMES, EXTRA_TOWNS, BIG_TOWNS and CHECK_CENTRE are
-those of the road `route`.
+   "same_as": "other road"}              the settings of another road
+Filled-in samples: examples/regions/.
 
 Data sources: © OpenStreetMap contributors (ODbL), Copernicus DEM GLO-30 elevation. The font is a macOS one (DIN
 Condensed Bold); set `road_map.FONT` to use another one.
@@ -48,9 +46,7 @@ from atelier.maps.osm_raster import vivid
 from atelier.maps.projection import RasterFrame
 from atelier.terrain import region
 
-DEFAULT_ROAD = "route"  # the road that holds the elevation and OpenStreetMap
-SETTINGS = "road_map.json"  # in data/<road>/, else in examples/regions/<road>/
-D = paths.DATA + "/route/"  # as it is at import; `draw_map` asks paths.DATA again, so that it follows ATELIER_DATA at any time
+SETTINGS = "road_map.json"  # in data/<road>/
 METRES_PER_PIXEL = 14.0
 FONT = "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"  # a macOS font
 
@@ -70,33 +66,22 @@ BETWEEN_TOWNS = 420  # pixels: no two towns closer than this
 CHECK_CROP = (1200, 1300, 2600, 2200)  # the check image: pixels kept above, below, left and right of its centre
 
 
-def settings(road=DEFAULT_ROAD):
+def settings(road):
     """Return what the film decides for the map of a road: the content of its road_map.json ({} if it has none)."""
-    return osm_raster.settings(road, SETTINGS)
+    return region.settings(road, SETTINGS)
 
 
-def frame(road=DEFAULT_ROAD):
+def data_road(road):
+    """Return the road that holds the elevation and the OpenStreetMap extract of `road`: itself, unless its region says "data_from"."""
+    R = region.load(road)
+    return (R.road or {}).get("data_from") or road
+
+
+def frame(road):
     """Return the frame of the map of a road (a `RasterFrame`, in km): the one of its settings, else the whole frame of its region."""
     s = settings(road)
     x0, x1, y0, y1 = s["frame"] if "frame" in s else (v / 1000 for v in region.load(road).declared_frame)
     return RasterFrame(x0, x1, y0, y1, s.get("metres_per_pixel", METRES_PER_PIXEL))
-
-
-def __getattr__(name):
-    """Module attributes read from the settings of the road `route` at the time they are asked for: X0, X1, Y0, Y1, M, FRENCH_NAMES, EXTRA_TOWNS, BIG_TOWNS, CHECK_CENTRE."""
-    if name in ("X0", "X1", "Y0", "Y1", "M"):
-        f = frame()
-        return {"X0": f.x0, "X1": f.x1, "Y0": f.y0, "Y1": f.y1, "M": f.m}[name]
-    s = settings()
-    if name == "FRENCH_NAMES":
-        return dict(s.get("renames", {}))
-    if name == "EXTRA_TOWNS":
-        return [tuple(t) for t in s.get("extra_towns", [])]
-    if name == "BIG_TOWNS":
-        return tuple(s.get("big_towns", ()))
-    if name == "CHECK_CENTRE":
-        return tuple(s["check_centre"]) if "check_centre" in s else None
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def write_text(o, t, x, y, T, ang, colour=(45, 40, 38), halo=(250, 252, 253), dx=0.0, centred=False):
@@ -107,22 +92,22 @@ def write_text(o, t, x, y, T, ang, colour=(45, 40, 38), halo=(250, 252, 253), dx
     map_labels.write_rotated(o, t, x, y, T, ang, FONT, colour, halo, dx, centred)
 
 
-def place_name(t, road=DEFAULT_ROAD):
+def place_name(t, road):
     """Return the name to write for an OpenStreetMap place (its tags), in capitals, as the film of this road writes it; None if it has none in Latin letters."""
     s = settings(road)
     return osm_raster.place_name(t, s.get("renames"), s.get("drop", ()))
 
 
-def px(la, lo, x0=None, y1=None, m=None):
-    """Latitude, longitude -> (column, row) on the map whose north-west corner is (x0, y1) km, at m metres per pixel (default: the map of the road `route`)."""
-    f = frame() if None in (x0, y1, m) else None
-    x, y = region.load().km(np.asarray(la, float), np.asarray(lo, float))
+def px(la, lo, road, x0=None, y1=None, m=None):
+    """Latitude, longitude -> (column, row) on the map of `road`; or on a map of its region whose north-west corner is (x0, y1) km, at m metres per pixel."""
+    f = frame(road) if None in (x0, y1, m) else None
+    x, y = region.load(road).km(np.asarray(la, float), np.asarray(lo, float))
     return RasterFrame(f.x0 if x0 is None else x0, None, None, f.y1 if y1 is None else y1, f.m if m is None else m).pixels(x, y)
 
 
-def draw_map(reg=DEFAULT_ROAD):
+def draw_map(reg):
     """Draw the map of the road `reg` and write it in its folder (topo.jpg, topo.json)."""
-    D, DS = f"{paths.DATA}/{DEFAULT_ROAD}/", f"{paths.DATA}/{reg}/"  # the road that holds the elevation and OpenStreetMap; the road the map is for
+    D, DS = f"{paths.DATA}/{data_road(reg)}/", f"{paths.DATA}/{reg}/"  # the road that holds the elevation and OpenStreetMap; the road the map is for
     for path, tool, what in (
         (D + "frame.json", "satellite", "the frame of the elevation of the road"),
         (D + "elevation.npy", "road_wide", "the elevation of the road"),
@@ -207,9 +192,7 @@ def main(argv=None):
     p.add_argument(
         "road",
         metavar="ROAD",
-        nargs="?",
-        default=DEFAULT_ROAD,
-        help="the folder of data/ where the map is written: route (default), or route2 for the way back",
+        help="the road: the folder of data/ where the map is written",
     )
     a = p.parse_args(argv)
     draw_map(a.road)

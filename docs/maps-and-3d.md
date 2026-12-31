@@ -86,12 +86,18 @@ for another one pass `look=sea_chart.Look(pale, ice, write, grade)`.
 
 ## Terrain maps: textures for the 3D scenes
 
-A region is a folder of `data/` with a `region.json` (origin, frame, stages: see `atelier/terrain/region.py`).
+A region is a folder of `data/` with a `region.json` (origin, frame, stages: see `atelier/terrain/region.py`). A
+massif is walked; a road is driven along, and says so with a `"road"` key that holds its own settings (the images to
+stitch, the road whose elevation it shares, the rivers to draw wider…). The tools take the region from `--region`,
+else from the `ATELIER_REGION` variable; there is no default region.
 
 ```bash
-atelier elevation --region NAME    # elevation.npy + frame.json (elevation), sat.jpg, trace.json
+atelier elevation --region NAME    # a massif: elevation.npy + frame.json (elevation), sat.jpg, trace.json
 atelier topo_map --region NAME     # data/NAME/topo.jpg + topo.json: the topographic map
-atelier road_map route             # data/route/topo.jpg + topo.json: the road map (after road_wide and rivers)
+atelier road --region ROAD         # a road: first elevation, ground image, road.json
+atelier satellite --region ROAD    # sharper ground from several satellite images; then satellite_tone
+atelier road_wide ROAD             # the road widened to the scale of a vehicle; then: atelier rivers ROAD
+atelier road_map ROAD              # data/ROAD/topo.jpg + topo.json: the road map (after road_wide and rivers)
 ```
 
 `topo.json` is the frame of the image in km, `[X0, X1, Y0, Y1]`; `blender/terrain/real_terrain.py` lays `topo.jpg`
@@ -104,9 +110,9 @@ What a film decides for a map is a small JSON next to the data, every key option
 | `data/<region>/topo_map.json` | `frame` (km), `metres_per_pixel` (4), `unnamed` (names left out: by default the stages, which are pins in the film), `renames`, `drop`, `check_centre` (km) |
 | `data/<road>/road_map.json` | `frame` (km), `metres_per_pixel` (14), `renames`, `drop`, `extra_towns`, `big_towns`, `check_centre` (lat, lon), `same_as` (another road) |
 
-Without the file, the whole frame of the region is drawn. The settings of the films already made are kept in
-`examples/regions/<region>/` and are used when the data folder has none: the Nepal film (`annapurna`, `route`,
-`route2`) renders the same maps as before. For a new region, copy one of them into `data/<region>/` and change it.
+Without the file, the whole frame of the region is drawn. `examples/regions/` holds filled-in samples: a massif
+(`annapurna`) and the two roads that lead to it (`route`, `route2`), each with its `region.json` and its map
+settings. Nothing is read from there: copy a sample into `data/<region>/` and change it.
 
 ## Data
 
@@ -118,7 +124,7 @@ See [data.md](data.md) for sources and licences.
 | `SeaMap` figures | `data/figures/*.png` and their loops (`atelier figures`); a missing figure becomes a dot |
 | stickers and drawings on `LightMap` | the cut-out of the photo (`atelier matte`), or `visuals/map/NAME.png` in the film |
 | `topo_map` | `data/<region>/elevation.npy`, `frame.json` (`atelier elevation`), `osm.json` and `names.json` (OpenStreetMap, Overpass answers with "geometry") |
-| `road_map` | `data/route/elevation.npy`, `frame.json`, `osm.json`, `names.json`; `data/<road>/rivers.json` (`atelier rivers`), `wide.json` (`atelier road_wide`) |
+| `road_map` | `data/<road>/elevation.npy`, `frame.json`, `osm.json`, `names.json` (in the folder of its `data_from` road when it names one); `data/<road>/rivers.json` (`atelier rivers`), `wide.json` (`atelier road_wide`) |
 
 Both terrain maps write their names with the macOS font DIN Condensed Bold (`road_map.FONT` to change it).
 

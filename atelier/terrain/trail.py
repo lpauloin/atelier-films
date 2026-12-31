@@ -6,7 +6,7 @@ shows through faintly). Everything is in kilometres, in the frame of the current
 (atelier/terrain/region.py).
 
 - `trace(return_trip)`: the path — points, distance along it in km, stages. `return_trip`: False = the way out on foot,
-  True = the way back on foot, "route" or "route2" (any data folder whose name starts with "route") = a road;
+  True = the way back on foot, the name of a road (a region whose region.json has a "road" key) = that road;
 - `draw(image, camera, s, stages, return_trip)`: the path laid over a rendered frame;
 - `follow(a, b, sa, sb, N)`: the keys of a camera that follows the walker, from one photo to the next;
 - `road_ground`, `visible`, `project`, `shaded_preview`: altitude, occlusion by the terrain, projection, preview
@@ -14,12 +14,11 @@ shows through faintly). Everything is in kilometres, in the frame of the current
 
 Reads, on demand and only once:
   data/<region>/trace.json, elevation.npy, frame.json  the trail and the elevation (made by `atelier elevation`)
-  data/route*/road.json, elevation.npy, frame.json    the road and its elevation (`atelier road`, `atelier satellite`)
-  data/route*/wide.json                             the road widened to the scale of the bus (`atelier road_wide`)
-  data/route/osrm_return.json                        the itinerary of the way back (OSRM, © OpenStreetMap contributors)
+  data/<road>/road.json, elevation.npy, frame.json    the road and its elevation (`atelier road`, `atelier satellite`)
+  data/<road>/wide.json                               the road widened to the scale of the bus (`atelier road_wide`)
+  the OSRM itinerary of a road that starts on the trail ("after_trail" in its region.json; © OpenStreetMap contributors)
 
-Specific to the Nepal film: the "route2" path (trail Ghandruk -> Birethanti, then the road to Kathmandu), and the
-displayed name of the base camp.
+The stage names are written as the "labels" of the region say, in capitals.
 """
 
 import functools
@@ -41,26 +40,16 @@ ABOVE_ROAD = 0.05  # km: the same for the road, over a 50 m elevation model
 ABOVE_ROADWAY = 0.010  # km: the line above the widened road
 STAGE_NEAR_TRAIL = 0.5  # km: a stage farther than this from the path of the day is left out
 
-# the way back of the Nepal film ("route2"): we leave the trail at Birethanti for the road
-RETURN_START = ("Ghandruk", 2022)  # first stage of the path, and its altitude in metres
-RETURN_END_OF_TRAIL = "Birethanti"
-RETURN_ITINERARY = ("route", "osrm_return.json")  # OSRM answer: Birethanti -> Kathmandu
-DISPLAYED_NAMES = {"Annapurna Base Camp": "CAMP DE BASE"}  # text drawn in the film
-
 GOLD = (70, 185, 255)  # the walked trail (blue, green, red)
 LIGHT_GOLD = (150, 228, 255)  # its core, lighter
 
 
-def __getattr__(name):
-    """`D`: the data folder of the current region."""
-    if name == "D":
-        return region.load().folder
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+is_road = region.is_road  # is_road(which): True if `which` names a road (a region with a "road" key) and not the trail
 
 
-def is_road(which):
-    """Return True if `which` names a road (a data folder whose name starts with "route") and not the trail."""
-    return str(which)[:5] == "route"
+def _data_road(which):
+    """the road whose elevation and OpenStreetMap extract the road `which` uses: itself, unless its settings name another one"""
+    return region.load(which).road.get("data_from") or which
 
 
 def _folder(name):
@@ -83,9 +72,10 @@ def _smooth(P, columns, n, sigma):
 def trace(return_trip=False, raw=False):
     """Return the path: (points (n, 3) in km, distance along the path of each point in km, {stage: (distance, altitude)}).
 
-    `return_trip`: False = the way out on foot (one point every 40 m), True = the way back on foot, "route…" = a road (one
-    point every 100 m). `raw`: the real course of the road, not its version widened for the bus (road_wide)."""
-    return _trace(region.current(), paths.DATA, return_trip, bool(raw))
+    `return_trip`: False = the way out on foot (one point every 40 m), True = the way back on foot, the name of a road =
+    that road (one point every 100 m). `raw`: the real course of the road, not its version widened for the bus (road_wide)."""
+    massif = os.environ.get(region.VARIABLE) if is_road(return_trip) else region.current()  # a road needs no massif, unless it starts on its trail
+    return _trace(massif, paths.DATA, return_trip, bool(raw))
 
 
 @functools.lru_cache(16)
@@ -95,8 +85,8 @@ def _trace(massif, data, which, raw):
         P = np.array(json.load(open(_folder(which) + "wide.json"))["pts"])
         P[:, 2] += ABOVE_ROADWAY
         return P, q, L
-    if which == "route2":
-        return _nepal_way_back(massif, data)
+    if is_road(which) and region.load(which).road.get("after_trail"):
+        return _trail_then_road(massif, data, which)
     if is_road(which):
         T = _read(_folder(which) + "road.json", "road", "the course of the road")
         P = np.array(T["pts"]) / 1000
@@ -123,13 +113,14 @@ def _trace(massif, data, which, raw):
     return P, q, L
 
 
-def _nepal_way_back(massif, data):
-    """the way back of the Nepal film: the end of the trail (Ghandruk -> Birethanti), then the real road to Kathmandu"""
-    Rr = region.load("route2")
+def _trail_then_road(massif, data, which):
+    """a road that starts on the trail of the massif ("after_trail"): the stretch of trail between two stages, then the real road of the itinerary"""
+    Rr = region.load(which)
+    c = Rr.road["after_trail"]
     P1, S1, L1 = _trace(Rr.same_frame_as or massif, data, True, False)
-    a = np.array(_read(_folder(RETURN_ITINERARY[0]) + RETURN_ITINERARY[1], what="OSRM itinerary of the way back")["routes"][0]["geometry"]["coordinates"])
+    a = np.array(_read(_folder(_data_road(which)) + c["itinerary"], what="OSRM itinerary of the road")["routes"][0]["geometry"]["coordinates"])
     road = np.stack(Rr.km(a[:, 1], a[:, 0]), 1)
-    i, j = int(np.searchsorted(S1, L1[RETURN_START[0]][0])), int(np.searchsorted(S1, L1[RETURN_END_OF_TRAIL][0]))
+    i, j = int(np.searchsorted(S1, L1[c["from"]][0])), int(np.searchsorted(S1, L1[c["to"]][0]))
     Q = np.r_[P1[i:j, :2], road]
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]
     k = np.r_[True, np.diff(s) > 1e-6]
@@ -137,15 +128,15 @@ def _nepal_way_back(massif, data):
     q = np.arange(0, s[-1], ROAD_STEP)
     P = np.stack([np.interp(q, s, Q[:, i]) for i in (0, 1)], 1)
     P = _smooth(P, (0, 1), 10, 2.5)
-    P = np.c_[P, [road_ground(*v) + ABOVE_ROAD for v in P]]
-    L = {RETURN_START[0]: (0.0, RETURN_START[1])}
+    P = np.c_[P, [road_ground(*v, _data_road(which)) + ABOVE_ROAD for v in P]]
+    L = {c["from"]: (0.0, c.get("from_altitude", 0))}
     for n, (la, lo) in Rr.stages.items():
         x, y = Rr.km(np.array([la]), np.array([lo]))
         L[n] = (float(q[int(np.hypot(P[:, 0] - x[0], P[:, 1] - y[0]).argmin())]), 0)
     return P, q, L
 
 
-def road_ground(x, y, reg="route"):
+def road_ground(x, y, reg):
     """Return the altitude in km of the elevation of the road `reg` at the point (x, y) in km, interpolated."""
     h, p, x0, y1 = _h(reg)
     return float(cv2.remap(h, np.float32([[(x - x0) / p]]), np.float32([[(y1 - y) / p]]), 1)[0, 0])
@@ -155,7 +146,9 @@ def _h(reg=None):
     """Return (altitudes in km, step, x of the west edge, y of the north edge): the elevation of the road `reg`, or of the massif (one sample out of two)."""
     if not is_road(reg):
         return region.load().elevation_km(2)
-    d = _folder(reg) if os.path.exists(_folder(reg) + "elevation.npy") else _folder("route")  # a road without its own elevation uses that of "route"
+    d = (
+        _folder(reg) if os.path.exists(_folder(reg) + "elevation.npy") else _folder(_data_road(reg))
+    )  # a road without its own elevation uses that of its "data_from"
     return region.elevation_km(d, 1, "satellite, then atelier road_wide")
 
 
@@ -267,6 +260,7 @@ def draw(o, q, s, stages=(), return_trip=False, al=1.0, ahead=1.0, outbound=Fals
     from atelier.text import glyphs
 
     lay, _word, DIN = glyphs.shadowed, glyphs.word_mask, glyphs.DIN
+    labels = region.load().labels
     for n in sorted(stages, key=lambda n: -abs(L[n][0] - s) if n in L else 0)[::-1]:
         if n not in L:
             continue
@@ -279,7 +273,7 @@ def draw(o, q, s, stages=(), return_trip=False, al=1.0, ahead=1.0, outbound=Fals
             continue
         T = 0.050
         h = round(T * H)
-        name = DISPLAYED_NAMES.get(n, n).upper()
+        name = labels.get(n, n).upper()
         w = _word(name, DIN, h).shape[1]
         ht = H * 0.085
         x0 = min(max(x - w / 2, 0.02 * W), 0.98 * W - w)

@@ -1,8 +1,8 @@
 """A region of the world for 3D journeys: its data folder, its frame in metres, its terrain.
 
 A region is a folder of `data/` (elevation `elevation.npy`, ground image `sat.jpg`, trails) plus a frame: metres
-counted east (x) and north (y) from a chosen origin — for the Annapurna, the base camp — in the UTM projection of
-a central meridian. Every terrain tool works in this frame; camera flights use it in kilometres.
+counted east (x) and north (y) from a chosen origin, in the UTM projection of a central meridian. Every terrain
+tool works in this frame; camera flights use it in kilometres.
 
 To declare a region, write `data/<name>/region.json`, then run `atelier elevation --region <name>`:
 
@@ -17,16 +17,38 @@ To declare a region, write `data/<name>/region.json`, then run `atelier elevatio
      "satellite": [{"file": "TCI.tif", "east": 600000, "north": 1300020, "step": 10}],
                                                 ground images in the same UTM projection: file, easting and northing
                                                 of the north-west corner, metres per pixel
-     "same_frame_as": "other"}                  same origin and meridian as the region "other"
+     "labels": {"Summit": "LE SOMMET"},         stage names as the film writes them over the flights
+     "same_frame_as": "other",                  same origin and meridian as the region "other"
+     "road": {…}}                               this region is a road driven along, not a massif walked: see below
 
-Only `origin` (or `same_frame_as`) is required. Without a `region.json`, the three regions of the Nepal film
-(`annapurna`, `route`, `route2`) take the values written below.
+Only `origin` (or `same_frame_as`) is required. Filled-in samples: `examples/regions/` (a massif and the two roads
+that lead to it); copy one into `data/` to use it.
+
+A road (`"road": {}` is enough) takes these optional settings, read by the road tools:
+
+    "data_from": "other road"        the road whose elevation, frame, ground image and OpenStreetMap extract it shares
+    "starts_at": "Stage"             the stage where the roadway starts (what comes before is not widened)
+    "after_trail": {"from": "Stage", "from_altitude": 2022, "to": "Stage", "itinerary": "osrm_return.json"}
+                                     the path starts on the trail of the massif, from one stage to another, then
+                                     follows the OSRM itinerary (a file of the `data_from` road, or of this one)
+    "ground_image": {"file": "s2.jpg", "west": 83.55, "north": 28.8, "width": 2.1, "height": 1.35}
+                                     an assembled picture of the ground and the rectangle of degrees it covers
+    "images": [{"file": "fine/45RTM.tif", "meridian": 87, "east": 199980, "north": 3200040, "step": 10, "region": "other"}]
+                                     satellite images to stitch, each in its own UTM zone; "region": the folder that
+                                     holds the file, when it is not this one. The first image covering a point wins
+    "background": "background50.jpg" picture that fills what no image covers
+    "spare_images": [{…}]            images of another date, as in "images": they replace the fog of the valleys
+    "check_crops": [[12, -35]]       centres (x, y in km) of the crops of the check image
+    "main_rivers": ["Trisuli"]       OpenStreetMap names of the rivers drawn wider
+
+The other settings of a region are JSON files of its folder, read by `settings(name, file)`: `topo_map.json`,
+`road_map.json`, `elevation_profile.json`.
 
 The current region is the one given by the `--region` option of the tools, else by the `ATELIER_REGION`
-environment variable, else `annapurna`.
+environment variable.
 
     from atelier.terrain import region
-    R = region.load()                 # or region.load("route")
+    R = region.load("massif")         # or region.load(): the current region
     x, y = R.xy(28.4185, 83.8183)     # metres from the origin
     R.ground(x / 1000, y / 1000)      # ground altitude in km at a point given in km
 """
@@ -40,96 +62,8 @@ from atelier import paths
 from atelier.maps.projection import UTMFrame, utm, zone_meridian  # noqa: F401  (`utm` and `zone_meridian` are used through this module)
 
 VARIABLE = "ATELIER_REGION"
-DEFAULT = "annapurna"
-KEYS = ("origin", "meridian", "frame", "step", "stages", "days", "return_days", "summits", "satellite", "same_frame_as", "metres_per_degree")
-
-# The regions of the Nepal film. The data already computed (data/annapurna, data/route, data/route2)
-# depends on these values to the metre: do not change them.
-_BASE_CAMP = (28.5305, 83.8779)
-_NEPAL = {
-    "annapurna": {
-        "origin": _BASE_CAMP,
-        "meridian": 81.0,  # UTM zone 44
-        "metres_per_degree": (110800.0, 97900.0),
-        "frame": (-17500.0, 30500.0, -32500.0, 19500.0),
-        "step": 20.0,
-        "stages": {
-            "Kande": (28.29265, 83.8233),
-            "Australian Camp": (28.30446, 83.8283),
-            "Pothana": (28.31343, 83.83046),
-            "Tolka": (28.35173, 83.82904),
-            "Landruk": (28.37127, 83.82582),
-            "New Bridge": (28.39853, 83.82557),
-            "Jhinu": (28.40963, 83.82413),
-            "Chhomrong": (28.4185, 83.81828),
-            "Sinuwa": (28.43531, 83.8385),
-            "Bamboo": (28.45702, 83.85693),
-            "Dovan": (28.46988, 83.86994),
-            "Himalaya": (28.48477, 83.88866),
-            "Deurali": (28.49756, 83.89833),
-            "Annapurna Base Camp": (28.53102, 83.87978),
-            "Ghandruk": (28.37687, 83.80779),
-            "Birethanti": (28.3095, 83.77482),
-        },
-        "days": [
-            ("J2", ["Kande", "Australian Camp"]),
-            ("J3", ["Australian Camp", "Pothana", "Tolka", "Landruk"]),
-            ("J4", ["Landruk", "New Bridge", "Jhinu", "Chhomrong"]),
-            ("J5", ["Chhomrong", "Sinuwa", "Bamboo"]),
-            ("J6", ["Bamboo", "Dovan", "Himalaya"]),
-            ("J7", ["Himalaya", "Deurali", "Annapurna Base Camp"]),
-            ("J8", ["Annapurna Base Camp", "Deurali", "Himalaya", "Dovan", "Bamboo"]),
-            ("J9", ["Bamboo", "Sinuwa", "Chhomrong"]),
-            ("J10", ["Chhomrong", "Ghandruk"]),
-            ("J11", ["Ghandruk", "Birethanti"]),
-        ],
-        "return_days": ["J8", "J9", "J10", "J11"],
-        "summits": {
-            "Annapurna I": (28.59581, 83.81992, 8091),
-            "Machapuchare": (28.49798, 83.94588, 6993),
-            "Annapurna South": (28.5184, 83.80634, 7219),
-            "Hiunchuli": (28.51, 83.85, 6441),
-            "Annapurna III": (28.58535, 83.98911, 7555),
-            "Gangapurna": (28.60566, 83.96351, 7455),
-            "Baraha Shikhar": (28.5783, 83.80073, 7647),
-            "Singu Chuli": (28.58783, 83.88296, 6501),
-            "Tharpu Chuli": (28.56172, 83.8897, 5695),
-            "Annapurna II": (28.53497, 84.12182, 7937),
-        },
-        # Sentinel-2, tile 44RQS of 11 November 2020: north-west corner in UTM zone 44, 10 m per pixel
-        "satellite": [{"file": "TCI.tif", "east": 699960, "north": 3200040, "step": 10}],
-    },
-    # the bus road Kathmandu -> Pokhara -> Kande, in the frame of the massif
-    "route": {
-        "same_frame_as": "annapurna",
-        "frame": (-45000.0, 157500.0, -102000.0, 18000.0),
-        "step": 50.0,
-        "stages": {
-            "Katmandou": (27.7105, 85.3125),
-            "Galchhi": (27.795, 84.99),
-            "Malekhu": (27.813, 84.83),
-            "Mugling": (27.856, 84.558),
-            "Dumre": (27.972, 84.412),
-            "Damauli": (27.967, 84.28),
-            "Pokhara": (28.208, 83.968),
-            "Kande": (28.29265, 83.8233),
-        },
-    },
-    # the way back: trail Ghandruk -> Birethanti, then the road to Kathmandu
-    "route2": {
-        "same_frame_as": "annapurna",
-        "frame": (-45000.0, 157500.0, -102000.0, 18000.0),
-        "step": 50.0,
-        "stages": {
-            "Birethanti": (28.3155, 83.771),
-            "Pokhara": (28.210, 83.985),
-            "Damauli": (27.967, 84.28),
-            "Mugling": (27.856, 84.558),
-            "Malekhu": (27.813, 84.83),
-            "Katmandou": (27.7105, 85.3125),
-        },
-    },
-}
+KEYS = ("origin", "meridian", "frame", "step", "stages", "days", "return_days", "summits", "satellite", "labels", "same_frame_as", "metres_per_degree", "road")
+ROAD_KEYS = ("data_from", "starts_at", "after_trail", "ground_image", "images", "background", "spare_images", "check_crops", "main_rivers")
 
 
 def missing(path, tool=None, what=None):
@@ -161,6 +95,8 @@ class Region(UTMFrame):
         satellite=None,
         metres_per_degree=None,
         same_frame_as=None,
+        labels=None,
+        road=None,
     ):
         UTMFrame.__init__(self, origin, meridian, metres_per_degree)
         self.name = name
@@ -172,6 +108,10 @@ class Region(UTMFrame):
         self.summits = {n: (float(v[0]), float(v[1]), v[2]) for n, v in (summits or {}).items()}
         self.satellite = [dict(s) for s in (satellite or [])]
         self.same_frame_as = same_frame_as
+        self.labels = {str(n): str(v) for n, v in (labels or {}).items()}
+        if road is not None and (not isinstance(road, dict) or set(road) - set(ROAD_KEYS)):
+            raise ValueError(f"'road' takes the keys {', '.join(ROAD_KEYS)}")
+        self.road = dict(road) if road is not None else None  # the settings of a road; None for a massif
         for d, s in self.days:
             for n in s:
                 if n not in self.stages:
@@ -250,9 +190,11 @@ class Region(UTMFrame):
             "return_days": self.return_days,
             "summits": {n: list(v) for n, v in self.summits.items()},
             "satellite": self.satellite,
+            "labels": self.labels,
             "same_frame_as": self.same_frame_as,
         }
-        return {k: v for k, v in d.items() if v not in (None, [], {})}
+        d = {k: v for k, v in d.items() if v not in (None, [], {})}
+        return d if self.road is None else {**d, "road": self.road}
 
 
 _REGIONS = {}  # (data folder, name) -> Region
@@ -279,19 +221,23 @@ def elevation_km(folder, k=1, tool=None):
 
 
 def current():
-    """Return the name of the current region: the ATELIER_REGION variable, else annapurna."""
-    return os.environ.get(VARIABLE) or DEFAULT
+    """Return the name of the current region: the ATELIER_REGION variable; exit with a message when no region was chosen."""
+    name = os.environ.get(VARIABLE)
+    if not name:
+        raise SystemExit(
+            f"no region chosen: give --region NAME to the tool, or set {VARIABLE} (known regions: {', '.join(known()) or 'none in ' + paths.DATA})"
+        )
+    return name
 
 
 def known():
-    """Return the names of the usable regions: those of Nepal and the folders of data/ that hold a region.json."""
+    """Return the names of the usable regions: the folders of data/ that hold a region.json."""
     d = paths.DATA
-    declared = [n for n in (sorted(os.listdir(d)) if os.path.isdir(d) else []) if os.path.isfile(f"{d}/{n}/region.json")]
-    return sorted(set(declared) | set(_NEPAL))
+    return [n for n in (sorted(os.listdir(d)) if os.path.isdir(d) else []) if os.path.isfile(f"{d}/{n}/region.json")]
 
 
 def load(name=None):
-    """Return the region `name` (the current one by default), read from data/<name>/region.json or from the built-in values."""
+    """Return the region `name` (the current one by default), read from data/<name>/region.json."""
     name = name or current()
     key = (paths.DATA, name)
     if key not in _REGIONS:
@@ -305,10 +251,10 @@ def load(name=None):
                 raise SystemExit(f"{f} must hold a JSON object; possible keys: {', '.join(KEYS)}")
             if set(d) - set(KEYS):
                 raise SystemExit(f"{f}: unknown keys {sorted(set(d) - set(KEYS))}; possible keys: {', '.join(KEYS)}")
-        elif name in _NEPAL:
-            d = dict(_NEPAL[name])
         else:
-            raise SystemExit(f"unknown region: {name}\nit needs {f} (see atelier/terrain/region.py); known regions: {', '.join(known())}")
+            raise SystemExit(
+                f"unknown region: {name}\nit needs {f} (see atelier/terrain/region.py; samples in examples/regions); known regions: {', '.join(known()) or 'none'}"
+            )
         if d.get("same_frame_as"):
             if d["same_frame_as"] == name:
                 raise SystemExit(f"{f}: a region cannot share its own frame ('same_frame_as')")
@@ -323,6 +269,27 @@ def load(name=None):
     return _REGIONS[key]
 
 
+def settings(name, file, data=None):
+    """Return the settings `file` of the region `name`: the JSON object data/<name>/<file>, {} when the region has none.
+
+    The JSON may say {"same_as": "other region"} to share the settings of another region. `data`: another data folder."""
+    f = f"{data or paths.DATA}/{name}/{file}"
+    if not os.path.isfile(f):
+        return {}
+    try:
+        d = json.load(open(f, encoding="utf-8"))
+    except ValueError as e:
+        raise SystemExit(f"{f} is not a readable JSON file: {e}") from None
+    if not isinstance(d, dict):
+        raise SystemExit(f"{f} must hold a JSON object")
+    return settings(d["same_as"], file, data) if d.get("same_as") and d["same_as"] != name else d
+
+
+def is_road(name):
+    """Return True if `name` is a region declared as a road (its region.json has a "road" key)."""
+    return isinstance(name, str) and os.path.isfile(f"{paths.DATA}/{name}/region.json") and load(name).road is not None
+
+
 def select(name=None):
     """Make `name` the current region of this process and of those it starts; return the current region."""
     if name:
@@ -333,7 +300,7 @@ def select(name=None):
 
 def add_option(parser, help=None):
     """Add the --region option to an argument parser; give its value to `select` afterwards."""
-    parser.add_argument("--region", metavar="NAME", help=help or f"region: a folder of data/ (default: the {VARIABLE} variable, else {DEFAULT})")
+    parser.add_argument("--region", metavar="NAME", help=help or f"region: a folder of data/ (default: the {VARIABLE} variable)")
 
 
 def write_check_image(name, image):

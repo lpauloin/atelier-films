@@ -36,7 +36,6 @@ from atelier import project
 from atelier.render import final
 
 
-
 def preview(module, t0, t1, file, segment_frames=final.SEGMENT_FRAMES):
     """nine images of the film between the moments t0 and t1 (seconds), as a 3 x 3 sheet; returns the numbers of the first and last segments involved"""
     import cv2

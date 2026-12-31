@@ -526,7 +526,9 @@ def test_patch_segments_kept_elsewhere(render, film, env):
     assert r.returncode == 0, r.stderr[-1500:]
     folder = film + "/work/seg"
     before = {f: os.stat(f"{folder}/{f}").st_mtime_ns for f in ("f000.mp4", "f001.mp4", "f002.mp4")}
-    r = tool("patch", "2", "--segments", "work/seg", "--segment-frames", "300", "--name", "other trial", "--montage", MONTAGE, "--size", SMALL, film=film, env=env)
+    r = tool(
+        "patch", "2", "--segments", "work/seg", "--segment-frames", "300", "--name", "other trial", "--montage", MONTAGE, "--size", SMALL, film=film, env=env
+    )
     assert r.returncode == 0, r.stderr[-1500:]
     after = {f: os.stat(f"{folder}/{f}").st_mtime_ns for f in before}
     assert [f for f in after if after[f] != before[f]] == ["f002.mp4"], "600 frames in the first two segments, the rest in the third"

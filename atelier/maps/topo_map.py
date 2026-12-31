@@ -6,7 +6,8 @@ Reads in data/<region>/:
   elevation.npy, frame.json   the elevation (`atelier elevation`)
   osm.json                 all of OpenStreetMap inside the frame (Overpass answer with "geometry"): water, woods,
                            farmland, glaciers, buildings, roads, tracks, trails
-  names.json                villages (place) and summits (natural=peak) of OpenStreetMap; if missing, the one of data/route
+  names.json                villages (place) and summits (natural=peak) of OpenStreetMap; if missing, the one of the
+                           region named by "names_from" in the settings
   topo_map.json            what the film decides for this map (optional, see below)
 Writes in the same folder:
   topo.jpg     the map, M metres per pixel
@@ -20,11 +21,11 @@ topo_map.json, every key optional:
    "metres_per_pixel": 4,
    "unnamed": ["chhomrong"],             place names not to write: a name that contains one of these words is skipped
                                          (default: the stages of the region)
-   "renames": {"Kathmandu": "KATMANDOU"}, names as the film writes them
+   "renames": {"Lisboa": "LISBONNE"},    names as the film writes them
    "drop": [" Bazar"],                   pieces of text removed from the names
-   "check_centre": [-4.7, -17.8]}        x, y in km of the centre of the check image (default: the middle of the map)
-Without that file in data/<region>/, the one of examples/regions/<region>/ is used: the Annapurna of the Nepal film
-keeps its map. The module names X0, X1, Y0, Y1, CHECK_CENTRE and ANNAPURNA_STAGES are those of the region `annapurna`.
+   "check_centre": [-4.7, -17.8],        x, y in km of the centre of the check image (default: the middle of the map)
+   "names_from": "other region"}         the region whose names.json is read when this one has none
+Filled-in samples: examples/regions/.
 
 Data sources: © OpenStreetMap contributors (ODbL), Copernicus DEM GLO-30 elevation.
 """
@@ -43,7 +44,7 @@ from atelier.maps.osm_raster import layer_of  # noqa: F401
 from atelier.maps.projection import RasterFrame
 from atelier.terrain import region
 
-SETTINGS = "topo_map.json"  # in data/<region>/, else in examples/regions/<region>/
+SETTINGS = "topo_map.json"  # in data/<region>/
 M = 4.0  # metres per pixel, unless the settings of the region say otherwise
 
 # colours (blue, green, red)
@@ -58,7 +59,7 @@ TRAIL_DASH = (11.0, 6)  # pixels: a dash of 6 every 11
 
 def settings(name):
     """Return what the film decides for the map of a region: the content of its topo_map.json ({} if it has none)."""
-    return osm_raster.settings(name, SETTINGS)
+    return region.settings(name, SETTINGS)
 
 
 def frame(R):
@@ -68,18 +69,6 @@ def frame(R):
     return RasterFrame(x0, x1, y0, y1, s.get("metres_per_pixel", M))
 
 
-def __getattr__(name):
-    """Module attributes read from the settings of the region `annapurna` at the time they are asked for: X0, X1, Y0, Y1, CHECK_CENTRE, ANNAPURNA_STAGES."""
-    s = settings(region.DEFAULT)
-    if name in ("X0", "X1", "Y0", "Y1") and "frame" in s:
-        return s["frame"][("X0", "X1", "Y0", "Y1").index(name)]
-    if name == "CHECK_CENTRE" and "check_centre" in s:
-        return tuple(s["check_centre"])
-    if name == "ANNAPURNA_STAGES":
-        return tuple(s.get("unnamed", ()))
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
 def draw_map(R):
     """Draw the topographic map of the region R and write it in its folder (topo.jpg, topo.json)."""
     from atelier.maps import road_map
@@ -87,7 +76,7 @@ def draw_map(R):
     D = R.folder
     s, F = settings(R.name), frame(R)
     unnamed = tuple(s["unnamed"]) if "unnamed" in s else tuple(n.lower() for n in R.stages)
-    names = D + "names.json" if os.path.exists(D + "names.json") else paths.DATA + "/route/names.json"
+    names = D + "names.json" if os.path.exists(D + "names.json") or not s.get("names_from") else f"{paths.DATA}/{s['names_from']}/names.json"
     for path, what in (
         (D + "osm.json", "OpenStreetMap inside the frame of the region"),
         (names, "villages and summits of OpenStreetMap"),

@@ -1,14 +1,13 @@
 """Prepare the elevation, the ground image and the course of the bus road, in the frame of the massif (first draft, at 75 m).
 
-    atelier road [--region route]
+    atelier road --region NAME
 
-Specific to the Nepal film (road Kathmandu -> Pokhara -> Kande) for the ground image: s2.jpg is an already
-assembled picture, located by the four S2_* constants below. The rest (frame, stages, elevation tiles) comes from
-the region, "route" by default.
+The region is a road (see atelier/terrain/region.py): its frame, its stages and the picture of the ground come from
+its region.json; "ground_image" names an already assembled picture and the rectangle of degrees it covers.
 
 Reads in data/<region>/ (elevation tiles are also looked for in the folder of the massif):
   Copernicus_DSM_COG_10_N27_00_E083_00_DEM.tif …   the elevation tiles that cover the frame
-  s2.jpg                                            cloudless ground image
+  the ground image                                  a cloudless picture ("ground_image" of the region)
   osrm.json                                         the itinerary computed by OSRM (longitude, latitude of each point)
 Writes in the same folder:
   elevation.npy   altitudes in metres, one sample every 75 m, rows from north to south
@@ -20,9 +19,9 @@ and a check image work/t/m.jpg in the current film folder.
 What comes next: `atelier satellite` and `atelier satellite_tone` redo the elevation at 50 m and a sharp ground image (they
 replace elevation.npy, frame.json and sat.jpg), `atelier road_wide` widens the road, `atelier rivers` lays the water.
 
-Data sources: Copernicus DEM GLO-30 elevation; s2.jpg: Sentinel-2 cloudless by EOX (s2maps.eu, licence to check
-before any public release); osrm.json: OSRM, © OpenStreetMap contributors (ODbL). The credits to reproduce are in
-data/route/README.md.
+Data sources: Copernicus DEM GLO-30 elevation; a ground image such as Sentinel-2 cloudless by EOX (s2maps.eu, licence
+to check before any public release); osrm.json: OSRM, © OpenStreetMap contributors (ODbL). Keep the credits to
+reproduce in a README.md next to the data.
 """
 
 import argparse
@@ -32,29 +31,17 @@ import sys
 import cv2
 import numpy as np
 
-from atelier import paths
 from atelier.terrain import region
 from atelier.terrain.elevation import mosaic
-from atelier.terrain.elevation import tile as read_tile
 
-D = paths.DATA + "/route/"
 STEP = 75.0  # metres between two samples of this first elevation
-X0, X1, Y0, Y1 = -45000.0, 157500.0, -102000.0, 18000.0  # the frame of the Nepal road, in metres from the base camp
 TILE_SIDE = 1800  # each elevation tile (3600 samples per degree) is halved: plenty for 75 m
 ROAD_STEP = 100.0  # one point of the road every 100 m
 
-# s2.jpg: the rectangle of longitudes and latitudes the image covers (central Nepal)
-S2_WEST, S2_WIDTH = 83.55, 2.1  # degrees of longitude
-S2_NORTH, S2_HEIGHT = 28.80, 1.35  # degrees of latitude
 ENLARGE = 1.5  # sat.jpg: 1.5 pixel per elevation sample, that is 50 m
 
 # low clouds to remove: bright, grey, and lower than the snow line
 CLOUD_BRIGHT, CLOUD_GREY, SNOW_ABOVE = 84, 80, 4300
-
-
-def tile(n, e):
-    """Return one elevation tile of the Nepal road (south-west corner: latitude n, longitude e), reduced to 1800 x 1800."""
-    return cv2.resize(read_tile(n, e, [paths.DATA + "/route/", paths.DATA + "/annapurna/"]), (TILE_SIDE, TILE_SIDE), interpolation=cv2.INTER_AREA)
 
 
 def remove_clouds(t, h):
@@ -89,7 +76,12 @@ def prepare(R):
     X0, X1, Y0, Y1 = R.declared_frame
     d = R.folder
     massif = [region.load(R.same_frame_as).folder] if R.same_frame_as else []
-    s = cv2.imread(R.file("s2.jpg", what="Sentinel-2 cloudless ground image, see data/route/README.md"))
+    if R.road is None or "ground_image" not in R.road:
+        raise SystemExit(
+            f'region {R.name}: its region.json needs "road": {{"ground_image": {{"file", "west", "north", "width", "height"}}}} (see atelier/terrain/region.py)'
+        )
+    g = R.road["ground_image"]
+    s = cv2.imread(R.file(g["file"], what="assembled cloudless ground image"))
     itinerary = json.load(open(R.file("osrm.json", what="OSRM itinerary of the road")))
 
     # the elevation
@@ -105,8 +97,8 @@ def prepare(R):
     H, W = s.shape[:2]
     t = cv2.remap(
         s,
-        ((lo - S2_WEST) / S2_WIDTH * W - 0.5).astype(np.float32),
-        ((S2_NORTH - la) / S2_HEIGHT * H - 0.5).astype(np.float32),
+        ((lo - g["west"]) / g["width"] * W - 0.5).astype(np.float32),
+        ((g["north"] - la) / g["height"] * H - 0.5).astype(np.float32),
         cv2.INTER_CUBIC,
         borderMode=cv2.BORDER_REPLICATE,
     )
@@ -138,9 +130,9 @@ def prepare(R):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier road", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    region.add_option(p, "region of the road: a folder of data/ (default: route)")
+    region.add_option(p, "region of the road: a folder of data/")
     a = p.parse_args(argv)
-    prepare(region.load(a.region or "route"))
+    prepare(region.select(a.region))
     return 0
 
 

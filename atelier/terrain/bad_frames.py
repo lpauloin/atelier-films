@@ -9,7 +9,7 @@
 Each frame is compared with its neighbours: a frame much darker than those around it has lost its ground; a frame
 that differs from the mean of its two neighbours far more than the frames around do has lost one element (mist,
 bus, water). The failed frames are moved to work/t/black/SCENE_iNNNN.jpg, so that the renderer sees a gap and
-renders them again. The renderer of the Nepal film works by chunks of 60 frames and resumes at the first gap of
+renders them again. A renderer that works by chunks of 60 frames (see examples/nepal/scenes) and resumes at the first gap of
 a chunk only if the last frame of the chunk is missing too: that one is moved as well.
 
 Exit code: 1 if frames were moved, 0 if there was nothing to move, or with --show.

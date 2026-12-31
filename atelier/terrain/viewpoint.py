@@ -3,7 +3,7 @@
     atelier viewpoint PHOTO X Y [Z] [AZIMUTH] [--region NAME] [--threshold 9] [--focal MM]
 
   PHOTO     name of the photo, without extension: originals/PHOTO.JPG in the film folder
-  X Y       where we think it was taken, in km in the frame of the region (origin: the base camp)
+  X Y       where we think it was taken, in km in the frame of the region
   Z         altitude in km; "-" or nothing: the ground at that place, plus 2 m
   AZIMUTH   rough direction of view in degrees (0 = north, 90 = east); without it, the whole horizon is tried
 
@@ -39,17 +39,6 @@ EYE_HEIGHT = 0.002  # km: the camera is 2 m above the ground
 EARTH_RADIUS = 6371.0  # km
 REFRACTION = 1.17  # air bends light rays: the Earth looks 17 % larger
 RANGES = np.r_[np.arange(0.15, 4, 0.02), np.arange(4, 34, 0.04)]  # distances (km) where the ridge is looked for: dense nearby, up to 34 km
-
-
-def __getattr__(name):
-    """Module attributes read from the current region at the time they are asked for: its elevation (h in km, P its step, X0 and Y1 its west and north edges), C its frame, D its folder."""
-    if name in ("h", "P", "X0", "Y1"):
-        return region.load().elevation_km()[("h", "P", "X0", "Y1").index(name)]
-    if name == "C":
-        return json.load(open(region.load().file("frame.json", f"elevation --region {region.current()}")))
-    if name == "D":
-        return region.load().folder
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def fit(f, p, scale, n=40):

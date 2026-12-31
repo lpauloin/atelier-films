@@ -115,9 +115,11 @@ def doctor():
         ("depth", "depth transitions"),
         ("materials", "3D materials"),
         ("skies", "3D skies"),
-        ("annapurna", "sample terrain"),
     ):
         print(f"    {d:11} {'present' if os.path.isdir(paths.DATA + '/' + d) else 'missing'}  ({role})")
+    from atelier.terrain import region
+
+    print(f"    {'regions':11} {', '.join(region.known()) or 'none'}  (3D terrain: folders with a region.json)")
     return 1 if missing else 0
 
 
