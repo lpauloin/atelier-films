@@ -3,7 +3,7 @@
     atelier voices               the sounds marked in the montage of the film (story.py)
     atelier voices draft         those of the montage draft.py (same as `atelier --montage draft voices`)
 
-The sounds are those of the shots marked in the montage with `thread_bricks.mark_sound(shot, "what", "file.mov", start, duration)`:
+The sounds are those of the shots marked in the montage with `speech.mark_sound(shot, "what", "file.mov", start, duration)`:
 nothing to copy by hand, everything follows the montage. The first word of "what" chooses the treatment:
 
     piano…      nearly untouched, -15 LUFS; the music is not lowered (set gain=-90 on the chapter to silence it)
@@ -45,7 +45,7 @@ def treatment(what):
 
 
 def extract(i, p):
-    """Extract and clean sound number i, described by `p` (one line of `thread_bricks.sound_lines`); return (its entry for voices.json, the loudness measured before leveling)."""
+    """Extract and clean sound number i, described by `p` (one line of `speech.sound_lines`); return (its entry for voices.json, the loudness measured before leveling)."""
     D = project.D
     q = p["what"]
     f, target, fade, lowering = treatment(q)
@@ -68,16 +68,16 @@ def main(argv=None):
     a = p.parse_args(argv)
     ffmpeg.require()
     L = timeline.laid_out_montage(a.montage, rhythm_first=True).shots
-    from atelier.themes import thread_bricks  # a style: imported only when it is used
+    from atelier.views import speech  # needs the film to be known: imported after the montage is laid out
 
     D = project.D
     os.makedirs(D + "/work/voices", exist_ok=True)
-    V = [extract(i, x)[0] for i, x in enumerate(thread_bricks.sound_lines(L))]
+    V = [extract(i, x)[0] for i, x in enumerate(speech.sound_lines(L))]
     with open(D + "/work/voices.json", "w") as f:
         json.dump(V, f, ensure_ascii=False, indent=1)
     print(len(V), "sounds -> work/voices.json")
     if not V:
-        print('  (no shot of the montage is marked with thread_bricks.mark_sound(shot, "what", "file.mov", start, duration))')
+        print('  (no shot of the montage is marked with speech.mark_sound(shot, "what", "file.mov", start, duration))')
     return 0
 
 
