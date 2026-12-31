@@ -5,8 +5,8 @@ import bpy, sys, math, random, os
 from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import script_args, cycles_scene, every_device
-from materials import node_of_type as tr
+from bl_setup import script_args, cycles_scene, every_device
+from bl_materials import node_of_type as tr
 
 a = script_args()
 OUT, W, H, D0, D1, N, SP = a[0], *map(int, a[1:7])

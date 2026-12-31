@@ -1,4 +1,4 @@
-"""render_loop.py: the frame loop that can be resumed, shared by the brick toolbox, the paper studio and the thread
+"""bl_render_loop.py: the frame loop that can be resumed, shared by the brick toolbox, the paper studio and the thread
 workshop.
 
 A job is cut into slices and may be stopped by the queue watchdog: a frame already on disk is skipped (unless

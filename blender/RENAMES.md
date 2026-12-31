@@ -15,7 +15,7 @@ examples, the tests or the documentation.
 | `annapurna/bus_bl.py` | `vehicles/bus.py` |
 | `annapurna/echelle_bl.py` | `terrain/scale_model.py` |
 | `annapurna/massif_bl.py` | `terrain/real_terrain.py` |
-| `annapurna/optique_bl.py` | `lib/camera.py` |
+| `annapurna/optique_bl.py` | `lib/bl_camera.py` |
 | `annapurna/pont_bl.py` | `architecture/suspension_bridge.py` |
 | `annapurna/temple2_bl.py` | `architecture/temple_realistic.py` |
 | `annapurna/temple_bl.py` | `architecture/temple.py` |
@@ -109,7 +109,7 @@ examples, the tests or the documentation.
 | `from brume_bl import brume` | `from mist import brume` (folder `terrain/`) |
 | `from tour_bl import tour` | `from tower_stack import tour` (folder `terrain/`) |
 | `from bus_bl import bus` | `from bus import bus` (folder `vehicles/`) |
-| `from optique_bl import bouge` | `from camera import motion_blur` (folder `lib/`) |
+| `from optique_bl import bouge` | `from bl_camera import motion_blur` (folder `lib/`) |
 
 A script that imports a module of another folder puts that folder on `sys.path` first:
 `sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../bricks")`.

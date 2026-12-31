@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../paper")
 from paper_studio import *
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from render_loop import pending_frames, render_frame
+from bl_render_loop import pending_frames, render_frame
 
 cy.transparent_max_bounces = 16
 cy.transmission_bounces = 4

@@ -159,8 +159,8 @@ kept as aliases (see `atelier/compat.py`).
 
 ## Status
 
-The engine, the themes, the maps and the tools are covered by tests and by reference frames. The Blender
-scenes were reorganized by function recently; their test renders are in progress.
+The engine, the themes, the maps and the tools are covered by tests and by reference frames. Every Blender
+scene has a thumbnail-size test render (`ATELIER_TEST_BLENDER=1 pytest tests/test_blender_scenes.py`).
 
 ## Licence
 

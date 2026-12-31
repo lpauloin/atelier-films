@@ -1,4 +1,4 @@
-"""camera.py: what the terrain, temple and bridge scenes share about the camera.
+"""bl_camera.py: what the terrain, temple and bridge scenes share about the camera.
 
     new_camera(scene, name)        create the camera, link it, make it the camera of the scene -> (camera data, object)
     hermite_curve(K, t)            the value at t of the smooth curve through the keys K = [[t, values…], …]

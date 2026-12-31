@@ -25,8 +25,8 @@ import bpy, sys, json, os, math, random, time, numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import frame_range_args, metal_devices, only_metal
-from camera import new_camera
+from bl_setup import frame_range_args, metal_devices, only_metal
+from bl_camera import new_camera
 
 A, S, OUT, I0, I1, W, H, N, PAS = frame_range_args()
 R = random.Random(5)

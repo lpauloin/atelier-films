@@ -31,8 +31,8 @@ import bpy, sys, json, os, math, random, numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import frame_range_args, metal_devices, only_metal
-from camera import new_camera, hermite_curve as courbe
+from bl_setup import frame_range_args, metal_devices, only_metal
+from bl_camera import new_camera, hermite_curve as courbe
 
 A, S, OUT, I0, I1, W, H, N, SAUT = frame_range_args()
 random.seed(3)

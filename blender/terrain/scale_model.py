@@ -44,8 +44,8 @@ import bpy, sys, json, os, math, numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import frame_range_args, metal_devices, only_metal
-from camera import new_camera, motion_blur as _ob
+from bl_setup import frame_range_args, metal_devices, only_metal
+from bl_camera import new_camera, motion_blur as _ob
 
 A, S, OUT, I0, I1, W, H, N, SAUT = frame_range_args()
 D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/annapurna/"

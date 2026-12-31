@@ -1,4 +1,4 @@
-"""materials.py: small node helpers that were written, identical, in several scene scripts.
+"""bl_materials.py: small node helpers that were written, identical, in several scene scripts.
 
 node_of_type(nodes, type)      the first node of that type (names are localized, types are not)
 material_node(material, type)  the same, from a material

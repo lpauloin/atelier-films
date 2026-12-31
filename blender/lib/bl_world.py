@@ -1,11 +1,11 @@
-"""world.py: skies shared by several scenes.
+"""bl_world.py: skies shared by several scenes.
 
 night_gradient_world(scene)   deep blue night, lighter towards the horizon (balloon tunnel, lantern field)
 """
 
 import bpy
 
-from materials import node_of_type as tr
+from bl_materials import node_of_type as tr
 
 
 def night_gradient_world(sc):

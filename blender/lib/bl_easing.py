@@ -1,4 +1,4 @@
-"""easing.py: easing curves shared by the scene toolboxes.
+"""bl_easing.py: easing curves shared by the scene toolboxes.
 
     smootherstep(x)   0 -> 1 with zero speed and zero acceleration at both ends (x is clamped to 0..1)
 

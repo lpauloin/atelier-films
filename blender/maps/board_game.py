@@ -7,7 +7,7 @@ import bpy, sys, json, math, os
 from mathutils import Vector, Quaternion
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import script_args, cycles_scene, every_device
+from bl_setup import script_args, cycles_scene, every_device
 
 a = script_args()
 J = json.load(open(a[0]))

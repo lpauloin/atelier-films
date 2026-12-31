@@ -1,4 +1,4 @@
-"""setup.py: the first lines of a scene script: read the command line after "--", start an empty Cycles scene on the
+"""bl_setup.py: the first lines of a scene script: read the command line after "--", start an empty Cycles scene on the
 graphics card.
 
 Imported by the scene scripts after `sys.path.insert(0, <this folder>)`. Each function holds lines that were repeated,

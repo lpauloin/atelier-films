@@ -7,10 +7,10 @@ import numpy as np
 from mathutils import Vector, Matrix, Euler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import script_args, cycles_scene, only_metal
-from materials import material_node as noeud
-from easing import smootherstep as lisse
-from render_loop import pending_frames, render_frame
+from bl_setup import script_args, cycles_scene, only_metal
+from bl_materials import material_node as noeud
+from bl_easing import smootherstep as lisse
+from bl_render_loop import pending_frames, render_frame
 
 ARG = script_args()
 S = json.load(open(ARG[0]))

@@ -7,8 +7,8 @@ import bpy, sys, os, json, math, time, numpy as np
 from mathutils import Vector, Quaternion, Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import frame_list_args, cycles_scene, not_cpu, linker
-from materials import node_of_type as tr
+from bl_setup import frame_list_args, cycles_scene, not_cpu, linker
+from bl_materials import node_of_type as tr
 
 a, S, OUT, IM, W, H, SP = frame_list_args()
 REC = S["rec"]

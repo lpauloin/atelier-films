@@ -17,8 +17,8 @@ import bpy, sys, json, math, os, numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import script_args, metal_devices, only_metal
-from camera import new_camera, motion_blur as bouge
+from bl_setup import script_args, metal_devices, only_metal
+from bl_camera import new_camera, motion_blur as bouge
 
 a = script_args()
 S = json.load(open(a[0]))

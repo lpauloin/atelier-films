@@ -46,7 +46,9 @@ the film folder. Data shared by all films (elevation, materials, skies) is read 
 repository, relative to the script.
 
 `python dev/check_blender_refs.py` checks that every script named in the package, the examples and the
-documentation exists, and that the scripts find the modules they import.
+documentation exists, and that the scripts find the modules and the data folder they name. It does not start
+Blender. `ATELIER_TEST_BLENDER=1 python -m pytest tests/test_blender_scenes.py` does: every scene is run once, small
+(160 x 90, 2 samples, one frame), through the job queue, on the scenarios of `tests/blender_scenarios/`.
 
 ## Scenario conventions
 
@@ -55,13 +57,13 @@ There are four families of command lines, each read by one function or one toolb
 
 | Family | Arguments after `--` | Frames | Time unit |
 |---|---|---|---|
-| terrain, temples, bridge (`lib/setup.py: frame_range_args`) | `scenario.json out/ start end W H samples [frame_step]` | `out/i0000.jpg` (`.png` when transparent); `IMAGE n` printed after each | the frame; `"camera": [[frame, x, y, z, tx, ty, tz, focal], …]`, `"images": [n, …]` renders only those |
+| terrain, temples, bridge (`lib/bl_setup.py: frame_range_args`) | `scenario.json out/ start end W H samples [frame_step]` | `out/i0000.jpg` (`.png` when transparent); `IMAGE n` printed after each | the frame; `"camera": [[frame, x, y, z, tx, ty, tz, focal], …]`, `"images": [n, …]` renders only those |
 | bricks (`bricks/brick_toolbox.py`) | `scenario.json out_dir i0 i1 W H samples [--refaire]` | `out_dir/0000.jpg`, i0 to i1 - 1 | seconds; `"fps"` (25), `"duree"`, `"cam"` |
 | paper and thread (`paper/paper_studio.py`) | `scenario.json out_dir i0 i1 W H [samples] [--refaire]` | `out_dir/0000.jpg`, i0 to i1 - 1, every `"pas"` | seconds; `"fps"` (30), `"cam": [[t, position, target, focal], …]`, `"plonge": [t0, t1]` |
-| light (`lib/setup.py: frame_list_args`) | `scenario.json out_dir 0,1,2… W H samples`, with `--factory-startup` | `out_dir/0000.jpg` for the frames listed | the frame: the scenario holds one value per frame (`"cam"`, `"lum"`, `"vis"`…) |
+| light (`lib/bl_setup.py: frame_list_args`) | `scenario.json out_dir 0,1,2… W H samples`, with `--factory-startup` | `out_dir/0000.jpg` for the frames listed | the frame: the scenario holds one value per frame (`"cam"`, `"lum"`, `"vis"`…) |
 
 - **Resuming.** Brick, paper and thread scenes skip a frame that is already on disk, unless `--refaire` is given,
-  and write each frame under a temporary name first (`lib/render_loop.py`): a job can be cut into slices and
+  and write each frame under a temporary name first (`lib/bl_render_loop.py`): a job can be cut into slices and
   restarted. The terrain scenes render exactly the range they are given: the launcher chooses the range.
 - **Same camera on both sides.** The camera of the scenario is the one the montage uses: this is what lets a real
   photo be laid, to the pixel, into a computed frame. Several scenes end with the camera diving into a photo until
@@ -80,13 +82,16 @@ Arguments are those after `--`. "imported" = not a scene on its own.
 
 | File | What it holds |
 |---|---|
-| `lib/setup.py` | the arguments after `--` (two conventions), an empty Cycles scene on the graphics card, `linker` |
-| `lib/render_loop.py` | the frame loop that can be resumed: `pending_frames`, `render_frame` |
-| `lib/camera.py` | `new_camera`, `hermite_curve` (camera keys), `motion_blur` (real camera motion blur) |
-| `lib/materials.py` | node helpers: `node_of_type`, `material_node`, `new_node`, `emissive_principled` |
-| `lib/world.py` | `night_gradient_world`: the blue night shared by the balloon tunnel and the lantern field |
-| `lib/easing.py` | `smootherstep` |
+| `lib/bl_setup.py` | the arguments after `--` (two conventions), an empty Cycles scene on the graphics card, `linker` |
+| `lib/bl_render_loop.py` | the frame loop that can be resumed: `pending_frames`, `render_frame` |
+| `lib/bl_camera.py` | `new_camera`, `hermite_curve` (camera keys), `motion_blur` (real camera motion blur) |
+| `lib/bl_materials.py` | node helpers: `node_of_type`, `material_node`, `new_node`, `emissive_principled` |
+| `lib/bl_world.py` | `night_gradient_world`: the blue night shared by the balloon tunnel and the lantern field |
+| `lib/bl_easing.py` | `smootherstep` |
 | `lib/frame_sheet.py` | plain Python, not Blender: pastes test frames side by side into one sheet |
+
+The modules that run inside Blender carry the prefix `bl_`: a short name such as `camera` or `setup` could be hidden
+by a function of a toolbox (`paper_studio.camera`) or by a module that comes with Blender's Python.
 
 Only code that was identical in several scripts lives in `lib/`. Cycles settings (bounces, clamps, samples, colour
 management) are per scene and stay in the scenes. Camera curves with other tangent rules, and materials with other
@@ -189,15 +194,15 @@ parameters, were left where they are on purpose.
 | File | Scene | Arguments |
 |---|---|---|
 | `nature/rice_paddy.py` | a rice paddy at sunset whose flooded plots reflect photos; the camera rises to the central plot | `out_dir W H start end total samples central_photo photo…` |
-| `nature/savanna.py` | a savanna at sunrise, tracking shot at grass level up to the title | `W H i0 i1 out_dir [step]` |
-| `nature/railway_track.py` | a railway track seen side-on, scrolling with motion blur, transparent | `i0 i1 [W H]`; writes `voie/` next to the script |
+| `nature/savanna.py` | a savanna at sunrise, tracking shot at grass level up to the title | `W H i0 i1 out_dir [step]`; reads the cut-out animals in `tex/` next to the script |
+| `nature/railway_track.py` | a railway track seen side-on, scrolling with motion blur, transparent | `i0 i1 [W H]`; writes `voie/` next to the script (the folder must exist), reads its ground textures in `tex/` there |
 
 ### maps/
 
 | File | Scene | Arguments |
 |---|---|---|
-| `maps/toy_island_map.py` | a toy relief map of an archipelago; a boat or a hiker moves from stage to stage (places written in the script, coasts in `toy_island_map_coasts.json`) | `i0 i1 [W H]`; writes `carte/` next to the script |
-| `maps/route_overview_map.py` | a continent seen from above, a route between cities, then a dive that joins the first frame of the island map (data in `route_overview_map.json`) | `i0 i1`; writes `europe/` next to the script |
+| `maps/toy_island_map.py` | a toy relief map of an archipelago; a boat or a hiker moves from stage to stage (places written in the script, coasts in `toy_island_map_coasts.json`) | `i0 i1 [W H]`; writes `carte/` next to the script (the folder must exist when `i0` is 1) |
+| `maps/route_overview_map.py` | a continent seen from above, a route between cities, then a dive that joins the first frame of the island map (data in `route_overview_map.json`) | `i0 i1`; writes `europe/` next to the script (the folder must exist when `i0` is 1) |
 | `maps/board_game.py` | a board game as a real object: painted board, pawns, a die; fixed view | `game.json out_dir W H first last [samples]` |
 | `maps/figures.py` | a vector silhouette becomes a mesh with a skeleton, rendered as a loop of transparent frames (prepared by `atelier figures`) | `figure.json` |
 
@@ -205,7 +210,9 @@ parameters, were left where they are on purpose.
 
 - Put it in the folder of what it shows, with an English name that says what one sees. No film name.
 - Start it with a docstring: what the scene shows, the usage line, the scenario keys.
-- Read the command line with `lib/setup.py`, or start from a toolbox (`brick_toolbox`, `paper_studio`,
+- Read the command line with `lib/bl_setup.py`, or start from a toolbox (`brick_toolbox`, `paper_studio`,
   `thread_workshop`) with `from … import *` after the `sys.path.insert` of its folder.
 - Keep the Cycles settings in the scene. Move code to `lib/` only when it is identical in two scenes.
 - Run `python dev/check_blender_refs.py` and add a line to the tables above.
+- Give it a smoke run: a small scenario in `tests/blender_scenarios/` (written by `make_scenarios.py` there) and a
+  line in the table of `tests/test_blender_scenes.py`.

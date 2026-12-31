@@ -11,6 +11,11 @@ shell examples, documentation). Three things are checked, and each problem is pr
 2. In the same files: no name from before the reorganization is left (the left column of blender/RENAMES.md).
 3. Inside `blender/`: a script that imports a sibling module puts the folder of that module on `sys.path` first, and
    the files it reads as text (`exec(open(...))`, the city patched by `city_with_figurines.py`) exist.
+4. Inside `blender/`: a folder put on `sys.path` exists, and a path to the shared data written relative to the script
+   (`… + "/../../data/annapurna/"`) climbs the right number of folders: it lands in `data/` at the root of the repository
+   (the folder itself may be absent from a fresh clone, only the path is checked).
+
+Whether the scenes actually run is another matter: `tests/test_blender_scenes.py` starts each one in Blender.
 
 Exit code 1 if anything is wrong. `problems(root)` returns the list, for a test.
 """
@@ -130,6 +135,9 @@ def inside(root):
             constants[m.group(1)] = os.path.normpath((here if m.group(1) == "ICI" else constants["ICI"]) + (m.group(2) or ""))
         if "sys.path[:0] = [ICI, BLA]" in text:
             on_path += [constants["ICI"], constants.get("BLA", here)]
+        for d in on_path:
+            if not os.path.isdir(d):
+                bad.append(f"{rel}:1: puts {os.path.relpath(d, root)}/ on sys.path, which does not exist")
         for i, line in enumerate(text.split("\n"), 1):
             m = re.match(r"\s*(?:from ([A-Za-z_0-9]+) import|import ([A-Za-z_0-9]+)\s*$)", line)
             name = m and (m.group(1) or m.group(2))
@@ -146,6 +154,9 @@ def inside(root):
             for m in re.finditer(rf'{HERE} \+ "(/[^"]*\.(?:json|py))"', line):
                 if not os.path.isfile(here + m.group(1)):
                     bad.append(f"{rel}:{i}: reads {m.group(1)[1:]}, which does not exist next to it")
+            for m in re.finditer(rf'{HERE} \+ "(/(?:\.\./)*data(?:/[^"]*)?)"', line):  # shared data, relative to the script
+                if os.path.normpath(here + m.group(1)).split(os.sep)[: len(root.split(os.sep)) + 1] != (root + "/data").split(os.sep):
+                    bad.append(f"{rel}:{i}: {m.group(1)} is not data/ at the root of the repository (wrong number of ..)")
             for m in re.finditer(r'open\(D \+ "(/[^"]+\.json)"\)', line):
                 if re.search(rf"^D = {HERE}$", text, re.M) and not os.path.isfile(here + m.group(1)):
                     bad.append(f"{rel}:{i}: reads {m.group(1)[1:]}, which does not exist next to it")

@@ -7,7 +7,7 @@ and the files relief.npy (height map of the rock face), paroi.jpg, grain.png and
 import bpy, sys, os, math, json, numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import script_args, metal_devices, every_device
+from bl_setup import script_args, metal_devices, every_device
 
 a = script_args()
 SRC, OUT, NF, W, H = a[0], a[1], int(a[2]), int(a[3]), int(a[4])

@@ -46,9 +46,9 @@ import bpy, bmesh, sys, json, os, math, random, numpy as np
 from mathutils import Vector, noise as NO
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
-from setup import frame_range_args, metal_devices, only_metal
-from materials import new_node as nd
-from camera import new_camera, hermite_curve as courbe, motion_blur as _ob
+from bl_setup import frame_range_args, metal_devices, only_metal
+from bl_materials import new_node as nd
+from bl_camera import new_camera, hermite_curve as courbe, motion_blur as _ob
 
 A, S, OUT, I0, I1, W, H, N, SAUT = frame_range_args()
 random.seed(3)
