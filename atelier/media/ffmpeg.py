@@ -138,23 +138,26 @@ def frames(path, width, height, video_filter, start=None, duration=None, count=N
     return np.frombuffer(r.stdout, np.uint8, whole * int(np.prod(shape))).reshape(-1, *shape), r
 
 
-def frame_stream(path, width, height, video_filter, start=None, duration=None, limit=None):
+def frame_stream(path, width, height, video_filter, start=None, duration=None, limit=None, deep=False):
     """Yield the frames of a video one by one, as uint8 arrays (height, width, 3) in BGR; at most `limit` of them.
 
     video_filter: the `-vf` chain, which must end at width x height. Reading stops at the end of the video; when
-    the caller stops early, ffmpeg is stopped too."""
+    the caller stops early, ffmpeg is stopped too. deep=True: 16-bit frames instead, uint16 arrays in RGB order
+    (for a conversion that needs more than 8 bits, such as HLG to bt709)."""
     require("ffmpeg")
     process = subprocess.Popen(
-        _decode_command(path, video_filter, start, duration, None, None, "bgr24", None), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+        _decode_command(path, video_filter, start, duration, None, None, "rgb48le" if deep else "bgr24", None),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
     )
-    size, read = width * height * 3, 0
+    size, read = width * height * (6 if deep else 3), 0
     try:
         while limit is None or read < limit:
             raw = process.stdout.read(size)
             if len(raw) < size:
                 break
             read += 1
-            yield np.frombuffer(raw, np.uint8).reshape(height, width, 3)
+            yield np.frombuffer(raw, np.uint16 if deep else np.uint8).reshape(height, width, 3)
     finally:  # even when the caller stops early: do not leave ffmpeg waiting behind us
         process.stdout.close()
         process.terminate()

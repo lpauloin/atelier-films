@@ -39,7 +39,6 @@ import fcntl
 import functools
 import os
 import shutil
-import subprocess
 import zlib
 
 import cv2
@@ -95,18 +94,10 @@ def extract_through(source, folder, convert, W, H, video_filter, start=None, dur
     if ready(folder, marker):
         return folder
     _open_folder(folder, fresh)
-    ffmpeg.require("ffmpeg")
-    cut = (["-ss", str(start)] if start is not None else []) + (["-t", str(duration)] if duration is not None else [])
-    command = ["ffmpeg", "-v", "error", *cut, "-i", source, "-vf", video_filter, "-an", "-pix_fmt", "rgb48le", "-f", "rawvideo", "-"]
-    process = subprocess.Popen(command, stdout=subprocess.PIPE)  # frame by frame: an excerpt in 16 bits does not fit in memory
-    i = 0
-    while True:
-        raw = process.stdout.read(W * H * 6)
-        if len(raw) < W * H * 6:
-            break
-        cv2.imwrite(f"{folder}/{name.format(i)}", convert(np.frombuffer(raw, np.uint16).reshape(H, W, 3)), [cv2.IMWRITE_JPEG_QUALITY, jpeg_quality])
-        i += 1
-    process.wait()
+    for i, frame in enumerate(
+        ffmpeg.frame_stream(source, W, H, video_filter, start, duration, deep=True)
+    ):  # frame by frame: an excerpt in 16 bits does not fit in memory
+        cv2.imwrite(f"{folder}/{name.format(i)}", convert(frame), [cv2.IMWRITE_JPEG_QUALITY, jpeg_quality])
     _mark(folder, marker, "")
     return folder
 

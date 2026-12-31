@@ -14,6 +14,7 @@ import os, sys, json, math, functools, subprocess
 _A = paths.A
 BL = paths.BLENDER
 from atelier.scenes import blender_run
+
 sys.path[:0] = [BL + "/paper"]
 import cv2, numpy as np
 from atelier import project

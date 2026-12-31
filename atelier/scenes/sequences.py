@@ -16,7 +16,6 @@ import argparse
 import glob
 import os
 import shutil
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -24,6 +23,7 @@ import cv2
 
 from atelier import project
 from atelier.image.film_look import film_look
+from atelier.media import ffmpeg
 
 FILM_FPS = 30
 # ffmpeg filter that makes up the missing frames by following the motion (rather than blending neighbours)
@@ -40,40 +40,10 @@ def build(name, ims, fps=15, L=1920, H=1080, folder=None):
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     h, w = ims[0].shape[:2]
-    try:
-        p = subprocess.Popen(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "bgr24",
-                "-s",
-                f"{w}x{h}",
-                "-r",
-                str(fps),
-                "-i",
-                "-",
-                "-vf",
-                ("" if fps >= FILM_FPS else INTERPOLATION) + f"scale={L}:{H}:flags=lanczos",
-                "-q:v",
-                "1",
-                d + "/%05d.jpg",
-            ],
-            stdin=subprocess.PIPE,
-        )
-    except FileNotFoundError:
-        raise SystemExit("ffmpeg is missing: it is needed to make an image sequence (`atelier doctor` lists what is installed)") from None
-    try:
+    options = ["-vf", ("" if fps >= FILM_FPS else INTERPOLATION) + f"scale={L}:{H}:flags=lanczos", "-q:v", "1"]
+    with ffmpeg.Encoder(d + "/%05d.jpg", w, h, fps, options, what=f"image sequence {name}") as encoder:
         for a in list(ims) + [ims[-1]] * 2:  # the last frame three times: the interpolation needs something after it
-            p.stdin.write(a.tobytes())
-        p.stdin.close()
-    except BrokenPipeError:
-        pass
-    if p.wait() != 0:
-        raise SystemExit(f"image sequence {name}: ffmpeg failed (its message is above)")
+            encoder.write(a)
 
     def finish(q):
         a = cv2.imread(q)

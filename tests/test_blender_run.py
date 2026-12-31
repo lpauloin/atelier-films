@@ -61,7 +61,12 @@ def test_small_helpers(tmp_path):
     assert f == f"{tmp_path}/bl/trial.json" and json.load(open(f)) == {"duration": 2}
     assert blender_run.scenario("in_film", {})[: len(project.D)] == project.D
     c = blender_run.command("paper/popup_book.py", f, "out", 0, 10, 640, 360, 8)
-    assert c[:3] == ["blender", "-b", "-P"] and c[3].endswith("/blender/paper/popup_book.py") and os.path.isfile(c[3]) and c[4:] == ["--", f, "out", "0", "10", "640", "360", "8"]
+    assert (
+        c[:3] == ["blender", "-b", "-P"]
+        and c[3].endswith("/blender/paper/popup_book.py")
+        and os.path.isfile(c[3])
+        and c[4:] == ["--", f, "out", "0", "10", "640", "360", "8"]
+    )
     assert blender_run.command("/elsewhere/scene.py", factory=True)[:5] == ["blender", "-b", "--factory-startup", "-P", "/elsewhere/scene.py"]
     whole, cut = tmp_path / "0000.jpg", tmp_path / "0001.jpg"
     whole.write_bytes(b"\xff\xd8" + b"x" * 50 + b"\xff\xd9")
@@ -70,7 +75,9 @@ def test_small_helpers(tmp_path):
     assert blender_run.complete(str(tmp_path), [0, 1]) and not blender_run.complete(str(tmp_path), [0, 1], blender_run.whole_jpeg)
     assert not blender_run.complete(str(tmp_path), [0, 2])
     r = blender_run.Result(75, "image 3\nWATCHDOG: stopped\n  File x\nValueError: bad\n", markers=("image", "WATCHDOG"))
-    assert r.watchdog and r.failed and r.errors == ["  File x", "ValueError: bad"] and r.lines == ["image 3", "WATCHDOG: stopped", "  File x", "ValueError: bad"]
+    assert (
+        r.watchdog and r.failed and r.errors == ["  File x", "ValueError: bad"] and r.lines == ["image 3", "WATCHDOG: stopped", "  File x", "ValueError: bad"]
+    )
     assert not blender_run.Result(0, "fine\n").failed
 
 
@@ -79,7 +86,11 @@ def test_a_sequence_is_rendered_by_slices_and_resumed(fake_blender, tmp_path):
     out = str(tmp_path / "out")
     results = blender_run.render_ranges("scene.py", f, out, 25, 640, 360, 8, chunk=10)
     assert [r.returncode for r in results] == [0, 0, 0] and len(os.listdir(out)) == 25
-    assert [c[c.index("--") + 3 :] for c in runs(fake_blender)] == [["0", "10", "640", "360", "8"], ["10", "20", "640", "360", "8"], ["20", "25", "640", "360", "8"]]
+    assert [c[c.index("--") + 3 :] for c in runs(fake_blender)] == [
+        ["0", "10", "640", "360", "8"],
+        ["10", "20", "640", "360", "8"],
+        ["20", "25", "640", "360", "8"],
+    ]
     os.remove(f"{out}/0012.jpg")
     again = blender_run.render_ranges("scene.py", f, out, 25, 640, 360, 8, chunk=10)
     assert len(again) == 1 and runs(fake_blender)[-1][-5:] == ["10", "20", "640", "360", "8"], "only the slice with a missing frame"
@@ -107,8 +118,12 @@ def test_lists_of_frames_follow_the_measured_time_and_survive_one_stop(fake_blen
     seen = []
     assert blender_run.render_lists("scene.py", f, out, list(range(70)), 640, 360, 24, chunk=110, pause=0, report=lambda a, b, r: seen.append((a, b))) == out
     assert seen == [(0, 29), (30, 69)], "30 frames first, then as many as fit in the time measured (0.5 s per frame: up to the chunk)"
-    assert runs(fake_blender)[0][:5] == ["-b", "--factory-startup", "-P", runs(fake_blender)[0][3], "--"] and runs(fake_blender)[0][7] == ",".join(map(str, range(30)))
-    assert blender_run.render_lists("scene.py", f, out, list(range(70)), 640, 360, 24, pause=0) == out and len(runs(fake_blender)) == 2, "nothing left to render"
+    assert runs(fake_blender)[0][:5] == ["-b", "--factory-startup", "-P", runs(fake_blender)[0][3], "--"] and runs(fake_blender)[0][7] == ",".join(
+        map(str, range(30))
+    )
+    assert blender_run.render_lists("scene.py", f, out, list(range(70)), 640, 360, 24, pause=0) == out and len(runs(fake_blender)) == 2, (
+        "nothing left to render"
+    )
     stopped = blender_run.scenario("stopped", {"stop": True}, str(tmp_path))
     out2 = str(tmp_path / "out2")
     os.makedirs(out2)
