@@ -73,7 +73,7 @@ def references(line, dirs, shell, local=False):
     """The script paths, relative to blender/, that a line names."""
     alt = "|".join(dirs)
     found = set()
-    # blender/x/y.py, BLENDER + "/x/y.py", {BL}/x/y.py, {paths.BLENDER}/x/y.py: whatever follows is a script of blender/
+    # a path under the blender folder, or BLENDER + "/…", {BL}/…, {paths.BLENDER}/…: whatever follows is a script there
     for m in re.finditer(r"""(?:\bblender/|BLENDER \+ ["']/|\{BL\}/|\{paths\.BLENDER\}/)([A-Za-z0-9_][A-Za-z0-9_/]*\.py)\b""", line):
         found.add(m.group(1))
     # "folder/name.py" in a string or after "=", where folder is one of blender's: a script name given to a launcher
