@@ -37,6 +37,7 @@ from atelier.text import glyphs, strokes
 from atelier.framing import window
 from atelier.views import burst, clip_view, day_to_night, freeze_print, full_frame, lit_frames, sequence, slow_push, water_mirror
 from atelier.grading import film_grain, looks, optics
+from atelier.scenes import blender_run
 from atelier.textures import night_lights
 
 engine.BANDS = 0
@@ -474,41 +475,16 @@ smoothed = spline.gaussian_smooth  # smoothed(a, s): Gaussian moving average of 
 # ---------- launching Blender, in slices, each in its turn
 def render(name, script, S, n, W=1280, H=720, spp=24, images=None, chunk=110, redo=False, partial=False):
     """S = scenario (dict); images = list of trial frames -> work/bl/trial_<name>"""
-    os.makedirs(f"{D}/work/bl", exist_ok=True)
-    f = f"{D}/work/bl/{name}.json"
-    json.dump(S, open(f, "w"))
-    out = f"{D}/work/bl/trial_{name}" if images is not None and not partial else f"{D}/visuals/{name}" + ("_4k" if W > 1920 else "")
+    f = blender_run.scenario(name, S)
+    trial = images is not None and not partial
+    out = f"{D}/work/bl/trial_{name}" if trial else f"{D}/visuals/{name}" + ("_4k" if W > 1920 else "")
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
-    whole = list(images) if images is not None else list(range(n))
-    remaining = [i for i in whole if redo or (images is not None and not partial) or not os.path.exists(f"{out}/{i:04d}.jpg")]
-    step = min(chunk, 30)
-    breaks = 0
-    while remaining:  # one range of frames per launch, tuned to the measured time (less than 2 minutes)
-        l, t1 = remaining[:step], time.time()
-        r = subprocess.run(
-            [*paths.QUEUE, "blender", "-b", "--factory-startup", "-P", f"{BL}/{script}", "--", f, out, ",".join(map(str, l)), str(W), str(H), str(spp)],
-            capture_output=True,
-            text=True,
-        )
-        e = [x for x in (r.stdout + r.stderr).splitlines() if "Error" in x or x.startswith("  File") or x.startswith("TIME") or "WATCHDOG" in x]
-        print(name, l[0], "-", l[-1], " ".join(e[-8:]), f"| {time.time() - t0:.0f} s", flush=True)
-        if r.returncode == 75:  # cut off before a freeze: wait, lighten the load, and stop for good the second time
-            breaks += 1
-            if breaks > 1:
-                raise SystemExit(75)
-            time.sleep(60)
-            step = max(5, step // 2)
-            spp = max(8, spp - 4)
-            remaining = [i for i in remaining if redo or not os.path.exists(f"{out}/{i:04d}.jpg")]
-            continue
-        if r.returncode or any("Error" in x for x in e):
-            raise SystemExit(1)
-        remaining = remaining[len(l) :]
-        v = [float(x.split()[1]) for x in e if x.startswith("TIME")]
-        step = max(5, min(chunk, int(95 / max(v[0], 0.1)))) if v else step
-        time.sleep(4)
-    return out
+
+    def report(first, last, r):
+        print(name, first, "-", last, " ".join(r.lines[-8:]), f"| {time.time() - t0:.0f} s", flush=True)
+
+    return blender_run.render_lists(script, f, out, list(images) if images is not None else list(range(n)), W, H, spp, chunk, redo, trial, report=report)
 
 
 class Black:

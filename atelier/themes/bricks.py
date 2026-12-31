@@ -21,6 +21,7 @@ from atelier.core import photos
 from atelier.core.engine import smooth, ease_out, D
 from atelier.text import glyphs
 from atelier.core.photos import photo, framing, paste, FILES, IDX
+from atelier.scenes import blender_run
 from atelier.views import clip_view, figurine_stage, full_frame, group_lineup, photo_mosaic, sequence, settled_prints, slow_push, speech
 
 FPS = 30  # frames per second of the film and of the scenes (those of montage.py)
@@ -133,27 +134,15 @@ def nb(name):
 
 def render(name, script, S, W, H, spp=12, images=None, chunk=110):
     """scenario -> Blender, in slices that wait for their turn; images = isolated trial frames in work/bl/trial_<name>"""
-    S = dict(S, fps=FPS)
-    os.makedirs(D + "/work/bl", exist_ok=True)
-    f = f"{D}/work/bl/{name}.json"
-    json.dump(S, open(f, "w"))
-    N = math.ceil(S["duration"] * FPS - 1e-6)
+    f = blender_run.scenario(name, dict(S, fps=FPS))
+    N = blender_run.frame_count(S["duration"], FPS)
     out = f"{D}/visuals/{name}" if images is None else f"{D}/work/bl/trial_{name}"
-    T = [(i, min(N, i + chunk)) for i in range(0, N, chunk)] if images is None else [(i, i + 1) for i in images]
-    cmd = [
-        ["blender", "-b", "-P", f"{BL}/{script}", "--", f, out, str(a), str(b), str(W), str(H), str(spp)] + (["--redo"] if images else [])
-        for a, b in T
-        if images is not None or not all(os.path.exists(f"{out}/{i:04d}.jpg") for i in range(a, b))
-    ]
-    batches = [cmd] if images is not None else [[c] for c in cmd]
-    for l in batches:
-        r = subprocess.run([*paths.QUEUE, "zsh", "-c", " ; ".join(" ".join(f"'{x}'" for x in c) for c in l)], capture_output=True, text=True)
-        e = [x for x in (r.stdout + r.stderr).splitlines() if "Error" in x or x.startswith("  File")]
-        if r.returncode == 75:
-            print(name, "WATCHDOG, not started again:", r.stdout[-300:], flush=True)
-            sys.exit(75)
-        if e or r.returncode:
-            print(name, r.returncode, "\n".join(e[:12]), flush=True)
+    for r in blender_run.render_ranges(script, f, out, N, W, H, spp, chunk, images):
+        if r.watchdog:
+            print(name, "WATCHDOG, not started again:", r.text[-300:], flush=True)
+            sys.exit(blender_run.WATCHDOG_CODE)
+        if r.failed:
+            print(name, r.returncode, "\n".join(r.errors[:12]), flush=True)
             sys.exit(1)
     print(name, len(os.listdir(out)), "/", N, flush=True)
 

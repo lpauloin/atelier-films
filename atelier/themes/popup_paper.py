@@ -13,6 +13,7 @@ import os, sys, json, math, functools, subprocess
 
 _A = paths.A
 BL = paths.BLENDER
+from atelier.scenes import blender_run
 sys.path[:0] = [BL + "/paper"]
 import cv2, numpy as np
 from atelier import project
@@ -195,59 +196,23 @@ def tex_reframed(n, r, L=1400):
     return texture(f"{n}_{int(r[0] * 100)}", a), a.shape[1] / a.shape[0]
 
 
-def _turn(cmd):
-    """one run through the queue (render/queue.py), requested as soon as the slot is free; then a pause to let the other films through"""
-    import time
-
-    while True:
-        p = subprocess.Popen(paths.QUEUE + cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        l = p.stdout.readline()
-        if "waiting" in l:
-            p.terminate()
-            p.wait()
-            continue  # another job took the slot: go back to watching
-        r = l + p.stdout.read()
-        p.wait()
-        time.sleep(4)
-        return r
-
-
 def render(scenes, names, W, H, spp=32, images=None, chunk=130, redo=False):
     """scenes = {name: (script, scenario, duration in s)}; images = single frames (trial) in work/bl/trial_<name>. Each slice goes through the queue"""
     batch = []
     for n in names:
         script, S, duration = scenes[n]
-        f = f"{D}/work/bl/{n}.json"
-        json.dump(S, open(f, "w"))
+        f = blender_run.scenario(n, S)
         out = f"{D}/visuals/{n}" if images is None else f"{D}/work/bl/trial_{n}"
-        N = math.ceil(duration * 30)
-        T = [(i, min(N, i + chunk)) for i in range(0, N, chunk)] if images is None else [(i if i >= 0 else N + i, (i if i >= 0 else N + i) + 1) for i in images]
-        cmd = [
-            ["blender", "-b", "-P", f"{BL}/{script}", "--", f, out, str(a), str(b), str(W), str(H), str(spp)]
-            + (["--redo"] if redo or images is not None else [])
-            for a, b in T
-        ]
-        if images is None:
-            cmd = [c for c, (a, b) in zip(cmd, T) if redo or not all(os.path.exists(f"{out}/{i:04d}.jpg") for i in range(a, b))]
-        else:
-            batch += cmd
+        N = blender_run.frame_count(duration, 30)
+        if images is not None:  # trials: everything in a single turn of the queue, after the loop
+            batch += blender_run.range_commands(script, f, out, N, W, H, spp, chunk, images, redo)
             continue
-        for c in cmd:
-            e = [l for l in _turn(c).splitlines() if "Error" in l or l.startswith("  File")]
-            if e:
-                print(n, "\n".join(e[:12]))
-                break
+        for r in blender_run.render_ranges(script, f, out, N, W, H, spp, chunk, redo=redo, pause=4):
+            if r.errors:
+                print(n, "\n".join(r.errors[:12]))
         print(n, len([x for x in os.listdir(out) if len(x) == 8]) if os.path.isdir(out) else 0, "/", N, flush=True)
     if batch:
-        print(
-            "\n".join(
-                [
-                    l
-                    for l in _turn(["zsh", "-c", " ; ".join(" ".join(f"'{x}'" for x in c) for c in batch)]).splitlines()
-                    if "Error" in l or l.startswith("  File") or l.startswith("image")
-                ]
-            )
-        )  # trials: everything in a single turn of the queue
+        print("\n".join(blender_run.run(*batch, markers=("image",)).lines))
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ the list of shots, and nothing else. Consequences:
 | `atelier.views`, `compose`, `framing`, `text`, `grading`, `textures`, `wipes` | what the themes share: views, compositing, framing, lettering, colour, procedural textures, transitions |
 | `atelier.media`, `sheets` | libraries: ffmpeg (probing, frames, encoding, loudness), contact sheets |
 | `atelier.image`, `video`, `audio` | tools that prepare and finish pictures, videos, sound |
-| `atelier.maps`, `terrain` | 2D route maps; real terrain, camera flights, 3D scenes |
+| `atelier.maps`, `terrain`, `scenes` | 2D route maps; real terrain and camera flights; launching the 3D scenes of `blender/` and handling their frames |
 | `atelier.sorting`, `checks`, `render` | choosing the photos; checks before and after a render; final render and job queue |
 
 ## The engine, by function

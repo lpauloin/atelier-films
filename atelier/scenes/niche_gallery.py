@@ -1,17 +1,53 @@
-"""niche_gallery.py (run from the film folder): prepares then renders in Blender the friends' dovecote — a tuff rock face carved with niches painted in red, a portrait at the back of each niche;
-the camera travels along it by lamplight and ends full frame on the last photo.
+"""Prepare then render in Blender a gallery of niches: a rock face carved with painted niches, a portrait at the back of each; the camera travels along it by lamplight and ends full frame on the last photo.
 
-`prepare` writes what the Blender script needs into work/niche_gallery/<name>: the photos framed for the niches, the relief of the rock face (relief.npy), its grain, its painted color
-(rock_face.jpg) and the description of the scene (scene.json). The main program then runs Blender on blender/architecture/niche_gallery.py.
+    atelier niche_gallery NAME FRAMES W H [--trial N,N] [--theme THEME] NICHE… FINALE
 
-usage: python -m atelier.themes.niche_gallery name images W H [--trial i] NICHE… FINALE   with name = name of the view, images = number of frames, W H = width and height in pixels,
---trial i = test render of only the frames i (numbers separated by commas), written to work/trials/gal_<name> instead, NICHE = name[:p|l[:zoom[:cx,cy]]] (p = portrait, l = landscape),
-FINALE = the last photo   ->  visuals/<name>/0001.jpg…  (to be shown with carved_stone.Gallery(name))"""
+  NAME        name of the sequence: the frames go to visuals/NAME/0001.jpg… (a view such as `carved_stone.Gallery(NAME)` replays them)
+  FRAMES      number of frames; W H: their width and height in pixels
+  NICHE       photo[:p|l[:zoom[:cx,cy]]]: a photo of the film, p = portrait niche (default), l = landscape, its zoom and its anchor
+  FINALE      the last photo, on which the camera ends full frame
+  --trial     test render of these frames only (numbers separated by commas), written to work/trials/gal_NAME instead
+  --theme     a theme of atelier/themes to load first: the photos are then read with its look (its colour grade, its enhancement)
 
-import sys, os, subprocess, cv2, numpy as np, json, math, shutil
+`prepare` writes what the Blender script needs into work/niche_gallery/NAME: the photos framed for the niches, the relief of the
+rock face (relief.npy), its grain, its painted colour (rock_face.jpg) and the description of the scene (scene.json). Blender then
+runs blender/architecture/niche_gallery.py, through the job queue.
+"""
+
+import argparse
+import importlib
+import json
+import os
+import shutil
+import sys
+
+import cv2
+import numpy as np
+
 from atelier import project
-from atelier.themes import carved_stone
-from atelier.themes.carved_stone import fitted, tuff, _noise, RED, cut_faces, window_of
+from atelier.framing import face_guard, window
+from atelier.scenes import blender_run
+from atelier.textures import noise, stone
+
+TUFF = (150.0, 186.0, 210.0)  # blue, green, red: the cream of the rock
+RED = np.array((44, 52, 150), np.float32)  # the red of the niche paintings
+fitted, window_of = window.fitted, window.fitted_window
+
+
+def _noise(h, w, k, seed):
+    return noise.cells(w, h, k, seed)
+
+
+def tuff(h, w, seed=5, q=1.0):
+    """the rock: pink and gray horizontal strata, stains, grain, small holes; q = scale"""
+    return stone.tuff(h, w, seed, q, TUFF)
+
+
+def cut_faces(n, x0, y0, x1, y1, margin=(0.35, 0.55, 0.30)):
+    """does the window (x0, y0, x1, y1), in fractions of the photo n, cut a face? -> list of the cut faces"""
+    profile = face_guard.Profile(left=margin[0], top=margin[1], right=1 + margin[0], bottom=1 + margin[2], min_area=0.0008, outside="face")
+    return [[round(v, 2) for v in b] for b, _ in face_guard.cut_faces(n, (x0, y0, x1, y1), profile)]
+
 
 PPM = 80  # relief points per meter
 HM = 3.3  # height of the rock face (m)
@@ -20,6 +56,9 @@ DEPTH = 0.42  # depth of the niches
 
 
 def prepare(name, niches, finale, W, H):
+    """Write what the Blender scene needs into work/niche_gallery/<name> (framed photos, relief, painted rock face, scene.json) and return that folder.
+
+    niches: the NICHE arguments of the command; finale: the last photo; W, H: the size of the frames."""
     d = f"{project.D}/work/niche_gallery/{name}"
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
@@ -107,22 +146,30 @@ def prepare(name, niches, finale, W, H):
     return d
 
 
-if __name__ == "__main__":
-    a = sys.argv[1:]
-    trial = None
-    if "--trial" in a:
-        i = a.index("--trial")
-        trial = a[i + 1]
-        del a[i : i + 2]
-    name, nf, W, H = a[0], int(a[1]), int(a[2]), int(a[3])
-    d = prepare(name, a[4:-1], a[-1], W, H)
-    out = f"{project.D}/visuals/{name}" if trial is None else f"{project.D}/work/trials/gal_{name}"
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="atelier niche_gallery", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("name", metavar="NAME")
+    p.add_argument("frames", metavar="FRAMES", type=int)
+    p.add_argument("width", metavar="W", type=int)
+    p.add_argument("height", metavar="H", type=int)
+    p.add_argument("photos", metavar="NICHE… FINALE", nargs="+", help="the photos of the niches, then the final photo")
+    p.add_argument("--trial", metavar="N,N", help="render only these frames, into work/trials/gal_NAME")
+    p.add_argument("--theme", metavar="THEME", help="a theme to load first: the photos are read with its look")
+    a = p.parse_args(argv)
+    if len(a.photos) < 2:
+        p.error("give at least one niche and the final photo")
+    if a.theme:
+        importlib.import_module("atelier.themes." + a.theme)
+    d = prepare(a.name, a.photos[:-1], a.photos[-1], a.width, a.height)
+    out = f"{project.D}/visuals/{a.name}" if a.trial is None else f"{project.D}/work/trials/gal_{a.name}"
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    r = subprocess.run(
-        ["blender", "-b", "-P", project.BLENDER + "/architecture/niche_gallery.py", "--", d, out, str(nf), str(W), str(H)] + ([trial] if trial else []),
-        capture_output=True,
-        text=True,
-    )
-    print(r.stdout[-1500:] if r.returncode else "", r.stderr[-1500:] if r.returncode else "")
+    r = blender_run.run(blender_run.command("architecture/niche_gallery.py", d, out, a.frames, a.width, a.height, *([a.trial] if a.trial else [])))
+    if r.returncode:
+        print(r.text[-3000:])
     print(len(os.listdir(out)), "images ->", out)
+    return 1 if r.returncode else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

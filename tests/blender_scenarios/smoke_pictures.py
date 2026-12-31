@@ -75,7 +75,7 @@ def make(work):
         cv2.imwrite(f"{work}/video/{i:04d}.jpg", photo(i))
     for i in range(1, 5):  # the prints of the corridor
         cv2.imwrite(f"{work}/prints/{i:02d}.jpg", photo(i))
-    # niche gallery: what atelier/themes/niche_gallery.py prepares (rock face 12 m x 4 m, three niches, the last one is the final)
+    # niche gallery: what atelier/scenes/niche_gallery.py prepares (rock face 12 m x 4 m, three niches, the last one is the final)
     g = work + "/gallery"
     PPM, HM, LM, DEPTH = 20, 4, 12, 0.5
     relief = np.zeros((HM * PPM, LM * PPM), np.float32)

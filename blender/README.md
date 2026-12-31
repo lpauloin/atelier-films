@@ -37,7 +37,8 @@ atelier queue blender -b -P "$ATELIER/blender/terrain/real_terrain.py" -- work/s
 
 `$ATELIER` stands for the root of this repository. Everything after `--` belongs to the script. Most scenes are not started by hand: the theme that uses them writes
 the scenario and starts Blender in slices (`bricks.render`, `popup_paper.render`, `light_writing.render`,
-`niche_gallery.prepare`, `atelier tunnel`, `atelier night_render`). A script name given to those functions is a path
+`atelier niche_gallery`, `atelier tunnel`, `atelier night_render`), all through `atelier/scenes/blender_run.py`: one run at a
+time in the job queue, slices that resume. A script name given to those functions is a path
 relative to this folder, for example `"bricks/city.py"`.
 
 Paths written in a scenario (photos, textures) are relative to the folder Blender is started from: start it from

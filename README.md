@@ -126,7 +126,7 @@ The full guide (views, transitions, text, videos, framing) is in [docs/montage.m
 
 ```
 atelier/     the Python package: core (engine), views, themes, text, compose, framing, grading, textures, wipes,
-             maps, terrain, media, sheets, image, video, audio, sorting, checks, render
+             maps, terrain, scenes, media, sheets, image, video, audio, sorting, checks, render
 blender/     3D scene scripts by kind (terrain, architecture, bricks, paper…), run inside Blender
 swift/       small Apple programs (Vision, machine probe), compiled on demand
 template/    the empty film copied by `atelier new`

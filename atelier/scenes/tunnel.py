@@ -17,12 +17,12 @@ Both folders are emptied first. Blender (blender/architecture/print_corridor.py)
 import argparse
 import os
 import shutil
-import subprocess
 import sys
 
 import cv2
 
-from atelier import paths, project
+from atelier import project
+from atelier.scenes import blender_run
 
 PRINT_SIZE = (900, 600)  # pixels: the prints of the corridor
 PRINT_SOURCE = 1200  # pixels: width of the photo they are cut from
@@ -54,13 +54,7 @@ def render(name, frames, W, H, names):
     os.makedirs(tex)
     os.makedirs(out)
     prepare_prints(tex, names, W, H)
-    try:
-        r = subprocess.run(
-            [*paths.QUEUE, "blender", "-b", "-P", paths.BLENDER + "/architecture/print_corridor.py", "--", tex, out, str(frames), str(W), str(H)],
-            stdout=subprocess.DEVNULL,
-        )
-    except FileNotFoundError:
-        raise SystemExit("Blender is missing (`atelier doctor` lists what is installed)") from None
+    r = blender_run.run(blender_run.command("architecture/print_corridor.py", tex, out, frames, W, H))
     if r.returncode:
         raise SystemExit(f"Blender stopped with code {r.returncode}; frames already rendered are in {out}")
     print(len(os.listdir(out)), "frames ->", out)

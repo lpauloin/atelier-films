@@ -8,7 +8,7 @@
 Blues and vivid colours held back, highlights that bleed a little (warm), softened sharpness, blacks barely
 lifted, darkened corners. The grain is added when the film is encoded.
 
-Also a library, for the 3D frames of montages (`terrain/sequences.py`):
+Also a library, for the 3D frames of montages (`scenes/sequences.py`):
 
     from atelier.image.film_look import film_look
     image = film_look(image)            # BGR uint8 image -> BGR uint8 image of the same size

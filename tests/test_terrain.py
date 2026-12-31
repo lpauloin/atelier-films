@@ -1,4 +1,4 @@
-"""The terrain tools: regions and their frame, camera geometry, trails, and the tools that make or check images.
+"""The terrain tools and the tools of the 3D scenes: regions and their frame, camera geometry, trails, and the tools that make or check images.
 
 Tests marked `data` read the real data of the sample regions (examples/regions: a massif and its two roads) and are
 skipped when the data folder is not there. The others build what they need: the settings of the sample regions, a small
@@ -21,15 +21,16 @@ from atelier import paths
 from atelier.terrain import trail, region, elevation, flight
 
 HAS_DATA = os.path.exists(paths.DATA + "/annapurna/elevation.npy")
-TOOLS = "elevation road road_wide rivers satellite satellite_tone road_map topo_map viewpoint project_photo sequences night_render clouds materials tunnel bad_frames".split()
-LIBRARIES = "region flight trail scroll".split()
+TOOLS = "elevation road road_wide rivers satellite satellite_tone road_map topo_map viewpoint project_photo sequences night_render clouds materials tunnel bad_frames niche_gallery".split()
+LIBRARIES = "region flight trail scroll blender_run".split()
 MAPS = ("road_map", "topo_map")  # the two maps laid on the terrain live with the other maps, in atelier/maps
+SCENES = "sequences night_render clouds materials tunnel bad_frames niche_gallery blender_run".split()  # the tools of the 3D scenes, in atelier/scenes
 BASE_CAMP = (28.5305, 83.8779)
 
 
 def full_name(name):
     """Return the module of a terrain tool or library."""
-    return ("atelier.maps." if name in MAPS else "atelier.terrain.") + name
+    return ("atelier.maps." if name in MAPS else "atelier.scenes." if name in SCENES else "atelier.terrain.") + name
 
 
 def needs_data(test):
@@ -544,7 +545,7 @@ def drawn_frames(folder, n=20, black=(), missing_box=(), size=(160, 90)):
 
 
 def test_failed_frames_are_found_and_set_aside(film, tmp_path, capsys):
-    from atelier.terrain import bad_frames
+    from atelier.scenes import bad_frames
 
     names = drawn_frames(tmp_path / "bus_scene", 130, black={40}, missing_box={77})
     files = [f"{tmp_path}/bus_scene/{n}" for n in names]
@@ -564,7 +565,7 @@ def test_failed_frames_are_found_and_set_aside(film, tmp_path, capsys):
 
 
 def test_unreadable_frames_and_missing_scenes(film, tmp_path):
-    from atelier.terrain import bad_frames
+    from atelier.scenes import bad_frames
 
     names = drawn_frames(tmp_path / "clean", 20)
     files = [f"{tmp_path}/clean/{n}" for n in names]
@@ -577,7 +578,7 @@ def test_unreadable_frames_and_missing_scenes(film, tmp_path):
 
 
 def test_a_small_cloud_volume():
-    from atelier.terrain import clouds
+    from atelier.scenes import clouds
 
     step = 40.0
     xs, ys, zs = clouds.grid(step)
@@ -600,7 +601,7 @@ def test_a_small_cloud_volume():
 
 
 def test_the_cloud_tool_writes_its_volume(tmp_path, capsys):
-    from atelier.terrain import clouds
+    from atelier.scenes import clouds
 
     assert clouds.main([str(tmp_path / "sea.npz"), "9", "0.7", "40"]) == 0
     d = np.load(tmp_path / "sea.npz")
@@ -612,7 +613,7 @@ def test_the_cloud_tool_writes_its_volume(tmp_path, capsys):
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_an_image_sequence_from_rendered_frames(film, tmp_path, capsys):
-    from atelier.terrain import sequences
+    from atelier.scenes import sequences
 
     drawn_frames(tmp_path / "render", 8, size=(320, 180))
     frames = sequences.read_frames(str(tmp_path / "render"))
@@ -633,7 +634,7 @@ def test_an_image_sequence_from_rendered_frames(film, tmp_path, capsys):
 
 
 def test_image_sequence_errors(tmp_path):
-    from atelier.terrain import sequences
+    from atelier.scenes import sequences
 
     with pytest.raises(SystemExit, match="folder of rendered frames not found"):
         sequences.main(["x", str(tmp_path / "nothing")])
@@ -647,14 +648,14 @@ def test_image_sequence_errors(tmp_path):
 
 
 def test_night_render_checks_its_list_before_starting(tmp_path):
-    from atelier.terrain import night_render
+    from atelier.scenes import night_render
 
     whole, cut, tiny = tmp_path / "whole.jpg", tmp_path / "cut.jpg", tmp_path / "tiny.jpg"
     whole.write_bytes(b"\xff\xd8" + b"x" * 6000 + b"\xff\xd9")
     cut.write_bytes(b"\xff\xd8" + b"x" * 6000)
     tiny.write_bytes(b"\xff\xd9")
     assert [night_render.is_complete(str(f)) for f in (whole, cut, tiny, tmp_path / "none.jpg")] == [True, False, False, False]
-    assert (night_render.W, night_render.H, night_render.SPP) == (1920, 1080, 24)
+    assert (night_render.WIDTH, night_render.HEIGHT, night_render.SAMPLES) == (1920, 1080, 24)
     with pytest.raises(SystemExit, match="list of sequences not found"):
         night_render.main([str(tmp_path / "list.json")])
     (tmp_path / "list.json").write_text(json.dumps([{"name": "a", "script": "nothing_bl.py", "scenario": "nothing.json"}]))
@@ -666,7 +667,7 @@ def test_night_render_checks_its_list_before_starting(tmp_path):
 
 
 def test_materials_are_chosen_without_touching_the_network():
-    from atelier.terrain import materials
+    from atelier.scenes import materials
 
     assert materials.parse("rocky_trail") == (False, "rocky_trail", "2k") and materials.parse("rocky_trail:4k") == (False, "rocky_trail", "4k")
     assert materials.parse("sky:dawn") == (True, "dawn", "4k") and materials.parse("sky:dawn:8k") == (True, "dawn", "8k")
@@ -778,7 +779,7 @@ def test_text_is_written_on_a_map():
 
 
 def test_tunnel_prints_are_framed_from_the_photos_of_the_film(film, tmp_path):
-    from atelier.terrain import tunnel
+    from atelier.scenes import tunnel
 
     names = sorted(os.path.splitext(f)[0] for f in os.listdir(film + "/originals"))[:3]
     files = tunnel.prepare_prints(str(tmp_path), names, 640, 360)

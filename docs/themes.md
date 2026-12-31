@@ -30,7 +30,8 @@ cp tests/montages/tour_bright.py trial/ && cd trial && atelier --montage tour_br
 | `thread_bricks` | the three above combined; speeches held in one shot | `Piece`, `Speech`, `LockedScene`, `TwoDates` | those of the three |
 | `bare` | giant mountain, photos standing in a 3D terrain | `View`, `TallScan`, `SideBySide`, `Wide`, `Sequence`, `Profile`, `Wall`; `place()` | `cloud`, `prayer_wheel` |
 
-`niche_gallery` is not a look: it prepares the Blender scene that the `Gallery` view of `carved_stone` replays.
+The `Gallery` view of `carved_stone` replays a Blender scene prepared by a tool, `atelier niche_gallery` (give it
+`--theme carved_stone` so that the portraits are read with the look of the film).
 
 Several themes rely on scenes computed in Blender (`blender/`), replayed frame by frame by a `Sequence` view: see
 [maps-and-3d.md](maps-and-3d.md).

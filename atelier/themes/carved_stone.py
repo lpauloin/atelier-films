@@ -8,7 +8,7 @@ Views:
 - Mullions: twin windows separated by a stone mullion;
 - CarvedMap: the route map as an engraved slab, with a red line;
 - Shadows: shadow theater on the rock face, then the photo as a fresco;
-- Gallery: Blender sequence of the dovecote (prepared by niche_gallery.py);
+- Gallery: Blender sequence of the dovecote (prepared by `atelier niche_gallery --theme carved_stone`);
 - Pano: very wide photo traveled over its full height.
 Transition: millstone (the stone door rolls across the screen).
 Tools: tuff, carve, emboss (tuff material, carving, relief); hole and check_holes (mask of a cave opening and its control sheet);
@@ -292,7 +292,7 @@ def _slab(W, H):
 
 
 class Gallery(Sequence):
-    """Blender sequence of the dovecote (niche_gallery.py): the camera travels along the niches by lamplight and ends full frame on the last photo"""
+    """Blender sequence of the dovecote (`atelier niche_gallery`): the camera travels along the niches by lamplight and ends full frame on the last photo"""
 
     def __init__(s, name, tr=None, fr=None, until=0.62):
         Sequence.__init__(s, name)

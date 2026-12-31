@@ -25,7 +25,8 @@ that need the `data/` folder.
 | `atelier/media/`, `sheets/` | libraries: the one place that runs ffmpeg (probing, frames, encoding, loudness); the contact-sheet builder |
 | `atelier/image/`, `video/`, `audio/` | preparing and finishing pictures, videos, sound |
 | `atelier/maps/` | 2D route maps |
-| `atelier/terrain/` | real terrain, roads, camera flights, preparing 3D scenes |
+| `atelier/terrain/` | real terrain: regions, elevation, roads, camera flights |
+| `atelier/scenes/` | the 3D scenes of `blender/`: launching them through the queue (`blender_run.py`), preparing their inputs, the frames they give |
 | `atelier/sorting/` | contact sheets, selection, cutouts |
 | `atelier/checks/` | checks before and after a render |
 | `atelier/render/` | final render, job queue and watchdog (`queue.py`) |

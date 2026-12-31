@@ -202,6 +202,19 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `patch` | Patches a film already rendered by `atelier final`: renders a few segments again after a small correction, then assembles the film with the sound already mixed. |
 | `queue` | Run a heavy job without ever freezing the Mac: `atelier queue command…` |
 
+### `atelier.scenes`
+
+| Name | |
+|---|---|
+| `bad_frames` | Find the failed 3D frames of a scene (black ground, unreadable file, something missing in one frame) and set them aside to be rendered again. |
+| `blender_run` | Launch the 3D scenes of blender/ from Python: the scenario file, the frames still to render, the job queue, the errors. |
+| `clouds` | Make a sea of clouds as a volume (density 0-1), once and for all; a Blender scene stores it as .vdb and lights it. |
+| `materials` | Download Poly Haven materials and skies (CC0, free of rights) into the data folder, checksums verified. |
+| `niche_gallery` | Prepare then render in Blender a gallery of niches: a rock face carved with painted niches, a portrait at the back of each; the camera travels along it by lamplight and ends full frame on the last photo. |
+| `night_render` | Render every 3D sequence of a film at full size, one after the other, overnight. |
+| `sequences` | Turn rendered 3D frames into a 30 fps image sequence for the film: motion smoothed, film finish. |
+| `tunnel` | Render a Blender sequence: the camera rushes down a corridor of prints and ends full frame on the last one. |
+
 ### `atelier.sheets`
 
 | Name | |
@@ -229,23 +242,17 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 
 | Name | |
 |---|---|
-| `bad_frames` | Find the failed 3D frames of a scene (black ground, unreadable file, something missing in one frame) and set them aside to be rendered again. |
-| `clouds` | Make a sea of clouds as a volume (density 0-1), once and for all; a Blender scene stores it as .vdb and lights it. |
 | `elevation` | Prepare a real massif for 3D: elevation, ground image and the trail of the journey, in the frame of its region. |
 | `flight` | The seamless journey: giant photos stand in the terrain; the camera flies from one to the next, into it and out again. |
-| `materials` | Download Poly Haven materials and skies (CC0, free of rights) into the data folder, checksums verified. |
-| `night_render` | Render every 3D sequence of a film at full size, one after the other, overnight. |
 | `project_photo` | Prepare a photo located by `atelier viewpoint` to drape it over the 3D terrain (the "photos" key of blender/terrain/real_terrain.py). |
 | `region` | A region of the world for 3D journeys: its data folder, its frame in metres, its terrain. |
 | `rivers` | Lay the OpenStreetMap rivers along the widened road: they run beside it without passing under it, dig their bed, become 3D water. |
 | `road` | Prepare the elevation, the ground image and the course of the bus road, in the frame of the massif (first draft, at 75 m). |
 | `road_wide` | Widen the bus road to the scale of the bus: hairpins spread so they do not touch, roadbed carved into the terrain. |
-| `satellite` | Redo the ground of the Nepal road sharp: six Sentinel-2 images at 10 m stitched together, and the elevation at 50 m. |
-| `satellite_tone` | Finish the ground of the Nepal road: valley fog replaced by another date, then ground tones (readable forests, snow held back). |
+| `satellite` | Redo the ground of a road sharp: several Sentinel-2 images at 10 m stitched together, and the elevation at 50 m. |
+| `satellite_tone` | Finish the ground of a road: valley fog replaced by another date, then ground tones (readable forests, snow held back). |
 | `scroll` | The full-screen photo is in fact laid on a prayer wheel: we pull back, it rolls up; we dive into another one, which unrolls. |
-| `sequences` | Turn rendered 3D frames into a 30 fps image sequence for the film: motion smoothed, film finish. |
 | `trail` | The trail drawn over the flights, exactly where it lies in the terrain, and the camera that follows it. |
-| `tunnel` | Render a Blender sequence: the camera rushes down a corridor of prints and ends full frame on the last one. |
 | `viewpoint` | Find where a mountain photo was taken from and which way it looks, by fitting its skyline to the real terrain. |
 
 ### `atelier.text`

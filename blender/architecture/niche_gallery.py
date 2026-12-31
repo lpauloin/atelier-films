@@ -1,4 +1,4 @@
-"""niche_gallery.py (run by atelier/themes/niche_gallery.py inside Blender): the friends' dovecote. A tuff rock face in real relief (carved niches), portraits at the back of the niches,
+"""niche_gallery.py (run by atelier/scenes/niche_gallery.py inside Blender): the friends' dovecote. A tuff rock face in real relief (carved niches), portraits at the back of the niches,
 tracking shot along the rock face by lamplight, then the camera enters the last niche until the photo fills the frame.
 Usage: blender -b -P niche_gallery.py -- prepared_dir out_dir frames width height [test frames separated by commas, or first-last]
 prepared_dir holds scene.json, with the keys niches: [{x, w, z0, z1, f (photo file)}], end: the last niche, DEPTH (depth of the niches), ZC (camera height), PPM (pixels per meter), HM, LM (height and length of the rock face, meters),

@@ -1,6 +1,6 @@
 """prepares all the 3D image sequences of the film; sequences_nepal.py [name…]"""
 import sys
-import cv2,glob,numpy as np;from atelier.terrain.sequences import build, read_frames
+import cv2,glob,numpy as np;from atelier.scenes.sequences import build, read_frames
 N=set(sys.argv[1:]);v=lambda n:not N or n in N
 LIFT=np.clip(((np.arange(256)/255.)**.97)*255,0,255).astype(np.uint8);lift=lambda I:[cv2.LUT(a,LIFT) for a in I]   # valleys slightly brighter: the trail and the relief are readable
 def gilded(V):                                                           # the title in 3D gold (standing_title.py), laid down with its shadow; the bottom of the letters rises out of the mist; it dissolves when the camera reaches it

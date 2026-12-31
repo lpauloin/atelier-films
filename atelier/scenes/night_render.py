@@ -21,17 +21,15 @@ scenario output first_frame last_frame width height samples).
 
 import argparse
 import json
-import math
 import os
-import subprocess
 import sys
 import time
 
 from atelier import project
+from atelier.scenes import blender_run
 
 D = project.D
 WIDTH, HEIGHT, SAMPLES = 1920, 1080, 24
-W, H, SPP = WIDTH, HEIGHT, SAMPLES
 FPS = 30
 CHUNK = 80  # frames per Blender run, unless the list says otherwise
 TRIES = 4
@@ -40,11 +38,7 @@ SMALLEST_FRAME = 5000  # bytes: a smaller file is not a finished frame
 
 def is_complete(f):
     """Return True if the file f is a whole JPEG image: big enough, and ending with the end-of-image marker."""
-    if not os.path.exists(f) or os.path.getsize(f) < SMALLEST_FRAME:
-        return False
-    with open(f, "rb") as h:
-        h.seek(-2, 2)
-        return h.read() == b"\xff\xd9"
+    return blender_run.whole_jpeg(f, SMALLEST_FRAME)
 
 
 def render(sequences, frames=None):
@@ -57,25 +51,19 @@ def render(sequences, frames=None):
         name, chunk = q["name"], q.get("chunk", CHUNK)
         S = json.load(open(q["scenario"]))
         S["fps"] = FPS
-        N = math.ceil(S["duration"] * FPS - 1e-6)
-        f = f"{J}/{name}.json"
-        json.dump(S, open(f, "w"))
+        N = blender_run.frame_count(S["duration"], FPS)
+        f = blender_run.scenario(name, S, J)
         o = f"{project.D}/visuals/{name}_4k" if frames is None else f"{J}/trial_{name}"
         t1 = time.time()
-        runs = [(i, min(N, i + chunk)) for i in range(0, N, chunk)] if frames is None else [(min(i, N - 1), min(i, N - 1) + 1) for i in frames]
-        ready = lambda r: all(is_complete(f"{o}/{i:04d}.jpg") for i in range(*r))
+        runs = blender_run.ranges(N, chunk) if frames is None else [(min(i, N - 1), min(i, N - 1) + 1) for i in frames]
+        ready = lambda r: blender_run.complete(o, range(*r), is_complete)
         for r in runs:
             for _ in range(TRIES):
                 if ready(r):
                     break
-                e = subprocess.run(
-                    [*project.QUEUE, "blender", "-b", "-P", q["script"], "--", f, o, str(r[0]), str(r[1]), str(WIDTH), str(HEIGHT), str(SAMPLES)],
-                    capture_output=True,
-                    text=True,
-                    env=dict(os.environ, ATELIER_QUEUE="gpu"),
-                )
+                e = blender_run.run(blender_run.command(q["script"], f, o, r[0], r[1], WIDTH, HEIGHT, SAMPLES), markers=("WATCHDOG",), queue="gpu")
                 if not ready(r):
-                    print("RETRY", name, r, e.returncode, [l for l in (e.stdout + e.stderr).splitlines() if "Error" in l or "WATCHDOG" in l][:3], flush=True)
+                    print("RETRY", name, r, e.returncode, [l for l in e.lines if "Error" in l or "WATCHDOG" in l][:3], flush=True)
                     time.sleep(5 if frames else 60)
             else:
                 if not ready(r):
