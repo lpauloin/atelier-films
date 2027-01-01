@@ -114,6 +114,42 @@ Without the file, the whole frame of the region is drawn. `examples/regions/` ho
 (`annapurna`) and the two roads that lead to it (`route`, `route2`), each with its `region.json` and its map
 settings. Nothing is read from there: copy a sample into `data/<region>/` and change it.
 
+## A landscape seen from close
+
+`blender/terrain/real_terrain.py` flies high over a range. `blender/terrain/landscape.py` comes down to the ground
+of the same data (`data/<terrain>/elevation.npy`, `frame.json`, `sat.jpg`): fine relief and pebbles near the camera,
+real ground materials, water with a shore and waves, trees and rocks by the thousand, a town, and a volcano that
+lives (lava that advances, a simulated plume, bombs). Its docstring lists every key of the scenario.
+
+```bash
+atelier elevation --region NAME                       # the terrain, as for the flights
+atelier vegetation NAME -3 -2 4 5 --sizes 3 9         # data/NAME/trees.npy: trees where the ground image is green
+atelier ground_writing visuals/made/name.png "MONTE ALTO" "1 234 m"   # a name traced on the ground
+blender -b -P blender/simulation/gas_simulation.py -- work/sim/plume plume      # smoke kept as OpenVDB (hours at full size)
+blender -b -P blender/clouds/cloud_models.py -- cumulus data/clouds             # five cumulus models, once and for all
+blender -b -P blender/clouds/cloud_field.py -- work/scenes/flight.json flight data/clouds   # the sky of one scene in two volumes
+atelier --direct terrain_render terrain/landscape.py work/scenes/flight.json work/3d/flight --size 1920 1080
+```
+
+What makes such a scene read as a place and not as a video game, learned the hard way:
+
+- **The ground image is too coarse from close.** Ten metres per pixel is a blur at walking height: lay real
+  materials over it (`"materials"`, from the widest tile to the finest), add the fine relief (`"detail"`), and keep
+  the satellite image for the large patterns only.
+- **Saturated green is the first thing that looks false.** Sample the tints of the forest from the photos of the
+  trip and give them to the trees (`"tints"`); a dry-season landscape is olive and straw, not emerald.
+- **Air.** Distance must turn pale and blue (`"air"`), and a low sun must not varnish the ground (`"specular"`).
+- **Names belong to the place.** A name laid over the frame reads as a caption; traced on the ground
+  (`"ground_writing"`) or standing on posts (`"signs"`), it enters the frame with the camera.
+- **One frame proves nothing.** Render one frame out of ten first (`--step 10`), look at them side by side, and only
+  then the whole sequence; `atelier bad_frames` finds the frames Blender got wrong, and `atelier steadiness` the
+  jumps and the areas that tremble every other frame, which no still shows.
+- **Blender quits now and then on heavy scenes.** `terrain_render` starts again at the first missing frame, so a
+  night of rendering has no hole in the morning.
+
+The simulations and the cloud models are made once and kept out of the repository (see [data.md](data.md)); a
+scenario names a simulation cache by its path from the film folder, or under `data/`.
+
 ## Data
 
 See [data.md](data.md) for sources and licences.

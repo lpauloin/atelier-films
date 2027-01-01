@@ -74,6 +74,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `proof_sheet` | Build the review contact sheets of the montage: one image per shot (three for shots with effects), with time, duration and photo. |
 | `sequences_check` | List the 3D sequences of the montage and flag those whose full-size version is missing or incomplete; run it before the 4K. |
 | `shot_test` | Try every shot in 4K before rendering: three frames per shot (entry transition, middle, end) and the list of errors. |
+| `steadiness` | Check that a rendered frame sequence is steady: no jump, no frozen frame, no area that trembles every other frame. |
 | `verify` | Check the montage before rendering: photos and masks present, video clips long enough, faces fully on screen, durations. |
 | `with_montage` | Run a tool on another montage than the film's own: `with_montage MODULE TOOL [arguments]`. |
 
@@ -212,6 +213,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `niche_gallery` | Prepare then render in Blender a gallery of niches: a rock face carved with painted niches, a portrait at the back of each; the camera travels along it by lamplight and ends full frame on the last photo. |
 | `night_render` | Render every 3D sequence of a film at full size, one after the other, overnight. |
 | `sequences` | Turn rendered 3D frames into a 30 fps image sequence for the film: motion smoothed, film finish. |
+| `terrain_render` | Render a terrain scene to the end, by slices, through the job queue, starting again at the first missing frame. |
 | `tunnel` | Render a Blender sequence: the camera rushes down a corridor of prints and ends full frame on the last one. |
 
 ### `atelier.sheets`
@@ -243,6 +245,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 |---|---|
 | `elevation` | Prepare a real massif for 3D: elevation, ground image and the trail of the journey, in the frame of its region. |
 | `flight` | The seamless journey: giant photos stand in the terrain; the camera flies from one to the next, into it and out again. |
+| `ground_writing` | Draw a text as if it were traced on the ground, like a geoglyph: gnawed edges, uneven thickness, gaps. |
 | `project_photo` | Prepare a photo located by `atelier viewpoint` to drape it over the 3D terrain (the "photos" key of blender/terrain/real_terrain.py). |
 | `region` | A region of the world for 3D journeys: its data folder, its frame in metres, its terrain. |
 | `rivers` | Lay the OpenStreetMap rivers along the widened road: they run beside it without passing under it, dig their bed, become 3D water. |
@@ -252,6 +255,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `satellite_tone` | Finish the ground of a road: valley fog replaced by another date, then ground tones (readable forests, snow held back). |
 | `scroll` | The full-screen photo is in fact laid on a prayer wheel: we pull back, it rolls up; we dive into another one, which unrolls. |
 | `trail` | The trail drawn over the flights, exactly where it lies in the terrain, and the camera that follows it. |
+| `vegetation` | Plant trees on a real terrain where its satellite image is green: the list a 3D landscape scatters by the thousand. |
 | `viewpoint` | Find where a mountain photo was taken from and which way it looks, by fitting its skyline to the real terrain. |
 
 ### `atelier.text`

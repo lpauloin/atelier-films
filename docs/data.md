@@ -10,12 +10,17 @@ says what is present. The engine, the basic themes and the tests do not need it;
 | `figures/` | animated map figures (cart, longship, sledge) | drawn silhouettes, vectorized by `figures` then animated in Blender | project's own |
 | `depth/` | depth transitions (`transitions.Through`) | [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf) | Apache 2.0 |
 | `materials/`, `skies/` | materials and skies of 3D scenes | [Poly Haven](https://polyhaven.com), via `atelier tool materials NAME… sky:NAME…` | CC0 |
-| `clouds/` | volumetric sea of clouds | made by `atelier tool clouds` | — |
+| `clouds/` | volumetric sea of clouds; cumulus models and the veil of a plume | made by `atelier tool clouds`; by `blender/clouds/cloud_models.py` | — |
+| `models/` | trees, rocks and palms scattered over a 3D landscape (`models/NAME/NAME.gltf`, `models/palms/`) | [Poly Haven](https://polyhaven.com) models; lightened by `blender/simulation/lighten_model.py` | CC0 |
 | `bricks/tex/` | faces and clothes of the brick figurines | drawn by `blender/bricks/figurine_textures.py` and `tiger_texture.py` | project's own |
 | `<region>/` | elevation, satellite image, trails of a 3D journey | see below | see below |
 
 A material is a folder `materials/NAME/` with `colour.jpg`, `normal.jpg`, `roughness.jpg` and `height.jpg`; a sky is
 a file `skies/NAME.hdr`. The Blender scripts read all these folders by name.
+
+Smoke, dust and fire simulations (`blender/simulation/gas_simulation.py`) are large and belong to a film: keep them
+in the film folder, or in a folder of `data/`, and name them in the scenario. Ground images other than Sentinel-2,
+such as Sentinel-2 cloudless mosaics by [EOX](https://s2maps.eu), have their own credit line to reproduce.
 
 ## Data of a region
 
