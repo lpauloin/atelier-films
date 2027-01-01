@@ -10,7 +10,10 @@ The folder is organized by what a scene shows, not by the film it was first made
 
 ```
 lib/            shared helpers, imported by the scenes (never run on their own)
-terrain/        real terrain from elevation data, mist, layered scale model, standing title
+terrain/        real terrain from elevation data (flown over high: real_terrain; seen from close, with water, trees,
+                a town and a living volcano: landscape), mist, layered scale model, standing title
+simulation/     smoke, dust and fire simulated once and kept as OpenVDB; light versions of heavy models
+clouds/         cloud volumes (OpenVDB): cumulus models, the veil of a plume, a whole sky merged into two volumes
 architecture/   suspension bridge, temples, rock gallery, corridor of prints
 vehicles/       bus, brick car
 bricks/         brick toolbox and brick scenes, figurines
@@ -65,7 +68,9 @@ command lines, each read by one function or one toolbox:
 
 - **Resuming.** Brick, paper and thread scenes skip a frame that is already on disk, unless `--redo` is given,
   and write each frame under a temporary name first (`lib/bl_render_loop.py`): a job can be cut into slices and
-  restarted. The terrain scenes render exactly the range they are given: the launcher chooses the range.
+  restarted. The terrain scenes render exactly the range they are given: the launcher chooses the range
+  (`atelier terrain_render` renders a range by slices and starts again at the first missing frame);
+  `terrain/landscape.py` also skips a frame that is already there.
 - **Same camera on both sides.** The camera of the scenario is the one the montage uses: this is what lets a real
   photo be laid, to the pixel, into a computed frame. Several scenes end with the camera diving into a photo until
   it fills the frame exactly.
@@ -103,10 +108,30 @@ parameters, were left where they are on purpose.
 | File | Scene | Arguments |
 |---|---|---|
 | `terrain/real_terrain.py` | a real mountain range from elevation data and a satellite photo; the camera flies over it; optional trail, mist, clouds, contour lines, draped map, photos on the slopes, standing letters, stacked towers, road and bus | `scenario.json out/ start end W H samples [frame_step]` |
+| `terrain/landscape.py` | a real landscape seen from close: fine relief and pebbles, ground materials, water with a shore and waves, trees, palms and rocks by the thousand, a town, inserted islands, a volcano (lava flows that advance, a simulated plume, bombs), prints sliding down a slope, birds, letters on posts, text traced on the ground, cloud volumes | `scenario.json out/ start end W H samples [frame_step]`; a frame already there is skipped |
 | `terrain/scale_model.py` | the same range as a white model of stacked cardboard sheets rising one by one, a red trail, towers for the scale | same |
 | `terrain/standing_title.py` | the title alone in 3D gold under a real sky, transparent background, same camera as the terrain | `scenario.json out/ start end W H samples frame_step` (all required) |
 | `terrain/mist.py` | imported: volumetric mist in the valleys (`"low_mist"` key) | |
 | `terrain/tower_stack.py` | imported: a simplified lattice tower to stack, to give the scale | |
+
+### simulation/
+
+Made once, then placed by `terrain/landscape.py`. They run on the processor.
+
+| File | What it makes | Arguments |
+|---|---|---|
+| `simulation/gas_simulation.py` | smoke, dust or fire simulated with Mantaflow and kept as OpenVDB: a plume, a trail of dust, a fire, a Strombolian eruption, a Vulcanian explosion | `CACHE KIND [frames] [resolution] [wind]` |
+| `simulation/lighten_model.py` | light versions of glTF trees and rocks (`light.blend`), to scatter them by the thousand | `FOLDER tree:NAME[:triangles] rock:NAME[:triangles] …` |
+
+### clouds/
+
+They use the `openvdb` module that ships with Blender, and render nothing.
+
+| File | What it makes | Arguments |
+|---|---|---|
+| `clouds/cloud_models.py` | five cumulus models and the veil of a volcanic plume, as OpenVDB volumes | `cumulus FOLDER [number]` or `veil FOLDER` |
+| `clouds/cloud_field.py` | all the cumulus of one scenario merged into two volumes, near and far | `SCENARIO.json NAME FOLDER [near_voxel_m] [far_voxel_m]` |
+| `clouds/cloud_tops.py` | the cumulus models seen from above (thickness, altitude of the top), for pictures drawn in 2D | `FOLDER` |
 
 ### architecture/
 

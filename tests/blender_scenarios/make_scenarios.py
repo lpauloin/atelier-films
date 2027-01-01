@@ -593,6 +593,58 @@ def real_terrain_bus():
     return dict(S, mesh=8, near=3.0, camera=[E["camera"][0], E["camera"][4]], bus=dict(size=E["bus"]["size"], pos=E["bus"]["pos"][:5]))
 
 
+def landscape_base(**more):
+    """the sample massif seen by terrain/landscape.py, on a coarse terrain"""
+    G = nepal("A_gorge")
+    return dict(data=G["data"], camera=G["camera"], mesh=8, sun=[118, 30, 4.6], sky=dict(altitude=3500, haze=0.7, strength=0.2), clearance=0.004, **more)
+
+
+@scenario
+def landscape():
+    """the ground from close: fine relief and pebbles, a real material, fresh scoria, a text on the ground, lava that
+    advances, a plume and its glow, birds, letters on posts, a layer of clouds, aerial perspective, dusk"""
+    c = [-1.5, -7.8]
+    return landscape_base(
+        detail=dict(centre=c, radius=0.4, step=8, roughness=1.2, pebbles=60),
+        materials=[dict(name="aerial_rocks_02", tile=0.5, strength=0.5, relief=1.0, tint=0.3)],
+        scoria=dict(centre=c, radius=1.0, edge=0.3),
+        ground_writing=[dict(image="img/writing.png", centre=[-1.2, -8.2], width=1.5, heading=20)],
+        lava=dict(
+            centre=c, radius=0.2, flows=[[c, [-2.2, -8.6], [-2.6, -9.4]]], width=0.08, strength=40, advance=[[0, 0.2], [80, 1.0]], edge=0.5, thickness=0.01
+        ),
+        plume=dict(centre=[*c, 3.4], height=2.0, radius=0.3, density=0.5, wind=[0.3, 0.1], glow=3.0),
+        birds=[dict(image=0, **{"from": [-2.0, -8.5]}, spread_km=0.1, count=12, heading=200)],
+        bombs=dict(centre=[*c, 3.5], bursts=[30], count=12),
+        signs=[dict(text="AB", centre=[-2.0, -8.6], height=0.1, face=200)],
+        clouds=dict(base=4.6, height=0.6, coverage=0.4),
+        air=dict(range=45, colour=[0.5, 0.6, 0.8]),
+        fill_light=[300, 25, 0.2],
+        night=0.3,
+        shutter=0.3,
+    )
+
+
+@scenario
+def landscape_water():
+    """a flooded valley: shore, wind, chop and a simulated swell; plunging view, north up, frames with a transparent sky,
+    the sun and the exposure that move during the shot"""
+    return landscape_base(
+        water=dict(
+            level=3.2,
+            wind=70,
+            chop=1.0,
+            shore=[0.1, 0.3, 0.3],
+            cox=6.0,
+            ocean=dict(centre=[-2.6, -9.0], repeat=2, resolution=8, wave=1.0, wind=7.0, from_frame=10),
+        ),
+        transparent_sky=True,
+        north_up=True,
+        exposure=[[0, 0.0], [80, -0.5]],
+        sun_keys=[[0, 118, 30], [80, 122, 24]],
+        haze=dict(height=3.6, density=0.03),
+    )
+
+
 @scenario
 def scale_model():
     O = nepal("O_model")

@@ -125,12 +125,17 @@ SCENES = [
     flight("real_terrain_mist", "terrain/real_terrain.py", 40, ("annapurna",)),  # terrain/mist.py
     flight("real_terrain_towers", "terrain/real_terrain.py", 320, ("annapurna",)),  # terrain/tower_stack.py
     flight("real_terrain_bus", "terrain/real_terrain.py", 2, ("route",)),  # vehicles/bus.py, the road, the rivers
+    flight("landscape", "terrain/landscape.py", 40, ("annapurna", "materials")),
+    flight("landscape_water", "terrain/landscape.py", 40, ("annapurna",), "png"),
     flight("scale_model", "terrain/scale_model.py", 120, ("annapurna", "materials")),
     flight("standing_title", "terrain/standing_title.py", 84, ("skies",), "png"),
     flight("temple", "architecture/temple.py", 100, ()),
     flight("temple_realistic", "architecture/temple_realistic.py", 100, ("materials", "skies", "clouds")),
     flight("suspension_bridge", "architecture/suspension_bridge.py", 2, ("materials", "skies"), "png"),
     # scenes with their own arguments
+    # made once and for all, then placed by terrain/landscape.py: a tiny simulation (4 frames, 24 cells), one cloud model
+    scene("gas_simulation", "simulation/gas_simulation.py", ["{out}", "eruption", 4, 24, 0.15], ["noise/fluid_noise_0004.vdb", "data/fluid_data_0004.vdb"]),
+    scene("cloud_models", "clouds/cloud_models.py", ["cumulus", "{out}", 2], ["cumulus_2.vdb"]),
     scene("river_lanterns", "lanterns/river_lanterns.py", ["{out}", W, H, 10, 11, 60, SAMPLES, "img/sky.png", *PHOTOS], ["0010.jpg"]),
     scene("rice_paddy", "nature/rice_paddy.py", ["{out}", W, H, 10, 11, 60, SAMPLES, *PHOTOS], ["0010.jpg"]),
     scene("board_game", "maps/board_game.py", ["{scn}", "{out}", W, H, 1, 2, SAMPLES], ["0001.jpg"]),

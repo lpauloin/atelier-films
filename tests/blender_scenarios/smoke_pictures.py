@@ -69,6 +69,9 @@ def make(work):
     np.save(f"{d}/z_far.npy", np.full((8, 12), 6.3, np.float32))
     np.save(f"{d}/z_near.npy", (5.0 - 0.4 * bump).astype(np.float32))
     np.save(f"{d}/z_bubble.npy", (0.9 - 0.15 * bump).astype(np.float32))
+    writing = np.zeros((120, 480), np.uint8)  # a "text" traced on the ground of a landscape: white = the line
+    cv2.putText(writing, "SUMMIT", (30, 90), 0, 3.0, 255, 9, 16)
+    cv2.imwrite(f"{d}/writing.png", writing)
     for i in (1, 2):  # the prints that cross the suspension bridge
         cv2.imwrite(f"{work}/work/scenes/tx_p{i}.jpg", photo(i))
     for i in range(1, 4):  # the frames of a "video"
