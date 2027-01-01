@@ -20,7 +20,7 @@ A style subclasses one of them under its own name, keeps its `__init__` (the arg
 `image`, which lays its label or its finish over `frame(t, d, W, H)`.
 
 The moves themselves are plain functions, usable by any view: `clamped_move`, `soft_centre_move`, `clamp_window`,
-`extract`, `drift`.
+`extract`, `drift` (and `drift_placement`, where a drift puts the photo: to follow a point of it on screen).
 """
 
 import math
@@ -175,21 +175,20 @@ class WindowFrame:
 
 
 # ---------------------------------------------------------------- slow drift
-def drift(a, n, u, W, H, direction="forward", cy=None, strength=1.0):
-    """The frame W x H cut in the photo `a` (name `n`) at progress u (0 -> 1) of a slow drift.
+def drift_placement(n, w, h, u, W, H, direction="forward", cy=None, strength=1.0):
+    """Where a slow drift puts the photo `n` (w x h pixels) in the frame W x H at progress u: -> (scale, tx, ty), a photo pixel (x, y) being drawn at (x * scale + tx, y * scale + ty).
 
     direction     "forward" / "back": the camera moves forward / backward (zoom up to 9 %, less when a face is near the
              edge); "right" / "left": it slides sideways; "rise": it rises. Sideways and upward moves are made at
              a fixed zoom (up to 7 %).
     cy       forces the height of the centre (fraction of the photo); strength scales the amount of movement
     """
-    cx, cy0, zm = photos.framing(n, a.shape[1] / a.shape[0])  # read at call time: a montage may replace it
+    cx, cy0, zm = photos.framing(n, w / h)  # read at call time: a montage may replace it
     cy = cy if cy is not None else cy0
     forward = direction in ("forward", "back")
     z1 = min(1.09, max(1.0, zm)) if forward else min(1.07, max(1.0, zm))
     k = (z1 - 1) * strength
     z = 1.002 + k * (u if direction != "back" else 1 - u) if forward else 1.002 + k
-    h, w = a.shape[:2]
     S = max(W / w, H / h) * z
     mx, my = S * w - W, S * h - H
     fx, fy = np.clip((cx * S * w - W / 2) / max(mx, 1e-6), 0, 1), np.clip((cy * S * h - H / 2) / max(my, 1e-6), 0, 1)
@@ -200,8 +199,14 @@ def drift(a, n, u, W, H, direction="forward", cy=None, strength=1.0):
         fx = 0.5 - q
     if direction == "rise":
         fy = np.clip(fy - q * 0.5, 0, 1)
+    return S, -fx * mx, -fy * my
+
+
+def drift(a, n, u, W, H, direction="forward", cy=None, strength=1.0):
+    """The frame W x H cut in the photo `a` (name `n`) at progress u (0 -> 1) of a slow drift; see `drift_placement` for the moves."""
+    S, tx, ty = drift_placement(n, a.shape[1], a.shape[0], u, W, H, direction, cy, strength)
     return cv2.warpAffine(
-        a, np.float32([[S, 0, -fx * mx], [0, S, -fy * my]]), (W, H), flags=cv2.INTER_AREA if S < 0.6 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+        a, np.float32([[S, 0, tx], [0, S, ty]]), (W, H), flags=cv2.INTER_AREA if S < 0.6 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
     )
 
 

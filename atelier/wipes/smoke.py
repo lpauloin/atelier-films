@@ -10,6 +10,8 @@ from `origin` (the crater, the chimney) and withdraws by opening from the centre
 import cv2
 import numpy as np
 
+from atelier.compose.easing import step_between
+
 _BILLOWS = {}
 
 
@@ -34,17 +36,12 @@ def _billows(g, n=1024):
     return _BILLOWS[g]
 
 
-def _step(x, a, b):
-    u = np.clip((x - a) / (b - a), 0, 1)
-    return u**2 * (3 - 2 * u)
-
-
 def smoke(A, B, e, colour=(222, 224, 228), seed=5, origin=(-0.05, 0.0), density=1.0):
     """The frame at progress e (0 -> 1) between images A and B.
 
     colour (BGR) of the cloud; seed: another number, other billows; origin: where it comes from, (x, y) from the centre
     of the frame, in half widths (y down); density: below 1, the images stay visible through it."""
-    S = _step
+    S = step_between
     H, W = A.shape[:2]
     h, w = H // 2, W // 2
     X, Y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-H / W, H / W, h))

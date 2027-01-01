@@ -4,7 +4,7 @@
     pop(u)            a sticker appearing: grows fast, overshoots a little, settles
     between(a, b, x)  the engine's smoothstep across the interval [a, b]
     damped_bounce(x)  reaches 1 and bounces around it a little; damped_wobble(x): what is left of a shock, around 0
-    smoothstep_array(x)   the plain smoothstep of an array
+    smoothstep_array(x)   the plain smoothstep of an array; step_between(x, a, b): the same across [a, b]
     spring(x)         a damped spring released at 0: overshoots 1, comes back, settles (not clamped)
     rest_to_rest(x)   starts and ends at rest, almost constant speed in between: a slow camera move
 
@@ -71,3 +71,9 @@ def smoothstep_array(x):
     """The plain smoothstep of an array, clipped to [0, 1]."""
     x = np.clip(x, 0, 1)
     return x * x * (3 - 2 * x)
+
+
+def step_between(x, a, b):
+    """The plain smoothstep of x (a number or an array) across the interval [a, b]: 0 before a, 1 after b."""
+    u = np.clip((x - a) / (b - a), 0, 1)
+    return u**2 * (3 - 2 * u)
