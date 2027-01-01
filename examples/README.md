@@ -21,4 +21,5 @@ For a montage that runs right away: `atelier demo trial`, then the montages in `
 | `landscape/` | — | an invented scenario for the landscape seen from close (`blender/terrain/landscape.py`) on the sample massif: fine relief, a material, a name traced on the ground, letters on posts, birds, clouds |
 | `landing/` | — | an invented scenario and marks file for a 3D flight that lands on a real photo (`atelier viewpoint --marks`, `atelier season_tint`, `atelier photo_landing`) |
 | `from_space/` | — | sample settings for a dive from space onto a place and a satellite flight to the next one (`atelier satellite_tiles`, `space_dive`, `satellite_flight`), on public landmarks |
+| `ember/story.py` | — | an invented montage in the `ember` theme: transitions aimed at a point of the photos, a series held on one summit, a fall through photos taken at longer and longer focal lengths, the ember map, the mosaic by levels |
 | `openings_cappadocia.json` | — | per-photo settings of cave openings (`views/backlit_opening.py`); a film keeps its own as `openings.json` in its folder |

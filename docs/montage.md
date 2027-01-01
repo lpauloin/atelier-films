@@ -79,6 +79,23 @@ P(FullFrame("IMG_3"), 7, Neighbor("right", "valley"), 1.8)  # pull back: the nex
 `Through` needs a depth map of the photo it leaves, computed once by `atelier tool transitions NAME…`;
 `Neighbor` stands the two photos in the landscape `visuals/backdrops/valley.jpg`.
 
+A transition can also be aimed at a point of the two photos, for one cut: the camera rushes to a face and comes out on
+the next one, the next photo opens from the sun of this one, the water rises. `wipes.bind` makes it from any function
+of `atelier.wipes` and the settings of that cut (the `ember` theme names the common ones `push`, `whip`, `light`…):
+
+```python
+from atelier import wipes
+from atelier.wipes import camera_moves, openings, water
+
+P(View("IMG_4"), 6, wipes.bind(camera_moves.push_in, 0.27, 0.56, 0.5, 0.45), 0.7)  # from (0.27, 0.56) of IMG_3 to (0.5, 0.45) of IMG_4
+P(View("IMG_5"), 6, wipes.bind(camera_moves.whip_along, 180.0), 0.5)               # whip pan to the left
+P(View("IMG_6"), 6, wipes.bind(openings.from_light, 0.36, 0.4), 0.9)               # opens from the sun of IMG_5
+P(View("IMG_7"), 6, wipes.bind(water.waterline, timed=True), 1.5)                  # the water rises and withdraws
+P(View("IMG_7", "back"), 6, camera_moves.reframe, 1.0)                             # the same photo, framed differently: a glide
+```
+
+Points are fractions of the frame, as the shots show them at the cut: read them on `atelier sheet`.
+
 Three or four different transitions are enough for a film; beyond that it "jumps all over the place".
 
 ## Text

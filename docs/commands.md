@@ -139,6 +139,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `dimming` | Dimming a finished frame over time: the closing fade to black, nightfall by firelight. |
 | `enhance_cache` | Disk cache of the enhanced photos: `atelier.image.enhance` is slow, each photo goes through it once per size. |
 | `film_grain` | Film grain: barely visible over the finished frame, the same at every size of the film; and to give matter to an enlarged image. |
+| `fire_colours` | Colours of fire: lava that fades goes from yellow to orange, then to dark red, never to olive. |
 | `looks` | Grades applied to a photo or to the finished frame (uint8 BGR in, uint8 BGR out): what gives a film its colour. |
 | `optics` | What a lens does to light. |
 | `palette` | Colours as the engine wants them: (blue, green, red) tuples of integers. |
@@ -158,6 +159,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `panorama` | Stitch several overlapping photos into a single panorama, cropped so that no black border remains. |
 | `plain_backdrop` | Draw a plain night background, without a single line: night-blue sky, warm haze on the horizon, blurred lights far away. |
 | `sharpness` | Measure the real sharpness of every photo, on the face or the subject, and show the most blurred ones. |
+| `sky_spots` | Sensor spots in the sky of a photo taken against the light with a closed aperture: found and erased in the sky only, never on a person. |
 | `split_visuals` | Cut every sheet of illustrations (separate drawings on a plain background) into PNG elements with a transparent background. |
 
 ### `atelier.maps`
@@ -167,6 +169,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `board_game_map` | Board-game map: the route of a trip becomes the track of a game of the goose painted on the real map; the game is then played frame by frame for a 3D render. |
 | `coastlines` | The coastline of the world for every 2D map: reads the Natural Earth land polygons, picks those of a zone, draws the land. |
 | `cutout_map` | Cut-out map of a journey: an island of cut paper on a plain sea, the legs already travelled as dashes, today's leg being drawn. |
+| `ember_map` | A country seen at night, drawn in ember colours on its real relief; the route is a lava flow that advances from stage to stage and cools behind itself. |
 | `embroidered_map` | Embroidered map: the land filled with stitches inside the real coastline, the route sewn in backstitch behind a needle, an embroidery hoop as magnifier. |
 | `engraved_map` | A route map engraved in a stone slab: relief of the mountains, rivers carved and painted, names cut in the stone, the route as a line of paint. |
 | `figures` | Prepares the animated figures of the sea map (cart, sledge, longship): turns their silhouettes into polygons and describes their skeletons for Blender. |
@@ -309,12 +312,14 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 
 | Name | |
 |---|---|
+| `anchored` | A series of photos held on one common point: the point does not move on screen, the rest of the world changes around it. |
 | `backlit_opening` | The opening of a photo taken from inside, against the light: its mask, and views that dive through it into another photo. |
 | `beat_cuts` | Full-frame photos driven by the beat: hard cuts that settle, a walk pushed sideways, a sway, steps forward. |
 | `burst` | A burst of photos of one scene, registered on the first one so that they can be shown as a living photo. |
 | `carved_openings` | Openings carved into a photo of a wall: niches that receive portraits, a round shaft in which a photo turns. |
 | `clip_view` | Video excerpts: the frames are cut once into a folder of JPEG files, then replayed frame by frame. |
 | `collage` | A collage: cut-out subjects pasted as stickers on a plain ground, popping up one after the other on the beats. |
+| `cooling_slabs` | Whole photos as slabs of basalt: each one arrives glowing and cools into a photo, and the joints between them stay cracks where lava glows. |
 | `cutout_hero` | A subject brought out of its setting: the subject stays sharp, the setting softens and darkens behind it. |
 | `day_to_night` | Day turns into night between two photos of the same place: the blue falls, then the lights come on one by one. |
 | `dive_through` | Diving through an opening of one photo into another photo. |
@@ -322,6 +327,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `elevation_profile` | The elevation profile of a walk, drawn over a darkened view: the line advances with the kilometres. |
 | `engraved_title` | A title engraved in the rock of a photo: a plate is smoothed in the stone and the words are carved into it from left to right. |
 | `face_mosaic` | A wall of faces: a grid of tiles, each cropped on a face, popping up one per beat. |
+| `face_travel` | A group photo travelled face by face: the camera passes along the faces, then pulls back and stops on the whole photo. |
 | `figurine_stage` | A fixed set and groups of people placed on it like figurines: each group hops in as if moved by hand, settles, changes pose, leaves. |
 | `filmstrip` | A strip of film scrolling at an angle in front of a blurred backdrop: for a series of photos of the same moment. |
 | `flip_tiles` | A wall of tiles that flip one by one, in time with the music; behind each one, a face. |
@@ -339,6 +345,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `look_hooks` | What a shared view asks of a look: how to read and crop a photo, grade it, caption the frame, make a print, remember a result. |
 | `medallions` | Round portraits: a disc cut from a photo, a row of medallions that open one by one. |
 | `moving_panels` | The screen divided into panels that move on the beats: a partition pushed back and forth between the two halves of one photo, a keyboard whose keys are photos. |
+| `nested_zoom` | One fall through several photos taken from the same spot at longer and longer focal lengths, each one set inside the previous one. |
 | `over_a_view` | Views that show another view and add something to it: a label from a given second, a title at the bottom, a caption on each half, a pull-back. |
 | `page_sheet` | Views laid out on a page: a photo or a cut-out subject on one side, its caption on the other; a title page. |
 | `pano_view` | A panorama crossed slowly at full height. |
@@ -381,16 +388,18 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `accents` | Cuts with an accent on the beat: a white flash, a burst of colour, an image that lands slightly too close and settles. |
 | `band_sweep` | A band crosses the screen and leaves the new image behind it: a frieze, a strip of cloth, a carpet unrolling, flat colours, brushstrokes. |
 | `blinds` | Strips of the frame turn or travel one after the other: falling shutters, a slatted blind that pivots, ribbons that weave the new image. |
-| `camera_moves` | Transitions made by the camera itself: a whip pan with motion blur, a zoom through the image, a spin, a glare of sun. |
+| `camera_moves` | Transitions made by the camera itself: whip pans, a zoom through the image, a spin, a glare of sun, a rush to a point, a glide between two framings. |
 | `crossing` | Something passes in front of the lens and the image changes behind it: a dark wing, leaves, a rolling stone, a cord, a towed load, a grove. |
 | `drum` | Drum transition: both images are fixed on a cylinder with metal hoops that turns by a quarter turn. |
+| `fire` | Fire transitions: the paper of the image burns from the bottom; the image goes out like an ember and the next one lights up. |
 | `luma_wipe` | The new image arrives by its light: the bright areas first, the shadows last. |
 | `marbling` | Marbled paper: a sheet of marbling moves across the screen, carries the first image away and leaves the second behind. |
 | `mist` | Mist transition: a bank of fog drifts in, hides the first image, and clears on the second. |
 | `mosaic_flip` | The screen is a grid of small pieces that turn from one image to the other: wall tiles that flip, studded bricks that build up. |
-| `openings` | An opening grows in the middle of the image and shows the next one: a ringed circle, an eye, an arch, a flower cut in paper. |
+| `openings` | An opening grows in the image and shows the next one: a ringed circle, an eye, an arch, a paper flower, a light that spreads, a window the camera enters. |
 | `page_moves` | Paper moves: the page turns, folds like a screen, is pulled away by a tab, cracks in two, drops like a sheet, is laid down like a print, or soaks like an ink stain. |
 | `shatter` | The image breaks into pieces: shards of ice that fall away, shards of mother-of-pearl that flip over. |
 | `smoke` | Smoke transition: a cloud comes towards the camera, takes the whole screen, then opens on the next image. |
 | `stage` | Stage and cinema business: a pleated curtain closes and opens, a clapperboard snaps shut, the film slips in the gate. |
 | `through` | Fades: straight from one image to the other, or through a colour, a page or black in between. |
+| `water` | Water transition: the water rises across the frame, drowns the image, then withdraws on the next one. |

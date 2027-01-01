@@ -29,6 +29,7 @@ cp tests/montages/tour_bright.py trial/ && cd trial && atelier --montage tour_br
 | `light_writing` | the suspended moment: true photos, light | `FullFrame`, `Living`, `Freeze`, `Frozen`, `Twilight`, `Mirror`, `Streak`, `Shutters`, `Bubbles`, `Sustained`, `Reversed`, `Excerpt`, `Title`, `ChapterTitle`, `Sequence` | `glow`, `black` |
 | `thread_bricks` | the three above combined; speeches held in one shot | `Piece`, `Speech`, `LockedScene`, `TwoDates` | those of the three |
 | `bare` | giant mountain, photos standing in a 3D terrain | `View`, `TallScan`, `SideBySide`, `Wide`, `Sequence`, `Profile`, `Wall`; `place()` | `cloud`, `prayer_wheel` |
+| `ember` | a land of volcanoes: photos chained by the camera, fire, smoke and water between them | `View`, `Film`, `AnchoredSeries`, `NestedZoom`, `CoolingSlabs`, `FaceTravel`, `EmberMap`, `LevelledMosaic`, `Sequence`; `place()` | `burn`, `ember_fade`, `smoke`, `ash`; for one cut: `whip()`, `push()`, `light()`, `water`, `same_photo`, `landmarks()`, `lens()` |
 
 The `Gallery` view of `carved_stone` replays a Blender scene prepared by a tool, `atelier niche_gallery` (give it
 `--theme carved_stone` so that the portraits are read with the look of the film).
