@@ -153,7 +153,15 @@ def block(sg):
         d = rn.uniform(-0.012, 0.012, 2)
         z = -EP * (i + 2)
         x = PW - 0.004 * i + d[0]
-        box(min(0, sg * x), max(0, sg * x), -PH / 2 + d[1], PH / 2 + d[1], z + 0.0014, z + EP - 0.0014, paper_stock(("#F4EBDA", "#E9DDC5", "#F7F0E2")[i % 3], 0.5))
+        box(
+            min(0, sg * x),
+            max(0, sg * x),
+            -PH / 2 + d[1],
+            PH / 2 + d[1],
+            z + 0.0014,
+            z + EP - 0.0014,
+            paper_stock(("#F4EBDA", "#E9DDC5", "#F7F0E2")[i % 3], 0.5),
+        )
     box(min(0, sg * (PW + 0.07)), max(0, sg * (PW + 0.07)), -PH / 2 - 0.07, PH / 2 + 0.07, ZT, ZT + 0.05, paper_stock(COVER, 1.6), bevel=0.012)
 
 

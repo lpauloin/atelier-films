@@ -178,7 +178,9 @@ tf = S["end"]
 for i in range(int(2 * X1 / 4) + 1):  # base and pediment of the big cabinet
     for j in range(7):
         add_piece(
-            make_object(brick(4, 8, 1.2, j == 6, seg=8), pl, (WHITE if j == 3 else ("#0F55B8" if (i + j) % 2 else BLUE)), (-X1 + 2 + 4 * i, -2.6, 0.02 + 1.2 * j)),
+            make_object(
+                brick(4, 8, 1.2, j == 6, seg=8), pl, (WHITE if j == 3 else ("#0F55B8" if (i + j) % 2 else BLUE)), (-X1 + 2 + 4 * i, -2.6, 0.02 + 1.2 * j)
+            ),
             -1,
             0.1,
         )

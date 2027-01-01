@@ -27,7 +27,9 @@ def au(s):
 
 for i in range(-84, 24):  # the sea, already there
     for j in range(-23, 18):
-        make_object(brick(6, 6, 0.8, False, play=0.04), water, rnd.choice(("#1E7BE0", "#2F8DEB", "#1A6FD2", "#53AEF2")), (6 * i + 3, 6 * j + 3, 0.22 * rnd.random()))
+        make_object(
+            brick(6, 6, 0.8, False, play=0.04), water, rnd.choice(("#1E7BE0", "#2F8DEB", "#1A6FD2", "#53AEF2")), (6 * i + 3, 6 * j + 3, 0.22 * rnd.random())
+        )
 for _ in range(620):
     make_object(brick(rnd.choice((1, 2, 3)), 1, 0.4), pl, WHITE, (rnd.randint(-480, 130), rnd.randint(-130, 95), 0.95))
 ROADWAY = []
@@ -40,7 +42,9 @@ for n in range(int(LT / 2)):  # deck: planks 2 studs wide, kerbs, piers
     v = rnd.uniform(-1, 1)
     ROADWAY.append((make_object(brick(2, 14, 0.8, False, play=0.03), pi_, "#AFC4DA" if n % 2 else "#9FB7D2"), p_ + Vector((0, 0, 2.4)), an, s, v))
     for c in (-1, 1):
-        ROADWAY.append((make_object(brick(2, 1, 1.2, True, seg=8), pi_, (RED if (n // 2) % 2 else WHITE)), p_ + nx_ * 7.5 * c + Vector((0, 0, 2.4)), an, s, v + c))
+        ROADWAY.append(
+            (make_object(brick(2, 1, 1.2, True, seg=8), pi_, (RED if (n // 2) % 2 else WHITE)), p_ + nx_ * 7.5 * c + Vector((0, 0, 2.4)), an, s, v + c)
+        )
     if n % 7 == 3:
         [ROADWAY.append((make_object(brick(2, 2, 2.4, False), pi_, WHITE), p_ + nx_ * 5 * c + Vector((0, 0, 0.1)), an, s, v)) for c in (-1, 1)]
 FD = Thread([(q.x, q.y, 3.42) for q in PT[::4]], 0.36, glow=0.45)

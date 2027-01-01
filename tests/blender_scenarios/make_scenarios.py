@@ -648,7 +648,21 @@ def landscape_water():
 @scenario
 def lava_pit():
     """a small invented pit: its profile, a hill beyond the rim, one rock material, a sky, a lake narrower than the default"""
-    profile = [[1200, -30], [600, -12], [200, -2], [135, 2], [120, 1], [112, -10], [104, -40], [90, -55], [60, -70], [45, -78], [40, -95], [38, -110], [30, -118]]
+    profile = [
+        [1200, -30],
+        [600, -12],
+        [200, -2],
+        [135, 2],
+        [120, 1],
+        [112, -10],
+        [104, -40],
+        [90, -55],
+        [60, -70],
+        [45, -78],
+        [40, -95],
+        [38, -110],
+        [30, -118],
+    ]
     return dict(
         profile=profile,
         rim_radius=120,

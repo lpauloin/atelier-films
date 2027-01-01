@@ -17,7 +17,15 @@ P, B = [], []
 me = brick(1, 1, 0.8, seg=12)
 for j in range(ny):
     for i in range(nx):
-        P.append((make_object(me, m, S["background"][ny - 1 - j][i], (i + 0.5 - nx / 2, j + 0.5 - ny / 2, -0.8)), i, j, lin(S["background"][ny - 1 - j][i]), rnd.random()))
+        P.append(
+            (
+                make_object(me, m, S["background"][ny - 1 - j][i], (i + 0.5 - nx / 2, j + 0.5 - ny / 2, -0.8)),
+                i,
+                j,
+                lin(S["background"][ny - 1 - j][i]),
+                rnd.random(),
+            )
+        )
 f = 50.0
 D = nx / 36 * f
 R0 = 4.4

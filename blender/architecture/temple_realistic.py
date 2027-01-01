@@ -221,7 +221,9 @@ def material(
     if edges:  # rubbed edges
         # pale chips in patches
         co = mix(
-            co, (0.58, 0.50, 0.42) if metal < 1 else (1, 0.78, 0.42), times(times(noise(9, 6, 0.56, 0.63, offset=5), noise(1.7, 5, 0.45, 0.65, offset=21)), edges * 0.8)
+            co,
+            (0.58, 0.50, 0.42) if metal < 1 else (1, 0.78, 0.42),
+            times(times(noise(9, 6, 0.56, 0.63, offset=5), noise(1.7, 5, 0.45, 0.65, offset=21)), edges * 0.8),
         )
     if snow:  # snow left in patches on whatever faces the sky
         g = nd(nt, "ShaderNodeNewGeometry")
@@ -264,7 +266,17 @@ LIME = material(
 )
 ROOF_TILES = material("roof_tiles", "grey_roof_tiles_02", 2.2, (1.0, 0.66, 0.52), 0.05, uv=True, dirt=0.35, edges=0, snow=0.46, wear=0.55)
 LACQUER = material(
-    "lacquer", "red_plaster_weathered", 2.5, (0.46, 0.09, 0.06), 0.012, "object", roughness=0.5, sat=1.2, dirt=0.7, flaking=(2.6, 0.60, (0.17, 0.105, 0.07)), edges=0.6
+    "lacquer",
+    "red_plaster_weathered",
+    2.5,
+    (0.46, 0.09, 0.06),
+    0.012,
+    "object",
+    roughness=0.5,
+    sat=1.2,
+    dirt=0.7,
+    flaking=(2.6, 0.60, (0.17, 0.105, 0.07)),
+    edges=0.6,
 )
 
 

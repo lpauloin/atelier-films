@@ -161,7 +161,9 @@ for i in range(36):
     o.parent = ME
     add_piece(o, a0 + 0.8 * i / 36, 0.45, (16 * math.sin(a), -12, 16 * math.cos(a)))
 for k in range(8):
-    add_piece(make_object(brick(4 - (k > 1) * 2, 3, 1.2, k < 2, seg=8), pl, WHITE if k % 2 else BLUE, (0, -2.4, 1.2 * k)), a0 - 0.2 + 0.05 * k, 0.4, (0, -8, 10))
+    add_piece(
+        make_object(brick(4 - (k > 1) * 2, 3, 1.2, k < 2, seg=8), pl, WHITE if k % 2 else BLUE, (0, -2.4, 1.2 * k)), a0 - 0.2 + 0.05 * k, 0.4, (0, -8, 10)
+    )
 LI = Thread(
     [
         (-30 + 60 * u, -4.6 - 1.2 * math.sin(math.pi * u), Z0 - 1 - 4.2 * math.sin(math.pi * u) + 1.2 * math.sin(3 * math.pi * u))

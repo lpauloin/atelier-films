@@ -210,7 +210,9 @@ def make_object(me, mat, colour, p=(0, 0, 0), rot=None, col=None):
 
 def voxels(C, step=0.4):
     """C = {(x, y, k): color} in studs and plates -> pieces (x, y, k, w, l, color, studs): greedy rectangles per level, invisible interior removed"""
-    visible = {c for c in C if any((c[0] + a, c[1] + b, c[2] + d) not in C for a, b, d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))}
+    visible = {
+        c for c in C if any((c[0] + a, c[1] + b, c[2] + d) not in C for a, b, d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))
+    }
     P = []
     for k in sorted({c[2] for c in visible}):
         R = {c for c in visible if c[2] == k}

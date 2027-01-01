@@ -208,7 +208,9 @@ else:
             )
     for _ in range(150):
         lay_piece(
-            make_object(brick(rnd.choice((1, 2, 3)), 1, 0.4), pl, WHITE, (rnd.randint(-90, 90), rnd.randint(-50, 80), 0.85)), 0.16 * rnd.random() + 0.04, (0, 0, -9)
+            make_object(brick(rnd.choice((1, 2, 3)), 1, 0.4), pl, WHITE, (rnd.randint(-90, 90), rnd.randint(-50, 80), 0.85)),
+            0.16 * rnd.random() + 0.04,
+            (0, 0, -9),
         )
 
     def round_brick(r, h, r2=None):

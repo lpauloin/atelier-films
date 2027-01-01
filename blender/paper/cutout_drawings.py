@@ -414,7 +414,9 @@ def house(w, h, wall, roof, g=0, pillar=0.22):
         pc(
             unary_union(
                 [
-                    LineString([(-w / 2 - 0.07 + (w + 0.14) * i / 13, pillar + h - 0.012), (-w / 2 + 0.045 + (w - 0.09) * i / 13, pillar + h + 0.152)]).buffer(0.004)
+                    LineString([(-w / 2 - 0.07 + (w + 0.14) * i / 13, pillar + h - 0.012), (-w / 2 + 0.045 + (w - 0.09) * i / 13, pillar + h + 0.152)]).buffer(
+                        0.004
+                    )
                     for i in range(14)
                 ]
             ).intersection(t),
@@ -532,10 +534,7 @@ def mekong():
     for x, h, m in ((-1.95, 0.92, 0), (-1.05, 1.02, 1), (0.12, 0.86, 0), (1.12, 0.98, 0), (1.9, 0.88, 1)):
         V1 += raised(move(make_object("palm", h), x, 0.02, mirror=m), 0.06)
     V2 = sum(
-        (
-            move(bush(0.8, 0.30, c, 0, i), x, 0)
-            for i, (x, c) in enumerate(((-1.75, "fir"), (-0.95, "forest"), (-0.1, "fir"), (0.75, "forest"), (1.6, "fir")))
-        ),
+        (move(bush(0.8, 0.30, c, 0, i), x, 0) for i, (x, c) in enumerate(((-1.75, "fir"), (-0.95, "forest"), (-0.1, "fir"), (0.75, "forest"), (1.6, "fir")))),
         [],
     )
     for x, h, m in ((-1.62, 0.74, 0), (-0.62, 0.66, 1), (0.48, 0.70, 0), (1.55, 0.76, 1)):
@@ -544,7 +543,13 @@ def mekong():
     V3 = [pc(wave(-2.15, 2.15, 0.12, 17, 0.035, 1), "sea", 0), pc(wave(-2.15, 2.15, 0.07, 19, 0.03, 2), "lagoon", 0.02)]
     B1 = animate(make_object("sampan", 0.46), dx=0.05, dy=0.006, rot=1.8, per=3.4, ph=0.0, piv=[0, 0])
     B2 = animate(
-        move(make_object("sampan", 0.30), 0, 0, mirror=True) + raised(move(rower(0.42), 0.02, 0.10), 0.02), dx=0.06, dy=0.005, rot=1.6, per=4.2, ph=1.2, piv=[0, 0]
+        move(make_object("sampan", 0.30), 0, 0, mirror=True) + raised(move(rower(0.42), 0.02, 0.10), 0.02),
+        dx=0.06,
+        dy=0.005,
+        rot=1.6,
+        per=4.2,
+        ph=1.2,
+        piv=[0, 0],
     )
     ground = [pc(box(-2.3, -0.95, 2.3, 0.95), "water", 0, e=0.004)] + [
         pc(ribbon([(x, y), (x + 0.16, y + 0.016), (x + 0.34, y)], 0.012, 0.004), "white", 0.006, e=0.004)

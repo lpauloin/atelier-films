@@ -135,7 +135,9 @@ pn, fl, hub = (
 )
 for X in (RA, RB):
     for y in (-6.5, 6.5):
-        r = [make_object(pn, pl, BLACK), make_object(fl, pl, "#FAFAF7"), make_object(hub, chrome, CR)] + [make_object(brick(0.3, 0.3, 0.3, False), chrome, CR) for _ in range(5)]
+        r = [make_object(pn, pl, BLACK), make_object(fl, pl, "#FAFAF7"), make_object(hub, chrome, CR)] + [
+            make_object(brick(0.3, 0.3, 0.3, False), chrome, CR) for _ in range(5)
+        ]
         wheels.append((r, X, y))
 for y in (-5.9, 5.9):  # headlights and turn signals
     o = make_object(lathe([(0.02, -0.35), (0.7, -0.3), (1.05, 0), (1.05, 0.8)]), plastic(roughness=0.05, glow=0.35), "#FFFDF2", rot=(0, 0, -math.pi / 2))

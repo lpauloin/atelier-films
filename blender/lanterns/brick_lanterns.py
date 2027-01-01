@@ -56,7 +56,14 @@ F = []
 for j in range(ny + 10):  # studded night wall, which will become the photo
     for i in range(int(NX) + 16):
         c = rnd.choice(["#0A2560", "#0B2A6B", "#0C2F78"])
-        F.append((make_object(me, plastic(S["photo"], roughness=0.35), c, ((i - 57.5) * 1.12, 14, (j - 32.5) * 1.12), rot=(math.pi / 2, 0, 0)), lin(c), i / 116, j / 66))
+        F.append(
+            (
+                make_object(me, plastic(S["photo"], roughness=0.35), c, ((i - 57.5) * 1.12, 14, (j - 32.5) * 1.12), rot=(math.pi / 2, 0, 0)),
+                lin(c),
+                i / 116,
+                j / 66,
+            )
+        )
 K = [(0, (-20, -D * 0.52, -9), (-10, 0, 6), 34), (S["sharp"] - 0.15, (0, -D, 0.0), (0, 0, 0), f)]
 
 

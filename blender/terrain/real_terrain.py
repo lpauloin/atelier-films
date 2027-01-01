@@ -417,7 +417,9 @@ if S.get("level"):
     pn = S.get("level_step", 0.5)
     dz = ma("MULTIPLY", ma("ABSOLUTE", ma("SUBTRACT", ma("FRACT", ma("ADD", ma("DIVIDE", sp.outputs["Z"], pn), 0.5)), 0.5)), pn)
     thin = ma(
-        "MULTIPLY", ma("MULTIPLY", ma("LESS_THAN", dz, ma("MULTIPLY", ep, 0.55)), ma("LESS_THAN", sp.outputs["Z"], LEVEL_LINE.outputs[0])), S.get("lines_strength", 0.55)
+        "MULTIPLY",
+        ma("MULTIPLY", ma("LESS_THAN", dz, ma("MULTIPLY", ep, 0.55)), ma("LESS_THAN", sp.outputs["Z"], LEVEL_LINE.outputs[0])),
+        S.get("lines_strength", 0.55),
     )
     e3 = node(nt, "ShaderNodeEmission")
     e3.inputs[0].default_value = (*S.get("level_colour", [1, 0.16, 0.05]), 1)
