@@ -1,6 +1,6 @@
 """The finished film, unattended: rendered in 4K segment by segment, resumed after an interruption, sound, assembly, then a 1080p copy.
 
-    atelier final [NAME] [MONTAGE] [--size 3840x2160] [--processes 3] [--no-1080p] [--output FILE.mp4] [--list]
+    atelier final [NAME] [MONTAGE] [--size 3840x2160] [--processes 3] [--no-1080p] [--output FILE.mp4] [--list] [--light]
 
     atelier final                                   the film of the current folder, montage story.py
     atelier final "Vietnam 2024"                    another name for the files
@@ -14,7 +14,9 @@
 - `--no-1080p`: do not make the 1080p copy;
 - `--output FILE.mp4`: the assembled film goes to this file instead (and no 1080p copy is made): a trial never replaces
   the film already delivered;
-- `--list`: only tell which segments would be rendered, and why; nothing is written.
+- `--list`: only tell which segments would be rendered, and why; nothing is written;
+- `--light`: render nothing: join the segments already rendered into a light 1280 x 720 copy with the sound,
+  `NAME - light.mp4` (or `--output`). To look at a 4K film on any screen, or to send it, a few minutes after the render.
 
 Writes `NAME - 4K.mp4` in the film folder, then its reduced copy `NAME - 1080p.mp4`. At another size the file is
 named after that size (`NAME - 720p.mp4`) and the 1080p copy is only made if the image is larger than 1080p.
@@ -59,6 +61,7 @@ from atelier.media import ffmpeg
 
 WIDTH, HEIGHT = 3840, 2160
 SEGMENT_FRAMES = 120
+LIGHT_HEIGHT, LIGHT_MEGABITS = 720, 6  # the light copy (`--light`): its lines, and its bitrate at 1280 x 720
 PROCESSES = 3
 SEGMENTS_PER_BATCH = 6  # per process; after that the processes are replaced by new ones (see `render_segments`)
 BITRATE_4K = 55  # Mbit/s at 3840 x 2160; other sizes in proportion to their area
@@ -424,6 +427,45 @@ def downscale(source, output):
     return output
 
 
+def light_copy(name, module, w=WIDTH, h=HEIGHT, output=None):
+    """the light copy of a film, from its segments rendered at w x h: 720 lines at most, the sound mixed again; returns 0, or 1 if a segment is missing
+
+    Nothing is rendered. Segments that no longer match the montage are used as they are, and counted in a warning."""
+    require_tools()
+    from atelier.core import montage
+
+    shots, sounds, length = montage.layout(montage.load(module, None))
+    if not shots:
+        raise SystemExit(f"{module}.film() holds no shot")
+    frames = round(length * montage.FPS)
+    folder = segments_folder(w, h)
+    plan = segments(frames, w, h, module, folder)
+    missing = incomplete(plan)
+    if missing:
+        print(
+            f"{plural(len(missing), 'segment')} of {len(plan)} not rendered yet at {w} x {h} ({', '.join(str(s[0]) for s in missing[:12])}{'…' if len(missing) > 12 else ''}): "
+            "no light copy. Run `atelier final` first",
+            file=sys.stderr,
+        )
+        return 1
+    prints = dict(zip((s[0] for s in plan), fingerprints(plan, shots, module, w, h)))
+    old = [s[0] for s in plan if not marked(s, prints[s[0]])]
+    if old:
+        print(f"{plural(len(old), 'segment')} older than the montage, the code or what they show: the copy shows them as they were rendered", file=sys.stderr)
+    sound = None
+    if any(os.path.exists(f"{project.D}/music/{s[0]}.wav") for s in sounds):
+        sound = folder + "/sound_light.m4a"
+        montage.mix_audio(sounds, length, sound, shots)
+    target = os.path.abspath(output) if output else f"{project.D}/{name} - light.mp4"
+    part = os.path.join(os.path.dirname(target), ".part " + os.path.basename(target))
+    lines = min(LIGHT_HEIGHT, h)  # a small trial is not blown up
+    lw = round(w * lines / h / 2) * 2
+    megabits = max(1, round(LIGHT_MEGABITS * lw * lines / (1280 * 720)))
+    ffmpeg.join_reduced([s[8] for s in plan], folder + "/l_light.txt", part, lw, lines, sound, f"{megabits}M")
+    os.replace(part, target)
+    return report(frames, [target])
+
+
 def require_tools():
     """stops with a message if ffmpeg or ffprobe is missing"""
     ffmpeg.require("ffmpeg", "ffprobe")
@@ -552,10 +594,13 @@ def main(argv=None):
         "--output", metavar="FILE.mp4", help="write the assembled film there instead of the film's own file (a trial that leaves the delivered film alone)"
     )
     p.add_argument("--list", action="store_true", help="only say which segments would be rendered and why; nothing is written")
+    p.add_argument("--light", action="store_true", help="render nothing: a light 1280 x 720 copy with the sound, from the segments already rendered")
     a = p.parse_args(argv)
     w, h = requested_size(p, a)
     if a.processes < 1:
         p.error("--processes: at least 1")
+    if a.light:
+        return light_copy(a.name, a.montage.removesuffix(".py"), w, h, a.output)
     return render(a.name, a.montage.removesuffix(".py"), w, h, a.processes, not a.no_1080p, a.output, a.list)
 
 

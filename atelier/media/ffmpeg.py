@@ -219,6 +219,26 @@ def to_1080p(source, output):
     return ["-v", "error", "-y", "-i", source, *encoding, "-c:a", "copy", "-movflags", "+faststart", output]
 
 
+def join_reduced(files, listing, output, width, height, sound=None, bitrate="6M"):
+    """Join video files end to end into ONE smaller film: scaled to width x height and encoded again (H.264, bt709), with the sound track `sound` if one is given; return `output`.
+
+    The list of the files is written to `listing` (ffmpeg reads it). For a light copy of a film from its rendered segments."""
+    with open(listing, "w") as concat_list:
+        concat_list.write("".join(concat_line(f) for f in files))
+    inputs = ["-f", "concat", "-safe", "0", "-i", listing, *(["-i", sound, "-map", "0:v", "-map", "1:a"] if sound else [])]
+    megabits = int(bitrate[:-1])
+    encoding = [
+        "-vf",
+        f"scale={width}:{height}:flags=lanczos",
+        *h264(bitrate, f"{megabits * 3 // 2}M", f"{megabits * 2}M", "high"),
+        "-pix_fmt",
+        "yuv420p",
+        *BT709,
+    ]
+    run(["-v", "error", "-y", *inputs, *encoding, *(["-c:a", "copy"] if sound else []), "-movflags", "+faststart", output], f"writing {output}")
+    return output
+
+
 class Encoder:
     """Raw BGR frames piped to ffmpeg, which encodes them into `output`.
 

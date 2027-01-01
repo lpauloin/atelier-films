@@ -691,6 +691,47 @@ def test_final_makes_the_1080p_copy(render, film, env):
     assert r.returncode == 0 and "1 already done" in r.stdout and not os.path.exists(f"{film}/short trial - 1080p.mp4")
 
 
+@video
+@pytest.mark.slow
+def test_final_light_copy_from_the_segments(render, film, env):
+    """--light renders nothing: it joins the segments already there into a smaller film with the sound, and refuses when one is missing"""
+    untouched = package_watch()
+    render.ensure()
+    before = segment_dates(film)
+    r = tool("final", NAME, MONTAGE, "--size", SMALL, "--light", film=film, env=env)
+    untouched()
+    assert r.returncode == 0, r.stderr[-1500:]
+    assert segment_dates(film) == before, "no segment was rendered"
+    whole, light = streams(f"{film}/{NAME} - 360p.mp4"), streams(f"{film}/{NAME} - light.mp4")
+    assert (light["video"]["width"], light["video"]["height"]) == (640, 360), "a trial smaller than 720 lines is not blown up"
+    assert light["video"]["nb_read_packets"] == whole["video"]["nb_read_packets"] and "audio" in light
+    assert os.path.getsize(f"{film}/{NAME} - light.mp4") < os.path.getsize(f"{film}/{NAME} - 360p.mp4")
+    assert not [f for f in os.listdir(film) if f.startswith(".part")]
+    r = tool("final", NAME, MONTAGE, "--size", "320x180", "--light", film=film, env=env)
+    assert r.returncode == 1 and "not rendered yet at 320 x 180" in r.stderr and "atelier final" in r.stderr
+    assert not os.path.exists(film + "/work/seg180p"), "nothing was written for a size never rendered"
+
+
+def test_join_reduced_scales_and_keeps_the_sound(tmp_path, monkeypatch):
+    from atelier.media import ffmpeg
+
+    ran = []
+    monkeypatch.setattr(ffmpeg, "run", lambda arguments, what=None, **k: ran.append((arguments, what)))
+    out = ffmpeg.join_reduced(["/a/f000.mp4", "/a/f001.mp4"], str(tmp_path / "l.txt"), "/a/light.mp4", 1280, 720, "/a/sound.m4a")
+    args, what = ran[0]
+    assert out == "/a/light.mp4" and what == "writing /a/light.mp4"
+    assert (tmp_path / "l.txt").read_text() == "file '/a/f000.mp4'\nfile '/a/f001.mp4'\n"
+    assert (
+        "scale=1280:720:flags=lanczos" in args
+        and args[args.index("-c:a") + 1] == "copy"
+        and ["-map", "0:v", "-map", "1:a"] == args[args.index("-map") : args.index("-map") + 4]
+    )
+    assert "6M" in args and "9M" in args and "12M" in args, "bitrate, its ceiling and the buffer"
+    ran.clear()
+    ffmpeg.join_reduced(["/a/f000.mp4"], str(tmp_path / "l.txt"), "/a/light.mp4", 640, 360)
+    assert "-c:a" not in ran[0][0] and "-map" not in ran[0][0], "no sound track: a silent copy"
+
+
 LATE_MONTAGE = """from atelier.core.montage import P, Chapter
 from atelier.core.engine import Photo
 from atelier.themes.bare import Sequence
