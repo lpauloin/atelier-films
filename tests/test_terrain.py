@@ -690,6 +690,45 @@ def test_materials_are_chosen_without_touching_the_network():
         materials.wanted_files(sky, False, "dawn", "2k") or materials.wanted_files(listing, False, "rock", "16k")
 
 
+def test_models_are_fetched_with_the_files_they_name(tmp_path, monkeypatch):
+    """a 3D model: the glTF and every file it names, at the same relative paths, checksums verified; a stand-in stands for the network"""
+    import hashlib
+
+    from atelier import paths
+    from atelier.scenes import materials
+
+    assert materials.parse("model:fir") == ("model", "fir", "1k") and materials.parse("model:fir:2k") == ("model", "fir", "2k")
+    content = {"https://x/fir.gltf": b"{gltf}", "https://x/fir.bin": b"binary", "https://x/bark.jpg": b"bark picture"}
+    entry = lambda url: {"url": url, "size": len(content[url]), "md5": hashlib.md5(content[url]).hexdigest()}
+    gltf = dict(entry("https://x/fir.gltf"), include={"fir.bin": entry("https://x/fir.bin"), "textures/bark.jpg": entry("https://x/bark.jpg")})
+    listing = {"gltf": {"1k": {"gltf": gltf}}, "blend": {"1k": {}}}
+    files = materials.wanted_files(listing, "model", "fir", "1k")
+    assert [(e["url"], o) for e, o in files] == [
+        ("https://x/fir.gltf", "models/fir/fir.gltf"),
+        ("https://x/fir.bin", "models/fir/fir.bin"),
+        ("https://x/bark.jpg", "models/fir/textures/bark.jpg"),
+    ]
+    with pytest.raises(SystemExit, match="model 'fir' has no 4k version"):
+        materials.wanted_files(listing, "model", "fir", "4k")
+    asked = []
+
+    def stand_in(url):
+        asked.append(url)
+        return json.dumps(listing).encode() if url == materials.API + "fir" else content[url]
+
+    monkeypatch.setattr(materials, "download", stand_in)
+    monkeypatch.setattr(paths, "DATA", str(tmp_path))
+    assert materials.fetch("model:fir") == "fir 1k: 3 files, 0.0 MB"
+    assert (tmp_path / "models/fir/fir.gltf").read_bytes() == b"{gltf}" and (tmp_path / "models/fir/textures/bark.jpg").read_bytes() == b"bark picture"
+    asked.clear()
+    materials.fetch("model:fir")
+    assert asked == [materials.API + "fir"], "files already there with the right size are not downloaded again"
+    content["https://x/fir.bin"] = b"damage"  # same size, wrong checksum
+    (tmp_path / "models/fir/fir.bin").write_bytes(b"x")
+    with pytest.raises(SystemExit, match="wrong checksum"):
+        materials.fetch("model:fir")
+
+
 def test_road_tools_say_which_data_is_missing(empty_data):
     from atelier.maps import road_map, topo_map
     from atelier.terrain import rivers, road, road_wide

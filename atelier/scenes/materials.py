@@ -1,13 +1,16 @@
-"""Download Poly Haven materials and skies (CC0, free of rights) into the data folder, checksums verified.
+"""Download Poly Haven materials, skies and 3D models (CC0, free of rights) into the data folder, checksums verified.
 
-    atelier materials NAME[:2k|4k] … sky:NAME[:4k] …
+    atelier materials NAME[:2k|4k] … sky:NAME[:4k] … model:NAME[:1k|2k|4k] …
 
   NAME        a material of polyhaven.com (for example rocky_trail), at 2k by default
   sky:NAME    a sky (HDRI), at 4k by default
+  model:NAME  a 3D model (a tree, a rock…) as glTF with its textures, at 1k by default
 
 Writes in the data folder (data/, or ATELIER_DATA):
   materials/NAME/colour.jpg, normal.jpg (OpenGL normals), roughness.jpg, height.jpg (displacement)
   skies/NAME.hdr
+  models/NAME/NAME.gltf and the files it names (NAME.bin, textures/…)
+A model to scatter by the thousand is then made light by blender/simulation/lighten_model.py (models/NAME/light.blend).
 A file already there with the right size is not downloaded again. Needs a network connection.
 
 Data source: polyhaven.com, licence CC0 (public domain).
@@ -40,17 +43,22 @@ def download(url):
 
 
 def parse(arg):
-    """Split one argument: 'rock:4k' -> (False, 'rock', '4k'); 'sky:dawn' -> (True, 'dawn', '4k'). Return (is a sky, name, resolution)."""
-    sky = arg.startswith("sky:")
+    """Split one argument: 'rock:4k' -> (False, 'rock', '4k'); 'sky:dawn' -> (True, 'dawn', '4k'); 'model:fir' -> ("model", 'fir', '1k').
+
+    Return (kind, name, resolution), where kind is False for a material, True for a sky and "model" for a 3D model."""
+    sky = True if arg.startswith("sky:") else "model" if arg.startswith("model:") else False
     q = (arg.split(":", 1)[1] if sky else arg).split(":")
     if not q[0] or len(q) > 2:
-        raise SystemExit(f"unreadable name: '{arg}' (expected NAME, NAME:4k, sky:NAME or sky:NAME:4k)")
-    return sky, q[0], q[1] if len(q) > 1 else ("4k" if sky else "2k")
+        raise SystemExit(f"unreadable name: '{arg}' (expected NAME, NAME:4k, sky:NAME, sky:NAME:4k, model:NAME or model:NAME:2k)")
+    return sky, q[0], q[1] if len(q) > 1 else ("1k" if sky == "model" else "4k" if sky else "2k")
 
 
 def wanted_files(listing, sky, name, resolution):
     """Pick the files to fetch in the Poly Haven listing of an asset -> [({"url", "size", "md5"}, path under the data folder)]."""
     try:
+        if sky == "model":  # the glTF file, then everything it names, at the same relative paths
+            g = listing["gltf"][resolution]["gltf"]
+            return [(g, f"models/{name}/{name}.gltf")] + [(v, f"models/{name}/{k}") for k, v in g.get("include", {}).items()]
         if sky:
             return [(listing["hdri"][resolution]["hdr"], f"skies/{name}.hdr")]
         out = []
@@ -61,9 +69,10 @@ def wanted_files(listing, sky, name, resolution):
                 out.append((c[resolution]["jpg"], f"materials/{name}/{o}.jpg"))
         return out
     except (KeyError, TypeError):
+        kind = "model" if sky == "model" else "sky" if sky else "material"
         raise SystemExit(
-            f"{'sky' if sky else 'material'} '{name}' has no {resolution} version on Poly Haven"
-            + ("" if sky else " (is it a sky? then write sky:" + name + ")")
+            f"{kind} '{name}' has no {resolution} version on Poly Haven"
+            + ("" if sky else " (is it a sky or a model? then write sky:" + name + " or model:" + name + ")")
         ) from None
 
 
@@ -80,7 +89,7 @@ def fetch(arg):
     for e, o in files:
         if not os.path.exists(D + o) or os.path.getsize(D + o) != e["size"]:
             b = download(e["url"])
-            if hashlib.md5(b).hexdigest() != e["md5"]:
+            if e.get("md5") and hashlib.md5(b).hexdigest() != e["md5"]:
                 raise SystemExit(f"{o}: the downloaded file is damaged (wrong checksum); run the command again")
             os.makedirs(os.path.dirname(D + o), exist_ok=True)
             open(D + o, "wb").write(b)
@@ -90,7 +99,7 @@ def fetch(arg):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="atelier materials", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("names", metavar="NAME", nargs="+", help="NAME[:2k|4k] for a material, sky:NAME[:4k] for a sky")
+    p.add_argument("names", metavar="NAME", nargs="+", help="NAME[:2k|4k] for a material, sky:NAME[:4k] for a sky, model:NAME[:1k|2k|4k] for a 3D model")
     a = p.parse_args(argv)
     for n in a.names:
         parse(n)  # a clear message before any download
