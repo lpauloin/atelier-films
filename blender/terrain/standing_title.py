@@ -18,7 +18,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_setup import script_args, metal_devices, only_metal
-from bl_camera import new_camera, motion_blur
+from bl_camera import new_camera, hermite_curve, motion_blur
 
 a = script_args()
 S = json.load(open(a[0]))
@@ -124,19 +124,7 @@ cam.sensor_width = 36
 
 
 def curve(K, t):
-    K = np.array(K, float)
-    x, y = K[:, 0], K[:, 1:]
-    if len(x) == 1 or t <= x[0]:
-        return y[0]
-    if t >= x[-1]:
-        return y[-1]
-    d = np.diff(y, axis=0) / np.diff(x)[:, None]
-    m = np.zeros_like(y)
-    m[1:-1] = np.where(d[:-1] * d[1:] > 0, 2 * d[:-1] * d[1:] / (d[:-1] + d[1:] + 1e-12), 0) if S.get("monotone") else (d[:-1] + d[1:]) / 2
-    i = int(np.searchsorted(x, t)) - 1
-    hh = x[i + 1] - x[i]
-    u = (t - x[i]) / hh
-    return (2 * u**3 - 3 * u * u + 1) * y[i] + (u**3 - 2 * u * u + u) * hh * m[i] + (3 * u * u - 2 * u**3) * y[i + 1] + (u**3 - u * u) * hh * m[i + 1]
+    return hermite_curve(K, t, "harmonic" if S.get("monotone") else "mean")
 
 
 def pose(i):

@@ -57,39 +57,27 @@ comment that opens its section below.
     "prints"      real photos standing or lying on the slope, sliding along a path; "dust_trails": simulated dust behind them
     "projectors"  spot lights that project an image; "birds": flights of birds; "signs": letters standing on posts
 """
-import os
-DATA=os.path.join(os.environ.get("ATELIER_DATA") or os.path.dirname(os.path.abspath(__file__))+"/../../data","")
+import os,sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
+from bl_camera import hermite_curve
+from bl_materials import new_node as nd
+from bl_terrain import data_root,read_terrain,height_at,grid_mesh
+DATA=data_root()
 found=lambda p:p if os.path.exists(p) else DATA+p               # a path as it is given if it exists, else under the data folder (data/ of the repository, or ATELIER_DATA)
 import bpy,sys,json,os,math,numpy as np
 from mathutils import Vector
 A=sys.argv[sys.argv.index("--")+1:];S=json.load(open(A[0]));OUT=A[1];I0,I1,W,H,N=map(int,A[2:7]);FRAME_STEP=int(A[7]) if len(A)>7 else 1
 D=DATA+S["data"]+"/";os.makedirs(OUT,exist_ok=True)
-bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;C=json.load(open(D+"frame.json"));EX=S.get("exaggeration",1.)
-h=np.load(D+"elevation.npy")/1000*EX;P=C["STEP"]/1000;X0,Y1=C["X0"]/1000,C["Y1"]/1000;X1,Y0=C["X1"]/1000,C["Y0"]/1000
-def alt(x,y):
-    u=min(max((x-X0)/P,0),h.shape[1]-1.001);v=min(max((Y1-y)/P,0),h.shape[0]-1.001);i,j=int(v),int(u);a,b=v-i,u-j
-    return float(h[i,j]*(1-a)*(1-b)+h[i+1,j]*a*(1-b)+h[i,j+1]*(1-a)*b+h[i+1,j+1]*a*b)
-def curve(K,t):
-    x,y=K[:,0],K[:,1:]
-    if t<=x[0]:return y[0]
-    if t>=x[-1]:return y[-1]
-    d=np.diff(y,axis=0)/np.diff(x)[:,None];m_=np.zeros_like(y);m_[1:-1]=np.where(d[:-1]*d[1:]>0,2*d[:-1]*d[1:]/(d[:-1]+d[1:]+1e-12),0)
-    i=int(np.searchsorted(x,t))-1;hh=x[i+1]-x[i];u=(t-x[i])/hh;return (2*u**3-3*u*u+1)*y[i]+(u**3-2*u*u+u)*hh*m_[i]+(3*u*u-2*u**3)*y[i+1]+(u**3-u*u)*hh*m_[i+1]
+bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;EX=S.get("exaggeration",1.);C,h,P,X0,X1,Y0,Y1=read_terrain(D,EX)
+def alt(x,y):return height_at(h,X0,Y1,P,x,y)                         # reads the terrain as it is when called: the fine relief lowers it further down
+def curve(K,t):return hermite_curve(K,t,"harmonic")                  # smooth and without overshoot
 def M(nt,op,a,b=0.,c=None):
     q=nd(nt,"ShaderNodeMath",operation=op)
     for i,v in enumerate((a,b) if c is None else (a,b,c)):
         if hasattr(v,"links"):nt.links.new(v,q.inputs[i])
         else:q.inputs[i].default_value=v
     return q.outputs[0]
-def nd(nt,t,**k):
-    n=nt.nodes.new(t)
-    for a,b in k.items():setattr(n,a,b)
-    return n
-def grid(name,g,x0,y1,p):
-    H_,W_=g.shape;me=bpy.data.meshes.new(name);v=np.empty((H_*W_,3),np.float32);v[:,0]=np.tile(x0+np.arange(W_)*p,H_);v[:,1]=np.repeat(y1-np.arange(H_)*p,W_);v[:,2]=g.ravel()
-    i=np.arange(H_*W_).reshape(H_,W_);f=np.stack([i[1:,:-1],i[1:,1:],i[:-1,1:],i[:-1,:-1]],-1).reshape(-1,4).astype(np.int32)
-    me.vertices.add(len(v));me.vertices.foreach_set("co",v.ravel());me.loops.add(f.size);me.loops.foreach_set("vertex_index",f.ravel());me.polygons.add(len(f));me.polygons.foreach_set("loop_start",np.arange(0,f.size,4,dtype=np.int32))
-    me.polygons.foreach_set("use_smooth",np.ones(len(f),bool));me.update();o=bpy.data.objects.new(name,me);sc.collection.objects.link(o);return o
+def grid(name,g,x0,y1,p):return grid_mesh(sc,name,g,x0,y1,p)
 DT=S.get("detail");fine=None;PEBBLES=None
 def _noise(n,m,r,cell):
     """smooth noise n x m (values -1..1), one random value every `cell` squares, smoothly interpolated"""

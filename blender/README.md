@@ -90,7 +90,8 @@ Arguments are those after `--`. "imported" = not a scene on its own.
 |---|---|
 | `lib/bl_setup.py` | the arguments after `--` (two conventions), an empty Cycles scene on the graphics card, `linker` |
 | `lib/bl_render_loop.py` | the frame loop that can be resumed: `pending_frames`, `render_frame` |
-| `lib/bl_camera.py` | `new_camera`, `hermite_curve` (camera keys), `motion_blur` (real camera motion blur) |
+| `lib/bl_camera.py` | `new_camera`, `hermite_curve` (camera keys; tangents `mean`, `harmonic`, `flat` or `weighted`, speed kept at the ends or not), `motion_blur` (real camera motion blur) |
+| `lib/bl_terrain.py` | a terrain of `data/`: `data_root` (`ATELIER_DATA`, or `data/` of the repository), `read_terrain`, `height_at`, `grid_mesh`; used by all the scenes built on elevation data |
 | `lib/bl_materials.py` | node helpers: `node_of_type`, `material_node`, `new_node`, `emissive_principled` |
 | `lib/bl_world.py` | `night_gradient_world`: the blue night shared by the balloon tunnel and the lantern field |
 | `lib/bl_easing.py` | `smootherstep` |

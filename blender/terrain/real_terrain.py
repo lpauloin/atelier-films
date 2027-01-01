@@ -65,49 +65,25 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_setup import frame_range_args, metal_devices, only_metal
 from bl_materials import new_node as node
-from bl_camera import new_camera, motion_blur as _ob
+from bl_camera import new_camera, hermite_curve, motion_blur as _ob
+from bl_terrain import data_root, read_terrain, height_at, grid_mesh
 
 A, S, OUT, I0, I1, W, H, N, FRAME_STEP = frame_range_args()
 if "data" not in S:
     sys.exit('the scenario must say "data": the folder of data/ that holds the terrain (elevation.npy, frame.json, sat.jpg)')
-D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/" + S["data"] + "/"
+D = data_root() + S["data"] + "/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-C = json.load(open(D + "frame.json"))
+C, h, P, X0, _, _, Y1 = read_terrain(D)
 T = json.load(open(D + "trace.json")) if os.path.exists(D + "trace.json") else None
-h = np.load(D + "elevation.npy") / 1000
-P = C["STEP"] / 1000
-X0, Y1 = C["X0"] / 1000, C["Y1"] / 1000
 
 
 def alt(x, y):
-    u = min(max((x - X0) / P, 0), h.shape[1] - 1.001)
-    v = min(max((Y1 - y) / P, 0), h.shape[0] - 1.001)
-    i, j = int(v), int(u)
-    a, b = v - i, u - j
-    return float(h[i, j] * (1 - a) * (1 - b) + h[i + 1, j] * a * (1 - b) + h[i, j + 1] * (1 - a) * b + h[i + 1, j + 1] * a * b)
+    return height_at(h, X0, Y1, P, x, y)
 
 
 def grid(name, g, x0, y1, p):
-    H_, W_ = g.shape
-    me = bpy.data.meshes.new(name)
-    v = np.empty((H_ * W_, 3), np.float32)
-    v[:, 0] = np.tile(x0 + np.arange(W_) * p, H_)
-    v[:, 1] = np.repeat(y1 - np.arange(H_) * p, W_)
-    v[:, 2] = g.ravel()
-    i = np.arange(H_ * W_).reshape(H_, W_)
-    f = np.stack([i[1:, :-1], i[1:, 1:], i[:-1, 1:], i[:-1, :-1]], -1).reshape(-1, 4).astype(np.int32)
-    me.vertices.add(len(v))
-    me.vertices.foreach_set("co", v.ravel())
-    me.loops.add(f.size)
-    me.loops.foreach_set("vertex_index", f.ravel())
-    me.polygons.add(len(f))
-    me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
-    me.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
-    me.update()
-    o = bpy.data.objects.new(name, me)
-    sc.collection.objects.link(o)
-    return o
+    return grid_mesh(sc, name, g, x0, y1, p)
 
 
 k = S.get("mesh", 2)
@@ -781,23 +757,8 @@ cam.clip_start = 0.002
 cam.sensor_width = 36
 
 
-def curve(K, t):  # monotone Hermite curve through the given frames
-    K = np.array(K, float)
-    x, y = K[:, 0], K[:, 1:]
-    if len(x) == 1 or t <= x[0]:
-        return y[0]
-    if t >= x[-1]:
-        return y[-1]
-    d = np.diff(y, axis=0) / np.diff(x)[:, None]
-    m = np.zeros_like(y)
-    m[1:-1] = np.where(d[:-1] * d[1:] > 0, 2 * d[:-1] * d[1:] / (d[:-1] + d[1:] + 1e-12), 0) if S.get("monotone") else (d[:-1] + d[1:]) / 2
-    if S.get("momentum"):
-        m[0] = d[0]
-        m[-1] = d[-1]
-    i = int(np.searchsorted(x, t)) - 1
-    hh = x[i + 1] - x[i]
-    u = (t - x[i]) / hh
-    return (2 * u**3 - 3 * u * u + 1) * y[i] + (u**3 - 2 * u * u + u) * hh * m[i] + (3 * u * u - 2 * u**3) * y[i + 1] + (u**3 - u * u) * hh * m[i + 1]
+def curve(K, t):  # the smooth curve through the given frames ("monotone": without overshoot; "momentum": speed kept at both ends)
+    return hermite_curve(K, t, "harmonic" if S.get("monotone") else "mean", bool(S.get("momentum")))
 
 
 r = sc.render

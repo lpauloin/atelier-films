@@ -46,19 +46,17 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_setup import frame_range_args, metal_devices, only_metal
-from bl_camera import new_camera, motion_blur as _ob
+from bl_camera import new_camera, hermite_curve, motion_blur as _ob
+from bl_terrain import data_root, read_terrain
 
 A, S, OUT, I0, I1, W, H, N, FRAME_STEP = frame_range_args()
 if "data" not in S:
     sys.exit('the scenario must say "data": the folder of data/ that holds the terrain (elevation.npy, frame.json, trace.json)')
-D = os.path.dirname(os.path.abspath(__file__)) + "/../../data/" + S["data"] + "/"
+D = data_root() + S["data"] + "/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-C = json.load(open(D + "frame.json"))
+C, h, P, X0, _, _, Y1 = read_terrain(D)
 T = json.load(open(D + "trace.json"))
-h = np.load(D + "elevation.npy") / 1000
-P = C["STEP"] / 1000
-X0, Y1 = C["X0"] / 1000, C["Y1"] / 1000
 x0, x1, y0, y1 = S["frame"]
 k = S.get("mesh", 1)
 h = h[int((Y1 - y1) / P) : int((Y1 - y0) / P) : k, int((x0 - X0) / P) : int((x1 - X0) / P) : k]
@@ -104,20 +102,7 @@ base = S.get("base", 0.9)
 
 
 def curve(K, t):
-    K = np.array(K, float)
-    x, y = K[:, 0], K[:, 1:]
-    if len(x) == 1 or t <= x[0]:
-        return y[0]
-    if t >= x[-1]:
-        return y[-1]
-    d = np.diff(y, axis=0) / np.diff(x)[:, None]
-    m = np.zeros_like(y)
-    m[1:-1] = (d[:-1] + d[1:]) / 2
-    m[1:-1] = np.where(d[:-1] * d[1:] <= 0, 0, m[1:-1]) if S.get("monotone") else m[1:-1]
-    i = int(np.searchsorted(x, t)) - 1
-    hh = x[i + 1] - x[i]
-    u = (t - x[i]) / hh
-    return (2 * u**3 - 3 * u * u + 1) * y[i] + (u**3 - 2 * u * u + u) * hh * m[i] + (3 * u * u - 2 * u**3) * y[i + 1] + (u**3 - u * u) * hh * m[i + 1]
+    return hermite_curve(K, t, "flat" if S.get("monotone") else "mean")
 
 
 def mat(name, c, e=0, r=0.75):
