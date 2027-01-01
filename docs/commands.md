@@ -11,7 +11,7 @@ Run from the film folder. Options before the command: `--folder FILM`, `--montag
 | `atelier sheet` | one frame per shot, in `work/film_sheet.jpg` |
 | `atelier preview` | the film in 1280 x 720, `<film> - preview.mp4` |
 | `atelier verify`, `atelier inspect` | check the montage |
-| `atelier final` | the film in 4K then 1080p, resumable (`--size`, `--no-1080p`) |
+| `atelier final` | the film in 4K then 1080p, resumable (`--size`, `--no-1080p`, `--list`, `--output`); `--light`: a 1280 × 720 copy from the segments already rendered |
 | `atelier 4k`, `atelier 1080p` | the 4K film in one go, not resumable (`<film> - 4K.mp4`); its 1080p copy |
 | `atelier matte LIST` | fine cutouts with BiRefNet |
 | `atelier queue COMMAND…` | run any heavy command through the job queue and the watchdog |
@@ -212,7 +212,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `bad_frames` | Find the failed 3D frames of a scene (black ground, unreadable file, something missing in one frame) and set them aside to be rendered again. |
 | `blender_run` | Launch the 3D scenes of blender/ from Python: the scenario file, the frames still to render, the job queue, the errors. |
 | `clouds` | Make a sea of clouds as a volume (density 0-1), once and for all; a Blender scene stores it as .vdb and lights it. |
-| `materials` | Download Poly Haven materials and skies (CC0, free of rights) into the data folder, checksums verified. |
+| `materials` | Download Poly Haven materials, skies and 3D models (CC0, free of rights) into the data folder, checksums verified. |
 | `niche_gallery` | Prepare then render in Blender a gallery of niches: a rock face carved with painted niches, a portrait at the back of each; the camera travels along it by lamplight and ends full frame on the last photo. |
 | `night_render` | Render every 3D sequence of a film at full size, one after the other, overnight. |
 | `sequences` | Turn rendered 3D frames into a 30 fps image sequence for the film: motion smoothed, film finish. |

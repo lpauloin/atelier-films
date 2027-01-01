@@ -11,7 +11,7 @@ says what is present. The engine, the basic themes and the tests do not need it;
 | `depth/` | depth transitions (`transitions.Through`) | [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf) | Apache 2.0 |
 | `materials/`, `skies/` | materials and skies of 3D scenes | [Poly Haven](https://polyhaven.com), via `atelier tool materials NAME… sky:NAME…` | CC0 |
 | `clouds/` | volumetric sea of clouds; cumulus models and the veil of a plume | made by `atelier tool clouds`; by `blender/clouds/cloud_models.py` | — |
-| `models/` | trees, rocks and palms scattered over a 3D landscape (`models/NAME/NAME.gltf`, `models/palms/`) | [Poly Haven](https://polyhaven.com) models; lightened by `blender/simulation/lighten_model.py` | CC0 |
+| `models/` | trees, rocks and palms scattered over a 3D landscape (`models/NAME/NAME.gltf`, `models/palms/`) | [Poly Haven](https://polyhaven.com) models, via `atelier tool materials model:NAME…`; lightened by `blender/simulation/lighten_model.py` | CC0 |
 | `bricks/tex/` | faces and clothes of the brick figurines | drawn by `blender/bricks/figurine_textures.py` and `tiger_texture.py` | project's own |
 | `<region>/` | elevation, satellite image, trails of a 3D journey | see below | see below |
 

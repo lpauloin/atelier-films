@@ -62,6 +62,16 @@ attempt was turned down. They apply to a travel or family film of five to fiftee
 - A vehicle follows the road at its exact height, never a height smoothed over time: it lags, and the vehicle
   floats.
 - One job at a time on the graphics card; try small (960 × 540) before the night-long computation.
+- A flight that ends on a real photo is built backwards: match the camera to the photo first, tint the ground from
+  the photos of that place and season, then fly to that camera. A forest greener than the photos reads as a video game.
+- Render a sequence at the size it will be shown. Enlarged afterwards, it is softer than the photos around it, and
+  the eye goes straight to the difference.
+- Smoke, fire and dust are simulated once and kept as files; a render only places them. To start one later, move its
+  first frame (`frame_start` of the volume), never a negative offset.
+- In Cycles the name of an object feeds its random numbers (tints per instance, noise). Rename an object and the
+  picture changes slightly: compare a scene with its earlier renders before and after, not only after.
+- Writing in a scene belongs to the scene: a name traced on the ground or standing on posts, lit by the same sun,
+  instead of letters laid over the frame.
 
 ## Cold proofreading
 
@@ -76,7 +86,14 @@ Nothing ships without a review by someone who did not do the work, shot by shot:
 7. **Whole**: same look from shot to shot, no repetition.
 
 And watch the rendered file yourself, frame by frame where things move fast: a contact sheet shows neither a
-shimmer nor a floating object.
+shimmer nor a floating object. For a rendered sequence, `atelier tool steadiness` counts the jumps, the frozen frames
+and the areas that tremble every other frame.
+
+Two traps of the picture itself:
+
+- a video that is already steady must not be stabilized: the correction invents jolts (`atelier shake` tells which
+  clips gain nothing);
+- a move that zooms or slides must cover the screen at every instant; a black edge for three frames is seen.
 
 ## Before the 4K render
 
@@ -89,3 +106,11 @@ shimmer nor a floating object.
 
 A silent fallback is a trap: at full size, a missing image must stop the computation, not be replaced by a plain
 background.
+
+After the render:
+
+- `atelier final --light` gives a 1280 × 720 copy in minutes: watch that one first.
+- To check that a correction changed only what it should, compare decoded frames, never files: a hardware encoder
+  under load does not write the same bytes twice.
+- "Nothing to render" proves nothing about the code unless the fingerprint covers the code. `atelier final` covers the
+  montage, the package and the files the shots read; caches under `work/` are yours to invalidate.

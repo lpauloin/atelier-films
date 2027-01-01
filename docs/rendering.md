@@ -30,6 +30,8 @@ What no tool does: listen to the music and judge whether the film is beautiful. 
   - `atelier final --list` tells which segments would be rendered and why, and writes nothing.
   - `atelier final --output work/trial.mp4` assembles the film elsewhere: the film already delivered stays as it is.
     (It is in any case only replaced once the new one is whole.)
+  - `atelier final --light` renders nothing: it joins the segments already rendered into `NAME - light.mp4`, 1280 × 720
+    with the sound; a few minutes after the render, a file to watch on any screen or to send.
   - While the frames of a 3D sequence are not computed, the segments that show it wait: the others are rendered and
     the command says which are left; run it again when the frames are there.
 - `atelier tool patch A B`: render segments A to B again whatever their fingerprint says (a cache of `work/` remade);

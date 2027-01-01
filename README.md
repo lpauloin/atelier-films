@@ -8,10 +8,11 @@ Atelier was used to edit a dozen travel and family films of 5 to 16 minutes, in 
 - an **engine**: views (layered photo, dolly, panorama, split screen, video), transitions, animated text;
 - **editing on the music**: tempo, beat and bar detection, so cuts always fall in time;
 - twenty-one graphic **themes** (dark epic, cut paper, illuminated miniature, bricks, silk and lacquer…), built on shared views;
-- animated **route maps** on real coastlines, and a **3D journey** over real terrain (Blender), down to a landscape
-  seen from close: water, forests, a town, a volcano with its lava and its simulated plume;
+- animated **route maps** on real coastlines, and a **3D journey** over real terrain (Blender): a dive from space on
+  real satellite images, flights that land exactly on one of your photos, and a landscape seen from close (water,
+  forests, a town, a volcano with its lava, its crater and its simulated plume);
 - **checks**: cropped faces, repeated photos, flicker, differences between the preview and the 4K file;
-- a resumable **final render**, and a job queue with a watchdog that keeps the machine from freezing.
+- a resumable **final render** by fingerprinted segments (a correction costs only the segments it touches), and a job queue with a watchdog that keeps the machine from freezing.
 
 ## Requirements
 
