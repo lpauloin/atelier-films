@@ -4,7 +4,8 @@
                                     [--samples 48] [--chunk 30] [--tries 60]
 
   SCRIPT         a scene of blender/ that takes `scenario out first last W H samples [step]` and writes i0000.jpg …:
-                 terrain/landscape.py, terrain/real_terrain.py (a path, or a file of blender/)
+                 terrain/landscape.py, terrain/real_terrain.py, terrain/lava_pit.py, nature/prints_on_sand.py
+                 (a path, or a file of blender/)
   SCENARIO.json  its scenario; OUT: the folder of the frames
   --frames       first frame and the one after the last; by default from 0 to the last key of the "camera" of the scenario
   --step         render one frame out of n (a quick pass; the others are made by a later run with a smaller step)

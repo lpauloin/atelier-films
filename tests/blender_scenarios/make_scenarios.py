@@ -646,6 +646,22 @@ def landscape_water():
 
 
 @scenario
+def lava_pit():
+    """a small invented pit: its profile, a hill beyond the rim, one rock material, a sky, a lake narrower than the default"""
+    profile = [[1200, -30], [600, -12], [200, -2], [135, 2], [120, 1], [112, -10], [104, -40], [90, -55], [60, -70], [45, -78], [40, -95], [38, -110], [30, -118]]
+    return dict(
+        profile=profile,
+        rim_radius=120,
+        far_hills=[dict(azimuth=80, width=0.3, height=60, radius=560, spread=230)],
+        materials=[["aerial_rocks_02", 6.0, 0.5, 0.4]],
+        lake=dict(half_size=42),
+        sky=dict(name="qwantani_dusk_2_puresky.hdr", turn=200, strength=0.5),
+        camera=[[0, 0, -150, 14, 0, 18, -40, 25, 0], [20, 3, -70, 6, 0, 8, -90, 25, -4], [39, 0, -2, -100, 0, 0, -108, 26, -20]],
+        quality=0.05,
+    )
+
+
+@scenario
 def scale_model():
     O = nepal("O_model")
     return dict(O, camera=O["camera"][:4], smooth=6)
@@ -690,6 +706,25 @@ def suspension_bridge():
     n = 4
     S = dict(x=P["x"], z=P["z"][:n], prints=[t[:2] for t in P["prints"][:n]], images=["p1", "p2"], width=P["width"], height=P["height"])
     return dict(S, camera=P["camera"][:n], entry=0, exit=n, sun=P["sun"])
+
+
+@scenario
+def prints_on_sand():
+    """two prints on a small square of sand: one lying there, one that falls and raises dust; a crack of lava that advances and lights them"""
+    return dict(
+        hdri=dict(name="qwantani_dusk_2_puresky", turn=40, strength=0.6),
+        sun=[250, 12, 3.0],
+        size=1.2,
+        mesh=120,
+        sand=[dict(name="burned_ground_01", tile=0.9)],
+        prints=[
+            dict(image="img/p1.jpg", pos=[-0.12, 0.05], angle=12, size=0.15),
+            dict(image="img/p2.jpg", pos=[0.14, -0.04], angle=-20, size=0.15, lands=8, **{"from": [0.2, -0.2, 0.5]}),
+        ],
+        lava=dict(path=[[-0.5, -0.2], [0.0, 0.0], [0.5, 0.15]], width=0.02, advance=[[0, 0.2], [20, 1.0]], lamp=2.0),
+        camera=[[0, 0.0, -0.6, 0.35, 0.0, 0.0, 0.0, 35, 0], [20, 0.05, -0.5, 0.3, 0.0, 0.0, 0.0, 35, 0]],
+        aperture=5.6,
+    )
 
 
 # ---------- scenes with their own file

@@ -19,6 +19,7 @@ For a montage that runs right away: `atelier demo trial`, then the montages in `
 | `style_trial.py` | — | test sheet for a theme before starting the montage |
 | `maps/`, `regions/` | — | sample trips for the map views (`painted_cappadocia.py` is the painting of one of them: what is drawn on the map, stage by stage); sample regions for the terrain tools: a massif and two roads, each with its `region.json` and its map settings, to copy into `data/<region>/` (see [docs/maps-and-3d.md](../docs/maps-and-3d.md)) |
 | `landscape/` | — | an invented scenario for the landscape seen from close (`blender/terrain/landscape.py`) on the sample massif: fine relief, a material, a name traced on the ground, letters on posts, birds, clouds |
+| `lava_pit/` | — | an invented scenario for the dive into a pit crater (`blender/terrain/lava_pit.py`): a profile drawn by hand, a hill beyond the rim, the camera tipping from the rim down to the lake of lava |
 | `landing/` | — | an invented scenario and marks file for a 3D flight that lands on a real photo (`atelier viewpoint --marks`, `atelier season_tint`, `atelier photo_landing`) |
 | `from_space/` | — | sample settings for a dive from space onto a place and a satellite flight to the next one (`atelier satellite_tiles`, `space_dive`, `satellite_flight`), on public landmarks |
 | `ember/story.py` | — | an invented montage in the `ember` theme: transitions aimed at a point of the photos, a series held on one summit, a fall through photos taken at longer and longer focal lengths, the ember map, the mosaic by levels |

@@ -82,7 +82,7 @@ def test_weighted_rule_and_end_momentum():
     assert np.allclose(np.diff(around), 1.0, atol=1e-6)
     end = float(bl_camera.hermite_curve(K, 39.9, "weighted", "end")[0])
     rest = float(bl_camera.hermite_curve(K, 39.9, "weighted")[0])
-    assert abs(end - 39.9) < 0.01 and rest > 39.95, "with \"end\" the move arrives at full speed; without, it slows down before the last key"
+    assert abs(end - 39.9) < 0.01 and rest > 39.95, 'with "end" the move arrives at full speed; without, it slows down before the last key'
     assert float(bl_camera.hermite_curve(K, 0.1, "weighted", "end")[0]) < 0.02, "and it still starts from rest"
 
 

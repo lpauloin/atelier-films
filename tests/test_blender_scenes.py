@@ -127,7 +127,9 @@ SCENES = [
     flight("real_terrain_bus", "terrain/real_terrain.py", 2, ("route",)),  # vehicles/bus.py, the road, the rivers
     flight("landscape", "terrain/landscape.py", 40, ("annapurna", "materials")),
     flight("landscape_water", "terrain/landscape.py", 40, ("annapurna",), "png"),
+    flight("lava_pit", "terrain/lava_pit.py", 20, ("materials", "skies")),
     flight("scale_model", "terrain/scale_model.py", 120, ("annapurna", "materials")),
+    flight("prints_on_sand", "nature/prints_on_sand.py", 12, ("materials", "skies")),
     flight("standing_title", "terrain/standing_title.py", 84, ("skies",), "png"),
     flight("temple", "architecture/temple.py", 100, ()),
     flight("temple_realistic", "architecture/temple_realistic.py", 100, ("materials", "skies", "clouds")),
@@ -136,6 +138,9 @@ SCENES = [
     # made once and for all, then placed by terrain/landscape.py: a tiny simulation (4 frames, 24 cells), one cloud model
     scene("gas_simulation", "simulation/gas_simulation.py", ["{out}", "eruption", 4, 24, 0.15], ["noise/fluid_noise_0004.vdb", "data/fluid_data_0004.vdb"]),
     scene("cloud_models", "clouds/cloud_models.py", ["cumulus", "{out}", 2], ["cumulus_2.vdb"]),
+    # a title in flames: a tiny bake (6 frames, 24 cells), then one frame rendered from that cache
+    scene("flaming_title_bake", "simulation/flaming_title.py", ["bake", "{out}", "AB", "--frames", 6, "--resolution", 24, "--cones", "A", "--ignite", 2], ["noise/fluid_noise_0006.vdb"]),
+    scene("flaming_title", "simulation/flaming_title.py", ["render", "out/flaming_title_bake", "{out}", 4, 5, W, H, SAMPLES, "AB", "--frames", 6, "--cones", "A", "--ignite", 2], ["i0004.jpg"]),
     scene("river_lanterns", "lanterns/river_lanterns.py", ["{out}", W, H, 10, 11, 60, SAMPLES, "img/sky.png", *PHOTOS], ["0010.jpg"]),
     scene("rice_paddy", "nature/rice_paddy.py", ["{out}", W, H, 10, 11, 60, SAMPLES, *PHOTOS], ["0010.jpg"]),
     scene("board_game", "maps/board_game.py", ["{scn}", "{out}", W, H, 1, 2, SAMPLES], ["0001.jpg"]),

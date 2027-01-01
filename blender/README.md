@@ -21,7 +21,7 @@ paper/          paper studio, pop-up book, paper toys, cut-paper drawings
 thread/         silk and thread workshop and its scenes
 lanterns/       every lantern scene, whatever it is made of
 light/          glass bubbles, balloon tunnel, photo in relief
-nature/         rice paddy, savanna, railway track
+nature/         rice paddy, savanna, railway track, prints on volcanic sand
 maps/           relief maps, board game, animated map figures
 ```
 
@@ -110,6 +110,7 @@ parameters, were left where they are on purpose.
 |---|---|---|
 | `terrain/real_terrain.py` | a real mountain range from elevation data and a satellite photo; the camera flies over it; optional trail, mist, clouds, contour lines, draped map, photos on the slopes, standing letters, stacked towers, road and bus | `scenario.json out/ start end W H samples [frame_step]` |
 | `terrain/landscape.py` | a real landscape seen from close: fine relief and pebbles, ground materials, water with a shore and waves, trees, palms and rocks by the thousand, a town, inserted islands, a volcano (lava flows that advance, a simulated plume, bombs), prints sliding down a slope, birds, letters on posts, text traced on the ground, cloud volumes | `scenario.json out/ start end W H samples [frame_step]`; a frame already there is skipped |
+| `terrain/lava_pit.py` | a dive into a pit crater down to its lake of lava: a profile turned around its axis and carved (strata, gullies, scree), real rock materials, a lake that boils and throws drops, a column of gas | `scenario.json out/ start end W H samples [frame_step]` |
 | `terrain/scale_model.py` | the same range as a white model of stacked cardboard sheets rising one by one, a red trail, towers for the scale | same |
 | `terrain/standing_title.py` | the title alone in 3D gold under a real sky, transparent background, same camera as the terrain | `scenario.json out/ start end W H samples frame_step` (all required) |
 | `terrain/mist.py` | imported: volumetric mist in the valleys (`"low_mist"` key) | |
@@ -117,11 +118,12 @@ parameters, were left where they are on purpose.
 
 ### simulation/
 
-Made once, then placed by `terrain/landscape.py`. They run on the processor.
+Made once, then placed by `terrain/landscape.py` (or, for the fire, by `nature/prints_on_sand.py`). They run on the processor.
 
 | File | What it makes | Arguments |
 |---|---|---|
 | `simulation/gas_simulation.py` | smoke, dust or fire simulated with Mantaflow and kept as OpenVDB: a plume, a trail of dust, a fire, a Strombolian eruption, a Vulcanian explosion | `CACHE KIND [frames] [resolution] [wind]` |
+| `simulation/flaming_title.py` | a title in flames on a black background, to add over another picture: the letters heat up, catch fire and keep burning; chosen letters can be volcano cones whose crater spits fire. On the graphics card for `render` | `bake CACHE TITLE [SUBTITLE] [options]`, then `render CACHE out/ start end W H samples TITLE [SUBTITLE] [options]` |
 | `simulation/lighten_model.py` | light versions of glTF trees and rocks (`light.blend`), to scatter them by the thousand | `FOLDER tree:NAME[:triangles] rock:NAME[:triangles] …` |
 
 ### clouds/
@@ -221,6 +223,7 @@ They use the `openvdb` module that ships with Blender, and render nothing.
 | File | Scene | Arguments |
 |---|---|---|
 | `nature/rice_paddy.py` | a rice paddy at sunset whose flooded plots reflect photos; the camera rises to the central plot | `out_dir W H start end total samples central_photo photo…` |
+| `nature/prints_on_sand.py` | photo prints thrown on black volcanic sand under a low sun: they fall, raise dust, gather a veil of it; a crack of lava runs between them and lights them; one of them may burn (a fire simulation follows the front) | `scenario.json out/ start end W H samples [frame_step]` |
 | `nature/savanna.py` | a savanna at sunrise, tracking shot at grass level up to the title | `W H i0 i1 out_dir [step]`; reads the cut-out animals in `tex/` next to the script |
 | `nature/railway_track.py` | a railway track seen side-on, scrolling with motion blur, transparent | `i0 i1 [W H]`; writes `track/` next to the script (the folder must exist), reads its ground textures in `tex/` there |
 
