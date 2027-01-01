@@ -12,6 +12,7 @@ so that a theme binds its own art: `def kilim_tr(A, B, e): return band_sweep.car
     crossing      something passes in front of the lens: wing, leaves, rolling stone, cord, towed load, grove, needles
     marbling      a sheet of marbled paper passes across
     mist, drum    a bank of fog; a cylinder with metal hoops
+    smoke         a cloud comes towards the camera, takes the screen and opens on the next image: steam, gas, ash, dust
     shatter       pieces that fall, shards of mother-of-pearl that flip
     mosaic_flip   a grid of pieces that turn: wall tiles, studded bricks
     blinds        strips: shutters, pivoting slats, woven ribbons

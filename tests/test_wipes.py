@@ -395,3 +395,30 @@ def test_camera_moves_follow_their_arguments():
     warm, cold = camera_moves.sun_glare(A, B, 0.5), camera_moves.sun_glare(A, B, 0.5, colour=(255, 150, 50))
     assert warm[..., 2].mean() > cold[..., 2].mean()
     assert not np.array_equal(camera_moves.zoom_through(A, B, 0.5), through.crossfade(A, B, 0.5))
+
+
+# ---------- smoke
+def test_smoke_hides_one_image_then_opens_on_the_other():
+    from atelier.core import blends, settings
+    from atelier.wipes import smoke
+
+    A = np.zeros((180, 320, 3), np.uint8)
+    A[..., 2] = 200  # red
+    B = np.zeros((180, 320, 3), np.uint8)
+    B[..., 1] = 200  # green
+    assert np.array_equal(smoke.smoke(A, B, 0.0), A) and np.array_equal(smoke.smoke(A, B, 1.0), B), "nothing of the cloud at both ends"
+    early, middle, late = (smoke.smoke(A, B, e).astype(int) for e in (0.25, 0.5, 0.75))
+    assert early[..., 1].max() < 140 and late[..., 2].max() < 140, "the two images are never seen one over the other"
+    grey = np.abs(middle - middle.mean(-1, keepdims=True)).max(-1)
+    assert (grey < 45).mean() > 0.97, "halfway the cloud fills the screen"
+    assert 0 < (np.abs(early - A).sum(-1) > 60).mean() < 0.9, "it closes in by billows, not in one block"
+    dark, pale = smoke.ash(A, B, 0.5).astype(int), middle
+    assert dark.mean() < pale.mean() - 30, "ash is darker than steam"
+    thin = smoke.smoke(A, B, 0.5, density=0.4).astype(int)
+    assert thin[..., 1].mean() > middle[..., 1].mean() + 20, "a thin cloud lets the image through"
+    assert not np.array_equal(smoke.smoke(A, B, 0.3, seed=9), smoke.smoke(A, B, 0.3)) and np.array_equal(smoke.smoke(A, B, 0.3), smoke.smoke(A, B, 0.3))
+    settings.EXTRA["smoke"] = smoke.smoke
+    try:
+        assert np.array_equal(blends.transition(A, B, 0.3, "smoke"), smoke.smoke(A, B, 0.3)), "a montage names it once registered"
+    finally:
+        del settings.EXTRA["smoke"]

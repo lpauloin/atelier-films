@@ -391,5 +391,6 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `openings` | An opening grows in the middle of the image and shows the next one: a ringed circle, an eye, an arch, a flower cut in paper. |
 | `page_moves` | Paper moves: the page turns, folds like a screen, is pulled away by a tab, cracks in two, drops like a sheet, is laid down like a print, or soaks like an ink stain. |
 | `shatter` | The image breaks into pieces: shards of ice that fall away, shards of mother-of-pearl that flip over. |
+| `smoke` | Smoke transition: a cloud comes towards the camera, takes the whole screen, then opens on the next image. |
 | `stage` | Stage and cinema business: a pleated curtain closes and opens, a clapperboard snaps shut, the film slips in the gate. |
 | `through` | Fades: straight from one image to the other, or through a colour, a page or black in between. |
