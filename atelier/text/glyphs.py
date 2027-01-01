@@ -34,14 +34,18 @@ WEIGHTS = {CINZEL: 800}  # variable fonts: the weight they are drawn with
 
 
 @functools.lru_cache(300)
-def word_mask(t, font, T):
-    """Mask of the text `t` in the font file `font`, T pixels high: 4 pixels of margin on each side, 1.35 T high."""
+def word_mask(t, font, T, headroom=0.0):
+    """Mask of the text `t` in the font file `font`, T pixels high: 4 pixels of margin on each side, 1.35 T high.
+
+    headroom = room added above the text, as a fraction of T, for the accents of capitals (VOLCÁN, CAÑÓN, ÉCRINS): 0.32 holds them.
+    """
     f = ImageFont.truetype(font, T)
     if font in WEIGHTS:
         f.set_variation_by_axes([WEIGHTS[font]])
     b = f.getbbox(t)
-    im = Image.new("L", (b[2] + 8, int(T * 1.35)), 0)
-    ImageDraw.Draw(im).text((4, 0), t, font=f, fill=255)
+    h = int(T * headroom)
+    im = Image.new("L", (b[2] + 8, int(T * 1.35) + h), 0)
+    ImageDraw.Draw(im).text((4, h), t, font=f, fill=255)
     return np.asarray(im)
 
 
@@ -50,19 +54,19 @@ def size(T, H):
     return max(8, round(T * H))
 
 
-def shadowed(o, t, x, y, T, colour=(255, 255, 255), al=1.0, anchor="l", font=DIN):
+def shadowed(o, t, x, y, T, colour=(255, 255, 255), al=1.0, anchor="l", font=DIN, headroom=0.0):
     """Sharp text with a soft shadow, written in `o`; -> o.
 
     x, y (top of the text) and T as fractions of the width and height; anchor: "l" = left, "r" = right, "c" = centre;
-    colour = BGR, al = opacity.
+    colour = BGR, al = opacity; headroom: see `word_mask` (the text keeps its place, the accents rise above y).
     """
     if al <= 0.004:
         return o
     H, W = o.shape[:2]
-    m = word_mask(t, font, size(T, H))
+    m = word_mask(t, font, size(T, H), headroom) if headroom else word_mask(t, font, size(T, H))
     h, w = m.shape
     X = int(x * W - (0 if anchor == "l" else w if anchor == "r" else w / 2))
-    Y = int(y * H)
+    Y = int(y * H) - int(size(T, H) * headroom)
     q = int(T * H * 0.5) + 2
     x0, y0, x1, y1 = max(0, X - q), max(0, Y - q), min(W, X + w + q), min(H, Y + h + q)
     c = np.zeros((h + 2 * q, w + 2 * q), np.float32)

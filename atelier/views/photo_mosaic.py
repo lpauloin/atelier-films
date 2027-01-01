@@ -1,11 +1,21 @@
-"""The pull-back of a photo mosaic: we leave one full-frame photo, pull back, and it was only one tile among a thousand that draw another photo."""
+"""The pull-back of a photo mosaic: we leave one full-frame photo, pull back, and it was only one tile among a thousand that draw another photo.
+
+PhotoMosaic      the tiles are chosen around two views of a theme and kept as sheets; the target view comes out sharp at the end
+LevelledMosaic   every landscape photo of the film draws the target; the mosaic is built once, as levels of detail, by
+                 `prepare()`, so that the pull-back stays sharp from one photo to thousands, and the tiles take the exact
+                 colours of the target as they shrink
+"""
 
 import functools
+import json
+import math
 import os
 
 import cv2
 import numpy as np
 
+from atelier.compose.easing import step_between
+from atelier.core import photos
 from atelier.core.engine import D, smooth
 from atelier.core.photos import framing, photo
 from atelier.views import clip_view, slow_push
@@ -152,3 +162,167 @@ class PhotoMosaic:
             g2 = cv2.warpAffine(g, np.float32([[z, 0, (1 - z) * W / 2], [0, z, (1 - z) * H / 2]]), (W, H)) if z > 1.0005 else g
             o = cv2.addWeighted(o, 1 - v, g2, v, 0)
         return o
+
+
+# ---------------------------------------------------------------- every photo of the film, built once as levels of detail
+class LevelledMosaic:
+    """LevelledMosaic(target, departure, G): the shot leaves the photo `departure` and pulls back until G x G photos draw `target`.
+
+    target = the image drawn by the mosaic: the name of a photo, or the path of an image; departure = the photo the
+    shot starts on, full frame (the tile in the middle); G = tiles per side; hold = seconds on the starting photo;
+    end = seconds on the whole mosaic. `prepare()` builds the levels once in <film>/work/mosaic (a few minutes): call
+    it before the first render, and again after changing a setting.
+    """
+
+    folder = "work/mosaic"
+
+    def __init__(s, target, departure, G=48, hold=1.2, end=2.5):
+        s.target, s.departure, s.G, s.hold, s.end = target, departure, G, hold, end
+        s.d = f"{D}/{s.folder}"
+
+    def base(s, W, H):
+        return None
+
+    def pool(s, avoid=()):
+        """The photos that may be tiles: landscape format, not the ugliest ones (`beauty` of the index), none of `avoid`."""
+        X = photos.IDX
+        return [n for n in X if n in photos.FILES and n not in avoid and X[n].get("w", 2) >= X[n].get("h", 1) and X[n].get("beauty", 0) > -0.2]
+
+    def prepare(s, avoid=()):
+        """Choose a photo for every tile and write the levels: level 0 holds the whole mosaic in small tiles, each next level the central tiles twice as large."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        from PIL import Image, ImageOps
+
+        G = s.G
+        os.makedirs(s.d, exist_ok=True)
+        N = s.pool(avoid)
+
+        def small(n):
+            f = f"{s.d}/v_{n}.jpg"
+            if not os.path.exists(f):
+                im = ImageOps.exif_transpose(Image.open(f"{D}/originals/{photos.FILES[n]}")).convert("RGB")
+                a = np.asarray(ImageOps.fit(im, (320, 180), Image.LANCZOS, centering=(0.5, 0.42)))[..., ::-1]
+                cv2.imwrite(f, a, [cv2.IMWRITE_JPEG_QUALITY, 90])
+            return cv2.imread(f)
+
+        with ThreadPoolExecutor(6) as ex:
+            V = dict(zip(N, ex.map(small, N)))
+        T = photos.photo(s.target, 3840) if "/" not in s.target else cv2.imread(s.target)
+        h, w = T.shape[:2]
+        hh = int(w * 9 / 16)
+        y0 = max(0, (h - hh) // 2)
+        T = cv2.resize(T[y0 : y0 + hh], (G * 32, G * 18), interpolation=cv2.INTER_AREA)
+
+        def lab(a):
+            return cv2.cvtColor(a.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+
+        ft = lab(cv2.resize(T, (G * 3, G * 2), interpolation=cv2.INTER_AREA)).reshape(G, 2, G, 3, 3).transpose(0, 2, 1, 3, 4).reshape(G * G, -1)
+        fv = np.stack([lab(cv2.resize(V[n], (3, 2), interpolation=cv2.INTER_AREA)).ravel() for n in N])
+        C = ((ft[:, None] - fv[None]) ** 2).sum(-1)
+        use = np.zeros(len(N))
+        r = np.random.default_rng(1)
+        g_ = np.empty((G, G), int)
+        g_[:] = -1
+        for c in r.permutation(G * G):  # closest colours in six patches, a photo used often costs more, never the same photo nearby
+            y, x = divmod(c, G)
+            pr = g_[max(0, y - 4) : y + 5, max(0, x - 4) : x + 5]
+            k = C[c] * (1 + 0.35 * use) + 900 * use
+            k = k.copy()
+            k[pr[pr >= 0]] += 1e9
+            j = int(np.argmin(k))
+            g_[y, x] = j
+            use[j] += 1
+        average = cv2.resize(T, (G, G), interpolation=cv2.INTER_AREA).astype(np.float32)
+        M = np.zeros((G, G, 3), np.float32)
+        levels = []
+        for e in range(6):
+            px = 7680 // (G >> e) if (G >> e) >= 1 else 7680
+            m = min(G, (G >> e) + 2 if e else G)
+            a0 = max(0, G // 2 - m // 2)
+            a1 = min(G, a0 + m)
+            O = np.zeros(((a1 - a0) * px * 9 // 16, (a1 - a0) * px, 3), np.uint8)
+            ph = px * 9 // 16
+            for y in range(a0, a1):
+                for x in range(a0, a1):
+                    if (y, x) == (G // 2, G // 2):
+                        im = photos.photo(s.departure, max(480, int(px * 1.02)))
+                        q = im.shape
+                        hq = int(q[1] * 9 / 16)
+                        yq = max(0, (q[0] - hq) // 2)
+                        im = im[yq : yq + hq]
+                    elif px <= 320:
+                        im = V[N[g_[y, x]]]
+                    else:
+                        im = photos.photo(N[g_[y, x]], px)
+                        q = im.shape
+                        hq = min(q[0], int(q[1] * 9 / 16))
+                        yq = int((q[0] - hq) * 0.42)
+                        im = im[yq : yq + hq]
+                    im = cv2.resize(im, (px, ph), interpolation=cv2.INTER_AREA if im.shape[1] > px else cv2.INTER_CUBIC)
+                    O[(y - a0) * ph : (y - a0 + 1) * ph, (x - a0) * px : (x - a0 + 1) * px] = im
+                    if e == 0:
+                        M[y, x] = im.reshape(-1, 3).mean(0)
+            cv2.imwrite(f"{s.d}/level{e}.jpg", O, [cv2.IMWRITE_JPEG_QUALITY, 92])
+            levels.append([a0, a1, px])
+            print("level", e, O.shape, flush=True)
+            if (G >> e) <= 1:
+                break
+        np.save(s.d + "/offset.npy", average - M)  # what each tile lacks to have the colour of the target
+        cv2.imwrite(s.d + "/target.png", T)
+        with open(s.d + "/ok.json", "w") as f:
+            json.dump({"levels": levels, "G": G, "target": s.target, "departure": s.departure}, f)
+
+    def image(s, t, d, W, H, under=None):
+        J = _mosaic_meta(s.d)
+        G = s.G
+        u = np.clip((t - 0.25 - s.hold) / max(0.1, d - 0.5 - s.hold - s.end), 0, 1)
+        u = 0.5 * u + 0.5 * u * u * (3 - 2 * u)
+        v = math.exp(math.log(G) * float(u) + math.log(0.985) * (1 - float(u)))  # number of tiles seen across the width
+        c0 = G // 2 + 0.5
+        k = smooth(v / G * 1.0) if v < G else 1.0
+        cx = c0 + (G / 2 - c0) * k
+        v = min(v, G)
+        e = 0
+        while e + 1 < len(J["levels"]) and (J["levels"][e + 1][1] - J["levels"][e + 1][0]) / 2 - abs(cx - c0) - 0.5 >= v / 2:
+            e += 1
+        a0, a1, px = J["levels"][e]
+        I = _mosaic_level(s.d, e)
+        sc = W / v / px
+        ph = px * 9 // 16
+        M = np.float32([[sc, 0, W / 2 - (cx - a0) * px * sc], [0, sc, H / 2 - (cx - a0) * ph * sc]])
+        o = cv2.warpAffine(I, M, (W, H), flags=cv2.INTER_AREA if sc < 0.7 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        f = float(step_between(np.float32(math.log(max(v, 1)) / math.log(G)), 0.22, 0.92)) * 0.82
+        if f > 0:
+            q = W / v
+            M = np.float32([[q, 0, W / 2 - cx * q], [0, q * 9 / 16, H / 2 - cx * q * 9 / 16]])
+            Dq = cv2.warpAffine(_mosaic_offset(s.d), M, (W, H), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
+            g = float(step_between(np.float32(v / G), 0.45, 1.0)) * 0.46
+            o = o.astype(np.float32) + Dq * f
+            if g > 0:
+                M = np.float32([[q / 32, 0, W / 2 - cx * q], [0, q / 32, H / 2 - cx * q * 9 / 16]])
+                C_ = cv2.warpAffine(_mosaic_target(s.d), M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+                o = o * (1 - g) + C_ * g
+            o = np.clip(o, 0, 255).astype(np.uint8)
+        return o
+
+
+@functools.lru_cache(2)
+def _mosaic_meta(d):
+    with open(d + "/ok.json") as f:
+        return json.load(f)
+
+
+@functools.lru_cache(2)
+def _mosaic_level(d, e):
+    return cv2.imread(f"{d}/level{e}.jpg")
+
+
+@functools.lru_cache(2)
+def _mosaic_offset(d):
+    return np.load(d + "/offset.npy").astype(np.float32)
+
+
+@functools.lru_cache(2)
+def _mosaic_target(d):
+    return cv2.imread(d + "/target.png")
