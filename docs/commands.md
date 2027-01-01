@@ -246,6 +246,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `elevation` | Prepare a real massif for 3D: elevation, ground image and the trail of the journey, in the frame of its region. |
 | `flight` | The seamless journey: giant photos stand in the terrain; the camera flies from one to the next, into it and out again. |
 | `ground_writing` | Draw a text as if it were traced on the ground, like a geoglyph: gnawed edges, uneven thickness, gaps. |
+| `photo_landing` | A 3D flight that lands exactly on a real photo: at the last frame, the rendered landscape IS the photo. |
 | `project_photo` | Prepare a photo located by `atelier viewpoint` to drape it over the 3D terrain (the "photos" key of blender/terrain/real_terrain.py). |
 | `region` | A region of the world for 3D journeys: its data folder, its frame in metres, its terrain. |
 | `rivers` | Lay the OpenStreetMap rivers along the widened road: they run beside it without passing under it, dig their bed, become 3D water. |
@@ -253,7 +254,9 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `road_wide` | Widen the bus road to the scale of the bus: hairpins spread so they do not touch, roadbed carved into the terrain. |
 | `satellite` | Redo the ground of a road sharp: several Sentinel-2 images at 10 m stitched together, and the elevation at 50 m. |
 | `satellite_tone` | Finish the ground of a road: valley fog replaced by another date, then ground tones (readable forests, snow held back). |
+| `season_tint` | Give the ground image of a terrain the colours of the season of the trip, measured in the located photos. |
 | `scroll` | The full-screen photo is in fact laid on a prayer wheel: we pull back, it rolls up; we dive into another one, which unrolls. |
+| `sight` | What a camera sees of the real terrain: cameras, the ray of each pixel, the distance to the ground along it. |
 | `trail` | The trail drawn over the flights, exactly where it lies in the terrain, and the camera that follows it. |
 | `vegetation` | Plant trees on a real terrain where its satellite image is green: the list a 3D landscape scatters by the thousand. |
 | `viewpoint` | Find where a mountain photo was taken from and which way it looks, by fitting its skyline to the real terrain. |

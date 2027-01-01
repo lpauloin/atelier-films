@@ -1,0 +1,33 @@
+{
+  "data": "lake_dry",
+  "transparent_sky": true,
+  "sun": [240, 50, 3],
+  "water": {"level": 0.12},
+  "camera": [
+    [0, -8.0, 6.0, 0.9, -5.0, 10.0, 0.3, 35],
+    [120, -3.0, 4.0, 0.7, 4.0, -6.0, 0.2, 30],
+    [300, 10.0, -14.0, 0.125, 90.0, -30.0, 4.0, 24]
+  ],
+  "landing": {
+    "photos": [
+      {"photo": "shore", "frame": 0, "wide": true,
+       "foreground": {"distance": 0.03, "feather": 0.4, "line": [[0, 52], [20, 60], [40, 62], [60, 55], [80, 48], [100, 44]]}},
+      {"photo": "bay", "frame": 300,
+       "open_water": {"shore": 0.74, "fringe": 0.72, "shift": 0.3, "fold": 0.9},
+       "foreground": {"distance": 0.05, "feather": 0.5, "line": [[0, 300], [100, 300]]}}
+    ],
+    "sky_distance": 300,
+    "water_level": 0.12,
+    "water_colours": [[[190, 150, 105], [220, 185, 140]], [[150, 100, 50], [195, 145, 90]]],
+    "water_fade": [10, 50],
+    "fade": [1, 4],
+    "side_fade": 0.4,
+    "map_end": [30, 60],
+    "photo_low": 1,
+    "wide": 0.55,
+    "trim": 5,
+    "grounds": {"near_range": [2.5, 7], "gain": [0.7, 0.9, 0.9], "gamma": 1.05, "frames": [150, 210],
+                "plain_range": [3, 7], "plain_colour": [120, 110, 105], "dry": 0.9, "dry_frames": [60, 110]},
+    "trails": [{"points": [[-7.8, 5.8], [-6.0, 3.5], [-2.5, 0.5], [2.0, -6.0]], "spacing": 0.03}]
+  }
+}

@@ -150,6 +150,48 @@ What makes such a scene read as a place and not as a video game, learned the har
 The simulations and the cloud models are made once and kept out of the repository (see [data.md](data.md)); a
 scenario names a simulation cache by its path from the film folder, or under `data/`.
 
+## Landing a flight on a real photo
+
+The strongest effect of a 3D journey: the camera flies over the real terrain and, at the last frame, the rendered
+landscape **is** a photo of the trip, so the film goes on with the photo without a cut. Three tools:
+
+```bash
+atelier viewpoint PHOTO --marks marks.json      # where the photo was taken: landmarks pointed at by hand
+atelier season_tint SOURCE DESTINATION PHOTO    # the ground image takes the colours of the photos (another folder of data/)
+atelier photo_landing SCENE --frames 0:300      # each frame finished: render + sky of the photo + the photo itself
+```
+
+1. **Locate the photo.** `atelier viewpoint PHOTO X Y` reads a clear skyline by itself. When it cannot (haze, trees,
+   a shore that matters more than the ridge), `--marks` fits points you give in percent of the photo: the ridge
+   against the sky, the shore of a lake of known level, a point whose place on the map is known. Ten to twenty marks
+   are enough; the check image shows the edges of the terrain over the photo, and they must fall on it.
+2. **Give the ground the season of the trip.** A satellite image is rarely of the same month. `atelier season_tint`
+   pairs each ground pixel of the located photos with the point of the image it shows and moves the tints of the
+   whole image; it writes another folder of `data/` and never the source.
+3. **Render with a transparent sky**, the last camera key being the viewpoint of the photo: its position, a target in
+   its direction, its focal length (`blender/terrain/landscape.py`, `"transparent_sky": true`). One frame out of two
+   or four is enough: the landing rebuilds the others through the terrain.
+4. **Finish the frames** with `atelier photo_landing`. The `"landing"` settings sit in the scenario itself; its help
+   lists them. A flight can start on one photo and land on another.
+
+What the landing taught:
+
+- **A photo is a camera.** Position within a few metres, direction within a tenth of a degree, and the true focal
+  length: anything looser and the mountain doubles when the photo comes in. Check the fit on the check image before
+  rendering anything.
+- **The sky is what gives the join away.** The sky of the photo is placed behind the terrain from the first frame,
+  in the right direction, so only the ground has to change on the way.
+- **The photo comes in where it is true first.** It dresses the terrain where the flight sees it from nearly the same
+  angle and nearly the same distance, then everywhere over the last frames; its foreground (a fence, a bush) stands
+  at its real distance and the camera joins it, instead of being smeared over the plain.
+- **Colours are measured, not chosen.** The render is matched to the photo at the frame where both show the same
+  thing; the match then holds for the whole flight. The settings for grounds, water and air only say where the
+  match must not apply.
+- **Trails fade before the photo.** Dots on the ground help the flight, and must be gone when the photo arrives.
+
+`examples/landing/` holds an invented scenario and its marks file.
+
+
 ## Data
 
 See [data.md](data.md) for sources and licences.
