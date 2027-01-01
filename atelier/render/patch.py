@@ -22,10 +22,11 @@ for `atelier final`.
   `atelier 4k` are 300 frames long: `--segments "work/seg/NAME - 4K" --segment-frames 300`.
 
 Writes the new segments in `work/seg4k`, then `NAME - 4K.mp4` and `NAME - 1080p.mp4` in the film folder. The sound
-is not mixed again: it is `sound.m4a`, kept next to the segments. The fingerprint of the montage (see `atelier final`)
-is updated: after a patch, `atelier final` keeps every segment instead of rendering everything again. So it is up
-to you to know that the correction only touches the segments rendered again.
-
+is not mixed again: it is `sound.m4a`, kept next to the segments. Only the segments rendered here are marked as
+current (see the fingerprints of `atelier final`): if the correction also changed other segments, the film assembled
+here still shows them as they were, a note says which, and `atelier final` renders them again. Since `atelier final`
+itself renders only the segments a correction touches, `atelier patch` is for the cases it cannot see: a cache of
+`work/` remade, a segment to force.
 """
 
 import argparse
@@ -72,12 +73,18 @@ def patch(a, b, name, module, w=final.WIDTH, h=final.HEIGHT, folder=None, segmen
             "or a duration has changed. It is a job for `atelier final`"
         )
 
+    known = any(os.path.exists(final.marker(s)) for s in plan)  # segments of `atelier final`: each has its fingerprint beside it
+    prints = dict(zip((s[0] for s in plan), final.fingerprints(plan, shots, module, w, h))) if known else None
     montage.prepare(shots, w, h, processes)
     for s in plan[a : b + 1]:
+        if os.path.exists(final.marker(s)):
+            os.remove(final.marker(s))
         montage.segment(s)
         n = final.frame_count(s[8])
         if n != s[2] - s[1]:
             raise SystemExit(f"segment {s[0]} ({s[8]}): {n} frames written instead of {s[2] - s[1]}")
+        if known:
+            final.mark(s, prints[s[0]])  # only what was rendered here is marked as current
         print(f"segment {s[0]} rendered again: {s[8]}", flush=True)
 
     sound = folder + "/sound.m4a"
@@ -88,10 +95,13 @@ def patch(a, b, name, module, w=final.WIDTH, h=final.HEIGHT, folder=None, segmen
     written = [film]
     if copy_1080p and h > 1080:
         written.append(final.downscale(film, final.film_file(name, 1920, 1080)))
-    if os.path.exists(folder + "/fingerprint.txt"):
-        with open(folder + "/fingerprint.txt", "w") as f:
-            f.write(final.fingerprint(module))
-        print("fingerprint updated: `atelier final` will keep these segments")
+    if known:
+        other = [s[0] for s in plan if not final.marked(s, prints[s[0]])]
+        if other:
+            which = ", ".join(str(n) for n in other[:12]) + ("…" if len(other) > 12 else "")
+            print(
+                f"note: {final.plural(len(other), 'segment')} not rendered here no longer match the montage ({which}): `atelier final` will render them again"
+            )
     return final.report(frames, written)
 
 

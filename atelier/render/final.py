@@ -1,6 +1,6 @@
 """The finished film, unattended: rendered in 4K segment by segment, resumed after an interruption, sound, assembly, then a 1080p copy.
 
-    atelier final [NAME] [MONTAGE] [--size 3840x2160] [--processes 3] [--no-1080p]
+    atelier final [NAME] [MONTAGE] [--size 3840x2160] [--processes 3] [--no-1080p] [--output FILE.mp4] [--list]
 
     atelier final                                   the film of the current folder, montage story.py
     atelier final "Vietnam 2024"                    another name for the files
@@ -11,17 +11,34 @@
 - `MONTAGE`: the module that defines `film()` (by default `story`, or the one given to `atelier --montage`);
 - `--size WxH`, or `--width W --height H`: size of the image, 3840x2160 by default;
 - `--processes N`: renders in parallel, 3 by default (in 4K, one process takes 6 to 9 GB of memory);
-- `--no-1080p`: do not make the 1080p copy.
+- `--no-1080p`: do not make the 1080p copy;
+- `--output FILE.mp4`: the assembled film goes to this file instead (and no 1080p copy is made): a trial never replaces
+  the film already delivered;
+- `--list`: only tell which segments would be rendered, and why; nothing is written.
 
 Writes `NAME - 4K.mp4` in the film folder, then its reduced copy `NAME - 1080p.mp4`. At another size the file is
 named after that size (`NAME - 720p.mp4`) and the 1080p copy is only made if the image is larger than 1080p.
 The exit code is 0 if the files have exactly the expected number of frames (length of the film x 30).
 
 Resuming: the film is rendered in segments of 120 frames, `work/seg4k/f000.mp4`, `f001.mp4`… (one folder per size:
-`work/seg720p` for a trial). If it is interrupted, run the same command again: complete segments are kept. If the
-montage, a module of the atelier, the rhythm or a file of `visuals/` has changed since, the fingerprint kept in
-`fingerprint.txt` no longer matches and everything is rendered again, so that two montages are never mixed. To render
-only a few segments again after a small correction: `atelier patch`.
+`work/seg720p` for a trial), each with its fingerprint beside it (`f000.mp4.ok`). Run the same command again after an
+interruption or a correction: a segment is kept when its file is complete and its fingerprint is still the one of what
+it shows; the others are rendered again, and only those. The film itself is replaced only once the new one is whole.
+
+The fingerprint of a segment covers:
+- the shots that show in it or within 2.5 s of it: their view and all its settings, their times, transition, text and
+  sound settings, the functions given to them (by their compiled code);
+- what those shots read, as far as it can be known: the photos they name (file and index entry), the files and folders
+  of `visuals/` they name, and what their view declares (`inputs(W)`; a prepared sequence declares its folder of frames);
+- what is common to the whole film: every module of the atelier, the other Python files of the film folder, everything
+  the montage defines outside its `film()` function, the rhythm of the music, the size, and the files of `visuals/`
+  that no shot was found to read.
+So a change inside `film()` (a framing, a title, a photo swapped) renders only the segments it touches, and new frames
+of one 3D sequence only those that show it; a change anywhere else renders everything again. Not covered: files read
+under `work/` (caches: delete the segment's `.ok` file, or use `atelier patch`, after remaking one) and the data folder.
+
+A shot whose frames are not computed yet (a sequence whose folder is empty) makes its segments wait: the others are
+rendered, the command says which are left and ends with code 1 without assembling; run it again when the frames are there.
 
 Prefer it to `atelier 4k` for a long film or heavy views. `atelier final` runs it through the queue and keeps the
 Mac awake; leave it plugged in.
@@ -30,6 +47,7 @@ Mac awake; leave it plugged in.
 import argparse
 import glob
 import hashlib
+import json
 import os
 import sys
 import time
@@ -135,8 +153,9 @@ def render_segment(segment):
     return segment[8]
 
 
-def render_segments(todo, processes=PROCESSES, total=None):
-    """renders the segments in parallel and prints the progress
+def render_segments(todo, processes=PROCESSES, total=None, prints=None):
+    """renders the segments in parallel and prints the progress; prints = {segment number: fingerprint}: each segment is marked
+    with its fingerprint as soon as it is complete
 
     A new batch of processes every 6 segments per process: the memory held by the views is given back. (Python's
     `max_tasks_per_child` option would do the same, but with Python 3.12 the render then stops without any error.)
@@ -148,61 +167,244 @@ def render_segments(todo, processes=PROCESSES, total=None):
     batch = SEGMENTS_PER_BATCH * processes
     for d in range(0, len(todo), batch):
         with ProcessPoolExecutor(processes) as ex:
-            done += len(list(ex.map(render_segment, todo[d : d + batch])))
+            for s, _ in zip(todo[d : d + batch], ex.map(render_segment, todo[d : d + batch])):
+                if prints:
+                    mark(s, prints[s[0]])
+                done += 1
         spent = time.time() - t
         left = spent / done * (len(todo) - done)
         print(f"{already + done}/{total} segments, {spent:.0f} s" + (f", about {left / 60:.0f} min left" if left > 90 else ""), flush=True)
 
 
-# ---------- fingerprint
+# ---------- fingerprints: one per segment
+
+
+END_FADE = 2.5  # seconds before the end of the film from which a frame depends on the length of the film (`montage.frame` fades to black)
+MARGIN = 2.5  # seconds: a shot counts for a segment when it shows within this distance of it (a transition reaches into its neighbours)
 
 
 def code_files(module):
-    """the Python files the image depends on: those of the film folder, the whole atelier package, the montage module
-    and what it imported from the subfolders of the film"""
+    """the Python files every image depends on: those of the film folder and what was imported from its subfolders, and the
+    whole atelier package. The montage module itself is apart: see `montage_frame`"""
     f = set(glob.glob(project.D + "/*.py")) | set(glob.glob(project.A + "/**/*.py", recursive=True))
     for name, m in list(sys.modules.items()):
         file = getattr(m, "__file__", None)
-        if file and file.endswith(".py") and (name == module or os.path.abspath(file).startswith(project.D + os.sep)):
+        if file and file.endswith(".py") and os.path.abspath(file).startswith(project.D + os.sep):
             f.add(file)
-    return f
+    return f - {montage_file(module)}
 
 
-def fingerprint(module=None):
-    """the fingerprint of everything that makes the image: the code (see `code_files`), the rhythm of the music, and the
-    name, size and date of every file of visuals/. To be computed once the montage is loaded"""
+def montage_file(module):
+    return f"{project.D}/{module}.py"
+
+
+def montage_frame(module):
+    """the montage module without the body of its `film()` function and without comments: what it defines for all its shots
+    (classes, tables, helpers). What `film()` does is read on the shots themselves (see `describe`)"""
+    import ast
+
+    try:
+        with open(montage_file(module), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+    except (OSError, SyntaxError):
+        return ""
+    tree.body = [n for n in tree.body if not (isinstance(n, ast.FunctionDef) and n.name == "film")]
+    return ast.dump(tree)
+
+
+def describe(x, depth=0, seen=None):
+    """a value of a shot as plain text-able data, the same from one run to the next: numbers and texts as they are, lists and
+    tables item by item, arrays by their content, objects by their class and their attributes, functions by their compiled code,
+    their constants and what they captured"""
+    seen = seen if seen is not None else set()
+    if isinstance(x, str):
+        return "'" + x  # a text keeps a mark: it is never taken for a number
+    if x is None or isinstance(x, (bool, int, float, bytes)):
+        return repr(x)
+    if depth > 8 or id(x) in seen:
+        return type(x).__name__
+    seen = seen | {id(x)}
+    if isinstance(x, (list, tuple)):
+        return [describe(v, depth + 1, seen) for v in x]
+    if isinstance(x, (set, frozenset)):
+        return sorted(repr(describe(v, depth + 1, seen)) for v in x)
+    if isinstance(x, dict):
+        return sorted((repr(k), describe(v, depth + 1, seen)) for k, v in x.items())
+    if type(x).__module__ == "numpy" and hasattr(x, "tobytes"):
+        return [str(getattr(x, "shape", "")), str(getattr(x, "dtype", "")), hashlib.md5(x.tobytes()).hexdigest() if getattr(x, "nbytes", 0) < 5e7 else ""]
+    code = getattr(x, "__code__", None)
+    if code is not None:  # a function: a label, a transition made for one cut
+        cells = [c.cell_contents for c in (x.__closure__ or ()) if _filled(c)]
+        consts = [describe(c.co_code.hex() if hasattr(c, "co_code") else c, depth + 1, seen) for c in code.co_consts]
+        return [
+            "function",
+            getattr(x, "__qualname__", ""),
+            code.co_code.hex(),
+            consts,
+            list(code.co_names),
+            describe(x.__defaults__, depth + 1, seen),
+            describe(cells, depth + 1, seen),
+            describe(getattr(x, "__self__", None), depth + 1, seen),  # a bound method: the object it belongs to
+        ]
+    if hasattr(x, "func") and hasattr(x, "args") and hasattr(x, "keywords"):  # functools.partial
+        return ["partial", describe(x.func, depth + 1, seen), describe(x.args, depth + 1, seen), describe(x.keywords, depth + 1, seen)]
+    d = getattr(x, "__dict__", None)
+    if isinstance(d, dict) and not isinstance(x, type) and type(x).__module__ != "builtins":
+        return [f"{type(x).__module__}.{type(x).__qualname__}", describe(d, depth + 1, seen)]
+    return f"{type(x).__module__}.{getattr(x, '__qualname__', type(x).__qualname__)}"
+
+
+def _filled(cell):
+    try:
+        cell.cell_contents
+    except ValueError:
+        return False
+    return True
+
+
+def _texts(d, out):
+    """every text found in a description"""
+    if isinstance(d, str):
+        if d.startswith("'"):
+            out.add(d[1:])
+    elif isinstance(d, (list, tuple)):
+        for v in d:
+            _texts(v, out)
+    return out
+
+
+def visuals_index():
+    """{name: [paths]} for every file (by its name without extension) and every folder of visuals/"""
+    index = {}
+    root = project.D + "/visuals"
+    for d, folders, files in os.walk(root):
+        for f in folders:
+            index.setdefault(f, []).append(f"{d}/{f}")
+        for f in files:
+            index.setdefault(os.path.splitext(f)[0], []).append(f"{d}/{f}")
+    return index
+
+
+def shot_inputs(shot, description, w, index):
+    """the files and folders a shot reads, as far as it can be known: what its view declares (`inputs(W)`), the photos and videos
+    of originals/ it names, and the files and folders of visuals/ it names"""
+    from atelier.core import photos
+
+    paths = set()
+    view = getattr(shot, "view", None)
+    f = getattr(view, "inputs", None)
+    if callable(f):
+        try:
+            paths.update(f(w) or ())
+        except Exception:  # noqa: BLE001  (a view may need the film prepared before it can answer)
+            pass
+    for s in _texts(description, set()):
+        if s in photos.FILES:
+            paths.add(f"{project.D}/originals/{photos.FILES[s]}")
+        paths.update(index.get(s, ()))
+        if os.sep in s and os.path.exists(s if os.path.isabs(s) else f"{project.D}/{s}"):
+            paths.add(s if os.path.isabs(s) else f"{project.D}/{s}")
+    return sorted(p for p in paths if isinstance(p, str))
+
+
+def state(path):
+    """the state of a file (size, date), or of a folder (number of files, total size, latest date); "" when it is missing"""
+    if os.path.isdir(path):
+        stats = [os.stat(f"{d}/{f}") for d, _, files in os.walk(path) for f in files]
+        return f"{path}:{len(stats)}:{sum(s.st_size for s in stats)}:{max((int(s.st_mtime) for s in stats), default=0)}"
+    if os.path.exists(path):
+        s = os.stat(path)
+        return f"{path}:{s.st_size}:{int(s.st_mtime)}"
+    return f"{path}:"
+
+
+def common_fingerprint(module, w, h, claimed=()):
+    """the fingerprint of what every segment depends on: the code (`code_files`), what the montage defines outside `film()`,
+    the rhythm of the music, the size, and every file of visuals/ that no shot was found to read (`claimed`: those found)"""
     rhythm = project.D + "/work/rhythm.json"
     if not os.path.exists(rhythm):
         raise SystemExit(f"the rhythm of the music is missing ({rhythm}): run `atelier rhythm` in the film folder")
-    h = hashlib.md5()
-    for f in sorted(code_files(module or project.MONTAGE) | {rhythm}):
+    hsh = hashlib.md5()
+    for f in sorted(code_files(module) | {rhythm}):
         with open(f, "rb") as content:
-            h.update(content.read())
+            hsh.update(content.read())
+    hsh.update(montage_frame(module).encode())
+    hsh.update(f"{w}x{h}".encode())
+    claimed = [c.rstrip("/") for c in claimed]
     for f in sorted(glob.glob(project.D + "/visuals/**/*", recursive=True)):
-        s = os.stat(f)
-        h.update(f"{f}{s.st_size}{int(s.st_mtime)}".encode())
-    return h.hexdigest()
+        if os.path.isdir(f) or any(f == c or f.startswith(c + "/") for c in claimed):
+            continue
+        hsh.update(state(f).encode())
+    return hsh.hexdigest()
 
 
-def keep_or_clear(folder, module):
-    """compares the fingerprint of the montage with the one of the segments of the folder; if it has changed, deletes the segments. Returns true if they are kept"""
-    os.makedirs(folder, exist_ok=True)
-    file = folder + "/fingerprint.txt"
-    e = fingerprint(module)
-    if os.path.exists(file):
-        with open(file) as kept:
-            if kept.read() == e:
-                return True
-    old = glob.glob(folder + "/f[0-9]*.mp4")
-    for f in old:
-        os.remove(f)
-    with open(file, "w") as out:
-        out.write(e)
-    if old:
-        print(
-            f"the montage, the atelier, the rhythm or the visuals have changed: {plural(len(old), 'segment')} deleted, everything is rendered again", flush=True
-        )
-    return False
+def fingerprints(plan, shots, module, w, h):
+    """one fingerprint per segment of the plan: what is common to all (`common_fingerprint`), then, for each shot that shows in
+    or near the segment, its description (`describe`: view, settings, times, transition, text) and the state of what it reads
+    (`shot_inputs`). Changing one shot in `film()` therefore changes the segments that show it, and no other"""
+    from atelier.core import montage, photos
+
+    index = visuals_index()
+    described = [describe(vars(p) if hasattr(p, "__dict__") else p) for p in shots]
+    inputs = [shot_inputs(p, d, w, index) for p, d in zip(shots, described)]
+    framing = [[describe(photos.IDX.get(s)) for s in sorted(_texts(d, set())) if s in photos.IDX] for d in described]
+    common = common_fingerprint(module, w, h, {p for i in inputs for p in i if p.startswith(project.D + "/visuals/")})
+    out = []
+    for s in plan:
+        a, b = s[1] / montage.FPS - MARGIN, s[2] / montage.FPS + MARGIN
+        near = [i for i, p in enumerate(shots) if p.t1 > a and p.t0 < b]
+        end = plan[-1][2] if s[2] / montage.FPS > plan[-1][2] / montage.FPS - END_FADE else 0  # the fade to black depends on where the film ends
+        content = [common, s[1], s[2], end, [(described[i], [state(f) for f in inputs[i]], framing[i]) for i in near]]
+        out.append(hashlib.md5(json.dumps(content, sort_keys=True, default=str).encode()).hexdigest())
+    return out
+
+
+def marker(segment):
+    return segment[8] + ".ok"
+
+
+def marked(segment, fingerprint):
+    """true if the segment was rendered with this fingerprint"""
+    try:
+        with open(marker(segment)) as f:
+            return f.read() == fingerprint
+    except OSError:
+        return False
+
+
+def mark(segment, fingerprint):
+    """records that the file of the segment was rendered with this fingerprint"""
+    with open(marker(segment), "w") as f:
+        f.write(fingerprint)
+
+
+def outdated(plan, prints):
+    """deletes the segments whose file was rendered from something else than what the montage shows today, or from an unknown
+    state, so that two montages are never mixed; prints = {segment number: fingerprint}; returns those that had a file"""
+    had_file = []
+    for s in plan:
+        if marked(s, prints[s[0]]):
+            continue
+        if os.path.exists(s[8]):
+            had_file.append(s)
+            os.remove(s[8])
+        if os.path.exists(marker(s)):
+            os.remove(marker(s))
+    return had_file
+
+
+def waiting(plan, shots, w):
+    """{segment number: names} for the segments that show a shot whose frames are not computed yet (a view whose `ready(W)` is false)"""
+    from atelier.core import montage
+
+    late = [(p, getattr(p.view, "name", type(p.view).__name__)) for p in shots if callable(getattr(p.view, "ready", None)) and not p.view.ready(w)]
+    out = {}
+    for s in plan:
+        a, b = s[1] / montage.FPS - MARGIN, s[2] / montage.FPS + MARGIN
+        names = sorted({str(n) for p, n in late if p.t1 > a and p.t0 < b})
+        if names:
+            out[s[0]] = names
+    return out
 
 
 # ---------- assembly
@@ -240,8 +442,12 @@ def report(expected, files):
 # ---------- the film
 
 
-def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True):
-    """renders the whole film; returns 0 if every file written has the expected number of frames, 1 otherwise"""
+def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True, output=None, list_only=False):
+    """renders the whole film; returns 0 if every file written has the expected number of frames, 1 otherwise
+
+    output: the file of the assembled film, instead of "NAME - SIZE.mp4" in the film folder (no 1080p copy is made then);
+    list_only: only say what would be rendered, write and delete nothing
+    """
     require_tools()
     from atelier.core import montage
 
@@ -250,17 +456,34 @@ def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True
         raise SystemExit(f"{module}.film() holds no shot")
     frames = round(length * montage.FPS)
     folder = segments_folder(w, h)
-    keep_or_clear(folder, module)
+    os.makedirs(folder, exist_ok=True)
     plan = segments(frames, w, h, module, folder)
-    todo = incomplete(plan)
-    print(
-        f"{name} ({module}.py): {length:.1f} s, {frames} frames at {w} x {h}, {plural(len(plan), 'segment')}, {len(plan) - len(todo)} already done", flush=True
-    )
+    prints = dict(zip((s[0] for s in plan), fingerprints(plan, shots, module, w, h)))
+    late = waiting(plan, shots, w)
+    if list_only:
+        changed = [s for s in plan if not marked(s, prints[s[0]])]
+        cut = [s for s in incomplete([s for s in plan if s not in changed])]
+        print(f"{name} ({module}.py): {length:.1f} s, {plural(len(plan), 'segment')}, {len(changed) + len(cut)} to render")
+        for s in changed + cut:
+            why = "waits for " + ", ".join(late[s[0]]) if s[0] in late else "changed or never rendered" if s in changed else "incomplete"
+            print(f"  segment {s[0]} ({s[1] / montage.FPS:.0f} to {s[2] / montage.FPS:.0f} s): {why}")
+        return 0
+    changed = outdated(plan, prints)
+    for f in glob.glob(folder + "/f[0-9]*.mp4") + glob.glob(folder + "/f[0-9]*.mp4.ok"):  # segments beyond the end of a film that got shorter
+        if f.removesuffix(".ok") not in {s[8] for s in plan}:
+            os.remove(f)
+    if os.path.exists(folder + "/fingerprint.txt"):  # the single fingerprint of earlier versions: its segments are of unknown state
+        os.remove(folder + "/fingerprint.txt")
+    todo = [s for s in incomplete(plan) if s[0] not in late]
+    done = len(plan) - len(todo) - len([n for n in late if not complete(plan[n])])
+    print(f"{name} ({module}.py): {length:.1f} s, {frames} frames at {w} x {h}, {plural(len(plan), 'segment')}, {done} already done", flush=True)
+    if changed:
+        print(f"{plural(len(changed), 'segment')} no longer match the montage, the code or what they show: rendered again", flush=True)
 
     if todo:
         montage.prepare(shots, w, h, processes)
         try:
-            render_segments(todo, processes, len(plan))
+            render_segments(todo, processes, len(plan), prints)
         except BrokenProcessPool:
             print(
                 "a render process was stopped by the system (memory full?). Run the same command again: complete segments are kept; "
@@ -271,6 +494,15 @@ def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True
         except BaseException:
             print("render interrupted. Once the error is fixed, run the same command again: complete segments are kept", file=sys.stderr)
             raise
+    missing = {n: names for n, names in late.items() if not complete(plan[n])}
+    if missing:
+        names = sorted({x for v in missing.values() for x in v})
+        print(
+            f"{plural(len(missing), 'segment')} left for later ({', '.join(str(n) for n in sorted(missing))}): the frames of {', '.join(names)} are not computed yet. "
+            "The film is not assembled; run the same command again when they are",
+            file=sys.stderr,
+        )
+        return 1
 
     sound = None
     if any(os.path.exists(f"{project.D}/music/{s[0]}.wav") for s in sounds):
@@ -278,11 +510,14 @@ def render(name, module, w=WIDTH, h=HEIGHT, processes=PROCESSES, copy_1080p=True
         montage.mix_audio(sounds, length, sound, shots)
     else:
         print("no music in music/: silent film")
-    film = assemble([s[8] for s in plan], folder, film_file(name, w, h), sound)
-    written = [film]
-    if copy_1080p and h > 1080:
-        written.append(downscale(film, film_file(name, 1920, 1080)))
-    elif copy_1080p:
+    target = os.path.abspath(output) if output else film_file(name, w, h)
+    part = os.path.join(os.path.dirname(target), ".part " + os.path.basename(target))
+    assemble([s[8] for s in plan], folder, part, sound)
+    os.replace(part, target)  # a film already there is only replaced by a whole one
+    written = [target]
+    if copy_1080p and h > 1080 and not output:
+        written.append(downscale(target, film_file(name, 1920, 1080)))
+    elif copy_1080p and not output:
         print(f"no 1080p copy: the film is rendered at {w} x {h}")
     code = report(frames, written)
     if code:
@@ -313,11 +548,15 @@ def main(argv=None):
     p.add_argument("--height", type=int, help="height of the image, if --size is not given")
     p.add_argument("--processes", type=int, default=PROCESSES, help=f"renders in parallel ({PROCESSES} by default)")
     p.add_argument("--no-1080p", action="store_true", help="do not make the 1080p copy")
+    p.add_argument(
+        "--output", metavar="FILE.mp4", help="write the assembled film there instead of the film's own file (a trial that leaves the delivered film alone)"
+    )
+    p.add_argument("--list", action="store_true", help="only say which segments would be rendered and why; nothing is written")
     a = p.parse_args(argv)
     w, h = requested_size(p, a)
     if a.processes < 1:
         p.error("--processes: at least 1")
-    return render(a.name, a.montage.removesuffix(".py"), w, h, a.processes, not a.no_1080p)
+    return render(a.name, a.montage.removesuffix(".py"), w, h, a.processes, not a.no_1080p, a.output, a.list)
 
 
 w = segments_folder()

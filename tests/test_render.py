@@ -299,28 +299,130 @@ def test_plan_of_segments(final):
     assert final.segments(240, 640, 360, "story", "/x")[-1][:3] == (1, 120, 240), "no empty segment at the end"
 
 
-def test_fingerprint_follows_code_and_visuals(final, film):
+def test_common_fingerprint_follows_code_and_visuals(final, film):
     untouched = package_watch()
-    before = final.fingerprint("story")
-    assert len(before) == 32 and before == final.fingerprint("story")
+    before = final.common_fingerprint("story", 640, 360)
+    assert len(before) == 32 and before == final.common_fingerprint("story", 640, 360)
+    assert final.common_fingerprint("story", 1280, 720) != before, "another size, other segments"
     code, visual = film + "/fingerprint_trial.py", film + "/visuals/fingerprint_trial.png"
     try:
         open(code, "w").write("X = 1\n")
-        with_code = final.fingerprint("story")
+        with_code = final.common_fingerprint("story", 640, 360)
         open(visual, "w").write("image")
-        with_visual = final.fingerprint("story")
+        with_visual = final.common_fingerprint("story", 640, 360)
         assert len({before, with_code, with_visual}) == 3, "a new module of the film, then a new visual, each change the fingerprint"
+        assert final.common_fingerprint("story", 640, 360, claimed=[visual]) == with_code, "a visual that a shot reads belongs to that shot, not to all"
         open(code, "w").write("X = 2\n")
-        assert final.fingerprint("story") != with_visual, "the content of the code counts, not only its name"
+        assert final.common_fingerprint("story", 640, 360) != with_visual, "the content of the code counts, not only its name"
     finally:
         for f in (code, visual):
             if os.path.exists(f):
                 os.remove(f)
-    again = final.fingerprint("story")
+    again = final.common_fingerprint("story", 640, 360)
     untouched()
     assert again == before, "same files again: same fingerprint"
     package = [f for f in final.code_files("story") if f.endswith("/atelier/core/engine.py") or f.endswith("/atelier/themes/dark_epic.py")]
-    assert len(package) == 2 and film + "/story.py" in final.code_files("story"), "the whole package and the montage are covered"
+    assert len(package) == 2 and film + "/story.py" not in final.code_files("story"), "the whole package is covered; the montage is read shot by shot"
+
+
+def test_montage_outside_film_counts_for_every_segment(final, film):
+    f = film + "/frame_trial.py"
+    try:
+        open(f, "w").write("TABLE = [1, 2]\n\n\ndef film():\n    return [1]\n")
+        a = final.montage_frame("frame_trial")
+        open(f, "w").write("TABLE = [1, 2]  # a comment\n\n\ndef film():\n    return [2, 3]\n")
+        assert final.montage_frame("frame_trial") == a, "comments and the body of film() are not in it"
+        open(f, "w").write("TABLE = [1, 3]\n\n\ndef film():\n    return [1]\n")
+        assert final.montage_frame("frame_trial") != a, "what the montage defines for all its shots is"
+    finally:
+        os.remove(f)
+    assert final.montage_frame("no_such_montage") == ""
+
+
+def test_describe_tells_shots_apart_and_is_the_same_from_run_to_run(final):
+    import numpy as np
+
+    class View:
+        def __init__(s, n, zoom=1.0):
+            s.n, s.zoom, s.table, s._cache = n, zoom, np.arange(6).reshape(2, 3), {}
+
+    def label(k):
+        return lambda o, t, rest: o + k
+
+    d = final.describe
+    assert d(View("A")) == d(View("A")) and d(View("A")) != d(View("B")) and d(View("A")) != d(View("A", 1.1))
+    a, b = View("A"), View("A")
+    b.table = b.table + 1
+    assert d(a) != d(b), "arrays count by their content"
+    assert d(label(1)) == d(label(1)) and d(label(1)) != d(label(2)), "a function counts by its code and by what it captured"
+    assert d(lambda o: o + 1) != d(lambda o: o + 2) and d(a.__init__) != d(b.__init__), "its constants too; a bound method, by its object"
+    assert d("1") != d(1) and d([1, (2, "x")]) == d([1, (2, "x")]) and d({"b": 1, "a": 2}) == d({"a": 2, "b": 1})
+    loop = []
+    loop.append(loop)
+    assert d(loop) == ["list"], "a value that holds itself does not loop"
+    assert final._texts(d([View("PHOTO_1"), {"k": ("map", 3)}]), set()) >= {"PHOTO_1", "map"}
+    import json
+
+    assert json.dumps(d(View("A")), default=str), "a description can always be written down"
+
+
+def test_fingerprints_change_only_where_a_shot_shows(final, film, monkeypatch):
+    import types
+
+    from atelier.core import montage
+
+    class View:
+        def __init__(s, n):
+            s.n = n
+
+    def shots(names):
+        return [types.SimpleNamespace(view=View(n), t0=4.0 * i, t1=4.0 * i + 4, tr="cut", dt=0.5) for i, n in enumerate(names)]
+
+    plan = final.segments(36 * montage.FPS, 640, 360, "story", film + "/work/seg_trial")
+    a = final.fingerprints(plan, shots("ABCDEFGHI"), "story", 640, 360)
+    assert len(a) == len(plan) == 9 and len(set(a)) == 9 and a == final.fingerprints(plan, shots("ABCDEFGHI"), "story", 640, 360)
+    b = final.fingerprints(plan, shots("ABCDXFGHI"), "story", 640, 360)
+    assert [i for i in range(9) if a[i] != b[i]] == [3, 4, 5], "the segment of the shot and its two neighbours (a transition reaches 2.5 s into them)"
+    longer = final.segments(40 * montage.FPS, 640, 360, "story", film + "/work/seg_trial")
+    c = final.fingerprints(longer, shots("ABCDEFGHIJ"), "story", 640, 360)
+    assert c[:8] == a[:8] and c[8] != a[8], "a film made longer: only its old end, which faded to black, is rendered again"
+    visual = film + "/visuals/E.png"
+    try:
+        open(visual, "w").write("image")
+        d = final.fingerprints(plan, shots("ABCDEFGHI"), "story", 640, 360)
+        assert [i for i in range(9) if a[i] != d[i]] == [3, 4, 5], "a visual named by one shot only touches the segments that show it"
+    finally:
+        os.remove(visual)
+
+
+def test_markers_outdated_and_waiting(final, film, tmp_path):
+    import types
+
+    from atelier.core import montage
+
+    plan = final.segments(300, 640, 360, "story", str(tmp_path))
+    prints = {0: "a" * 32, 1: "b" * 32, 2: "c" * 32}
+    for s in plan:
+        open(s[8], "w").write("video")
+    final.mark(plan[0], prints[0])
+    final.mark(plan[1], "another montage")
+    assert final.marked(plan[0], prints[0]) and not final.marked(plan[1], prints[1]) and not final.marked(plan[2], prints[2])
+    assert [s[0] for s in final.outdated(plan, prints)] == [1, 2], "rendered from something else, or from nobody knows what"
+    assert sorted(os.listdir(tmp_path)) == ["f000.mp4", "f000.mp4.ok"], "their files are gone, the current one stays"
+
+    class Late:
+        name = "flight"
+
+        def ready(s, W):
+            return False
+
+    shots = [
+        types.SimpleNamespace(view=object(), t0=0.0, t1=6.0),
+        types.SimpleNamespace(view=Late(), t0=6.0, t1=7.0),
+        types.SimpleNamespace(view=object(), t0=7.0, t1=10.0),
+    ]
+    assert final.waiting(plan, shots, 640) == {0: ["flight"], 1: ["flight"], 2: ["flight"]} and montage.FPS == 30
+    assert final.waiting(plan[:1], shots[:1], 640) == {}
 
 
 @video
@@ -422,8 +524,10 @@ def test_final_writes_the_film(render, film):
     assert f"{frames} frames expected" in r.stdout and f"{frames} in {NAME} - 360p.mp4" in r.stdout
     assert "audio" in s and abs(float(s["audio"]["duration"]) - frames / 30) < 0.3, "the sound track runs the length of the film"
     folder = film + "/work/seg360p"
-    assert sorted(os.listdir(folder)) == ["f000.mp4", "f001.mp4", "f002.mp4", "f003.mp4", "f004.mp4", "f005.mp4", "fingerprint.txt", "l.txt", "sound.m4a"]
-    assert len(open(folder + "/fingerprint.txt").read()) == 32
+    segments = [f"f00{i}.mp4" for i in range(6)]
+    assert sorted(os.listdir(folder)) == sorted(segments + [f + ".ok" for f in segments] + ["l.txt", "sound.m4a"]), "each segment has its fingerprint beside it"
+    assert len({open(f"{folder}/{f}.ok").read() for f in segments}) == 6 and len(open(folder + "/f000.mp4.ok").read()) == 32
+    assert not [f for f in os.listdir(film) if f.startswith(".part")], "the film was written whole, then put in place"
     assert not os.path.exists(f"{film}/{NAME} - 1080p.mp4") and "no 1080p copy" in r.stdout, "a film smaller than 1080p is not blown up"
     assert not os.path.exists(film + "/work/seg4k"), "a trial never touches the 4K segments"
 
@@ -461,11 +565,11 @@ def test_final_renders_a_cut_segment_again(render, film):
 
 @video
 @pytest.mark.slow
-def test_patch_renders_one_segment_and_updates_the_fingerprint(render, film, env):
+def test_patch_renders_one_segment_and_marks_only_that_one(render, film, env):
     render.ensure()
     with open(f"{film}/{MONTAGE}.py", "a", encoding="utf-8") as f:
-        f.write("\n# a small correction that changes no duration\n")
-    before, old_print = segment_dates(film), open(film + "/work/seg360p/fingerprint.txt").read()
+        f.write("\n# a comment changes no image\n")
+    before, old_marks = segment_dates(film), {f: open(f"{film}/work/seg360p/{f}.ok").read() for f in segment_dates(film)}
     os.remove(f"{film}/{NAME} - 360p.mp4")
     r = tool("patch", "1", "--name", NAME, "--montage", MONTAGE, "--size", SMALL, film=film, env=env)
     assert r.returncode == 0, r.stderr[-1500:]
@@ -473,11 +577,44 @@ def test_patch_renders_one_segment_and_updates_the_fingerprint(render, film, env
     assert [f for f in after if after[f] != before[f]] == ["f001.mp4"], "only the segment asked for is rendered again"
     s = streams(f"{film}/{NAME} - 360p.mp4")
     assert int(s["video"]["nb_read_packets"]) in (629, 630) and "audio" in s, "the film is assembled again, with the sound already mixed"
-    assert open(film + "/work/seg360p/fingerprint.txt").read() != old_print
+    assert {f: open(f"{film}/work/seg360p/{f}.ok").read() for f in after} == old_marks, (
+        "nothing else is marked, and the segment keeps the fingerprint of what it shows"
+    )
+    assert "no longer match" not in r.stdout
     untouched = package_watch()
     r = render()
     untouched()
-    assert r.returncode == 0 and segment_dates(film) == after and "6 already done" in r.stdout, "after a patch, final keeps every segment"
+    assert r.returncode == 0 and segment_dates(film) == after and "6 already done" in r.stdout, "the montage shows the same images: final keeps every segment"
+
+
+@video
+@pytest.mark.slow
+def test_final_renders_only_the_segments_a_correction_touches(render, film, env):
+    """the framing of the last shot changes: the segments that show it are rendered again, the others are kept; a trial leaves the film alone"""
+    untouched = package_watch()
+    render.ensure()
+    before = segment_dates(film)
+    delivered = os.stat(f"{film}/{NAME} - 360p.mp4").st_mtime_ns
+    source = open(f"{film}/{MONTAGE}.py", encoding="utf-8").read()
+    assert "tilt=(0.3, 0.7)" in source, "tour_dark_epic.py no longer has this shot: adapt the test"
+    try:
+        open(f"{film}/{MONTAGE}.py", "w", encoding="utf-8").write(source.replace("tilt=(0.3, 0.7)", "tilt=(0.35, 0.7)"))
+        r = tool("final", NAME, MONTAGE, "--size", SMALL, "--list", film=film, env=env)
+        assert r.returncode == 0 and "2 to render" in r.stdout and "segment 4" in r.stdout and "segment 5" in r.stdout and segment_dates(film) == before, (
+            "--list writes nothing"
+        )
+        r = tool("final", NAME, MONTAGE, "--size", SMALL, "--output", "work/trial.mp4", film=film, env=env)
+        untouched()
+        assert r.returncode == 0 and "4 already done" in r.stdout and "2 segments no longer match" in r.stdout, r.stderr[-1500:]
+        after = segment_dates(film)
+        assert [f for f in after if after[f] != before[f]] == ["f004.mp4", "f005.mp4"], "the last shot shows from second 19: segments 4 and 5"
+        assert int(streams(f"{film}/work/trial.mp4")["video"]["nb_read_packets"]) in (629, 630)
+        assert os.stat(f"{film}/{NAME} - 360p.mp4").st_mtime_ns == delivered, "--output: the film already delivered is not touched"
+    finally:
+        open(f"{film}/{MONTAGE}.py", "w", encoding="utf-8").write(source)
+        if os.path.exists(f"{film}/work/trial.mp4"):
+            os.remove(f"{film}/work/trial.mp4")
+        render.changed = True
 
 
 @video
@@ -534,7 +671,7 @@ def test_patch_segments_kept_elsewhere(render, film, env):
     assert [f for f in after if after[f] != before[f]] == ["f002.mp4"], "600 frames in the first two segments, the rest in the third"
     s = streams(f"{film}/other trial - 360p.mp4")
     assert int(s["video"]["nb_read_packets"]) in (629, 630) and "audio" not in s, "no sound.m4a next to these segments: a silent film"
-    assert not os.path.exists(folder + "/fingerprint.txt"), "no fingerprint is invented for segments that never had one"
+    assert not [f for f in os.listdir(folder) if f.endswith(".ok")], "no fingerprint is invented for segments that never had one"
 
 
 @video
@@ -554,6 +691,54 @@ def test_final_makes_the_1080p_copy(render, film, env):
     assert r.returncode == 0 and "1 already done" in r.stdout and not os.path.exists(f"{film}/short trial - 1080p.mp4")
 
 
+LATE_MONTAGE = """from atelier.core.montage import P, Chapter
+from atelier.core.engine import Photo
+from atelier.themes.bare import Sequence
+
+
+def film():
+    return [Chapter("late", "DEMO", 0, [P(Photo("DEMO_0001"), 2), P(Sequence("late_flight"), 2), P(Photo("DEMO_0002"), 28)], end=0.5)]
+"""
+
+
+@video
+@pytest.mark.slow
+def test_final_leaves_for_later_the_segments_whose_frames_are_not_computed(film, env):
+    """a sequence whose frames are not there yet: the segments that show it wait, the others are rendered, nothing is assembled"""
+    import cv2
+    import numpy as np
+
+    frames, folder = f"{film}/visuals/sequences/late_flight", f"{film}/work/seg360p_late"
+    try:
+        open(f"{film}/late_trial.py", "w", encoding="utf-8").write(LATE_MONTAGE)
+        r = tool("final", "late trial", "late_trial", "--size", "640x362", film=film, env=env)
+        assert r.returncode == 1 and "late_flight" in r.stderr and "2 segments left for later (0, 1)" in r.stderr and "not assembled" in r.stderr, r.stderr[
+            -1500:
+        ]
+        segments = f"{film}/work/seg640x362"
+        assert sorted(f for f in os.listdir(segments) if f.endswith(".mp4")) == ["f002.mp4", "f003.mp4"], "seconds 8 to 16 are rendered meanwhile"
+        assert not os.path.exists(f"{film}/late trial - 640x362.mp4")
+        dates = {f: os.stat(f"{segments}/{f}").st_mtime_ns for f in ("f002.mp4", "f003.mp4")}
+        os.makedirs(frames)
+        for i in range(30):
+            cv2.imwrite(f"{frames}/{i:04d}.jpg", np.full((362, 640, 3), 8 * i, np.uint8))
+        r = tool("final", "late trial", "late_trial", "--size", "640x362", film=film, env=env)
+        assert r.returncode == 0 and "2 already done" in r.stdout, r.stderr[-1500:]
+        assert {f: os.stat(f"{segments}/{f}").st_mtime_ns for f in dates} == dates, "the segments rendered the first time are kept"
+        assert int(streams(f"{film}/late trial - 640x362.mp4")["video"]["nb_read_packets"]) in (479, 480)
+        cv2.imwrite(f"{frames}/0030.jpg", np.full((362, 640, 3), 250, np.uint8))
+        r = tool("final", "late trial", "late_trial", "--size", "640x362", "--list", film=film, env=env)
+        assert "2 to render" in r.stdout and "segment 0" in r.stdout and "segment 1" in r.stdout and "segment 2" not in r.stdout, (
+            "one more frame of the flight: only the segments that show it"
+        )
+    finally:
+        for f in (f"{film}/late_trial.py", f"{film}/late trial - 640x362.mp4"):
+            if os.path.exists(f):
+                os.remove(f)
+        for d in (frames, f"{film}/work/seg640x362", folder):
+            shutil.rmtree(d, ignore_errors=True)
+
+
 def test_final_refuses_what_it_cannot_do(film, env):
     r = tool("final", NAME, "no_such_montage", "--size", SMALL, film=film, env=env)
     assert r.returncode == 1 and "no_such_montage" in r.stderr and "Traceback" not in r.stderr
@@ -566,21 +751,22 @@ def test_final_refuses_what_it_cannot_do(film, env):
 
 @video
 @pytest.mark.slow
-def test_final_new_montage_renders_everything_again(render, film):
-    """the montage changes: the fingerprint no longer matches, old segments are deleted, the film is the new one"""
+def test_final_shorter_montage_keeps_what_is_the_same(render, film):
+    """the montage is cut short: the segments whose shots are the same are kept, those near the new end are rendered again, the rest is deleted"""
     render.ensure()
-    before, old_print = segment_dates(film), open(film + "/work/seg360p/fingerprint.txt").read()
+    before = segment_dates(film)
     write_montage(film, shots=3)
     try:
         r = render()
         assert r.returncode == 0, r.stderr[-1500:]
         after = segment_dates(film)
         assert sorted(after) == ["f000.mp4", "f001.mp4", "f002.mp4"], "the segments of the longer film are gone"
-        assert all(after[f] != before[f] for f in after), "every segment was rendered again"
-        assert open(film + "/work/seg360p/fingerprint.txt").read() != old_print
+        assert after["f000.mp4"] == before["f000.mp4"], "the first four seconds show the same shots, far from the end: kept"
+        assert after["f001.mp4"] != before["f001.mp4"] and after["f002.mp4"] != before["f002.mp4"], "the new end fades to black: rendered again"
+        assert sorted(f for f in os.listdir(film + "/work/seg360p") if f.endswith(".ok")) == ["f000.mp4.ok", "f001.mp4.ok", "f002.mp4.ok"]
         frames = int(streams(f"{film}/{NAME} - 360p.mp4")["video"]["nb_read_packets"])
         assert abs(frames - 9 * 30) <= 2 and f"{frames} frames expected" in r.stdout, "three shots: 18 beats, 9 seconds"
-        assert "0 already done" in r.stdout and "6 segments deleted" in r.stdout
+        assert "1 already done" in r.stdout and "2 segments no longer match" in r.stdout
     finally:
         write_montage(film)
         render.changed = True

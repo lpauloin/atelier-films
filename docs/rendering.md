@@ -22,10 +22,18 @@ What no tool does: listen to the music and judge whether the film is beautiful. 
 
 - `atelier preview`: 1280 × 720, in parallel segments; ten minutes of film in about four minutes on an M3 Max.
 - `atelier final ["Film name"]`: 3840 × 2160 in segments of 120 frames in `work/seg4k`, sound at −15 LUFS,
-  assembly, then the 1080p version, and the frame count of both files. If interrupted, run it again: complete
-  segments are kept. If the montage, the code, the rhythm or a visual has changed, it starts over (fingerprint),
-  never mixing two versions. Change nothing while it runs.
-- `atelier tool patch A B`: redo only a few segments after a fix that changes no length.
+  assembly, then the 1080p version, and the frame count of both files. Run it again after an interruption or a
+  correction: each segment has a fingerprint of what it shows (its shots and their settings, the photos and the
+  visuals they read, the code), and only the segments that no longer match are rendered again. A framing changed in
+  `film()` costs a few segments; a change of code, of rhythm, or of what the montage defines outside `film()` costs
+  the whole film. Two versions are never mixed. Change nothing while it runs.
+  - `atelier final --list` tells which segments would be rendered and why, and writes nothing.
+  - `atelier final --output work/trial.mp4` assembles the film elsewhere: the film already delivered stays as it is.
+    (It is in any case only replaced once the new one is whole.)
+  - While the frames of a 3D sequence are not computed, the segments that show it wait: the others are rendered and
+    the command says which are left; run it again when the frames are there.
+- `atelier tool patch A B`: render segments A to B again whatever their fingerprint says (a cache of `work/` remade);
+  only those are marked as current.
 - `atelier tool mix film.mp4 out.mp4`: remix the sound (voices, music ducked under speech) without redoing the
   picture.
 

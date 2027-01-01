@@ -73,8 +73,8 @@ screen and of the card, and free memory, and cleanly stops the most recent job b
 Everything slow is computed once in the film's `work/` folder, in sub-folders made when something is first written
 there, under a key made of the name and the settings:
 photo layers (`work/layers`), depth maps (`visuals/depth`), video segments (`work/seg`, `work/seg4k`).
-`work/` can be deleted without losing anything but time. The final render keeps a fingerprint of the montage and
-of the code: if either changes it starts over rather than mix two versions.
+`work/` can be deleted without losing anything but time. The final render keeps, beside each segment, a fingerprint of
+what it shows and of the code: a segment that no longer matches is rendered again rather than mixed with the new ones.
 
 ## Blender
 

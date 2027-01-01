@@ -113,6 +113,14 @@ class FrameSequence:
     def files(s, W):
         return frame_files(s.folder(W), s.listing)
 
+    def ready(s, W):
+        """False while none of its frames is computed: `atelier final` then leaves the segments that show this shot for later."""
+        return len(s.files(W)) > 0
+
+    def inputs(s, W):
+        """what this view reads, for the fingerprint of the segments that show it: its folder of frames"""
+        return [s.folder(W)]
+
     def frame(s, t, W, H, offset=0.0, start=0, speed=1.0):
         """-> (the frame at W x H, its index, the number of frames, the position as a float), t seconds into the shot"""
         F = s.files(W)
