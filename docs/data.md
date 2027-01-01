@@ -31,6 +31,7 @@ downloaded into it:
 |---|---|---|
 | elevation tiles (`Copernicus_DSM_COG_10_*.tif`) | [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/), no account | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA |
 | ground image (`TCI.tif`) | [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/), no account | "contains modified Copernicus Sentinel data [year]" |
+| views from above (`data/NAME/n05.jpg` …, `globe.jpg`) | `atelier satellite_tiles NAME LAT LON --globe`: the WMTS of [EOX](https://s2maps.eu) (tiles.maps.eox.at), no account | "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", CC BY 4.0; Blue Marble: NASA Earth Observatory |
 | roads, trails, rivers, place names (`osm.json`, `trails.json`, `names.json`) | [OpenStreetMap](https://www.openstreetmap.org/copyright) through the Overpass API | © OpenStreetMap contributors, ODbL licence |
 | road route (`osrm.json`) | the [OSRM](https://project-osrm.org) demo server | same as OpenStreetMap |
 

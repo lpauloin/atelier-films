@@ -1,0 +1,10 @@
+{
+  "dive": {
+    "tiles": "earth",
+    "start": [50, -20],
+    "altitudes": [38000, 50],
+    "roll": 22,
+    "frames": 330,
+    "sun": [12, -25]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "flight": {
+    "tiles": "earth",
+    "from": {"place": [37.75, 14.99]},
+    "to": {"place": [37.50, 15.09], "tiles": "town"},
+    "altitudes": [50, 120, 20],
+    "frames": 130,
+    "sun": [12, -25],
+    "colour": [70, 170, 255]
+  }
+}

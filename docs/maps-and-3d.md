@@ -191,6 +191,35 @@ What the landing taught:
 
 `examples/landing/` holds an invented scenario and its marks file.
 
+## From space to the ground, and from one place to the next
+
+Two views from above need no Blender: every frame is computed by casting rays on the sphere, each pixel taking the
+satellite image that suits its scale (`atelier/terrain/orbit_view.py`).
+
+```bash
+atelier satellite_tiles earth 37.75 14.99 --globe          # the whole Earth and ten windows around a place: data/earth/
+atelier satellite_tiles town 37.50 15.09 --levels 9 14      # the fine windows around another place
+atelier space_dive arrival --trial 0,110,220,329            # a sheet of four frames, to judge the light
+atelier space_dive arrival                                  # visuals/sequences/arrival/0000.jpg …
+atelier satellite_flight hop                                # from one place to the next, the route drawn as it goes
+```
+
+- **`space_dive`** starts with the Earth whole, slides above the place while coming down, and ends straight above
+  it, north up, a few tens of kilometres high. **`satellite_flight`** climbs above a place, follows the route in
+  dashes and comes down on the next one. Their settings are the `"dive"` and `"flight"` objects of a scenario in
+  `work/scenes/`; each help lists them, and `examples/from_space/` holds a sample.
+- **The light is a place on the Earth.** `"sun"` is where the sun is overhead: its longitude sets the hour (15
+  degrees to the west of the place per hour of afternoon), its latitude the season.
+- **Joining a 3D scene without a cut.** Render the first frame of the scene from straight above, north up, and give
+  it as `"view"` with the width of ground it shows: it comes to lie on the satellite image over the last frames, and
+  the tint of the flight joins it first. End the dive at the altitude from which 40 degrees show that width
+  (width / 0.728). The picture only comes in when the frame is fine enough to show it: judge the join on a frame of
+  full size, not on a small trial.
+- **Clouds.** A `clouds.jpg` in the folder of the whole Earth (any map of the clouds of the Earth, longitude from
+  -180 to 180, latitude from 90 to -90) adds real clouds and their shadow, thinned over the place.
+- **Credits.** The tiles are Sentinel-2 cloudless by EOX (CC BY 4.0) and NASA Blue Marble; `satellite_tiles` writes
+  the credits to reproduce next to the images. See [data.md](data.md).
+
 
 ## Data
 
