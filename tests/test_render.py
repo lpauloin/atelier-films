@@ -715,10 +715,10 @@ def test_final_light_copy_from_the_segments(render, film, env):
 def test_join_reduced_scales_and_keeps_the_sound(tmp_path, monkeypatch):
     from atelier.media import ffmpeg
 
-    ran = []
-    monkeypatch.setattr(ffmpeg, "run", lambda arguments, what=None, **k: ran.append((arguments, what)))
+    calls = []
+    monkeypatch.setattr(ffmpeg, "run", lambda arguments, what=None, **k: calls.append((arguments, what)))
     out = ffmpeg.join_reduced(["/a/f000.mp4", "/a/f001.mp4"], str(tmp_path / "l.txt"), "/a/light.mp4", 1280, 720, "/a/sound.m4a")
-    args, what = ran[0]
+    args, what = calls[0]
     assert out == "/a/light.mp4" and what == "writing /a/light.mp4"
     assert (tmp_path / "l.txt").read_text() == "file '/a/f000.mp4'\nfile '/a/f001.mp4'\n"
     assert (
@@ -727,9 +727,9 @@ def test_join_reduced_scales_and_keeps_the_sound(tmp_path, monkeypatch):
         and ["-map", "0:v", "-map", "1:a"] == args[args.index("-map") : args.index("-map") + 4]
     )
     assert "6M" in args and "9M" in args and "12M" in args, "bitrate, its ceiling and the buffer"
-    ran.clear()
+    calls.clear()
     ffmpeg.join_reduced(["/a/f000.mp4"], str(tmp_path / "l.txt"), "/a/light.mp4", 640, 360)
-    assert "-c:a" not in ran[0][0] and "-map" not in ran[0][0], "no sound track: a silent copy"
+    assert "-c:a" not in calls[0][0] and "-map" not in calls[0][0], "no sound track: a silent copy"
 
 
 LATE_MONTAGE = """from atelier.core.montage import P, Chapter
