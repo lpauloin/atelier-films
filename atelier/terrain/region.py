@@ -6,18 +6,18 @@ tool works in this frame; camera flights use it in kilometres.
 
 To declare a region, write `data/<name>/region.json`, then run `atelier elevation --region <name>`:
 
-    {"origin": [11.538, -85.622],               latitude and longitude of the point (0, 0)
-     "meridian": -87,                           UTM central meridian; default: the one of the origin's UTM zone
+    {"origin": [37.751, 14.994],                latitude and longitude of the point (0, 0)
+     "meridian": 15,                            UTM central meridian; default: the one of the origin's UTM zone
      "frame": [-12000, 12000, -10000, 10000],   X0, X1, Y0, Y1: the covered rectangle, in metres from the origin
      "step": 20,                                metres between two elevation samples
-     "stages": {"Moyogalpa": [11.54, -85.70]},  places of the journey: latitude, longitude
-     "days": [["D1", ["Moyogalpa", "Summit"]]], the trail, day by day, from stage to stage
+     "stages": {"Nicolosi": [37.61, 15.02]},    places of the journey: latitude, longitude
+     "days": [["D1", ["Nicolosi", "Summit"]]],  the trail, day by day, from stage to stage
      "return_days": ["D3"],                     the days of the way back; all the others are the way out
-     "summits": {"Concepción": [11.538, -85.622, 1610]},   latitude, longitude, official altitude
-     "satellite": [{"file": "TCI.tif", "east": 600000, "north": 1300020, "step": 10}],
+     "summits": {"Etna": [37.751, 14.994, 3357]},   latitude, longitude, official altitude
+     "satellite": [{"file": "TCI.tif", "east": 499980, "north": 4200000, "step": 10}],
                                                 ground images in the same UTM projection: file, easting and northing
                                                 of the north-west corner, metres per pixel
-     "labels": {"Summit": "LE SOMMET"},         stage names as the film writes them over the flights
+     "labels": {"Summit": "THE SUMMIT"},        stage names as the film writes them over the flights
      "same_frame_as": "other",                  same origin and meridian as the region "other"
      "road": {…}}                               this region is a road driven along, not a massif walked: see below
 
