@@ -8,7 +8,7 @@
 
 Each frame is compared with its neighbours: a frame much darker than those around it has lost its ground; a frame
 that differs from the mean of its two neighbours far more than the frames around do has lost one element (mist,
-bus, water). The failed frames are moved to work/t/black/SCENE_iNNNN.jpg, so that the renderer sees a gap and
+bus, water); a frame with a black patch where its neighbours are lit was cut short. The failed frames are moved to work/t/black/SCENE_iNNNN.jpg, so that the renderer sees a gap and
 renders them again. A renderer that works by chunks of 60 frames resumes at the first gap of a chunk only if the
 last frame of the chunk is missing too: that one is moved as well.
 
@@ -29,12 +29,28 @@ from atelier import project
 CHUNK = 60  # the renderer works by chunks of 60 frames…
 LAST_OF_CHUNK = 58  # … and the last frame it renders in a chunk is number 58 (one frame out of two)
 DARKER = 0.6  # a frame under 60 % of the brightness of its neighbours has lost its ground
+PATCH = 0.01  # a black patch over more than this part of the frame, lit in its neighbours: the render was cut short
 ODD = 2.6  # a frame this many times less like its neighbours than usual has lost something
 
 
 def frame_number(f):
     """Return the number NNNN of a rendered frame …/iNNNN.jpg."""
     return int(f[-8:-4])
+
+
+def tiny(file):
+    """Return the frame at 96 x 54 (float), or None when it cannot be read."""
+    a = cv2.imread(file, cv2.IMREAD_REDUCED_COLOR_8)
+    return None if a is None else cv2.resize(a, (96, 54), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+
+def black_patch(files, i, around=3):
+    """Tell whether frame `i` is black over a patch where the median of the frames around it is lit."""
+    a = tiny(files[i])
+    near = [b for b in (tiny(f) for f in files[max(0, i - around) : i] + files[i + 1 : i + 1 + around]) if b is not None]
+    if len(near) < 2:
+        return False
+    return bool(((np.median(near, 0).max(2) > 40) & (a.max(2) < 14)).mean() > PATCH)
 
 
 def find_failed(files):
@@ -52,6 +68,8 @@ def find_failed(files):
         v = np.concatenate([L[max(0, i - 7) : i], L[i + 1 : i + 8]])
         m = np.median(v) if len(v) else L[i]
         if L[i] < 0 or L[i] < DARKER * m - 2:
+            R.append(i)
+        if L[i] >= 0 and i not in R and black_patch(files, i):
             R.append(i)
     # 2. an element that vanishes for a single frame: difference to the mean of the two neighbours, compared with the frames around
     V = [None if L[i] < 0 else cv2.resize(cv2.imread(f), (48, 27), interpolation=cv2.INTER_AREA).astype(np.float32) for i, f in enumerate(files)]

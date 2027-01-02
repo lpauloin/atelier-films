@@ -9,6 +9,7 @@ Every map lives in `atelier/maps/`. A map is either a **view** put in a shot of 
 |---|---|---|
 | a trip told leg after leg, with a camera that follows the track | `light_map.LightMap` | view |
 | a map that never moves, shown again each day, where a dot draws the route | `itinerary.RouteMap` | view |
+| the route as the thread of the whole film: one 3D map that comes back between the stages | `atelier journey_map`, `map_leg.MapLeg` | sequence and view |
 | an old sea chart of Europe and the North Atlantic, with a cart, a longship, a sledge | `sea_chart.SeaMap` | view |
 | a map in the graphic world of a theme (embroidered, engraved, painted…) | the map view of that theme, see [themes.md](themes.md) | view |
 | roads, rivers and towns laid on the 3D terrain of a road | `atelier road_map` | texture |
@@ -149,6 +150,32 @@ What makes such a scene read as a place and not as a video game, learned the har
 
 The simulations and the cloud models are made once and kept out of the repository (see [data.md](data.md)); a
 scenario names a simulation cache by its path from the film folder, or under `data/`.
+
+## The journey as a red thread
+
+A film that shows a flight here and a map there loses its viewer. The cure is one map for the whole film, always the
+same, north up, that comes back between the stages in the order of the dates: the road already travelled is a coloured
+line, what is to come a row of dots, and a ringed dot moves along the true roads to the next name. A complete,
+invented example is in `examples/red_thread/`.
+
+1. **The true times.** `atelier chronology` puts the photos of several cameras on the local time of the trip
+   (`clocks.json` corrects the clocks that were wrong). The order of the stages comes from there, not from memory.
+2. **The true roads.** `atelier road_route NAME LAT LON LAT LON…` writes the line of each leg. A ferry or a trail is
+   drawn by hand, as another line of the same leg.
+3. **The film of the map.** `journey_map.plan(stages, legs, to_km, overview)` gives one camera key per frame and the
+   place of the dot at each frame; they go into the scenario of a landscape scene (see above) on the terrain of the
+   whole country. The camera never turns.
+4. **The render.** One frame out of four is enough for a map: `atelier journey_map SCENE` rebuilds the others through
+   the true camera, then draws the thread, the dot and the names. `--frames 0,80,200` gives a contact sheet first.
+5. **The montage.** `MapLeg(scene, plan, stage)` plays a leg over its shot; with `map_prints.settle` the last photo of
+   a stage shrinks and lands on the map at its place, with `map_prints.rise` the first photo of the next one grows out
+   of the dot. Over the photos, `thread_marker` keeps the whole route in small in the corner, with the place and the day.
+
+A leg rendered one frame out of two hides traps: where a tree or a wheel passes close to the camera, no frame can be
+rebuilt from its neighbours. `atelier gaps FOLDER` lists the few frames that must really be rendered.
+
+The sound of a leg can be made from nothing (`atelier.audio.travel_sound`): the engine and the road from close, the
+wind from above, following the height and the distance of the camera.
 
 ## Landing a flight on a real photo
 

@@ -60,15 +60,19 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `loudness` | Measure the perceived loudness (LUFS) of each chapter of the film, without rendering anything. |
 | `mix` | Remix the sound of a film that is already rendered, without redoing the image: the music of the montage, and voices on top. |
 | `rhythm` | Find the tempo, the beats and the bars of each piece of music of the film, and the energy of each bar. |
+| `score` | Lay the music over a film that is already cut: a table says which piece starts at which shot, the shots keep their length. |
+| `travel_sound` | The sound of a leg of the journey, made from nothing: the engine and the road from close, the wind from above. |
 | `voices` | Extract from the videos the sounds to be heard in the film (speech, song, piano, ambience), clean them and place them on the montage. |
 
 ### `atelier.checks`
 
 | Name | |
 |---|---|
+| `beside_photo` | Lay 3D renders beside the real photos of the same places: the only honest judge of a realistic scene. |
 | `compare` | Compare two renders of the same film frame by frame (the 4K and its preview) and report the spans that differ. |
 | `cuts` | Show every transition of a rendered film: five frames around each change of shot, laid out in contact sheets. |
 | `flicker` | Look for flashes and flicker in a rendered film: isolated spikes of light, and the most restless second. |
+| `gaps` | Find the frames left out of a 3D render that cannot be rebuilt safely from their rendered neighbours. |
 | `inspect` | Check the pacing of the montage: photos shown twice, same-shape shots in a row, shots too short or too long, music. |
 | `proof_film` | Review a rendered film with fresh eyes: contact sheets of timed frames, and three lists - flickers, frozen spans, black frames. |
 | `proof_sheet` | Build the review contact sheets of the montage: one image per shot (three for shots with effects), with time, duration and photo. |
@@ -87,6 +91,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `cord` | A twisted cord drawn in two dimensions along a curve: three strands, lit from the top left, with its shadow. |
 | `cover_mark` | Covering a small unwanted mark in a picture (the watermark of an image generator): with a neighbouring patch, with the mirrored opposite side, or by inpainting. |
 | `easing` | Easing curves, 0 -> 1. |
+| `gouache` | A small cartoon studio: shapes cut in gouache and ink, a line that trembles, a camera that moves through the layers. |
 | `ornaments` | Small ornaments drawn on a page or over a photo: rules that grow, lozenges, pen strokes, pen-drawn frames, ink. |
 | `paste` | Laying a print on a frame: a bordered photo, placed by a matrix, with a soft shadow behind it. |
 | `recent` | A small memory of recent results, shared by the views of a film. |
@@ -187,6 +192,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `route_line` | The line of a trip on a map: arcs between stops, lengths along the line, the part already travelled, dashes, sub-pixel strokes. |
 | `sea_chart` | Old sea chart: real coastline, a red track pulled by an animated figure (a cart on land, a longship at sea, a sledge on the ice). |
 | `shading` | The relief of a map: mountains drawn from ridge lines, light on the slopes, tints by altitude, contour lines. |
+| `thread_marker` | The corner marker of a journey film: the whole route in small, the place and the date, over every photo of a stage. |
 | `topo_map` | Draw the topographic map of a massif: contour lines, rivers, forests, glaciers, roads, trails, houses, names. |
 
 ### `atelier.media`
@@ -230,6 +236,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | Name | |
 |---|---|
 | `birefnet` | Cut out the subject of a list of images with the BiRefNet model: one grey-level mask per image. |
+| `chronology` | The true time of every photo: several cameras, each with its own clock, put back on the local time of the trip. |
 | `contact` | What the sorting tools share: the photo index, thumbnails, bursts, and the contact sheets of the photos of the index. |
 | `contact_sheets` | Make the contact sheets of all the photos, in shooting order, with their sharpness score. |
 | `cutout_fine` | Cut out the subject of a few photos finely, in two passes of BiRefNet: for subjects lifted off their background. |
@@ -249,19 +256,23 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `elevation` | Prepare a real massif for 3D: elevation, ground image and the trail of the journey, in the frame of its region. |
 | `flight` | The seamless journey: giant photos stand in the terrain; the camera flies from one to the next, into it and out again. |
 | `ground_writing` | Draw a text as if it were traced on the ground, like a geoglyph: gnawed edges, uneven thickness, gaps. |
+| `journey_map` | The journey as a red thread: ONE 3D map of the whole country, always the same, north up, that comes back between the stages. |
 | `orbit_view` | The Earth seen from above on real satellite images: from orbit down to a few kilometres, by casting rays on the sphere. |
 | `photo_landing` | A 3D flight that lands exactly on a real photo: at the last frame, the rendered landscape IS the photo. |
 | `project_photo` | Prepare a photo located by `atelier viewpoint` to drape it over the 3D terrain (the "photos" key of blender/terrain/real_terrain.py). |
 | `region` | A region of the world for 3D journeys: its data folder, its frame in metres, its terrain. |
 | `rivers` | Lay the OpenStreetMap rivers along the widened road: they run beside it without passing under it, dig their bed, become 3D water. |
 | `road` | Prepare the elevation, the ground image and the course of the bus road, in the frame of the massif (first draft, at 75 m). |
+| `road_route` | The true road between places: what the line of a map or a 3D journey follows, instead of a straight stroke. |
 | `road_wide` | Widen the bus road to the scale of the bus: hairpins spread so they do not touch, roadbed carved into the terrain. |
+| `route_overlay` | What is laid over a rendered flight or a rendered map, by the true camera: names with a stem, the dot "we are here", missing frames. |
 | `satellite` | Redo the ground of a road sharp: several Sentinel-2 images at 10 m stitched together, and the elevation at 50 m. |
 | `satellite_flight` | Fly from one place of the trip to the next, seen from the sky on real satellite images, the route drawn as it goes. |
+| `satellite_scenes` | Find the clearest Sentinel-2 images of a place, in the season of the trip. |
 | `satellite_tiles` | Download satellite images around a place, level by level, for the views from above (space dive, satellite flight). |
 | `satellite_tone` | Finish the ground of a road: valley fog replaced by another date, then ground tones (readable forests, snow held back). |
-| `season_tint` | Give the ground image of a terrain the colours of the season of the trip, measured in the located photos. |
 | `scroll` | The full-screen photo is in fact laid on a prayer wheel: we pull back, it rolls up; we dive into another one, which unrolls. |
+| `season_tint` | Give the ground image of a terrain the colours of the season of the trip, measured in the located photos. |
 | `sight` | What a camera sees of the real terrain: cameras, the ray of each pixel, the distance to the ground along it. |
 | `space_dive` | Dive from space onto a place of the trip, on real satellite images, down to where a 3D scene or a photo takes over. |
 | `trail` | The trail drawn over the flights, exactly where it lies in the terrain, and the camera that follows it. |
@@ -343,6 +354,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `lidded_box` | A box with four compartments seen from above: on each beat a lid slides away and uncovers a photo; then the camera dives into the last one, full frame. |
 | `lit_frames` | Photos as lit frames passing in front of a moving night: a strip that streaks by and stops dead, shutters that freeze, round lanterns that rise. |
 | `look_hooks` | What a shared view asks of a look: how to read and crop a photo, grade it, caption the frame, make a print, remember a result. |
+| `map_leg` | One leg of the journey map in a shot: the dot goes to the next stage, whatever the length of the shot. |
 | `medallions` | Round portraits: a disc cut from a photo, a row of medallions that open one by one. |
 | `moving_panels` | The screen divided into panels that move on the beats: a partition pushed back and forth between the two halves of one photo, a keyboard whose keys are photos. |
 | `nested_zoom` | One fall through several photos taken from the same spot at longer and longer focal lengths, each one set inside the previous one. |
@@ -393,6 +405,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `drum` | Drum transition: both images are fixed on a cylinder with metal hoops that turns by a quarter turn. |
 | `fire` | Fire transitions: the paper of the image burns from the bottom; the image goes out like an ember and the next one lights up. |
 | `luma_wipe` | The new image arrives by its light: the bright areas first, the shadows last. |
+| `map_prints` | A photo that lands on the map at its place, and a photo born from a place of the map: the joins between a map and its photos. |
 | `marbling` | Marbled paper: a sheet of marbling moves across the screen, carries the first image away and leaves the second behind. |
 | `mist` | Mist transition: a bank of fog drifts in, hides the first image, and clears on the second. |
 | `mosaic_flip` | The screen is a grid of small pieces that turn from one image to the other: wall tiles that flip, studded bricks that build up. |

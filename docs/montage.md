@@ -141,6 +141,24 @@ Only `image` is required; it must give the same frame for the same arguments, si
 alone, in any process. Useful tools in `atelier.core.photos`: `photo` (read and grade), `subject`, `center`, `framing` (largest zoom
 that crops no face), `view` (fill the frame), `paste`, `mask`, `cutout`.
 
+## Laying the final music over a finished cut
+
+A film is cut on working tracks. When the final ones arrive, `atelier.audio.score.lay(chapters, table)` cuts the film
+into new chapters by a table, each row giving the shot where a track starts, the track, its entry bar, its gain, its
+crossfade and its fade-out. Every shot keeps its length in seconds, rounded to the beats of its new track.
+
+## A drawing over the whole film
+
+`engine.OVERLAY = function(frame, shots, duration, t, W, H)` draws over every finished frame, after the transitions and the
+fades: what must stay still while the shots change under it. `maps/thread_marker.py` uses it for the corner marker of
+a journey.
+
+## A cartoon gag
+
+`atelier.compose.gouache` is a small cartoon studio: outlines painted in gouache and ink on a canvas with a camera and
+layers, a line that trembles twelve times per second, limbs and tails. A view of your montage calls it from its
+`image(t, d, W, H, under)` and returns `canvas.finish()`.
+
 ## What a theme sets on the engine
 
 - `engine.BANDS = 2.35`: wide format, black bars;

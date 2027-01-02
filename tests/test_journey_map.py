@@ -298,3 +298,13 @@ def test_prints_land_on_the_map_and_rise_from_it(dressed):
     assert (map_prints.rise(a, b, ground, photo, 14.4, 0.0, W, H) == 40).all() and (map_prints.rise(a, b, ground, photo, 15.0, 1.0, W, H) == 200).all()
     mid = map_prints.rise(a, b, ground, photo, 14.8, 0.5, W, H)
     assert 0.05 < ((mid > 195) & (mid < 205)).all(-1).mean() < 0.9, "half way: a print between the place and the full frame"
+
+
+def test_the_example_plans_its_map():
+    import runpy
+
+    example = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples", "red_thread", "plan.py")
+    frame = {"lat": 37.7, "lon": 15.1}
+    whole_plan, keys = runpy.run_path(example)["make"](Terrain(np.zeros((3, 3)), 50.0, -50.0, 50.0, frame).to_km)
+    assert len(keys) == JM.OPENING + 150 + 165 + 210 == len(whole_plan["s"]) and [q["to"] for q in whole_plan["legs"]] == ["taormina", "etna", "end"]
+    assert whole_plan["s"][-1] == pytest.approx(whole_plan["legs"][-1]["s1"], abs=0.01), "the journey ends where it should"

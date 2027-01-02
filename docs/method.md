@@ -41,6 +41,7 @@ attempt was turned down. They apply to a travel or family film of five to fiftee
   market, street, beach, gags are lively. Alternate.
 - One track per chapter; take the soft opening of a track for a calm chapter, its full part for a lively one, and
   its real ending for the end of the film.
+- Cut first, choose the final tracks after: `score.lay` lays them over a finished cut by a table, without moving a shot.
 - Between two tracks, a true crossfade of 4 to 5 seconds (`Chapter(..., crossfade=4.5)`).
 - Loudness: −15 LUFS, peaks around −1.5 dB. Measure every block (`atelier tool loudness`, `levels`).
 - A gag lasts six to seven seconds and has a punchline.
@@ -49,6 +50,8 @@ attempt was turned down. They apply to a travel or family film of five to fiftee
 
 - Start from real coastlines. A fixed view, a point that moves in a dotted line from stage to stage: the map
   anyone follows without effort (`atelier.maps.itinerary`).
+- When the film follows a route, the route IS the thread: one map for the whole film, north up, in the order of the
+  dates. Several maps, several angles or a stage out of order, and the viewer no longer knows where he is.
 - Light paper, discreet relief, dark names written on the map itself, slow zooms.
 - In 3D, the map gives the shape (terrain, route), never the colours: on screen, realistic landscapes.
 
@@ -61,6 +64,11 @@ attempt was turned down. They apply to a travel or family film of five to fiftee
 - A fast flight tolerates no invented or blended frame: compute the frame of the film's exact instant.
 - A vehicle follows the road at its exact height, never a height smoothed over time: it lags, and the vehicle
   floats.
+- Put every 3D frame beside the real photo of the place (`atelier beside_photo`). Alone, a render always looks good.
+- Take the ground image in the season of the trip (`atelier satellite_scenes`): a green country under photos of dry grass
+  is wrong at first sight.
+- Rebuilding the frames left out of a render works for a distant camera, not where something passes close to it.
+  Measure it (`atelier gaps`) and render those frames.
 - One job at a time on the graphics card; try small (960 × 540) before the night-long computation.
 - A flight that ends on a real photo is built backwards: match the camera to the photo first, tint the ground from
   the photos of that place and season, then fly to that camera. A forest greener than the photos reads as a video game.
