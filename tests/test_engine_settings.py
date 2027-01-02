@@ -13,7 +13,7 @@ from atelier.core import blends, engine, finishing, photos, settings, typeset, v
 # What `atelier.core.engine` exported when it was one module (the commit before the split): nothing may be lost,
 # because montages and themes do `from atelier.core.engine import *` and reach for any of these names.
 PUBLIC = """
-BANDS Black Burst CINE Clip D Diorama Dolly EXTRA FINISH FPS Image ImageDraw ImageFont FONTS Pano Photo RATIO ReliefMap Slide Split Video Visual
+BANDS Black Burst CINE Clip D Diorama Dolly EXTRA FINISH FPS Image ImageDraw ImageFont FONTS OVERLAY Pano Photo RATIO ReliefMap Slide Split Video Visual
 bloom class_key cv2 dust ease_in_out ease_out find_sun finish font functools glow glyph label layers math motion_blur np os overlay pin project rays smooth
 subprocess text_width transition write_text zoomed
 """.split()
@@ -21,7 +21,7 @@ PRIVATE = """
 _diorama _dust_seeds _grain_frames _layers _map_frame _map_meta _pano _photo_size _pin_art _subject_box _track_frame _track_meta
 _video_lut _vignette _visual
 """.split()
-HOOKS = ("FPS", "D", "FONTS", "EXTRA", "BANDS", "FINISH", "CINE", "RATIO")
+HOOKS = ("FPS", "D", "FONTS", "EXTRA", "BANDS", "FINISH", "CINE", "RATIO", "OVERLAY")
 VIEWS = "Photo Slide Dolly Pano Black Split Burst Video Clip Visual Diorama ReliefMap".split()
 
 
