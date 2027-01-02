@@ -31,6 +31,8 @@ comment that opens its section below.
     "clearance"   minimum height of the camera above the ground, km  [0.03]; "north_up": plunging view with north up
     "shutter"     motion blur shutter (absent = no blur); "exposure": number or [[frame, exposure], ...]
     "view", "look"  view transform ["AgX"], look ["None"]; "transparent_sky": true = PNG frames with a transparent sky
+    "images"      explicit list of frames to render, instead of start/end
+    "near"        nothing is drawn closer to the camera than this, km  [0.005]; 0.0008 behind a vehicle
     "persistent"  keep the render data between frames [true]; "cull_margin" [0.25], "texture_limit" ["2048"]
     "volume_bounces" [3], "volume_step" [1.5]
   Terrain and ground
@@ -43,6 +45,7 @@ comment that opens its section below.
     "ground_writing"  texts traced on the ground
     "water"       level in km, or a description of the lake or sea (shore, wind, chop, simulated ocean)
     "inserts"     built pieces set on the terrain (islands with their forest, their lava, sailboats)
+    "channel", "pit"  a winding arm of water, a steep crater, dug into the "detail": see hollows.py
     "town"        houses and roadways; "vegetation": the trees of trees.npy
   Volcano
     "lava"        crater and flows painted on the ground, advancing with "advance"
@@ -50,9 +53,15 @@ comment that opens its section below.
   Light and air
     "sun"         [azimuth, elevation, strength]  [250, 8, 3]; "sun_colour"; "sun_keys": [[frame, azimuth, elevation], ...]
     "sky"         {"altitude", "haze", "strength", "disc", "size", "sun", "air", "ozone"}: computed atmosphere
-    "hdri"        a photographed sky instead; "fill_light": [azimuth, elevation, share of the sun]
+    "hdri"        a photographed sky instead ("name", "turn", "strength", "saturation", "value"; "stars": strength of fine stars
+                  added to it, with a "night_tint"); "fill_light": [azimuth, elevation, share of the sun]
     "air"         aerial perspective; "haze": low haze; "clouds": a layer of procedural clouds
     "cumulus", "veil"  real cloud volumes; "diffuse_colour": the light they scatter
+  A way and what moves on it, at real size (see each module; atelier/terrain/follow_vehicle.py plans the shot)
+    "road"        a road cut into the terrain: roadway.py
+    "roadside"    dry grass, trees, hedges, rocks, a fence, a power line, mangroves: roadside.py
+    "vehicles"    a bus, a pick-up, a ferry, a small boat, their lights and their wakes: ../vehicles/fleet.py
+    "dust"        what the vehicles raise on a track: ../vehicles/dust_and_wake.py
   Things placed in the landscape
     "prints"      real photos standing or lying on the slope, sliding along a path; "dust_trails": simulated dust behind them
     "projectors"  spot lights that project an image; "birds": flights of birds; "signs": letters standing on posts
@@ -64,6 +73,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 from bl_camera import hermite_curve
 from bl_materials import new_node as nd
 from bl_terrain import data_root, read_terrain, height_at, grid_mesh
+from bl_world import starry_night
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../vehicles")
 
 DATA = data_root()
 found = lambda p: (
@@ -110,6 +123,12 @@ def grid(name, g, x0, y1, p):
 DT = S.get("detail")
 fine = None
 PEBBLES = None
+WAY = None  # the road (roadway.py), its platform cut into the fine relief when there is one
+CHANNEL = None  # an arm of water between its banks (hollows.py)
+if S.get("road"):
+    from roadway import Roadway
+
+    WAY = Roadway(S["road"], alt)
 
 
 def _noise(n, m, r, cell):
@@ -158,6 +177,17 @@ if (
     rim = np.clip(np.minimum(np.minimum(xx_, nf - 1 - xx_), np.minimum(yy_, nf - 1 - yy_)) / (0.12 * nf), 0, 1).astype(np.float32)
     rim = rim * rim * (3 - 2 * rim)
     hf = hf + br * ru * rim + 0.0006 * rim
+    if S.get("pit"):  # the crater that the elevation model does not show
+        from hollows import dig_pit
+
+        hf = dig_pit(S["pit"], hf, xs, ys, pf, _noise)
+    if S.get("channel"):
+        from hollows import dig_channel
+
+        hf, far_ = dig_channel(S["channel"], hf, xs, ys, pf, _noise)
+        CHANNEL = dict(S["channel"], distance=far_, xs=xs, ys=ys, step=pf)
+    if WAY:
+        hf = WAY.carve(hf, xs, ys, pf)
     fine = grid("fine", hf, xs[0], ys[0], pf)
     FINE = (hf, xs[0], ys[0], pf, nf)
 
@@ -180,6 +210,8 @@ if (
         py_ = dy_ + (r_.random(nc) * 2 - 1) * rd * 0.95
         ta = np.exp(r_.uniform(np.log(t0), np.log(t1), nc)) / 1000
         ta *= np.where(r_.random(nc) < 0.04, 2.4, 1.0)
+        if WAY:
+            ta = WAY.clear_of_pebbles(px_, py_, ta)
         import bmesh
 
         bm = bmesh.new()
@@ -2071,6 +2103,8 @@ if S.get("hdri"):  # {"name": …, "turn": degrees (places the sun of the photog
     nt.links.new(en.outputs[0], hsw.inputs["Color"])
     nt.links.new(hsw.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = Hh.get("strength", 1.0)  # "saturation", "value": a bluer, deeper sky
+    if Hh.get("stars"):
+        starry_night(w, Hh["stars"], Hh.get("night_tint"))
 else:
     sk = nt.nodes.new("ShaderNodeTexSky")
     sk.sky_type = "MULTIPLE_SCATTERING"
@@ -2423,6 +2457,21 @@ if NG:  # cumulus as a volume: {"base": km, "height": km of thickness, "size": k
     ou = nd(nt, "ShaderNodeOutputMaterial")
     L(v.outputs[0], ou.inputs["Volume"])
     b.data.materials.append(mm)
+# ---- road, what stands along it, vehicles: S["road"] (roadway.py), S["roadside"] (roadside.py), S["vehicles"] and S["dust"] (vehicles/fleet.py)
+if WAY:
+    WAY.build(sc, alt, MA)
+if S.get("roadside"):
+    from roadside import Roadside
+
+    def plant_models(P, rg, q_):  # green trees, palms and rocks are the real models of this script
+        plant(P, rg, q_ or S.get("vegetation") or {})
+
+    Roadside(sc, S["roadside"], S["camera"], alt, plant_models, lambda: np.load(D + "trees.npy"), WAY, CHANNEL).build()
+FLEET = None
+if S.get("vehicles"):
+    from fleet import Fleet
+
+    FLEET = Fleet(sc, S["vehicles"], WAY, S.get("dust"))
 # ---- aerial perspective: the air between the camera and the subject turns the distance blue and pale (S["air"] = {"range": km, "colour": [r, g, b] radiance of the horizon}); set in the materials, no volume to compute
 AIRS = []  # seen from above, the eye only crosses a thin layer of dense air: the distance is reduced by h(1-exp(-z/h))/z, z = altitude of the camera, h = characteristic thickness of the haze (1.6 km)
 if S.get("air"):
@@ -2697,7 +2746,7 @@ co = bpy.data.objects.new("cam", cam)
 sc.collection.objects.link(co)
 sc.camera = co
 cam.sensor_width = 36
-cam.clip_start = 0.005
+cam.clip_start = S.get("near", 0.005)
 cam.clip_end = 70000
 K = np.array(S["camera"], float)
 
@@ -2759,7 +2808,7 @@ sc.view_settings.look = S.get("look", "None")
 sc.view_settings.exposure = S.get("exposure", 0) if not isinstance(S.get("exposure", 0), list) else 0.0
 r.fps = 30
 AVK = LV.get("advance") if LV else None
-for i in range(I0, I1, FRAME_STEP):
+for i in S["images"] if S.get("images") else range(I0, I1, FRAME_STEP):
     f = f"{OUT}/i{i:04d}.{'png' if CP else 'jpg'}"
     if os.path.exists(f) and os.path.getsize(f) > 2000:
         continue
@@ -2771,11 +2820,15 @@ for i in range(I0, I1, FRAME_STEP):
         u_ = t_ - k_
         u_ = u_ * u_ * (3 - 2 * u_)
         sk.sun_elevation = math.radians(float(A_[k_, 2] * (1 - u_) + A_[k_ + 1, 2] * u_))
+    if FLEET:
+        FLEET.at(i)
     birds(i)
     bombs(i)
     dust(i)
     sc.frame_set(i)
     pose(i)
+    if FLEET:
+        FLEET.camera(i, co, cam)
     prints(i, co.location)
     projectors(i)
     dust(i)
