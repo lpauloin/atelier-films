@@ -7,10 +7,14 @@ A library, not a tool. The letters themselves are drawn by each map with its own
 - `beside(x, width, side, gap)`: where a name starts, to the right, to the left, above or below its dot;
 - `write_rotated(image, text, x, y, size, angle, font)`: a name with its halo, turned by an angle (the names of
   the terrain maps).
+- `word(text, height, font)`: a word as an opacity mask with its soft shadow, for names laid over a photograph or
+  a rendered landscape (the corner marker of `thread_marker`, the names of `terrain/route_overlay`).
 
-Used by `light_map`, `itinerary`, `sea_chart`, `road_map` and `topo_map`. This module needs neither a film nor the engine.
+Used by `light_map`, `itinerary`, `sea_chart`, `road_map`, `topo_map`, `thread_marker` and `terrain/route_overlay`.
+This module needs neither a film nor the engine.
 """
 
+import functools
 import math
 
 import cv2
@@ -68,3 +72,21 @@ def write_rotated(image, text, x, y, size, angle, font, colour=(45, 40, 38), hal
     r = r * (1 - ha * 0.9) + np.float32(halo_colour) * ha * 0.9
     a = c[..., None] / 255.0
     image[y - R : y + R, x - R : x + R] = np.clip(r * (1 - a) + np.float32(colour) * a, 0, 255).astype(np.uint8)
+
+
+@functools.lru_cache(96)
+def word(text, height, font):
+    """Return (mask, shadow, margin) of `text` written `height` pixels high: two float arrays of the same size, 0 to 1.
+
+    `font`: the path of a TrueType font, or (path, index of the face in the file). `mask` is the opacity of the
+    letters, `shadow` a soft dark ground to lay under them (already weighted: at most 0.62), and `margin` the empty
+    border around the letters, in pixels: the first letter starts `margin` pixels inside the arrays.
+    """
+    file, index = (font, 0) if isinstance(font, str) else font
+    f = ImageFont.truetype(file, height, index=index)
+    b = f.getbbox(text)
+    m = int(height * 0.35)
+    im = Image.new("L", (b[2] - b[0] + 2 * m, int(height * 1.1) + 2 * m), 0)
+    ImageDraw.Draw(im).text((m - b[0], m - height * 0.05), text, font=f, fill=255)
+    a = np.array(im).astype(np.float32) / 255
+    return a, np.clip(cv2.GaussianBlur(a, (0, 0), height * 0.10) * 1.5, 0, 1) * 0.62, m

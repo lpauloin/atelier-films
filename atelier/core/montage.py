@@ -38,6 +38,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from atelier import project
 from atelier.core.engine import *
+from atelier.core import settings as _settings
 from atelier.core.screen_views import panel_box as _panel_box
 from atelier.media import ffmpeg as _ffmpeg  # with an underscore: `from montage import *` does not hand these on
 from atelier.media import lufs as _lufs
@@ -196,6 +197,7 @@ def frame(L, T, t, W, H):
     """The frame of the film at time t (seconds): the shot or the transition under way, the finish, the fades from and to black at both ends.
 
     L, T: the shots and the duration given by `layout`. A pure function of t: any frame can be computed alone.
+    `engine.OVERLAY`, when a montage sets it, draws over the result (see core/settings.py).
     """
     i = max(0, bisect.bisect_right([p.t0 for p in L], t) - 1)
     A = L[i]
@@ -208,7 +210,8 @@ def frame(L, T, t, W, H):
         o = shot_frame(A, t, W, H)
     k = min(1.0, t / 1.0, max(0.0, (T - t) / 2.2))
     o = finish(o, t)
-    return o if k >= 1 else cv2.convertScaleAbs(o, alpha=smooth(k))
+    o = o if k >= 1 else cv2.convertScaleAbs(o, alpha=smooth(k))
+    return _settings.OVERLAY(o, L, T, t, W, H) if _settings.OVERLAY else o
 
 
 def segment(a):

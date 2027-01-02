@@ -41,7 +41,7 @@ Names the montages and the themes use:
   `text`, `size`, `name` (font name), `colour` (BGR), `out` and `remaining` (time left), `spacing` (letter spacing),
   `step`, `shadow`, `side` ("l" left, "r" right), `threshold`, `radius`, `start`, `duration`, `speed`, `background`,
   `panels`, `views`, `beats` (times), `subtitle`;
-- the hooks FONTS, EXTRA, BANDS (bars), FINISH, and CINE, RATIO, FPS, D (the folder of the film);
+- the hooks FONTS, EXTRA, BANDS (bars), FINISH, OVERLAY, and CINE, RATIO, FPS, D (the folder of the film);
 - the names of the transitions, which are data written in the montages.
 
 Guide: docs/montage.md.

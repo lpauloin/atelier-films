@@ -7,12 +7,15 @@ One film, one process, one set of settings. A theme sets them through the engine
     engine.CINE = True; engine.RATIO = 2.39                the cinema finish, and the ratio of its frame
     engine.FONTS["name"] = (file, index, weight or None) one more font for `typeset`
     engine.EXTRA["kind"] = function(A, B, e) -> frame      one more transition for `blends.transition`
+    engine.OVERLAY = function(frame, shots, duration, t, W, H) -> frame
+                                                           a drawing laid over every finished frame of the film
 
 `engine.NAME` and `settings.NAME` are the same variable (see `engine`): assigning one is seen through the other.
 The modules of the engine read them as `settings.NAME` at the moment they draw, never `from settings import NAME`,
 which would keep the value of the day of the import.
 
-Every theme and many montages assign them: FONTS, BANDS (bars), FINISH, CINE (cinema), EXTRA, RATIO, FPS, D.
+Every theme and many montages assign them: FONTS, BANDS (bars), FINISH, CINE (cinema), EXTRA, RATIO, FPS, D;
+OVERLAY is for what must never move while the shots change under it (a corner marker: maps/thread_marker.py).
 """
 
 from atelier import project
@@ -35,5 +38,6 @@ BANDS = None  # wide format (2.35...) with thin black bars: leaves room for the 
 FINISH = None  # final finish specific to a theme: FINISH(frame, t) -> frame
 CINE = False  # True: the cinema finish of `finish` (vignette, anamorphic streaks, halation, grain, bars)
 RATIO = 2.0  # ratio of the frame between the bars, in cinema mode
+OVERLAY = None  # drawn over every finished frame, after the transitions, the finish and the fades: OVERLAY(frame, shots, duration, t, W, H) -> frame
 
-HOOKS = ("FPS", "D", "FONTS", "EXTRA", "BANDS", "FINISH", "CINE", "RATIO")  # the names `engine` forwards here
+HOOKS = ("FPS", "D", "FONTS", "EXTRA", "BANDS", "FINISH", "CINE", "RATIO", "OVERLAY")  # the names `engine` forwards here
