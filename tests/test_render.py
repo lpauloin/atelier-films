@@ -811,3 +811,10 @@ def test_final_shorter_montage_keeps_what_is_the_same(render, film):
     finally:
         write_montage(film)
         render.changed = True
+
+
+def test_a_job_already_at_the_lowest_priority_runs(env):
+    """launched with `nice -n 20`, the queue used to crash instead of running its command"""
+    job = [sys.executable, "-m", "atelier.render.queue", sys.executable, "-c", "print('done')"]
+    r = subprocess.run(["nice", "-n", "20", *job], env=env, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and "done" in r.stdout, r.stdout + r.stderr

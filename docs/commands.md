@@ -255,6 +255,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 |---|---|
 | `elevation` | Prepare a real massif for 3D: elevation, ground image and the trail of the journey, in the frame of its region. |
 | `flight` | The seamless journey: giant photos stand in the terrain; the camera flies from one to the next, into it and out again. |
+| `follow_vehicle` | Plan a shot that follows a vehicle at its real size on its real road, as a drone would, then rises until the country appears. |
 | `ground_writing` | Draw a text as if it were traced on the ground, like a geoglyph: gnawed edges, uneven thickness, gaps. |
 | `journey_map` | The journey as a red thread: ONE 3D map of the whole country, always the same, north up, that comes back between the stages. |
 | `orbit_view` | The Earth seen from above on real satellite images: from orbit down to a few kilometres, by casting rays on the sphere. |

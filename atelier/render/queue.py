@@ -83,6 +83,14 @@ def film_of(folder, command):
     return os.environ.get("ATELIER_FILM") or (m[1] if m else os.path.basename(folder))
 
 
+def step_back():
+    """Lower the priority of the job, so that the machine stays usable; a job already at the lowest priority stays there."""
+    try:
+        os.nice(15)
+    except OSError:
+        pass
+
+
 def alive(pid):
     try:
         os.kill(pid, 0)
@@ -200,7 +208,7 @@ def main(argv=None):
     for k in ("OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS"):
         env.setdefault(k, "5")
     try:
-        p = subprocess.Popen(argv, env=env, start_new_session=True, preexec_fn=lambda: os.nice(15))
+        p = subprocess.Popen(argv, env=env, start_new_session=True, preexec_fn=step_back)
     except OSError as e:
         registry(lambda r: r.update(running=[x for x in r["running"] if x[1] != me]))
         raise SystemExit(f"command not found: {argv[0]} ({e.strerror})") from None
