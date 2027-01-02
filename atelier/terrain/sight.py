@@ -10,6 +10,7 @@ divided by the width of the image (focal length in mm for a 36 mm wide sensor, d
                                         samples, x of the west edge, y of the north edge
     Terrain.of_folder(folder)           the same, read from an elevation folder (elevation.npy, frame.json)
     terrain.altitude(x, y)              altitude at points given in km, interpolated between samples
+    terrain.to_km(lat, lon)             a place of the world in the plane of the folder (its frame gives the origin)
     basis(azimuth, elevation, roll)     forward, right, up for a view direction in degrees (0 = north, 90 = east)
     photo_camera(pose)                  the camera of a located photo (a viewpoint file: see terrain/viewpoint.py)
     scene_camera(keys, frame)           the camera of a rendered flight at a frame: keys [frame, x, y, z, target x,
@@ -58,6 +59,13 @@ class Terrain:
     @property
     def y0(self):
         return self.y1 - self.step * (self.h.shape[0] - 1)
+
+    def to_km(self, lat, lon):
+        """Return (x, y) in km of the place (lat, lon), numbers or arrays: the flat plane around the origin "lat", "lon" of the frame."""
+        c = self.frame
+        if "lat" not in c or "lon" not in c:
+            raise SystemExit('this terrain does not say where it is: its frame.json has no "lat" and "lon" (the origin of its plane)')
+        return (np.asarray(lon) - c["lon"]) * 111.32 * math.cos(math.radians(c["lat"])), (np.asarray(lat) - c["lat"]) * 110.574
 
     def altitude(self, x, y):
         """Return the altitude in km at the points (x, y) in km (numbers or arrays), interpolated; outside, the altitude of the edge."""
