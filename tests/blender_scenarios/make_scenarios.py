@@ -706,19 +706,22 @@ def landscape_night_track():
 
 @scenario
 def landscape_boats():
-    """a ferry and a small boat with their wakes on a flooded valley, a channel between its banks and a few mangroves"""
-    level = 3.2
+    """a ferry and a small boat with their wakes in a channel dug across the same valley, and a few mangroves on its banks"""
+    level = 1.062
     return dict(
         data="annapurna",
-        camera=[[0, -2.54, -9.06, 3.212, -2.6, -9.0, 3.203, 30], [80, -2.55, -9.05, 3.212, -2.6, -9.0, 3.203, 30]],
+        camera=[[0, 6.93, -28.66, 1.074, 6.87, -28.6, 1.065, 30], [80, 6.92, -28.65, 1.074, 6.87, -28.6, 1.065, 30]],
         mesh=8,
         near=0.0008,
         clearance=0.0015,
-        detail=dict(centre=[-2.6, -9.0], radius=0.2, step=4, roughness=0.3),
-        channel=dict(pts=[[-2.75, -9.08], [-2.6, -9.0], [-2.45, -8.96]], half_width=19, level=level),
+        detail=dict(centre=[6.88, -28.6], radius=0.2, step=4, roughness=0.3),
+        channel=dict(pts=ROAD, half_width=19, level=level),
         water=dict(level=level, wind=70, chop=0.6, shore_width=0.2),
-        vehicles=[dict(kind="ferry", pos=[[-2.6, -9.0, 60]], level=level), dict(kind="boat", pos=[[-2.575, -9.03, 75]], level=level, passengers=3, name="AB")],
-        roadside=dict(around=[[-2.6, -9.0]], mangroves=40, water_level=level),
+        vehicles=[
+            dict(kind="ferry", pos=[[6.87, -28.6, 118]], level=level),
+            dict(kind="boat", pos=[[6.9, -28.616, 118]], level=level, passengers=3, name="AB"),
+        ],
+        roadside=dict(around=[[6.87, -28.6]], mangroves=40, water_level=level),
         sun=[200, 45, 4.0],
     )
 

@@ -32,7 +32,8 @@ def dig_channel(q, heights, xs, ys, step, noise):
     level = q.get("level", 0.0)
     w = np.clip((distance - half) / BANK_WIDTH, 0, 1)
     bank = q.get("bank_level", level + 0.0011) + 0.0004 * noise(n, n, np.random.default_rng(5), 9)
-    heights = np.where(distance < 0.5, (level + CHANNEL_BED) * (1 - w) + np.minimum(heights, bank) * w, heights).astype(np.float32)
+    dug = np.minimum(heights, (level + CHANNEL_BED) * (1 - w) + np.minimum(heights, bank) * w)  # never raised: a lake may be deeper
+    heights = np.where(distance < 0.5, dug, heights).astype(np.float32)
     if q.get("sea"):
         a, b = q["sea"]
         inland = (gy - (a + b * gx)) / np.hypot(1, b) + 0.006 * noise(n, n, np.random.default_rng(6), 40)

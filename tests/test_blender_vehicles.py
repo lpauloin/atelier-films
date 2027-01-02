@@ -81,6 +81,8 @@ def test_channel_and_its_beach():
     assert height(grid, 0, 0.1 + 0.05) == pytest.approx(0.0011, abs=1e-4), "banks held low, whatever stands there"
     assert height(grid, 0, -0.2) < 0, "the sea beyond the beach"
     assert height(distance, 0, 0.05) == pytest.approx(0.05, abs=1e-3)
+    deep, _ = hollows.dig_channel(dict(pts=[[-0.3, 0.1], [0.3, 0.1]], half_width=20, level=0.5), land, XS, YS, STEP, flat_noise)
+    assert np.array_equal(deep, land), "the bed of a deep lake is not raised"
     raised, _ = hollows.dig_channel(dict(pts=[[-0.3, 0.1], [0.3, 0.1]], half_width=20, level=0.5), land + 0.5, XS, YS, STEP, flat_noise)
     assert height(raised, 0, 0.1) == pytest.approx(0.4978, abs=1e-4), "a lake in the mountains"
 
