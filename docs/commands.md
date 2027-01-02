@@ -268,6 +268,7 @@ libraries (views, shared helpers) are listed too: they have no command line. The
 | `route_overlay` | What is laid over a rendered flight or a rendered map, by the true camera: names with a stem, the dot "we are here", missing frames. |
 | `satellite` | Redo the ground of a road sharp: several Sentinel-2 images at 10 m stitched together, and the elevation at 50 m. |
 | `satellite_flight` | Fly from one place of the trip to the next, seen from the sky on real satellite images, the route drawn as it goes. |
+| `satellite_ground` | Dress a terrain with real satellite scenes of one season: several images, one look, no seam. |
 | `satellite_scenes` | Find the clearest Sentinel-2 images of a place, in the season of the trip. |
 | `satellite_tiles` | Download satellite images around a place, level by level, for the views from above (space dive, satellite flight). |
 | `satellite_tone` | Finish the ground of a road: valley fog replaced by another date, then ground tones (readable forests, snow held back). |

@@ -66,7 +66,7 @@ attempt was turned down. They apply to a travel or family film of five to fiftee
   floats.
 - Put every 3D frame beside the real photo of the place (`atelier beside_photo`). Alone, a render always looks good.
 - Take the ground image in the season of the trip (`atelier satellite_scenes`): a green country under photos of dry grass
-  is wrong at first sight.
+  is wrong at first sight. Take all the images on one day; `atelier satellite_ground` brings the others to its colours.
 - Rebuilding the frames left out of a render works for a distant camera, not where something passes close to it.
   Measure it (`atelier gaps`) and render those frames.
 - One job at a time on the graphics card; try small (960 × 540) before the night-long computation.
