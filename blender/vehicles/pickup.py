@@ -29,9 +29,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bl_materials import new_node
 from bl_parts import Parts, new_material
 from passengers import rider
+from ride import ON_ROAD
 
-AXLES = (-0.80, -3.66)
-WHEEL_RADIUS = 0.355
+AXLES, WHEEL_RADIUS = ON_ROAD["pickup"]
 LIFT = 0.12  # the body stands this much higher than its drawing: an off-road suspension
 WHEEL_CENTRE = WHEEL_RADIUS - LIFT  # seen from the body
 TAILGATE = -4.86  # x of the tailgate

@@ -9,7 +9,7 @@ sizes of the road itself, in metres:
              "bank": 9,                     width over which the platform joins the slope again
              "smoothing": 22,               how much the profile of the road ignores the bumps (points of 2 m)
              "colour": [r, g, b],           the earth of the verge, or of the track
-             "material": "gravelly_sand", "value": 1}   its grain, a material of data/materials, and its brightness
+             "material": "gravelly_sand", "value": 1}   its grain, a material of data/materials (null = none), and its brightness
 
     way = Roadway(road, altitude)           altitude(x, y): the height of the coarse terrain, km
     heights = way.carve(heights, xs, ys, step)   the platform in a finer grid: rows from north to south, x of the columns, y of
@@ -211,7 +211,8 @@ class Roadway:
         broad, middling, small = noise(0.35), noise(2.3, 9), noise(14.0, 5)
         tint = self.road.get("colour", [0.30, 0.215, 0.135])
         earth = mix(middling, [c * 0.62 for c in tint], [c * 1.28 for c in tint])
-        earth = mix(0.55, earth, grain(self.road.get("material", "gravelly_sand"), 2.6, self.road.get("value", 1.0)), "OVERLAY")
+        if self.road.get("material", "gravelly_sand"):
+            earth = mix(0.55, earth, grain(self.road.get("material", "gravelly_sand"), 2.6, self.road.get("value", 1.0)), "OVERLAY")
         # wheel ruts, 95 cm from the axis
         ruts = calc("MULTIPLY", step(calc("ABSOLUTE", calc("SUBTRACT", off_axis, 0.95)), 0.0, 0.42, 1.0, 0.0), step(noise(0.5, 4, 0.12), 0.25, 0.6))
         paved = self.road.get("surface", "asphalt") == "asphalt"

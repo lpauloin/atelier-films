@@ -177,6 +177,44 @@ rebuilt from its neighbours. `atelier gaps FOLDER` lists the few frames that mus
 The sound of a leg can be made from nothing (`atelier.audio.travel_sound`): the engine and the road from close, the
 wind from above, following the height and the distance of the camera.
 
+## A leg of the journey: follow the vehicle, then rise
+
+A dotted line says where one went; a small bus on its real road, seen from twenty metres, says what it was like. The
+camera follows it as a drone would, then climbs until the country appears, with the route and the names laid over
+the frames (`atelier route_overlay`). Or the other way round: down from the sky to the vehicle.
+
+```bash
+atelier road_route leg LAT LON LAT LON                      # the course of the road, work/routes/leg.json
+atelier follow_vehicle plan.json work/scenes/leg.json       # plan: the road, the vehicle, its speed, the camera seen from it
+atelier --direct terrain_render terrain/landscape.py work/scenes/leg.json work/3d/leg --step 10 --size 960 540 --samples 16
+```
+
+`examples/landscape/follow_bus.json` is a complete plan on the sample massif. The docstring of
+`atelier/terrain/follow_vehicle.py` explains its keys; those handed on to the scene are described at the top of the
+module that reads them, in `blender/`:
+
+| Key | What it gives | Read by |
+|---|---|---|
+| `"road"` | asphalt with worn lines, or a track with its two ruts, on a level platform cut into the relief | `terrain/roadway.py` |
+| `"vehicles"` | `"bus"`, `"pickup"`, `"ferry"`, `"boat"`: real size, wheels on the road, bumps, swell, wake | `vehicles/fleet.py` |
+| `"lights"`, `"viewpoint"` of a vehicle | headlights, brake lights; the camera slides to the place of somebody who follows, flash included | `vehicles/vehicle_lights.py` |
+| `"dust"` | the cloud raised on a track; its billows stay where they were raised | `vehicles/dust_and_wake.py` |
+| `"roadside"` | dry grass, trees, hedge, rocks, fence, power line; `"far_trees"`: those of `atelier vegetation`, to the horizon | `terrain/roadside.py` |
+| `"channel"` and `"mangroves"` | an arm of water that the elevation model does not see (it gives the tops of the trees) | `terrain/hollows.py` |
+| `"pit"` | the steep crater that a 30 m elevation model smooths out | `terrain/hollows.py` |
+
+The course of the road is the file that `atelier road_route` writes (`"file"`), or any line of longitudes and latitudes
+(`"lonlat"`): GeoJSON, the GPS of a phone. `atelier.audio.travel_sound` makes the sound of the leg. What was learned:
+
+- **Real size, real speed.** At 60 km/h and 30 frames per second a bus moves 55 cm per frame. Faster looks like a toy.
+- **Keep 20 m of free air.** A tree between the camera and the vehicle for three frames reads as a fault: plants taller
+  than 1.80 m are removed from the way of the camera, and the power line goes to the side it does not use.
+- **Pass through 100 to 300 m quickly.** The fine relief is only 600 m wide; between it and the satellite image
+  there is a height where neither is beautiful. Heights are interpolated in logarithm for that reason.
+- **Night is not a dark day.** A photographed night sky, almost no moon (`"sun": [120, 48, 0.0065]`), `"stars"`, and let
+  the headlights and the tail lights do the work, dust included.
+- **Dust costs.** It is a volume: a few dozen metres, rendered with regular steps.
+
 ## Landing a flight on a real photo
 
 The strongest effect of a 3D journey: the camera flies over the real terrain and, at the last frame, the rendered

@@ -11,11 +11,13 @@ The folder is organized by what a scene shows, not by the film it was first made
 ```
 lib/            shared helpers, imported by the scenes (never run on their own)
 terrain/        real terrain from elevation data (flown over high: real_terrain; seen from close, with water, trees,
-                a town and a living volcano: landscape), mist, layered scale model, standing title
+                a town, a living volcano, roads and what grows beside them: landscape), mist, layered scale model,
+                standing title
 simulation/     smoke, dust and fire simulated once and kept as OpenVDB; light versions of heavy models
 clouds/         cloud volumes (OpenVDB): cumulus models, the veil of a plume, a whole sky merged into two volumes
 architecture/   suspension bridge, temples, rock gallery, corridor of prints
-vehicles/       bus, brick car
+vehicles/       coach, pick-up, ferry and small boat at their real size, with lights, dust and wakes; an older bus seen
+                from afar; brick car
 bricks/         brick toolbox and brick scenes, figurines
 paper/          paper studio, pop-up book, paper toys, cut-paper drawings
 thread/         silk and thread workshop and its scenes
@@ -93,7 +95,8 @@ Arguments are those after `--`. "imported" = not a scene on its own.
 | `lib/bl_camera.py` | `new_camera`, `hermite_curve` (camera keys; tangents `mean`, `harmonic`, `flat` or `weighted`, speed kept at the ends or not), `motion_blur` (real camera motion blur) |
 | `lib/bl_terrain.py` | a terrain of `data/`: `data_root` (`ATELIER_DATA`, or `data/` of the repository), `read_terrain`, `height_at`, `grid_mesh`; used by all the scenes built on elevation data |
 | `lib/bl_materials.py` | node helpers: `node_of_type`, `material_node`, `new_node`, `emissive_principled` |
-| `lib/bl_world.py` | `night_gradient_world`: the blue night shared by the balloon tunnel and the lantern field |
+| `lib/bl_world.py` | `night_gradient_world`: the blue night shared by the balloon tunnel and the lantern field; `starry_night`: a photographed sky tinted for the night, with fine stars |
+| `lib/bl_parts.py` | `Parts`: worn paint, boxes, tubes, turned solids, lofted skins, hung on a parent; node helpers `math_node`, `smooth_step`, `noise_node` (vehicles, roads, fences) |
 | `lib/bl_easing.py` | `smootherstep` |
 | `lib/frame_sheet.py` | plain Python, not Blender: pastes test frames side by side into one sheet |
 
@@ -109,7 +112,11 @@ parameters, were left where they are on purpose.
 | File | Scene | Arguments |
 |---|---|---|
 | `terrain/real_terrain.py` | a real mountain range from elevation data and a satellite photo; the camera flies over it; optional trail, mist, clouds, contour lines, draped map, photos on the slopes, standing letters, stacked towers, road and bus | `scenario.json out/ start end W H samples [frame_step]` |
-| `terrain/landscape.py` | a real landscape seen from close: fine relief and pebbles, ground materials, water with a shore and waves, trees, palms and rocks by the thousand, a town, inserted islands, a volcano (lava flows that advance, a simulated plume, bombs), prints sliding down a slope, birds, letters on posts, text traced on the ground, cloud volumes | `scenario.json out/ start end W H samples [frame_step]`; a frame already there is skipped |
+| `terrain/landscape.py` | a real landscape seen from close: fine relief and pebbles, ground materials, water with a shore and waves, trees, palms and rocks by the thousand, a town, inserted islands, a volcano (lava flows that advance, a simulated plume, bombs), prints sliding down a slope, birds, letters on posts, text traced on the ground, cloud volumes; a road and its verges, vehicles at their real size, by day or at night | `scenario.json out/ start end W H samples [frame_step]`; a frame already there is skipped |
+| `terrain/roadway.py` | imported by the landscape (`"road"`): the platform of a road cut into the fine relief, worn asphalt or a track | |
+| `terrain/hollows.py` | imported (`"channel"`, `"pit"`): a winding arm of water between its banks, a steep crater in layers | |
+| `terrain/roadside.py` | imported (`"roadside"`): where grass, trees, hedges, rocks and mangroves grow along the way, without ever standing in front of the camera; fence, power line | |
+| `terrain/roadside_plants.py` | imported: dry tree, mangrove and tuft of grass built from scratch, and their instances | |
 | `terrain/lava_pit.py` | a dive into a pit crater down to its lake of lava: a profile turned around its axis and carved (strata, gullies, scree), real rock materials, a lake that boils and throws drops, a column of gas | `scenario.json out/ start end W H samples [frame_step]` |
 | `terrain/scale_model.py` | the same range as a white model of stacked cardboard sheets rising one by one, a red trail, towers for the scale | same |
 | `terrain/standing_title.py` | the title alone in 3D gold under a real sky, transparent background, same camera as the terrain | `scenario.json out/ start end W H samples frame_step` (all required) |
@@ -150,7 +157,15 @@ They use the `openvdb` module that ships with Blender, and render nothing.
 
 | File | Scene | Arguments |
 |---|---|---|
-| `vehicles/bus.py` | imported by the terrain: an old bus with luggage on the roof | |
+| `vehicles/bus.py` | imported by `real_terrain.py`: an old bus with luggage on the roof, to be seen from afar | |
+| `vehicles/fleet.py` | imported by `landscape.py` (`"vehicles"`): builds the vehicles of a scenario and moves them; the keys of each kind are in its docstring | |
+| `vehicles/ride.py` | imported, plain Python: wheels on the road, hull on the swell | |
+| `vehicles/coach.py`, `vehicles/coach_body.py` | imported: a small coach of 7.73 m; its shape and the paint drawn on it, in plain numpy | |
+| `vehicles/pickup.py` | imported: an old double-cab pick-up, people in its bed if the scenario says so | |
+| `vehicles/ferry.py`, `vehicles/small_boat.py` | imported: a lake ferry with two decks, an open boat with an outboard motor | |
+| `vehicles/passengers.py` | imported: the people on board, silhouettes seen from afar or figures built joint by joint | |
+| `vehicles/vehicle_lights.py` | imported: headlights, tail lights that brighten, the camera and the flash of somebody who follows | |
+| `vehicles/dust_and_wake.py` | imported: the dust behind a vehicle on a track, the foam behind a boat | |
 | `vehicles/brick_car_street.py` | the brick convertible drives down a brick street and stops framed like the real car | brick arguments |
 | `vehicles/brick_car_profile.py` | the brick convertible alone, in profile, on a transparent background (one frame) | brick arguments |
 

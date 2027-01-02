@@ -2,9 +2,9 @@
 
 Imported by landscape.py for its "channel" and "pit" keys. Plain numpy, tested outside Blender.
 
-    "channel": {"pts": [[x, y], …], "half_width": m, "bank_level": km [0.0011], "sea": [a, b]}
-        a winding arm of water: its bed 2.2 m below zero, banks held low (the elevation model gives the tops of the trees there).
-        "sea": the line y = a + b x beyond which (to the south) the beach goes down into the ocean
+    "channel": {"pts": [[x, y], …], "half_width": m, "level": km [0], "bank_level": km [level + 0.0011], "sea": [a, b]}
+        a winding arm of water: its bed 2.2 m below "level", banks held low (the elevation model gives the tops of the trees
+        there). "sea": the line y = a + b x beyond which (to the south) the beach goes down into the ocean
     "pit": {"centre": [x, y], "radius": km, "depth": km}
         a crater with steep layered walls and an uneven rim
 
@@ -13,7 +13,7 @@ Imported by landscape.py for its "channel" and "pit" keys. Plain numpy, tested o
 
 import numpy as np
 
-CHANNEL_BED = -0.0022  # km
+CHANNEL_BED = -0.0022  # km, from the level of the water
 BANK_WIDTH = 0.014
 
 
@@ -29,15 +29,16 @@ def dig_channel(q, heights, xs, ys, step, noise):
         distance = np.minimum(distance, np.hypot(gx - a[0] - u * v[0], gy - a[1] - u * v[1]))
     distance += noise(n, n, np.random.default_rng(3), int(0.018 / step)) * 0.006
     half = q["half_width"] / 1000
+    level = q.get("level", 0.0)
     w = np.clip((distance - half) / BANK_WIDTH, 0, 1)
-    bank = q.get("bank_level", 0.0011) + 0.0004 * noise(n, n, np.random.default_rng(5), 9)
-    heights = np.where(distance < 0.5, CHANNEL_BED * (1 - w) + np.minimum(heights, bank) * w, heights).astype(np.float32)
+    bank = q.get("bank_level", level + 0.0011) + 0.0004 * noise(n, n, np.random.default_rng(5), 9)
+    heights = np.where(distance < 0.5, (level + CHANNEL_BED) * (1 - w) + np.minimum(heights, bank) * w, heights).astype(np.float32)
     if q.get("sea"):
         a, b = q["sea"]
         inland = (gy - (a + b * gx)) / np.hypot(1, b) + 0.006 * noise(n, n, np.random.default_rng(6), 40)
         dry = (inland > 0.012) & (distance > half + BANK_WIDTH) & (inland < 0.5)
-        heights = np.where(dry, np.maximum(heights, 0.0010), heights)
-        heights = np.minimum(heights, np.clip(inland * 0.03 + 0.0004, -0.006, 9)).astype(np.float32)
+        heights = np.where(dry, np.maximum(heights, level + 0.0010), heights)
+        heights = np.minimum(heights, level + np.clip(inland * 0.03 + 0.0004, -0.006, 9)).astype(np.float32)
     return heights, distance
 
 

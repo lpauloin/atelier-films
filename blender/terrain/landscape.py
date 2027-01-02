@@ -33,6 +33,7 @@ comment that opens its section below.
     "view", "look"  view transform ["AgX"], look ["None"]; "transparent_sky": true = PNG frames with a transparent sky
     "images"      explicit list of frames to render, instead of start/end
     "near"        nothing is drawn closer to the camera than this, km  [0.005]; 0.0008 behind a vehicle
+    "still_materials"  true = nothing changes in the materials from one frame to the next (much faster on a whole country)
     "persistent"  keep the render data between frames [true]; "cull_margin" [0.25], "texture_limit" ["2048"]
     "volume_bounces" [3], "volume_step" [1.5]
   Terrain and ground
@@ -2808,6 +2809,22 @@ sc.view_settings.look = S.get("look", "None")
 sc.view_settings.exposure = S.get("exposure", 0) if not isinstance(S.get("exposure", 0), list) else 0.0
 r.fps = 30
 AVK = LV.get("advance") if LV else None
+# on a very wide terrain, a material that changes makes Cycles rebuild all of it at every frame: here the material reads the height of the camera itself, and the water does not move
+if S.get("still_materials"):
+    layer_ = S["air"].get("layer", 1.6) if AIRS else 1.6
+    for hv in AIRS:
+        nt = hv.id_data
+        vt = nd(nt, "ShaderNodeVectorTransform", vector_type="POINT", convert_from="CAMERA", convert_to="WORLD")
+        next(s_ for s_ in vt.inputs if s_.type == "VECTOR").default_value = (0, 0, 0)
+        sx = nd(nt, "ShaderNodeSeparateXYZ")
+        nt.links.new(vt.outputs[0], sx.inputs[0])
+        zc_ = M(nt, "MAXIMUM", sx.outputs[2], 0.02)
+        thin_ = M(nt, "SUBTRACT", 1.0, M(nt, "EXPONENT", M(nt, "MULTIPLY", zc_, -1.0 / layer_)))
+        ka_ = M(nt, "DIVIDE", M(nt, "MULTIPLY", thin_, layer_), zc_)
+        for l_ in list(hv.outputs[0].links):
+            nt.links.new(ka_, l_.to_socket)
+    AIRS = []
+    WATER = None
 for i in S["images"] if S.get("images") else range(I0, I1, FRAME_STEP):
     f = f"{OUT}/i{i:04d}.{'png' if CP else 'jpg'}"
     if os.path.exists(f) and os.path.getsize(f) > 2000:

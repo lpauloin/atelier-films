@@ -127,6 +127,9 @@ SCENES = [
     flight("real_terrain_bus", "terrain/real_terrain.py", 2, ("route",)),  # vehicles/bus.py, the road, the rivers
     flight("landscape", "terrain/landscape.py", 40, ("annapurna", "materials")),
     flight("landscape_water", "terrain/landscape.py", 40, ("annapurna",), "png"),
+    flight("landscape_road", "terrain/landscape.py", 40, ("annapurna", "materials")),  # terrain/roadway.py, roadside.py, vehicles/coach.py
+    flight("landscape_night_track", "terrain/landscape.py", 40, ("annapurna", "materials", "skies")),  # vehicles/pickup.py, vehicle_lights.py
+    flight("landscape_boats", "terrain/landscape.py", 40, ("annapurna",)),  # vehicles/ferry.py, small_boat.py, terrain/hollows.py
     flight("lava_pit", "terrain/lava_pit.py", 20, ("materials", "skies")),
     flight("scale_model", "terrain/scale_model.py", 120, ("annapurna", "materials")),
     flight("prints_on_sand", "nature/prints_on_sand.py", 12, ("materials", "skies")),

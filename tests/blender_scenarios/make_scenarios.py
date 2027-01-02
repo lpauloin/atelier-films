@@ -645,6 +645,84 @@ def landscape_water():
     )
 
 
+ROAD = [[6.49, -28.42], [6.69, -28.5], [6.87, -28.6], [7.06, -28.7], [7.23, -28.82]]  # an invented road at the bottom of a valley, 1.06 km high
+
+
+def on_the_road(**more):
+    """a camera 16 m behind a vehicle of blender/vehicles/, two metres above the road"""
+    camera = [[0, 6.8834, -28.6035, 1.068, 6.896, -28.614, 1.0645, 34], [80, 6.8834, -28.6035, 1.070, 6.896, -28.614, 1.0645, 30]]
+    detail = dict(centre=[6.88, -28.6], radius=0.2, step=4, roughness=0.5, pebbles=200, sizes=[0.1, 0.8])
+    light = dict(mesh=8, near=0.0008, clearance=0.0015, detail=detail)
+    return dict(data="annapurna", camera=camera, **light, **more)
+
+
+@scenario
+def landscape_road():
+    """a coach on an asphalt road, grass, dry trees, a hedge, a fence, a power line, a thicket, and a small crater beside the road"""
+    return on_the_road(
+        road=dict(pts=ROAD, surface="asphalt", half_width=3.1, colour=[0.2, 0.15, 0.11]),
+        vehicles=[dict(kind="bus", s=[0.44, 0.45])],
+        roadside=dict(
+            around=[[6.896, -28.614]],
+            grass=300,
+            trees=8,
+            foliage=[0.5, 0],
+            tree_height=[3, 6],
+            hedge=0.1,
+            hedge_step=30,
+            fence=5.6,
+            poles=45,
+            thickets=[dict(centre=[6.92, -28.60], radius=0.02, count=10, grass=40)],
+        ),
+        pit=dict(centre=[6.80, -28.72], radius=0.03, depth=0.02),
+        sun=[200, 45, 4.0],
+        air=dict(range=45, colour=[0.5, 0.6, 0.8]),
+    )
+
+
+@scenario
+def landscape_night_track():
+    """a pick-up braking on a track at night: headlights, tail lights, dust, stars, the camera of somebody who follows, and its flash"""
+    eye = [-6.4, -0.2, 1.65]
+    return on_the_road(
+        road=dict(pts=ROAD, surface="dirt", half_width=2.6),
+        vehicles=[
+            dict(
+                kind="pickup",
+                s=[0.44, 0.45],
+                right=0.15,
+                bumps=1.8,
+                lights=dict(headlights=2.6, brakes=[[0, 0.3], [30, 0.5]]),
+                viewpoint=dict(pos=eye, towards=[-3.4, -0.1, 1.3], focal=24, share=[[20, 0], [60, 1]], flash=[[38, 0], [40, 60], [42, 0]]),
+            )
+        ],
+        dust=dict(colour=[0.8, 0.66, 0.5], density=0.9, length=42, setback=5.6),
+        hdri=dict(name="qwantani_dusk_2_puresky", turn=40, strength=0.055, stars=1.2),
+        sun=[120, 48, 0.0065],
+        night=0.35,
+        exposure=1.6,
+    )
+
+
+@scenario
+def landscape_boats():
+    """a ferry and a small boat with their wakes on a flooded valley, a channel between its banks and a few mangroves"""
+    level = 3.2
+    return dict(
+        data="annapurna",
+        camera=[[0, -2.54, -9.06, 3.212, -2.6, -9.0, 3.203, 30], [80, -2.55, -9.05, 3.212, -2.6, -9.0, 3.203, 30]],
+        mesh=8,
+        near=0.0008,
+        clearance=0.0015,
+        detail=dict(centre=[-2.6, -9.0], radius=0.2, step=4, roughness=0.3),
+        channel=dict(pts=[[-2.75, -9.08], [-2.6, -9.0], [-2.45, -8.96]], half_width=19, level=level),
+        water=dict(level=level, wind=70, chop=0.6, shore_width=0.2),
+        vehicles=[dict(kind="ferry", pos=[[-2.6, -9.0, 60]], level=level), dict(kind="boat", pos=[[-2.575, -9.03, 75]], level=level, passengers=3, name="AB")],
+        roadside=dict(around=[[-2.6, -9.0]], mangroves=40, water_level=level),
+        sun=[200, 45, 4.0],
+    )
+
+
 @scenario
 def lava_pit():
     """a small invented pit: its profile, a hill beyond the rim, one rock material, a sky, a lake narrower than the default"""

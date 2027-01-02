@@ -16,31 +16,22 @@ Not a scene on its own: terrain/landscape.py imports it when the scenario has a 
     fleet = Fleet(scene, vehicles, way, dust)     builds them all; way: terrain/roadway.py
     fleet.at(frame)                               puts them where they are at a frame
     fleet.camera(frame, camera, lens)             lets the "viewpoint" of a vehicle take the camera
-
-What moves on its own (the bumps of the road, the swell) counts 30 frames per second.
 """
 
-import math
 import os
 import sys
 
 import bpy
-import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../lib")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import coach_body
-import pickup as pickup_model
 from coach import coach
 from dust_and_wake import dust_plume, wake
 from ferry import ferry
+from pickup import pickup
+from ride import KM, ON_ROAD, road_pose, water_pose
 from small_boat import small_boat
 from vehicle_lights import Lights, Viewpoint
-
-KM = 0.001  # vehicles are built in metres
-ON_ROAD = {"bus": (coach_body.AXLES, coach_body.WHEEL_RADIUS), "pickup": (pickup_model.AXLES, pickup_model.WHEEL_RADIUS)}
-# swell: share of the heave, attitude of the hull in degrees (the bow rises when the motor pushes)
-ON_WATER = {"ferry": (1.0, -0.7), "boat": (0.8, -3.0)}
 
 
 def build(scene, q):
@@ -49,41 +40,12 @@ def build(scene, q):
     if kind == "bus":
         return coach(scene, q.get("colours"), q.get("textures"))
     if kind == "pickup":
-        return pickup_model.pickup(scene, q.get("riders"), q.get("tailgate"))
+        return pickup(scene, q.get("riders"), q.get("tailgate"))
     if kind == "ferry":
         return ferry(scene, q.get("passengers", True))
     if kind == "boat":
         return small_boat(scene, int(q.get("passengers", 12)), q.get("name", ""), q.get("font"))
     raise SystemExit(f'unknown vehicle: {kind!r} ("bus", "pickup", "ferry" or "boat")')
-
-
-def road_pose(way, q, frame):
-    """Where a wheeled vehicle is: its two axles are on the road -> (x, y, z), (roll, pitch, heading), angle of the wheels."""
-    (front, rear), radius = ON_ROAD[q["kind"]]
-    front, rear = -front * KM, -rear * KM
-    s = float(np.interp(frame, np.arange(len(q["s"])), q["s"]))
-    a, b = way.at(s - front), way.at(s - rear)
-    dx, dy, dz = a[0] - b[0], a[1] - b[1], a[2] - b[2]
-    heading = math.atan2(dy, dx)
-    climb = math.atan2(dz, math.hypot(dx, dy))
-    right, bumps = q.get("right", 1.65) * KM, q.get("bumps", 1.0)
-    t = frame / 30.0
-    x = a[0] + math.cos(heading) * front + math.sin(heading) * right
-    y = a[1] + math.sin(heading) * front - math.cos(heading) * right
-    z = a[2] + front * math.sin(climb) + 0.00006 + bumps * 0.000012 * math.sin(t * 11.3)
-    roll = bumps * 0.007 * (math.sin(t * 5.1) + 0.6 * math.sin(t * 8.7 + 1))
-    return (x, y, z), (roll, -climb + bumps * 0.0035 * math.sin(t * 7.3), heading), (s / (radius * KM)) % (2 * math.pi)
-
-
-def water_pose(q, frame):
-    """Where a boat is, rocked by the swell -> (x, y, z), (roll, pitch, heading), level of the water."""
-    heave, trim = ON_WATER[q["kind"]]
-    x, y, azimuth = (float(np.interp(frame, np.arange(len(q["pos"])), [p[k] for p in q["pos"]])) for k in range(3))
-    t = frame / 30.0
-    z = q["level"] + 0.00001 * heave * 3 * math.sin(t * 1.25)
-    roll = math.radians(1.1 * heave * math.sin(t * 1.05))
-    pitch = math.radians(trim + 0.8 * heave * math.sin(t * 1.35 + 1))
-    return (x, y, z), (roll, pitch, math.radians(90 - azimuth)), q["level"]
 
 
 class _Vehicle:
